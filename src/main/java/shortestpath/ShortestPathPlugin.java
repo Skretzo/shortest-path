@@ -447,6 +447,7 @@ public class ShortestPathPlugin extends Plugin
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
 		annotator.widgetLoaded(event.getGroupId());
+		coordinator.widgetOpened(event.getGroupId());
 
 		if (event.getGroupId() == InterfaceID.TELENEXUS_TELEPORT)
 		{
@@ -470,6 +471,12 @@ public class ShortestPathPlugin extends Plugin
 				clientThread.invokeLater(() -> spiritTrees.onMenuOpened(true));
 				break;
 		}
+	}
+
+	@Subscribe
+	public void onWidgetClosed(WidgetClosed event)
+	{
+		coordinator.widgetClosed(event.getGroupId());
 	}
 
 	@Subscribe
