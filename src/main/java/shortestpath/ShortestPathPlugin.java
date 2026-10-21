@@ -447,7 +447,7 @@ public class ShortestPathPlugin extends Plugin
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
 		annotator.widgetLoaded(event.getGroupId());
-		coordinator.widgetOpened(event.getGroupId());
+		coordinator.widgetLoaded(event.getGroupId());
 
 		if (event.getGroupId() == InterfaceID.TELENEXUS_TELEPORT)
 		{
