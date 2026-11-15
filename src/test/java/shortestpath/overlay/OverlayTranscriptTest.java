@@ -1,5 +1,7 @@
 package shortestpath.overlay;
 
+import shortestpath.debug.DebugConfig;
+
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -227,7 +229,13 @@ public class OverlayTranscriptTest
 			protected void configure()
 			{
 				bind(Client.class).toInstance(client);
+				bind(shortestpath.ShortestPathPlugin.class).toProvider(() -> mock(shortestpath.ShortestPathPlugin.class));
+				bind(net.runelite.client.ui.overlay.tooltip.TooltipManager.class)
+					.toProvider(() -> mock(net.runelite.client.ui.overlay.tooltip.TooltipManager.class));
 				bind(Settings.class).toInstance(settings);
+				bind(DebugConfig.class).toInstance(new DebugConfig()
+				{
+				});
 				bind(PathRenderState.class).toInstance(renderState);
 				bind(PathScheduler.class).toInstance(scheduler);
 				bind(PathAnnotator.class).toInstance(annotator);
@@ -469,7 +477,7 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 20, BASE + 20), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		check("render-transports", injector.getInstance(DebugSceneOverlay.class), tileOverlay);
+		check("render-transports", tileOverlay, injector.getInstance(DebugSceneOverlay.class));
 	}
 
 	@Test
@@ -521,7 +529,8 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 28, BASE + 21), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		check("map-overlay-transports", injector.getInstance(DebugMapOverlay.class), injector.getInstance(PathMapOverlay.class));
+		check("map-overlay-transports", injector.getInstance(PathMapOverlay.class),
+			injector.getInstance(DebugMapOverlay.class));
 	}
 
 	@Test

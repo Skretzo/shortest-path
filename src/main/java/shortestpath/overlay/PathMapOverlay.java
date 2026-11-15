@@ -3,9 +3,7 @@ package shortestpath.overlay;
 import shortestpath.settings.ConfigKey;
 import com.google.inject.Inject;
 import java.awt.*;
-import java.awt.geom.Area;
 import java.util.List;
-import java.util.Objects;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
@@ -19,6 +17,7 @@ import shortestpath.widgets.WidgetGeometry;
 public class PathMapOverlay extends Overlay
 {
 	private final Client client;
+	private final WorldMapCanvas canvas;
 	private final Settings settings;
 	private final PathRenderState renderState;
 	private final PathScheduler scheduler;
@@ -26,9 +25,10 @@ public class PathMapOverlay extends Overlay
 
 	@Inject
 	private PathMapOverlay(Client client, Settings settings, PathRenderState renderState,
-		PathScheduler scheduler, WidgetGeometry geometry)
+		PathScheduler scheduler, WidgetGeometry geometry, WorldMapCanvas canvas)
 	{
 		this.client = client;
+		this.canvas = canvas;
 		this.settings = settings;
 		this.renderState = renderState;
 		this.scheduler = scheduler;
@@ -47,14 +47,12 @@ public class PathMapOverlay extends Overlay
 			return null;
 		}
 
-		if (!geometry.worldMapOpen())
+		Rectangle worldMapRectangle = canvas.bounds();
+		if (worldMapRectangle == null)
 		{
 			return null;
 		}
-
-		Rectangle worldMapRectangle = Objects.requireNonNull(client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER)).getBounds();
-		Area worldMapClipArea = geometry.getWorldMapClipArea(worldMapRectangle);
-		graphics.setClip(worldMapClipArea);
+		graphics.setClip(canvas.clipArea(worldMapRectangle));
 
 		ActiveSearch search = scheduler.getActiveSearch();
 		if (search != null)
