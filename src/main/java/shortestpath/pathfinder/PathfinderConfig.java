@@ -363,7 +363,7 @@ public class PathfinderConfig
 	{
 		return PreparedRoutingAccount.compile(
 			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED), includeBankPath || targetsNeedBank,
-			accessibleBankTiles, bankVisitCost, allowTransports, this::getAdditionalTransportCost);
+			accessibleBankTiles, bankVisitCost, Set.of(), 0, allowTransports, this::getAdditionalTransportCost);
 	}
 
 	public boolean hasDestination(String destinationType)
