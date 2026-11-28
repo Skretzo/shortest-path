@@ -1,8 +1,10 @@
 package shortestpath;
 
 import java.awt.*;
+import java.awt.event.HierarchyEvent;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.api.Client;
@@ -28,7 +30,9 @@ import shortestpath.settings.*;
  * {@link ShortestPathPanel} treats it as one searchable row and delegates the
  * per-family matching here so a member-label hit can force its row open.
  * Container reads for the Owned filter run on the client thread via
- * {@link ClientThread#invoke}; only the Swing update hops back to the EDT.
+ * {@link ClientThread#invokeLater}, at most once per tick and only while the
+ * Owned list is showing; the Swing rebuild hops back to the EDT only when the
+ * set of owned families changes.
  * </p>
  */
 class RestrictionListPanel extends JPanel
@@ -48,13 +52,14 @@ class RestrictionListPanel extends JPanel
 	// a category rename cannot silently drop the hint's search surface.
 	private final String categoryMatchText;
 
+	private final List<TeleportRestriction.Family> families = TeleportRestriction.checklistFamilies();
 	private final List<RestrictionRow> rows = new ArrayList<>();
 	private final Set<Integer> blocked = new HashSet<>();
 	private final Map<Integer, Integer> thresholds = new HashMap<>();
 	// rep (displayItemId) -> blocked option destinations, parsed from and
 	// serialized to rep@dest records in the same blockedTeleportItems CSV.
 	private final Map<Integer, Set<Integer>> optionBlocks = new HashMap<>();
-	private volatile Set<Integer> ownedIds = Collections.emptySet();
+	private Set<Integer> ownedFamilies = Collections.emptySet();
 
 	private final JComponent disabledHint;
 	private final JComponent ownedEmpty;
@@ -62,6 +67,10 @@ class RestrictionListPanel extends JPanel
 
 	private boolean itemsDisabled;
 	private boolean ownedOnly;
+	private volatile boolean ownedRefreshEnabled;
+	// Set while an ownership read is queued, so a burst of container events
+	// in one tick (a bank open changes BANK, INV and WORN) reads them once.
+	private final AtomicBoolean ownedReadQueued = new AtomicBoolean();
 	private String lastQuery = "";
 	// Set while a config sync mirrors the blocked/threshold model into the
 	// controls, so the programmatic selection changes do not write back.
@@ -87,7 +96,7 @@ class RestrictionListPanel extends JPanel
 		// checklistFamilies adds the code-defined fairy-staff family to the
 		// generated map — the injected ring requirement is restrictable like
 		// an item family's ids but no TSV row owns it.
-		for (TeleportRestriction.Family family : TeleportRestriction.checklistFamilies())
+		for (TeleportRestriction.Family family : families)
 		{
 			rows.add(new RestrictionRow(family));
 		}
@@ -110,7 +119,13 @@ class RestrictionListPanel extends JPanel
 		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
 		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
 
-		refreshOwnedItems();
+		addHierarchyListener(event ->
+		{
+			if ((event.getChangeFlags() & HierarchyEvent.SHOWING_CHANGED) != 0)
+			{
+				updateOwnedRefresh();
+			}
+		});
 		applyFilter("");
 	}
 
@@ -294,22 +309,41 @@ class RestrictionListPanel extends JPanel
 	void setOwnedOnly(boolean ownedOnly)
 	{
 		this.ownedOnly = ownedOnly;
-		refreshOwnedItems();
 		applyFilter(lastQuery);
+		updateOwnedRefresh();
+	}
+
+	private void updateOwnedRefresh()
+	{
+		ownedRefreshEnabled = isShowing() && ownedOnly && !itemsDisabled;
+		if (ownedRefreshEnabled)
+		{
+			refreshOwnedItems();
+		}
 	}
 
 	/**
-	 * Re-reads inventory, equipment and bank contents for the Owned filter.
-	 * The container reads run on the client thread; the Swing rebuild hops
-	 * back to the EDT. The bank contributes its live container while open
+	 * Re-reads inventory, equipment and bank contents only while the Owned list is showing.
+	 * The container reads run on the client thread, once per tick however many
+	 * containers changed; the Swing rebuild hops back to the EDT, and only when
+	 * the set of owned families changed. The bank contributes its live container while open
 	 * plus the per-account last-seen snapshot the item-state service persists
 	 * — bank items keep counting as owned once the bank is closed and across
 	 * sessions, without any per-session open requirement.
 	 */
 	void refreshOwnedItems()
 	{
-		clientThread.invoke(() ->
+		if (!ownedRefreshEnabled || !ownedReadQueued.compareAndSet(false, true))
 		{
+			return;
+		}
+		clientThread.invokeLater(() ->
+		{
+			ownedReadQueued.set(false);
+			if (!ownedRefreshEnabled)
+			{
+				return;
+			}
 			Map<Integer, Integer> owned = OwnedItems.collect(
 				client.getItemContainer(InventoryID.INV),
 				client.getItemContainer(InventoryID.WORN),
@@ -318,13 +352,23 @@ class RestrictionListPanel extends JPanel
 			// lack — a stale extra id keeps its family listed, which is
 			// exactly the wanted behavior.
 			owned.putAll(itemState.lastSeenBank());
+			Set<Integer> nextOwnedFamilies = new HashSet<>();
+			for (TeleportRestriction.Family family : families)
+			{
+				if (!Collections.disjoint(family.memberItemIds(), owned.keySet()))
+				{
+					nextOwnedFamilies.add(family.displayItemId());
+				}
+			}
 			SwingUtilities.invokeLater(() ->
 			{
-				ownedIds = owned.keySet();
-				if (ownedOnly)
+				// Gear slots, quantities and variants do not change the visible families.
+				if (!ownedRefreshEnabled || ownedFamilies.equals(nextOwnedFamilies))
 				{
-					applyFilter(lastQuery);
+					return;
 				}
+				ownedFamilies = nextOwnedFamilies;
+				applyFilter(lastQuery);
 			});
 		});
 	}
@@ -355,6 +399,7 @@ class RestrictionListPanel extends JPanel
 			syncing = false;
 		}
 		applyFilter(lastQuery);
+		updateOwnedRefresh();
 	}
 
 	private String blockedCsv()
@@ -635,14 +680,7 @@ class RestrictionListPanel extends JPanel
 
 		boolean isOwned()
 		{
-			for (int id : family.memberItemIds())
-			{
-				if (ownedIds.contains(id))
-				{
-					return true;
-				}
-			}
-			return false;
+			return ownedFamilies.contains(family.displayItemId());
 		}
 
 		private int currentThreshold()
