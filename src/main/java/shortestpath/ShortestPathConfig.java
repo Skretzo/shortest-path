@@ -2,6 +2,7 @@ package shortestpath;
 
 import java.awt.Color;
 import net.runelite.client.config.*;
+import shortestpath.settings.PreferredBank;
 import shortestpath.settings.TeleportationItem;
 
 @ConfigGroup(ShortestPathPlugin.CONFIG_GROUP)
@@ -275,11 +276,38 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "preferredBank",
+		name = "Preferred Bank",
+		description = "The bank to use when a route banks.<br>" +
+			"Another bank is only used when it saves more than the Other Bank Threshold",
+		position = 28,
+		section = sectionSettings
+	)
+	default PreferredBank preferredBank()
+	{
+		return PreferredBank.NONE;
+	}
+
+	@ConfigItem(
+		keyName = "costOtherBanks",
+		name = "Other Bank Threshold",
+		description = "How many extra tiles a bank other than your preferred bank must save<br>" +
+			"to be used instead (only applies once you prefer a bank)",
+		position = 29,
+		section = sectionSettings
+	)
+	@Range(min = 0, max = 10000)
+	default int costOtherBanks()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
 		keyName = "costBankVisit",
 		name = "Bank Visit Threshold",
 		description = "How many extra tiles fetching a teleport item from your bank must save<br>" +
 			"to be preferred over options already at hand (0 treats banking as free)",
-		position = 28,
+		position = 30,
 		section = sectionSettings
 	)
 	@Range(min = 0, max = 10000)
@@ -293,7 +321,7 @@ public interface ShortestPathConfig extends Config
 		name = "Show Transport Hint At Pickup",
 		description = "When standing at a bank on the path, also show the transport hint " +
 			"for the next step requiring an item pickup",
-		position = 29,
+		position = 31,
 		section = sectionSettings
 	)
 	default boolean showBankPickupInfo()
@@ -305,7 +333,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "highlightBankPickupItems",
 		name = "Highlight Bank Pickup Items",
 		description = "Highlight items in the bank that need to be picked up for the current path",
-		position = 30,
+		position = 32,
 		section = sectionSettings
 	)
 	default boolean highlightBankPickupItems()
