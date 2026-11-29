@@ -6988,3 +6988,18 @@
 # Graveyard cave									
 2803 3994 0	2719 10482 0	Enter Cave entrance 63856						2	
 2719 10482 0	2802 3994 0	Exit Cave exit 63699						2	
+									
+# The Graveyard									
+# shortcut: Endpoints and durations are estimates; verify in-game before upstream submission.									
+2761 3970 0	2763 3970 0	Pass-through Prow 63631				16957=1		3	
+2763 3970 0	2761 3970 0	Pass-through Prow 63631				16957=1		3	
+2770 3987 0	2770 3992 0	Cross Prow 63860				16978=1		6	
+2770 3992 0	2770 3987 0	Cross-bridge Prow 63863				16978=1		6	
+2756 3992 0	2756 3999 0	Cross-bridge Bridge 63858				16952>46		6	
+2756 3999 0	2756 3992 0	Cross-bridge Bridge 63858				16952>46		6	
+2767 4016 0	2767 4018 0	Climb-over Dead Fremennik 63848				16952>46		3	
+2767 4018 0	2767 4016 0	Climb-over Dead Fremennik 63848				16952>46		3	
+2808 4018 0	2808 4020 0	Crawl-under Blockage 63849				16952>46		3	
+2808 4020 0	2808 4018 0	Crawl-under Blockage 63849				16952>46		3	
+2792 4017 0	2799 4011 0	Cross Mast 63616				16952>46		8	
+2799 4011 0	2792 4017 0	Cross Mast 63617				16952>46		8	
