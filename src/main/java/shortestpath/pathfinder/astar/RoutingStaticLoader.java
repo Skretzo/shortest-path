@@ -235,6 +235,7 @@ public final class RoutingStaticLoader
 		boolean[] candidate, Map<Integer, Set<Transport>> rawTransports, int seedTile)
 	{
 		Map<Integer, List<Integer>> edges = new HashMap<>();
+		Map<Integer, Integer> isolatedEndpoints = new HashMap<>();
 		Set<Integer> globalDestinations = new HashSet<>();
 		for (Set<Transport> set : rawTransports.values())
 		{
@@ -251,6 +252,14 @@ public final class RoutingStaticLoader
 				addAttachmentClique(edges, destinationAttachments);
 				for (int component : originAttachments) candidate[component] = true;
 				for (int component : destinationAttachments) candidate[component] = true;
+
+				// Isolated transport tiles can connect a chain of pillars to the next walking island.
+				if (origin != WorldPointUtil.UNDEFINED && originAttachments.length == 0)
+					originAttachments = new int[] {isolatedEndpoints.computeIfAbsent(origin,
+						ignored -> natural.length + isolatedEndpoints.size())};
+				if (destinationAttachments.length == 0)
+					destinationAttachments = new int[] {isolatedEndpoints.computeIfAbsent(destination,
+						ignored -> natural.length + isolatedEndpoints.size())};
 
 				if (origin == WorldPointUtil.UNDEFINED)
 				{
@@ -276,7 +285,7 @@ public final class RoutingStaticLoader
 				"missing structural reachability seed: no natural component attaches to the production seed tile");
 		}
 
-		boolean[] reachable = new boolean[natural.length];
+		boolean[] reachable = new boolean[natural.length + isolatedEndpoints.size()];
 		ArrayDeque<Integer> queue = new ArrayDeque<>();
 		for (int seed : seedComponents)
 		{
@@ -307,7 +316,7 @@ public final class RoutingStaticLoader
 				}
 			}
 		}
-		return reachable;
+		return Arrays.copyOf(reachable, natural.length);
 	}
 
 	private static void addAttachmentClique(Map<Integer, List<Integer>> edges, int[] attachments)

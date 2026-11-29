@@ -522,6 +522,24 @@ public class RoutingStaticBuilderTest
 	}
 
 	@Test
+	public void isolatedTransportChainsReachTheNextWalkingIsland() throws Exception
+	{
+		int firstPillar = tile(70, 20), secondPillar = tile(72, 20);
+		for (int origin : new int[] {A1, WorldPointUtil.UNDEFINED})
+		{
+			RoutingStaticBuilder.Result result = RoutingStaticBuilder.build(seasonalWorld(),
+				transports(transport(origin, firstPillar, TransportType.SEASONAL_TRANSPORTS),
+					transport(firstPillar, secondPillar, TransportType.SEASONAL_TRANSPORTS),
+					transport(secondPillar, B1, TransportType.SEASONAL_TRANSPORTS)),
+				Set.of(B3), new int[0], A1);
+			assertEquals(5, result.routingStatic.searchTileCount());
+			assertEquals(1, result.routingStatic.reachableBankCount());
+			assertTrue(result.routingStatic.searchIndex(B1) >= 0);
+			assertEquals(-1, result.routingStatic.searchIndex(C1));
+		}
+	}
+
+	@Test
 	public void unreachableOriginsKeepTheirIdsButStayUnreachable() throws Exception
 	{
 		RoutingStaticBuilder.Result result = RoutingStaticBuilder.build(seasonalWorld(),
