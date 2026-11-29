@@ -210,6 +210,6 @@
 								
 # The Graveyard								
 # shortcut: Boat landings and duration are estimates; verify in-game before upstream submission.								
-2632 3703 0	2757 3970 0	Talk-to Fremennik warrior 16773				16952>42;16952<61	20	Yes.
-2632 3703 0	2757 3970 0	Talk-to Fremennik warrior 16773				16952=68	20	Yes.
-2757 3970 0	2632 3703 0	Talk-to Fremennik warrior 16943				16952=68	20	Yes.
+2632 3703 0	2757 3970 0	Talk-to Fremennik warrior 16773				16952>42;16952<61	20	
+2632 3703 0	2757 3970 0	Talk-to Fremennik warrior 16773				16952=68	20	
+2757 3970 0	2632 3703 0	Talk-to Fremennik warrior 16943				16952=68	20	

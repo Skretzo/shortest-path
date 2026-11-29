@@ -35,13 +35,35 @@ public class GraveyardRoutesTest
 		assertTrue(longCost > (int) reports.get(2).get("cost"));
 		check("rellekka-to-cave", tile(2632, 3703), ENTRY, open, true);
 		check("cave-to-rellekka", ENTRY, tile(2632, 3703), open, true);
+		check("course-to-first-pillar-start", ENTRY, tile(2730, 10512), open, true);
+		check("first-pillar-sequence", tile(2730, 10512), tile(2749, 10512), open, true);
+		check("course-to-first-pillar-end", ENTRY, tile(2749, 10512), open, true);
+		check("first-pillars-to-next-platform", tile(2749, 10512), tile(2752, 10512), open, true);
+		check("course-to-first-debris-start", ENTRY, tile(2755, 10515), open, true);
 		check("course-to-first-debris-end", ENTRY, tile(2754, 10547), open, true);
+		check("first-bypass-landing", tile(2758, 10512), tile(2759, 10543), open, true);
 		check("course-to-second-debris-end", ENTRY, tile(2684, 10509), open, true);
 		check("course-finish", tile(2684, 10509), ENTRY, open, true);
+		List<Transport> direct = open.stream()
+			.filter(t -> !t.getObjectInfo().endsWith("63573") && !t.getObjectInfo().endsWith("63582"))
+			.collect(Collectors.toList());
+		check("first-debris-without-bypass", tile(2755, 10515), tile(2755, 10542), direct, true);
+		check("second-debris-without-bypass", tile(2684, 10547), tile(2684, 10509), direct, true);
+		List<Transport> bypass = open.stream().filter(t -> !t.getObjectInfo().endsWith("63595"))
+			.collect(Collectors.toList());
+		assertTrue(check("first-debris-preferred", tile(2758, 10512), tile(2759, 10543), open, true)
+			< check("first-debris-bypass", tile(2758, 10512), tile(2759, 10543), bypass, true));
+		assertTrue(check("second-debris-preferred", tile(2682, 10547), tile(2684, 10509), open, true)
+			< check("second-debris-bypass", tile(2682, 10547), tile(2684, 10509), bypass, true));
 		check("secret-chest-with-visibility", ENTRY, tile(2695, 10486), open, true);
 		check("quest-eastern-echo", ENTRY, tile(2767, 10502), available(47, 1, 0, 0), true);
+		check("quest-eastern-echo-return", tile(2767, 10502), ENTRY, available(47, 1, 0, 0), true);
 		check("quest-northern-echo", ENTRY, tile(2768, 10565), available(47, 1, 0, 0), true);
+		check("quest-northern-echo-return", tile(2768, 10565), ENTRY, available(47, 1, 0, 0), true);
+		check("completed-northern-echo", ENTRY, tile(2768, 10565), open, true);
+		check("completed-northern-echo-return", tile(2768, 10565), ENTRY, open, true);
 		check("quest-western-echo", ENTRY, tile(2668, 10553), available(47, 1, 0, 0), true);
+		check("quest-western-echo-return", tile(2668, 10553), ENTRY, available(47, 1, 0, 0), true);
 		check("rellekka-before-warband", tile(2632, 3703), ENTRY, available(42, 1, 0, 0), false);
 		check("secret-chest-without-visibility", ENTRY, tile(2695, 10486), available(68, 1, 1, 0), false);
 		for (Transport t : area)
@@ -66,7 +88,7 @@ public class GraveyardRoutesTest
 			.collect(Collectors.toList());
 	}
 
-	private void check(String name, int start, int end, List<Transport> active, boolean expected)
+	private int check(String name, int start, int end, List<Transport> active, boolean expected)
 	{
 		TransportAvailability availability = TransportAvailabilityFixture.of(active.toArray(new Transport[0]));
 		PreparedRoutingAccount account = PreparedRoutingAccount.compile(availability, availability, false,
@@ -90,6 +112,7 @@ public class GraveyardRoutesTest
 		reports.add(Map.of("name", name, "reached", result.reached(), "cost", result.cost(),
 			"start", xyz(start), "target", xyz(end), "points", points, "transports", jumps));
 		System.out.println(name + ": reached=" + result.reached() + ", cost=" + result.cost() + ", transports=" + jumps.size());
+		return result.cost();
 	}
 
 	private static boolean local(int p)
@@ -100,7 +123,10 @@ public class GraveyardRoutesTest
 			|| (c[0] == 2632 && c[1] == 3703));
 	}
 
-	private static int tile(int x, int y) { return WorldPointUtil.packWorldPoint(x, y, 0); }
+	private static int tile(int x, int y)
+	{
+		return WorldPointUtil.packWorldPoint(x, y, 0);
+	}
 	private static int[] xyz(int p)
 	{
 		return new int[]{WorldPointUtil.unpackWorldX(p), WorldPointUtil.unpackWorldY(p), WorldPointUtil.unpackWorldPlane(p)};
