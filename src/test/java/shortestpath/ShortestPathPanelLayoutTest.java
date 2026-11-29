@@ -8,9 +8,12 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.awt.BorderLayout;
@@ -20,6 +23,9 @@ import java.awt.Container;
 import java.awt.Dimension;
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.awt.event.ContainerAdapter;
+import java.awt.event.ContainerEvent;
+import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -27,6 +33,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 import javax.swing.JButton;
@@ -52,6 +59,7 @@ import net.runelite.api.Client;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.MenuAction;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.callback.ClientThread;
@@ -90,6 +98,8 @@ public class ShortestPathPanelLayoutTest
 	private Settings settings;
 	private ShortestPathPanel panel;
 	private Plugin plugin;
+	private Client client;
+	private ClientThread clientThread;
 	// Every item id passed to ItemManager.getImage while the panel builds —
 	// cards and tiles request their sprite through loadItemIcon, so an
 	// iconless control shows up as a missing request here.
@@ -156,9 +166,9 @@ public class ShortestPathPanelLayoutTest
 		}).when(configManager).setConfiguration(
 			any(String.class), any(String.class), any(Object.class));
 		settings = Settings.wrap(configManager, config);
-		Client client = mock(Client.class);
-		ClientThread clientThread = mock(ClientThread.class);
-		// The Owned filter's container reads post through clientThread.invoke;
+		client = mock(Client.class);
+		clientThread = mock(ClientThread.class);
+		// The Owned filter's container reads post through clientThread.invokeLater;
 		// run them inline so a refresh completes on the test thread, leaving
 		// only the Swing rebuild for flushEdt().
 		doAnswer(i ->
@@ -166,6 +176,11 @@ public class ShortestPathPanelLayoutTest
 			((Runnable) i.getArgument(0)).run();
 			return null;
 		}).when(clientThread).invoke(any(Runnable.class));
+		doAnswer(i ->
+		{
+			((Runnable) i.getArgument(0)).run();
+			return null;
+		}).when(clientThread).invokeLater(any(Runnable.class));
 		ItemManager itemManager = mock(ItemManager.class);
 		when(itemManager.getImage(anyInt())).thenAnswer(i ->
 		{
@@ -958,7 +973,7 @@ public class ShortestPathPanelLayoutTest
 		newPanel(itemState);
 		flushEdt();
 
-		RestrictionListPanel restrictions = panel.restrictionListPanel();
+		RestrictionListPanel restrictions = newRestrictions(itemState, new boolean[]{true});
 		restrictions.setOwnedOnly(true);
 		flushEdt();
 
@@ -969,6 +984,124 @@ public class ShortestPathPanelLayoutTest
 		flushEdt();
 	}
 
+	private RestrictionListPanel newRestrictions(ItemStateService itemState, boolean[] showing)
+	{
+		return new RestrictionListPanel(panel, settings, client,
+			clientThread, itemState, "teleport restrictions")
+		{
+			@Override
+			public boolean isShowing()
+			{
+				return showing[0];
+			}
+		};
+	}
+
+	private static void setRestrictionsShowing(RestrictionListPanel restrictions, boolean[] showing, boolean value)
+	{
+		showing[0] = value;
+		restrictions.dispatchEvent(new HierarchyEvent(restrictions,
+			HierarchyEvent.HIERARCHY_CHANGED, restrictions, null,
+			HierarchyEvent.SHOWING_CHANGED));
+	}
+
+	@Test
+	public void ownedFilterOnlyRebuildsWhenFamiliesChange() throws Exception
+	{
+		newPanel();
+		flushEdt();
+		boolean[] showing = {true};
+		RestrictionListPanel restrictions = newRestrictions(ItemStateTestServices.forTesting(), showing);
+		flushEdt();
+		SwingUtilities.invokeAndWait(() -> restrictions.setOwnedOnly(true));
+		flushEdt();
+		AtomicInteger changes = new AtomicInteger();
+		restrictions.addContainerListener(new ContainerAdapter()
+		{
+			@Override
+			public void componentAdded(ContainerEvent event)
+			{
+				changes.incrementAndGet();
+			}
+
+			@Override
+			public void componentRemoved(ContainerEvent event)
+			{
+				changes.incrementAndGet();
+			}
+		});
+
+		ItemContainer cloak = containerWith(new Item(13121, 1));
+		when(client.getItemContainer(InventoryID.INV)).thenReturn(cloak);
+		restrictions.refreshOwnedItems();
+		flushEdt();
+		assertTrue("acquiring a family rebuilds the list", changes.get() > 0);
+		assertTrue(restrictions.matchingLabels("").contains("Ardougne Cloaks"));
+		changes.set(0);
+
+		// Move the cloak into equipment, change its tier, and acquire unrelated gear.
+		ItemContainer gear = containerWith(new Item(ItemID.BRONZE_AXE, 2));
+		ItemContainer upgradedCloak = containerWith(new Item(13122, 1));
+		when(client.getItemContainer(InventoryID.INV)).thenReturn(gear);
+		when(client.getItemContainer(InventoryID.WORN)).thenReturn(upgradedCloak);
+		for (int i = 0; i < 20; i++)
+		{
+			restrictions.refreshOwnedItems();
+		}
+		flushEdt();
+		assertEquals("gear switches within owned families must not rebuild Swing rows", 0, changes.get());
+
+		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, false));
+		when(client.getItemContainer(InventoryID.WORN)).thenReturn(null);
+		clearInvocations(client, clientThread);
+		for (int i = 0; i < 20; i++)
+		{
+			restrictions.refreshOwnedItems();
+		}
+		flushEdt();
+		verifyNoInteractions(client, clientThread);
+		assertEquals("hidden sections must not rebuild", 0, changes.get());
+		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, true));
+		flushEdt();
+		assertTrue("reopening applies the pending family loss", changes.get() > 0);
+		assertTrue(restrictions.matchingLabels("").isEmpty());
+	}
+
+	@Test
+	public void ownershipReadsStopWhenListIsInactive() throws Exception
+	{
+		newPanel();
+		flushEdt();
+		boolean[] showing = {true};
+		RestrictionListPanel restrictions = newRestrictions(ItemStateTestServices.forTesting(), showing);
+		List<Runnable> queuedReads = new ArrayList<>();
+		doAnswer(i ->
+		{
+			queuedReads.add(i.getArgument(0));
+			return null;
+		}).when(clientThread).invokeLater(any(Runnable.class));
+		clearInvocations(client, clientThread);
+
+		restrictions.refreshOwnedItems();
+		verifyNoInteractions(client, clientThread);
+		SwingUtilities.invokeAndWait(() -> restrictions.setOwnedOnly(true));
+		// One tick's container events share the read already queued.
+		restrictions.refreshOwnedItems();
+		restrictions.refreshOwnedItems();
+		assertEquals(1, queuedReads.size());
+		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, false));
+		queuedReads.remove(0).run();
+		verifyNoInteractions(client);
+
+		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
+		settings.onConfigChanged(event("useTeleportationItems"));
+		flushEdt();
+		clearInvocations(client, clientThread);
+		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, true));
+		restrictions.refreshOwnedItems();
+		verifyNoInteractions(client, clientThread);
+	}
+
 	@Test
 	public void ownedFilterEmptyEverywhereDropsEveryFamily() throws Exception
 	{
@@ -977,10 +1110,11 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		flushEdt();
 
-		RestrictionListPanel restrictions = panel.restrictionListPanel();
+		RestrictionListPanel restrictions = newRestrictions(ItemStateTestServices.forTesting(), new boolean[]{true});
 		restrictions.setOwnedOnly(true);
 		flushEdt();
 
+		verify(client).getItemContainer(InventoryID.INV);
 		assertTrue("with nothing owned anywhere the owned list is empty",
 			restrictions.matchingLabels("").isEmpty());
 	}
