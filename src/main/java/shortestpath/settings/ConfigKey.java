@@ -105,6 +105,8 @@ public enum ConfigKey
 	COST_WILDERNESS_OBELISKS,
 	COST_SEASONAL_TRANSPORTS,
 	COST_BANK_VISIT,
+	PREFERRED_BANK,
+	COST_OTHER_BANKS,
 	DRAW_MAP,
 	DRAW_MINIMAP,
 	DRAW_TILES,
@@ -272,6 +274,7 @@ public enum ConfigKey
 			"Color", Color.class,
 			"Set", Set.class,
 			"TeleportationItem", TeleportationItem.class,
+			"PreferredBank", PreferredBank.class,
 			"TileCounter", TileCounter.class,
 			"TileStyle", TileStyle.class,
 			"JewelleryBoxTier", JewelleryBoxTier.class);
