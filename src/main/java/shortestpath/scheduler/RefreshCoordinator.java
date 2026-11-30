@@ -238,7 +238,7 @@ public class RefreshCoordinator
 	 * per config. With no running search there is nothing to guard — the shell
 	 * already declined the tick, and the re-read below keeps that no-op exact.
 	 */
-	public void offRouteTick(int tick, int currentLocation, int boatLocation, int boatHeading)
+	public void offRouteTick(int currentLocation, boolean animating, int boatLocation, int boatHeading)
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		if (pathfinder == null)
@@ -250,7 +250,8 @@ public class RefreshCoordinator
 		// tile farther than the reached distance on long hulls — check the live boat rather than the
 		// player's tile, and not the search's verdict: that says a route was found, not that it sailed
 		// there. The reached-distance check below still runs for goal-tile arrivals and disembarking.
-		if (pathfinder.isSailing() && settings.num(ConfigKey.FINISH_DISTANCE) >= 0
+		boolean sailing = pathfinder.isSailing();
+		if (sailing && settings.num(ConfigKey.FINISH_DISTANCE) >= 0
 			&& boatLocation != WorldPointUtil.UNDEFINED && boatHeading != WorldPointUtil.UNDEFINED
 			&& ((SailingPathfinder) pathfinder).arrivedTarget(boatLocation, boatHeading) != WorldPointUtil.UNDEFINED)
 		{
@@ -267,7 +268,8 @@ public class RefreshCoordinator
 			}
 		}
 
-		if (!scheduler.isStartPointSet() && !scheduler.isNearPath(currentLocation))
+		// On foot, an action animation can move the player through tiles omitted from the route.
+		if ((!animating || sailing) && !scheduler.isStartPointSet() && !scheduler.isNearPath(currentLocation))
 		{
 			if (settings.bool(ConfigKey.CANCEL_INSTEAD))
 			{
