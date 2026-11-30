@@ -64,6 +64,8 @@ public class PathAnnotator
 		TransportType.SPIRIT_TREE, "Spirit Tree: ",
 		TransportType.WILDERNESS_OBELISK, "Obelisk: ");
 
+	private static final String FAIRY_RING_PREFIX = "(Shortest Path) ";
+
 	private final Client client;
 	private final PohService pohService;
 	private final ItemStateService itemState;
@@ -75,7 +77,7 @@ public class PathAnnotator
 	 */
 	private PathfinderConfig pathfinderConfig;
 
-	private boolean fairyRingPanelOpen = false;
+	private boolean fairyRingScrolled;
 	// The missing-items label of missingItemsSearch, built on the client thread when first drawn.
 	private ActiveSearch missingItemsSearch;
 	private String missingItemsText;
@@ -414,138 +416,101 @@ public class PathAnnotator
 		return itemState != null && itemState.getBank() != null;
 	}
 
-	/**
-	 * The widget-loaded fairy-ring arm: the log panel counts as open only
-	 * while a path is displayed; the flag gates the per-tick scroll.
-	 */
-	public void widgetLoaded(int groupId, ActiveSearch pathfinder)
-	{
-		if (pathfinder != null && groupId == InterfaceID.FAIRYRINGS_LOG)
-		{
-			fairyRingPanelOpen = true;
-		}
-	}
-
-	/**
-	 * The widget-closed fairy-ring arm: the log panel no longer shows.
-	 */
-	public void widgetClosed(int groupId)
+	public void widgetLoaded(int groupId)
 	{
 		if (groupId == InterfaceID.FAIRYRINGS_LOG)
 		{
-			fairyRingPanelOpen = false;
+			fairyRingScrolled = false;
 		}
 	}
 
-	/**
-	 * The post-client-tick fairy-ring arm: while the panel is open and a
-	 * path is displayed, scroll it to the ring code the path uses.
-	 */
 	public void postClientTick(ActiveSearch pathfinder)
 	{
-		if (fairyRingPanelOpen && pathfinder != null)
+		if (client == null || pathfinder == null)
 		{
-			scrollFairyRingPanel(pathfinder);
+			return;
+		}
+
+		Widget contents = client.getWidget(InterfaceID.FairyringsLog.CONTENTS);
+		if (contents == null || contents.isHidden())
+		{
+			return;
+		}
+
+		List<PathStep> path = pathfinder.getPath();
+		if (path == null)
+		{
+			return;
+		}
+
+		String code = null;
+		for (int i = 1; i < path.size(); i++)
+		{
+			for (Transport transport : transportsForEdge(path.get(i - 1), path.get(i)))
+			{
+				if (transport.getType() == TransportType.FAIRY_RING)
+				{
+					code = transport.getDisplayInfo();
+				}
+			}
+		}
+		if (code == null)
+		{
+			return;
+		}
+
+		Widget favorites = client.getWidget(InterfaceID.FairyringsLog.FAVES);
+		Widget row = favorites == null ? null : findFairyRingRow(favorites.getStaticChildren(), code);
+		int offset = 0;
+		if (row != null)
+		{
+			// RuneLite uses the favorite's text as the code for tag search and menu actions.
+			offset = favorites.getRelativeY();
+		}
+		else
+		{
+			row = findFairyRingRow(contents.getDynamicChildren(), code);
+			if (row == null)
+			{
+				return;
+			}
+			String label = row.getText();
+			if (!label.startsWith(FAIRY_RING_PREFIX))
+			{
+				row.setText(FAIRY_RING_PREFIX + label);
+			}
+		}
+		row.setTextColor(0x00FF00);
+
+		// The game can rebuild the rows after opening, but the jump should only happen once.
+		if (!fairyRingScrolled && contents.getScrollHeight() > contents.getHeight())
+		{
+			fairyRingScrolled = true;
+			client.runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
+				InterfaceID.FairyringsLog.CONTENTS, offset + row.getRelativeY());
 		}
 	}
 
-	private void scrollFairyRingPanel(ActiveSearch pathfinder)
+	private static Widget findFairyRingRow(Widget[] rows, String code)
 	{
-		List<PathStep> path;
-
-		if (client == null || pathfinder == null
-			|| (path = pathfinder.getPath()) == null)
+		for (Widget row : rows)
 		{
-			return;
-		}
-
-		String fairyRingCode = null;
-
-		for (int i = 1; i < path.size(); i++)
-		{
-			PathStep currentStep = path.get(i - 1);
-			PathStep nextStep = path.get(i);
-			for (Transport transport : transportsForEdge(currentStep, nextStep))
+			if (row == null || row.isHidden())
 			{
-				if (TransportType.FAIRY_RING.equals(transport.getType()))
-				{
-					fairyRingCode = transport.getDisplayInfo();
-				}
+				continue;
+			}
+
+			String label = row.getText();
+			if (label == null)
+			{
+				continue;
+			}
+			String rowCode = label.startsWith(FAIRY_RING_PREFIX) ? label.substring(FAIRY_RING_PREFIX.length()) : label;
+			if (code.equals(rowCode.replace(" ", "")))
+			{
+				return row;
 			}
 		}
-		if (fairyRingCode == null)
-		{
-			return;
-		}
-
-		Widget codeWidget = null;
-
-		Widget favesPanel = client.getWidget(InterfaceID.FairyringsLog.FAVES);
-		if (favesPanel != null)
-		{
-			for (Widget widget : favesPanel.getStaticChildren())
-			{
-				if (widget != null)
-				{
-					String widgetText = widget.getText();
-					if ((fairyRingCode.equals(widgetText)
-						|| ("(Shortest Path) " + fairyRingCode).equals(widgetText)))
-					{
-						codeWidget = widget;
-						break;
-					}
-				}
-			}
-		}
-
-		Widget contentsList = client.getWidget(InterfaceID.FairyringsLog.CONTENTS);
-		if (contentsList != null && codeWidget == null)
-		{
-			for (Widget widget : contentsList.getDynamicChildren())
-			{
-				if (widget != null)
-				{
-					String widgetText = widget.getText();
-					if ((fairyRingCode.equals(widgetText)
-						|| ("(Shortest Path) " + fairyRingCode).equals(widgetText)))
-					{
-						codeWidget = widget;
-						break;
-					}
-				}
-			}
-		}
-
-		if (codeWidget == null)
-		{
-			return;
-		}
-
-		codeWidget.setTextColor(0x00FF00);
-		String codeWidgetText = codeWidget.getText();
-		if (codeWidgetText != null && !codeWidgetText.contains("(Shortest Path)"))
-		{
-			codeWidget.setText("(Shortest Path) " + codeWidgetText);
-		}
-
-		if (contentsList == null)
-		{
-			return;
-		}
-
-		int panelScrollY = Math.min(
-			codeWidget.getRelativeY(),
-			contentsList.getScrollHeight() - contentsList.getHeight()
-		);
-
-		contentsList.setScrollY(panelScrollY);
-		contentsList.revalidateScroll();
-
-		client.runScript(
-			ScriptID.UPDATE_SCROLLBAR,
-			InterfaceID.FairyringsLog.SCROLLBAR,
-			InterfaceID.FairyringsLog.CONTENTS,
-			panelScrollY
-		);
+		return null;
 	}
 }

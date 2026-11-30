@@ -6,7 +6,12 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
@@ -15,11 +20,16 @@ import java.util.Set;
 import org.junit.Before;
 import org.junit.Test;
 
+import net.runelite.api.Client;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.ScriptID;
+import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.widgets.Widget;
 
 import shortestpath.PrimitiveIntHashMap;
 import shortestpath.WorldPointUtil;
 import shortestpath.items.ItemStateService;
+import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.BankPickupAnalysis;
 import shortestpath.pathfinder.CollisionMap;
@@ -54,6 +64,101 @@ public class PathAnnotatorTest
 			.objectInfo(objectInfo)
 			.destination(destination)
 			.build();
+	}
+
+	@Test
+	public void fairyRingJumpsOncePerOpeningEvenWhenTheListRebuilds()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget row = mock(Widget.class);
+		Widget rebuiltRow = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
+			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		when(contents.getHeight()).thenReturn(100);
+		when(contents.getScrollHeight()).thenReturn(300);
+		when(contents.getDynamicChildren()).thenReturn(new Widget[0], new Widget[]{row}, new Widget[]{rebuiltRow});
+		when(row.getText()).thenReturn("B J S");
+		when(row.getRelativeY()).thenReturn(160);
+		when(rebuiltRow.getText()).thenReturn("B J S");
+		when(rebuiltRow.getRelativeY()).thenReturn(160);
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+		annotator.postClientTick(search);
+		annotator.postClientTick(search);
+		verify(row).setText("(Shortest Path) B J S");
+		verify(rebuiltRow).setText("(Shortest Path) B J S");
+		verify(client).runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
+			InterfaceID.FairyringsLog.CONTENTS, 160);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+		verify(client, times(2)).runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
+			InterfaceID.FairyringsLog.CONTENTS, 160);
+	}
+
+	@Test
+	public void fairyRingJumpsToFavoriteWithoutRewritingItsCode()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget favorites = mock(Widget.class);
+		Widget row = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
+			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		when(client.getWidget(InterfaceID.FairyringsLog.FAVES)).thenReturn(favorites);
+		when(contents.getHeight()).thenReturn(100);
+		when(contents.getScrollHeight()).thenReturn(300);
+		when(favorites.getStaticChildren()).thenReturn(new Widget[]{row});
+		when(favorites.getRelativeY()).thenReturn(10);
+		when(row.getText()).thenReturn("B J S");
+		when(row.getRelativeY()).thenReturn(120);
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+
+		verify(row).setTextColor(0x00FF00);
+		verify(row, never()).setText(anyString());
+		verify(client).runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
+			InterfaceID.FairyringsLog.CONTENTS, 130);
+	}
+
+	@Test
+	public void fairyRingSkipsTheSameRowWhenHunterRumoursLabelsItFirst()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget row = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
+			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		when(contents.getHeight()).thenReturn(100);
+		when(contents.getScrollHeight()).thenReturn(300);
+		when(contents.getDynamicChildren()).thenReturn(new Widget[]{row});
+		when(row.getText()).thenReturn("(Rumour) B J S");
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+
+		verify(row).getText();
+		verify(row, never()).setText(anyString());
+		verify(row, never()).setTextColor(anyInt());
+		verify(client, never()).runScript(anyInt(), anyInt(), anyInt(), anyInt());
 	}
 
 	@Test
