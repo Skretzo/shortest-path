@@ -373,6 +373,25 @@ public class RefreshCoordinatorTest
 	}
 
 	@Test
+	public void landingBackOnTheRouteKeepsThePath()
+	{
+		int start = WorldPointUtil.packWorldPoint(3295, 2704, 0);
+		int midCrossing = WorldPointUtil.packWorldPoint(3295, 2706, 0);
+		int landing = WorldPointUtil.packWorldPoint(3295, 2708, 0);
+		int target = WorldPointUtil.packWorldPoint(3300, 2720, 0);
+		runningSearch(start, Targets.at(Set.of(target)));
+		when(scheduler.isNearPath(landing)).thenReturn(true);
+
+		coordinator.offRouteTick(midCrossing, true, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(landing, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+
+		verify(scheduler, never()).isNearPath(midCrossing);
+		verify(scheduler).isNearPath(landing);
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
+		verify(scheduler, never()).setTarget(anyInt());
+	}
+
+	@Test
 	public void drainRunsBeforeTheOffRouteDecision()
 	{
 		// The tick's drain position precedes the off-route decision, matching
