@@ -506,7 +506,7 @@ public class PathAnnotator
 				continue;
 			}
 			String rowCode = label.startsWith(FAIRY_RING_PREFIX) ? label.substring(FAIRY_RING_PREFIX.length()) : label;
-			if (code.equals(rowCode.replace(" ", "")))
+			if (code.equals(rowCode))
 			{
 				return row;
 			}
