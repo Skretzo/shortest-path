@@ -74,7 +74,7 @@ public class PathAnnotatorTest
 		Widget row = mock(Widget.class);
 		Widget rebuiltRow = mock(Widget.class);
 		ActiveSearch search = mock(ActiveSearch.class);
-		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		Transport ring = transport(TransportType.FAIRY_RING, "B J S", null, LANDING);
 		when(search.getPath()).thenReturn(List.of(
 			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
 			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
@@ -111,7 +111,7 @@ public class PathAnnotatorTest
 		Widget favorites = mock(Widget.class);
 		Widget row = mock(Widget.class);
 		ActiveSearch search = mock(ActiveSearch.class);
-		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		Transport ring = transport(TransportType.FAIRY_RING, "B J S", null, LANDING);
 		when(search.getPath()).thenReturn(List.of(
 			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
 			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
@@ -141,7 +141,7 @@ public class PathAnnotatorTest
 		Widget contents = mock(Widget.class);
 		Widget row = mock(Widget.class);
 		ActiveSearch search = mock(ActiveSearch.class);
-		Transport ring = transport(TransportType.FAIRY_RING, "BJS", null, LANDING);
+		Transport ring = transport(TransportType.FAIRY_RING, "B J S", null, LANDING);
 		when(search.getPath()).thenReturn(List.of(
 			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
 			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
