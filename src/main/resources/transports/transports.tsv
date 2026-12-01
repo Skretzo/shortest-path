@@ -2092,14 +2092,6 @@
 # Shayzien									
 1483 3549 0	1483 9951 3	Enter Crypt Entrance 32403							
 1483 9951 3	1483 3549 0	Climb-up Ladder 32401						2	
-1561 3596 0	1561 3592 1	Climb Stairs 27201							
-1561 3592 1	1561 3596 0	Climb Stairs 27202							
-1562 3596 0	1562 3592 1	Climb Stairs 27201							
-1562 3592 1	1562 3596 0	Climb Stairs 27202							
-1579 3590 0	1579 3586 1	Climb Stairs 27201							
-1579 3586 1	1579 3590 0	Climb Stairs 27202							
-1580 3590 0	1580 3586 1	Climb Stairs 27201							
-1580 3586 1	1580 3590 0	Climb Stairs 27202							
 1509 3595 0	1509 3593 1	Climb-up Ladder 42207						2	
 1509 3593 1	1509 3590 0	Climb-down Ladder 42208						2	
 1511 3592 1	1507 3592 2	Climb Stairs 27199							
@@ -2110,10 +2102,10 @@
 1519 3592 1	1519 3592 0	Climb-down Ladder 42208						2	
 1539 3581 0	1539 3581 1	Climb-up Ladder 42207						2	
 1539 3581 1	1539 3581 0	Climb-down Ladder 42208						2	
-1524 3563 0	1520 3563 1	Climb Stairs 27201							
-1520 3563 1	1524 3563 0	Climb Stairs 27202							
-1527 3563 0	1523 3563 1	Climb Stairs 27201							
-1523 3563 1	1527 3563 0	Climb Stairs 27202							
+1524 3562 0	1520 3563 1	Climb Stairs 27201							
+1520 3562 1	1524 3562 0	Climb Stairs 27202							
+1527 3563 1	1523 3563 2	Climb Stairs 27201							
+1523 3563 2	1527 3563 1	Climb Stairs 27202							
 1524 3543 0	1528 3543 1	Climb Stairs 27199							
 1528 3543 1	1524 3543 0	Climb Stairs 27200							
 1539 3547 0	1539 3547 1	Climb-up Ladder 42207						2	
