@@ -2635,15 +2635,75 @@
 2909 3229 1	2909 3226 0	Cross Gangplank 34668						3	
 2933 3289 0	2933 3288 0	Open Guild Door 14910	40 Crafting	BROWN_APRON=1|MAX_CAPE=1|MAX_HOOD=1				1	
 2933 3288 0	2933 3289 0	Open Guild Door 14910						1	
-2941 3248 0	2940 3248 0	Open Door 2595		MAZE_KEY=1				1	
+									
+# Melzar's Maze									
+2941 3248 0	2940 3248 0	Use Maze key -> Door 2595		MAZE_KEY=1				1	
 2940 3248 0	2941 3248 0	Open Door 2595						1	
 2938 3252 0	2937 3252 0	Open Exit door 2602						1	
-2925 3244 0	2926 3244 0	Open Red door 2596		1543=1				1	
-2926 3244 0	2925 3244 0	Open Red door 2596		1543=1				1	
-2925 3248 0	2926 3248 0	Open Red door 2596		1543=1				1	
-2926 3248 0	2925 3248 0	Open Red door 2596		1543=1				1	
-2926 3253 0	2925 3253 0	Open Red door 2596		1543=1				1	
-2925 3253 0	2926 3253 0	Open Red door 2596		1543=1				1	
+## Returning through a red, orange or yellow door requires a spare key for the next door of that colour.									
+2926 3244 0	2925 3244 0	Use Key -> Red door 2596		1543=1				1	
+2925 3244 0	2926 3244 0	Use Key -> Red door 2596		1543=2				1	
+2926 3248 0	2925 3248 0	Use Key -> Red door 2596		1543=1				1	
+2925 3248 0	2926 3248 0	Use Key -> Red door 2596		1543=2				1	
+2926 3253 0	2925 3253 0	Use Key -> Red door 2596		1543=1				1	
+2925 3253 0	2926 3253 0	Use Key -> Red door 2596		1543=2				1	
+2930 3247 1	2931 3247 1	Use Key -> Orange door 2597		1544=1				1	
+2931 3247 1	2930 3247 1	Use Key -> Orange door 2597		1544=2				1	
+2930 3250 1	2931 3250 1	Use Key -> Orange door 2597		1544=1				1	
+2931 3250 1	2930 3250 1	Use Key -> Orange door 2597		1544=2				1	
+2930 3253 1	2931 3253 1	Use Key -> Orange door 2597		1544=1				1	
+2931 3253 1	2930 3253 1	Use Key -> Orange door 2597		1544=2				1	
+2930 3256 1	2931 3256 1	Use Key -> Orange door 2597		1544=1				1	
+2931 3256 1	2930 3256 1	Use Key -> Orange door 2597		1544=2				1	
+2924 3250 2	2924 3249 2	Use Key -> Yellow door 2598		1545=1				1	
+2924 3249 2	2924 3250 2	Use Key -> Yellow door 2598		1545=2				1	
+2928 3250 2	2928 3249 2	Use Key -> Yellow door 2598		1545=1				1	
+2928 3249 2	2928 3250 2	Use Key -> Yellow door 2598		1545=2				1	
+2931 3250 2	2931 3249 2	Use Key -> Yellow door 2598		1545=1				1	
+2931 3249 2	2931 3250 2	Use Key -> Yellow door 2598		1545=2				1	
+2935 3256 2	2936 3256 2	Use Key -> Yellow door 2598		1545=1				1	
+2936 3256 2	2935 3256 2	Use Key -> Yellow door 2598		1545=2				1	
+## Ladders between floors									
+2923 3241 0	2923 3241 1	Climb-up Ladder 16683						2	
+2923 3241 1	2923 3241 0	Climb-down Ladder 16679						2	
+2923 3249 0	2923 3249 1	Climb-up Ladder 16683						2	
+2923 3249 1	2923 3249 0	Climb-down Ladder 16679						2	
+2928 3255 0	2928 3255 1	Climb-up Ladder 16683						2	
+2928 3255 1	2928 3255 0	Climb-down Ladder 16679						2	
+2929 3241 1	2929 3241 0	Climb-down Ladder 16679						2	
+2938 3240 1	2938 3240 0	Climb-down Ladder 16679						2	
+2929 3246 2	2929 3246 1	Climb-down Ladder 16679						2	
+2929 3258 2	2929 3258 1	Climb-down Ladder 16679						2	
+2931 3244 1	2931 3244 2	Climb-up Ladder 16683						2	
+2931 3244 2	2931 3244 1	Climb-down Ladder 16679						2	
+2933 3243 2	2933 3243 1	Climb-down Ladder 16679						2	
+2935 3244 1	2935 3244 2	Climb-up Ladder 16683						2	
+2935 3244 2	2935 3244 1	Climb-down Ladder 16679						2	
+2934 3253 1	2934 3253 2	Climb-up Ladder 16683						2	
+2934 3253 2	2934 3253 1	Climb-down Ladder 16679						2	
+2936 3247 2	2936 3247 1	Climb-down Ladder 16679						2	
+2937 3250 1	2937 3250 2	Climb-up Ladder 16683						2	
+2937 3250 2	2937 3250 1	Climb-down Ladder 16679						2	
+2937 3255 2	2937 3255 1	Climb-down Ladder 16679						2	
+2939 3257 1	2939 3257 2	Climb-up Ladder 16683						2	
+2939 3257 2	2939 3257 1	Climb-down Ladder 16679						2	
+2939 3240 2	2939 3240 1	Climb-down Ladder 16679						2	
+## Basement									
+2932 3241 0	2932 9640 0	Climb-down Ladder 2605						2	
+2931 9644 0	2930 9644 0	Use Key -> Blue door 2599		1546=1				1	
+2930 9644 0	2931 9644 0	Use Key -> Blue door 2599		1546=1				1	
+2929 9651 0	2929 9652 0	Use Key -> Magenta door 2600		1547=1				1	
+2929 9652 0	2929 9651 0	Use Key -> Magenta door 2600		1547=1				1	
+2936 9655 0	2936 9656 0	Use Key -> Green door 2601		1548=1				1	
+2936 9656 0	2936 9655 0	Use Key -> Green door 2601		1548=1				1	
+2931 9640 0	2930 9640 0	Open Exit door 2602						1	
+2927 9649 0	2926 9649 0	Open Exit door 2602						1	
+2924 9654 0	2923 9654 0	Open Exit door 2602						1	
+2924 3249 0	2924 9649 0	Climb-down Ladder 17384						2	
+2924 9649 0	2924 3249 0	Climb-up Ladder 17385						2	
+2939 3256 0	2939 9656 0	Climb-down Ladder 17384						2	
+2939 9656 0	2939 3256 0	Climb-up Ladder 17385						2	
+2928 9659 0	2928 3259 0	Climb-up Ladder 25038						3	
 									
 # Burthorpe									
 2892 3556 0	2892 3556 1	Climb-up Ladder 16683						2	
