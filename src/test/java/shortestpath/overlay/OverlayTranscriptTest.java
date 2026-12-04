@@ -440,6 +440,27 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void infoBankPickupDrawnOncePerBankTile()
+	{
+		// A bank visit leaves two consecutive steps on the bank tile.
+		when(search.getPath()).thenReturn(List.of(
+			step(BASE + 20, BASE + 20), step(BASE + 21, BASE + 20), step(BASE + 21, BASE + 20),
+			step(BASE + 22, BASE + 20)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(BASE + 22, BASE + 20))));
+		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		when(annotator.getBankPickup(any(), anyInt(), any())).thenAnswer(inv ->
+			inv.getArgument(1, Integer.class) >= 1 ? pickup : null);
+
+		List<String> transcript = new ArrayList<>();
+		BufferedImage image = new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB);
+		tileOverlay.render(new RecordingGraphics2D(image.createGraphics(), transcript));
+		// One label = a shadow pass plus a text pass.
+		long labels = transcript.stream().filter(l -> l.contains("Pick up:")).count();
+		org.junit.Assert.assertEquals(2, labels);
+	}
+
+	@Test
 	public void infoTransportLabels()
 	{
 		Set<Transport> transports = new LinkedHashSet<>(List.of(
