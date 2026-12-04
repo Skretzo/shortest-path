@@ -8,6 +8,8 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -17,14 +19,20 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.InOrder;
 
 import net.runelite.api.Client;
+import net.runelite.api.FontID;
+import net.runelite.api.FontTypeFace;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.ScriptID;
+import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetType;
 
 import shortestpath.PrimitiveIntHashMap;
 import shortestpath.WorldPointUtil;
@@ -64,6 +72,20 @@ public class PathAnnotatorTest
 			.objectInfo(objectInfo)
 			.destination(destination)
 			.build();
+	}
+
+	// A text widget whose text changes when set, like the client's.
+	private static Widget textWidget(String text)
+	{
+		Widget widget = mock(Widget.class);
+		AtomicReference<String> current = new AtomicReference<>(text);
+		when(widget.getText()).thenAnswer(invocation -> current.get());
+		doAnswer(invocation ->
+		{
+			current.set(invocation.getArgument(0));
+			return widget;
+		}).when(widget).setText(anyString());
+		return widget;
 	}
 
 	@Test
@@ -110,6 +132,8 @@ public class PathAnnotatorTest
 		Widget contents = mock(Widget.class);
 		Widget favorites = mock(Widget.class);
 		Widget row = mock(Widget.class);
+		Widget prefix = mock(Widget.class);
+		FontTypeFace font = mock(FontTypeFace.class);
 		ActiveSearch search = mock(ActiveSearch.class);
 		Transport ring = transport(TransportType.FAIRY_RING, "B J S", null, LANDING);
 		when(search.getPath()).thenReturn(List.of(
@@ -121,15 +145,38 @@ public class PathAnnotatorTest
 		when(contents.getScrollHeight()).thenReturn(300);
 		when(favorites.getStaticChildren()).thenReturn(new Widget[]{row});
 		when(favorites.getRelativeY()).thenReturn(10);
+		// The panel's created widgets each tick: none, the new prefix, then none after fairyrings_sort_update deletes it.
+		when(favorites.getDynamicChildren()).thenReturn(new Widget[0], new Widget[]{prefix}, new Widget[0]);
+		when(favorites.createChild(WidgetType.TEXT)).thenReturn(prefix);
 		when(row.getText()).thenReturn("B J S");
 		when(row.getRelativeY()).thenReturn(120);
+		when(row.getFont()).thenReturn(font);
+		// A favorite's x, font, y and height and the prefix's width, as measured in the live client.
+		when(row.getOriginalX()).thenReturn(20);
+		when(row.getFontId()).thenReturn(FontID.PLAIN_12);
+		when(row.getOriginalY()).thenReturn(304);
+		when(row.getOriginalHeight()).thenReturn(29);
+		when(font.getTextWidth("(Shortest Path) ")).thenReturn(90);
 		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
 
 		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
 		annotator.postClientTick(search);
+		annotator.postClientTick(search);
+		annotator.postClientTick(search);
 
-		verify(row).setTextColor(0x00FF00);
+		// On the two ticks without a prefix, one is made and the code moves right by its width: 20 + 90.
+		verify(favorites, times(2)).createChild(WidgetType.TEXT);
+		verify(row, times(2)).setOriginalX(110);
+		verify(prefix, times(2)).setText("(Shortest Path) ");
+		verify(prefix, times(2)).setFontId(FontID.PLAIN_12);
+		verify(prefix, times(2)).setOriginalX(20);
+		verify(prefix, times(2)).setOriginalY(304);
+		verify(prefix, times(2)).setOriginalWidth(90);
+		verify(prefix, times(2)).setOriginalHeight(29);
+		// The code keeps its text, which RuneLite reads as the ring's code, and is green on every tick.
 		verify(row, never()).setText(anyString());
+		verify(row, times(3)).setTextColor(0x00FF00);
+		// The log jumps to it once, at the panel's y plus the row's: 10 + 120.
 		verify(client).runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
 			InterfaceID.FairyringsLog.CONTENTS, 130);
 	}
@@ -159,6 +206,107 @@ public class PathAnnotatorTest
 		verify(row, never()).setText(anyString());
 		verify(row, never()).setTextColor(anyInt());
 		verify(client, never()).runScript(anyInt(), anyInt(), anyInt(), anyInt());
+	}
+
+	@Test
+	public void fairyRingHighlightsBKSForTheZanarisOption()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget row = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		int zanaris = WorldPointUtil.packWorldPoint(2412, 4434, 0);
+		Transport ring = transport(TransportType.FAIRY_RING, "ZANARIS", null, zanaris);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(LANDING, BankVisitState.CARRIED),
+			new PathStep(zanaris, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		when(contents.getDynamicChildren()).thenReturn(new Widget[]{row});
+		when(row.getText()).thenReturn("B K S");
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+
+		// The Zanaris option has no row of its own, so its route is shown on B K S, which goes to the same place.
+		verify(row).setText("(Shortest Path) B K S");
+		verify(row).setTextColor(0x00FF00);
+	}
+
+	@Test
+	public void fairyRingHighlightsTheHideoutLine()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget row = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		int hideout = WorldPointUtil.packWorldPoint(2328, 4426, 0);
+		Transport ring = transport(TransportType.FAIRY_RING, "A I R - D L R - D J Q - A J S", null, hideout);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(LANDING, BankVisitState.CARRIED),
+			new PathStep(hideout, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		when(contents.getHeight()).thenReturn(100);
+		when(contents.getScrollHeight()).thenReturn(300);
+		// The main list is searched first and has no row for the four codes.
+		when(contents.getDynamicChildren()).thenReturn(new Widget[0]);
+		when(client.getWidget(InterfaceID.FairyringsLog.HIDEOUT)).thenReturn(row);
+		when(row.getId()).thenReturn(InterfaceID.FairyringsLog.HIDEOUT);
+		when(row.getText()).thenReturn("<col=ffffff>AIR</col> DLR DJQ AJS<br><col=ff981f>Fairy Queen's Hideout</col>");
+		when(row.getRelativeY()).thenReturn(271);
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+
+		// A route through the four codes is shown on the hideout's line, with the label in front of the server's text.
+		verify(row).setText("(Shortest Path) <col=ffffff>AIR</col> DLR DJQ AJS<br><col=ff981f>Fairy Queen's Hideout</col>");
+		verify(row).setTextColor(0x00FF00);
+		// The label wraps the codes onto another line, so the list grows by one 12 px line before the jump to its end.
+		InOrder order = inOrder(contents, client);
+		order.verify(contents).setScrollHeight(312);
+		order.verify(client).runScript(ScriptID.UPDATE_SCROLLBAR, InterfaceID.FairyringsLog.SCROLLBAR,
+			InterfaceID.FairyringsLog.CONTENTS, 271);
+	}
+
+	@Test
+	public void fairyRingListsAnUnvisitedRingWithoutMenuOptions()
+	{
+		Client client = mock(Client.class);
+		Widget contents = mock(Widget.class);
+		Widget fave = mock(Widget.class);
+		ActiveSearch search = mock(ActiveSearch.class);
+		Transport ring = transport(TransportType.FAIRY_RING, "D I Q", null, LANDING);
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(WorldPointUtil.packWorldPoint(2412, 4434, 0), BankVisitState.CARRIED),
+			new PathStep(LANDING, BankVisitState.CARRIED, ring)));
+		when(client.getWidget(InterfaceID.FairyringsLog.CONTENTS)).thenReturn(contents);
+		// D I Q's table row and its ring and fave widgets.
+		when(client.getDBTableRows(DBTableID.Fairyring.ID)).thenReturn(List.of(DBTableID.Fairyring.Row.FAIRYRINGS_DIQ));
+		when(client.getDBTableField(DBTableID.Fairyring.Row.FAIRYRINGS_DIQ, DBTableID.Fairyring.COL_CODE, 0)).thenReturn(new Object[]{"D I Q"});
+		when(client.getDBTableField(DBTableID.Fairyring.Row.FAIRYRINGS_DIQ, DBTableID.Fairyring.COL_TEXT_COMPONENT, 0)).thenReturn(new Object[]{InterfaceID.FairyringsLog.DIQ});
+		when(client.getDBTableField(DBTableID.Fairyring.Row.FAIRYRINGS_DIQ, DBTableID.Fairyring.COL_FAVE_ICON_COMPONENT, 0)).thenReturn(new Object[]{InterfaceID.FairyringsLog.DIQ_FAVE});
+		// The server only names rings the player has visited.
+		Widget ringWidget = textWidget("");
+		when(client.getWidget(InterfaceID.FairyringsLog.DIQ)).thenReturn(ringWidget);
+		when(client.getWidget(InterfaceID.FairyringsLog.DIQ_FAVE)).thenReturn(fave);
+		// The log only lists named rings, so it has no row for this one yet.
+		when(contents.getDynamicChildren()).thenReturn(new Widget[0]);
+		annotator = PathAnnotatorTestServices.forTesting(client, pohService, null);
+
+		annotator.widgetLoaded(InterfaceID.FAIRYRINGS_LOG);
+		annotator.postClientTick(search);
+		// The ring is named so the game lists it, without its options or heart.
+		verify(ringWidget).clearActions();
+		verify(ringWidget).setText("<br>Not in travel log");
+		verify(fave).clearActions();
+		verify(fave).setSpriteId(-1);
+
+		// The game's next rebuild lists it, and its row gets Dial:.
+		Widget row = textWidget("D I Q");
+		when(contents.getDynamicChildren()).thenReturn(new Widget[]{row});
+		annotator.postClientTick(search);
+		verify(row).setText("(Shortest Path) Dial: D I Q");
 	}
 
 	@Test
