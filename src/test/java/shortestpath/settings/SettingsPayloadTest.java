@@ -3,6 +3,7 @@ package shortestpath.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -36,6 +37,30 @@ public class SettingsPayloadTest
 		assertEquals(9, settings.display().tileCounterStep());
 		assertTrue(settings.effective().bool(ConfigKey.SHOW_BANK_PICKUP_INFO));
 		assertNotSame(before, settings.display());
+	}
+
+	@Test
+	public void everyTeleportationItemLabelResolvesThroughFromType()
+	{
+		for (TeleportationItem mode : TeleportationItem.values())
+		{
+			assertSame(mode, TeleportationItem.fromType(mode.getType()));
+		}
+		// The label is the documented cross-plugin string; fromType is case sensitive.
+		assertSame(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE,
+			TeleportationItem.fromType("Inventory (all) and Bank (perm)"));
+		assertNull(TeleportationItem.fromType("Inventory (all) and bank (perm)"));
+	}
+
+	@Test
+	public void mixedModeLabelOverridesThroughTheService()
+	{
+		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and Bank (perm)"));
+
+		assertEquals(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE,
+			settings.coerceTeleportationItem("useTeleportationItems",
+				(TeleportationItem) settings.configuredValue("useTeleportationItems")));
 	}
 
 	@Test

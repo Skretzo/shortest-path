@@ -134,6 +134,24 @@ public class AStarBankAccessParityTest
 		assertEquals(withCost + BANK_VISIT_COST, costed.getResult().getPathCost());
 	}
 
+	@Test
+	public void mixedModeRoutesThroughBankedPermanentTeleport()
+	{
+		PathfinderConfig mixed = config(85, 0, TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE);
+		PathfinderConfig inventoryOnly = config(85, 0, TeleportationItem.INVENTORY);
+
+		AStarPathfinder aStar = aStar(mixed, null);
+
+		assertTrue(aStar.getResult().isReached());
+		assertTrue("the mixed mode should bank to collect the permanent camulet",
+			banksAt(aStar.getPath(), FARMING_GUILD_BANK));
+		assertEquals(legacy(mixed).getPathCost(), aStar.getResult().getPathCost());
+		assertEquals("the permanent camulet is as usable as under the plain bank mode",
+			aStar(config(85), null).getResult().getPathCost(), aStar.getResult().getPathCost());
+		assertTrue("without bank items the camulet route is unavailable",
+			aStar.getResult().getPathCost() < aStar(inventoryOnly, null).getResult().getPathCost());
+	}
+
 	private static boolean isStaticBank(int tile)
 	{
 		for (int i = 0; i < routingStatic.reachableBankCount(); i++)
@@ -174,6 +192,11 @@ public class AStarBankAccessParityTest
 	/** A logged-in account with 99 in every skill except Farming and a camulet in the bank. */
 	private static PathfinderConfig config(int farmingLevel, int bankVisitCost)
 	{
+		return config(farmingLevel, bankVisitCost, TeleportationItem.INVENTORY_AND_BANK);
+	}
+
+	private static PathfinderConfig config(int farmingLevel, int bankVisitCost, TeleportationItem mode)
+	{
 		Client client = mock(Client.class);
 		TestShortestPathConfig settings = new TestShortestPathConfig();
 		ItemContainer empty = mock(ItemContainer.class);
@@ -189,7 +212,7 @@ public class AStarBankAccessParityTest
 		doReturn(new Item[] {new Item(ItemID.CAMULET, 1)}).when(bank).getItems();
 		settings.set("calculationCutoff", 500);
 		settings.set("currencyThreshold", 10000000);
-		settings.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
+		settings.set("useTeleportationItems", mode);
 		settings.set("costBankVisit", bankVisitCost);
 
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
