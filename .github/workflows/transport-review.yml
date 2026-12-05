@@ -1,29 +1,27 @@
 name: Transport Review
 
-# Posts / updates a comment linking each push of a PR to its transport review on the workbench,
-# which draws the changed transport and destination rows on the planner's map. Runs master's
-# workflow and script with pull_request_target and never checks out or runs PR code: the link is
-# built from the event's commit ids alone.
+# The read-only PR workflow signals that a review may be needed. This workflow
+# runs from the default branch and gets the PR and changed files from GitHub.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
-    paths:
-      - "src/main/resources/transports/**"
-      - "src/main/resources/destinations/**"
+  workflow_run:
+    workflows: [Transport Review Trigger]
+    types: [completed]
 
 permissions:
+  contents: read
   pull-requests: write
 
 concurrency:
-  group: transport-review-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: transport-review-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
 
 jobs:
   comment:
     name: Post Transport Review Comment
     runs-on: ubuntu-latest
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success'
     steps:
-      # pull_request_target checks out the base branch, not the PR.
       - name: Checkout
         uses: actions/checkout@v6
         with:

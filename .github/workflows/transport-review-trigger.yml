@@ -1,0 +1,16 @@
+name: Transport Review Trigger
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - "src/main/resources/transports/**"
+      - "src/main/resources/destinations/**"
+
+permissions: {}
+
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo 'Transport review requested'
