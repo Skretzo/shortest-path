@@ -40,10 +40,15 @@ public class WhyNotQueries
 		private final ViaRoute preview;
 	}
 
-	/** How many choices one spot offers. */
-	private static final int MAX_CHOICES = 4;
-	/** How far from the mouse, in pixels of the map, a transport may be to be offered. */
-	private static final int PIXELS = 10;
+	/** How many choices one spot offers, nearest first. */
+	private static final int MAX_CHOICES = 6;
+	/**
+	 * How far from the mouse, in pixels of the map, a transport may be to be offered. Generous, so
+	 * pointing at the game's own map icon reaches a transport a few tiles from it.
+	 */
+	private static final int PIXELS = 24;
+	/** The smallest search radius in tiles, for when the map is zoomed right in. */
+	private static final int MIN_RADIUS = 2;
 
 	private final Client client;
 	private final PathScheduler scheduler;
@@ -96,7 +101,7 @@ public class WhyNotQueries
 		{
 			return choices;
 		}
-		int radius = Math.max(1, Math.round(PIXELS / Math.max(zoom, 0.1f)));
+		int radius = Math.max(MIN_RADIUS, Math.round(PIXELS / Math.max(zoom, 0.1f)));
 		for (WhyNotCandidates.Choice choice : WhyNotCandidates.near(WorldPointUtil.unpackWorldX(spot),
 			WorldPointUtil.unpackWorldY(spot), radius, annotator.getAllDisplayTransports(),
 			annotator.getAllTeleports(), transport -> RouteExplanations.offered(config, transport), MAX_CHOICES))

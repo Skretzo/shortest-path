@@ -23,8 +23,8 @@ public class WhyNotCandidatesTest
 	public void groupsTheWaysToMakeEachJourneyNearestFirst()
 	{
 		Transport ringAToHere = ring(RING_A, HERE), ringBToHere = ring(RING_B, HERE), ringHereToA = ring(HERE, RING_A);
-		// Two tiles away: too far for a short hop to be offered.
-		int nearby = WorldPointUtil.packWorldPoint(3202, 3200, 0);
+		// Five tiles away, outside the radius of 3 used below.
+		int nearby = WorldPointUtil.packWorldPoint(3205, 3200, 0);
 		Transport door = new Transport.TransportBuilder().origin(nearby).destination(nearby + 1)
 			.type(TransportType.TRANSPORT).objectInfo("Open Door 1234").duration(1).build();
 		Transport teleport = new Transport.TransportBuilder().destination(WorldPointUtil.packWorldPoint(3202, 3200, 0))
@@ -63,8 +63,8 @@ public class WhyNotCandidatesTest
 		assertEquals("Squeeze-through Pipe", choices.get(0).getName());
 		assertEquals("both directions are one choice", Set.of(there, back), new HashSet<>(choices.get(0).getTransports()));
 
-		assertEquals("a short hop two tiles away is not offered", List.of(),
-			WhyNotCandidates.near(3199, 3198, 10, transports, new Transport[0], transport -> true, 4));
+		assertEquals("a short hop outside the radius is not offered", List.of(),
+			WhyNotCandidates.near(3199, 3198, 1, transports, new Transport[0], transport -> true, 4));
 	}
 
 	private static Transport shortcut(int origin, int destination)

@@ -50,17 +50,17 @@ The first three need no search, so they appear at once.
 
 ## What you can ask about
 
-Right-click anywhere on the world map near the end of a journey. Under Set Target,
-up to four **Why not** entries appear, nearest first:
+Right-click the world map on or near a teleport landing, a fairy ring, a
+shortcut or any other transport. Anything within about 24 pixels of the click
+counts (at least two tiles when zoomed right in), so pointing at the game's own
+map icon is close enough. Under Set Target, up to six **Why not** entries appear,
+nearest first:
 
 - **Why not Varrock Teleport**: a teleport landing here.
 - **Why not Fairy ring to here**: every fairy ring that dials this ring.
 - **Why not Fairy ring from here**: every code you could dial from this ring.
-
 - **Why not Squeeze-through Pipe**: a door, staircase, agility shortcut or other
-  short hop. These are named by their menu text and only offered when the mouse
-  is within one tile of either end, so a spot doesn't fill up with every door
-  nearby. Both directions are one choice.
+  short hop, named by its menu text. Both directions are one choice.
 
 Ships, charter ships and other transport types work like fairy rings. Agility
 shortcuts that move you further than eight tiles go by their own name too.

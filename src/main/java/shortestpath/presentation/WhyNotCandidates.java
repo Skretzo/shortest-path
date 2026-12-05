@@ -42,15 +42,8 @@ public final class WhyNotCandidates
 	}
 
 	/**
-	 * How close, in tiles, the mouse must be to a door, stair or other short hop for it to be
-	 * offered. Kept small so a spot doesn't fill up with every door nearby.
-	 */
-	static final int SHORT_HOP_RADIUS = 1;
-
-	/**
 	 * The choices within {@code radius} tiles of map tile ({@code x}, {@code y}), nearest first, at
-	 * most {@code max}. Short hops such as agility shortcuts must be within {@link #SHORT_HOP_RADIUS}.
-	 * {@code offered} leaves out transports nobody on this world could use. Journeys with the same
+	 * most {@code max}. {@code offered} leaves out transports nobody on this world could use. Journeys with the same
 	 * name are one choice, such as two ships "to here" from different piers.
 	 */
 	public static List<Choice> near(int x, int y, int radius, PrimitiveIntHashMap<Transport[]> transports,
@@ -78,7 +71,7 @@ public final class WhyNotCandidates
 				{
 					// A short hop: one choice for both ends, named by its menu text ("Squeeze-through Pipe").
 					int distance = Math.min(fromHere, toHere);
-					if (distance <= Math.min(radius, SHORT_HOP_RADIUS))
+					if (distance <= radius)
 						add(groups, RouteChoices.label(transport), false, transport, distance);
 					continue;
 				}
