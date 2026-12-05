@@ -86,6 +86,9 @@ tasks.named('jacocoTestReport', JacocoReport) {
 }
 
 tasks.register('run', JavaExec) {
+    // Run on the Java 11 toolchain rather than the JVM running Gradle. On JDK 17+ the client fails
+    // to start on macOS, because com.apple.eawt is no longer accessible from the classpath.
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
     classpath = sourceSets.test.runtimeClasspath
     mainClass = pluginMainClass
     jvmArgs "-ea"
