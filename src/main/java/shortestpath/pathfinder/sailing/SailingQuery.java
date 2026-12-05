@@ -129,7 +129,7 @@ public final class SailingQuery
 		return new HeuristicTargets(allTiles, allLayers, seeds);
 	}
 
-	/** Time spent planning at sea and drawing, in nanoseconds. */
+	/** Time spent planning at sea, in nanoseconds. */
 	public long nanos()
 	{
 		return nanos;
@@ -154,7 +154,6 @@ public final class SailingQuery
 	 */
 	public Filled fill(List<PathStep> path)
 	{
-		long started = System.nanoTime();
 		List<PathStep> out = new ArrayList<>(path.size() + 64);
 		int[] indices = new int[path.size()];
 		for (int i = 0; i < path.size(); i++)
@@ -188,7 +187,6 @@ public final class SailingQuery
 				indices[i] = out.size() - 1;
 			}
 		}
-		nanos += System.nanoTime() - started;
 		return new Filled(out, indices);
 	}
 
@@ -295,7 +293,8 @@ public final class SailingQuery
 				SeaFlood toTarget = SeaFlood.toward(map, flags, fast, over, boat, Map.of(boat, -1), 1, MARGIN_TO_BOAT, () -> false);
 				if (toTarget.at(boat) == SeaFlood.UNREACHED) continue;
 				Transport transport = new Transport.TransportBuilder().origin(boat).destination(target)
-					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(toTarget.at(boat)), fast, vessel)).build();
+					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(toTarget.at(boat)), fast, vessel))
+					.displayInfo(toTargetLabel(vessel)).build();
 				add(transport, 0);
 				seaTargets.add(target);
 				drawings.put(transport, () -> SeaLines.alongHeadings(flags, fast, toTarget, boat));
@@ -322,7 +321,7 @@ public final class SailingQuery
 				if (leg == null) continue;
 				Transport transport = new Transport.TransportBuilder().origin(boat).destination(to.landTile())
 					.type(TransportType.SAILING).duration(SailingLegs.ticks(leg, vessel) + SailingMooring.DISEMBARK_TICKS)
-					.displayInfo("Sail to " + to.name()).build();
+					.displayInfo("Sail " + SailingTransports.name(vessel) + " to " + to.name()).build();
 				add(transport, 0);
 				drawings.put(transport, () -> SailingLegs.tiles(leg));
 			}
@@ -339,7 +338,8 @@ public final class SailingQuery
 				int launch = nearest(flood, castOff);
 				if (launch < 0) continue;
 				Transport transport = new Transport.TransportBuilder().origin(boat).destination(target)
-					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(flood.at(launch)), fast, vessel)).build();
+					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(flood.at(launch)), fast, vessel))
+					.displayInfo(toTargetLabel(vessel)).build();
 				add(transport, 0);
 				seaTargets.add(target);
 				drawings.put(transport, () -> SeaLines.alongHeadings(flags, fast, flood, launch));
@@ -358,6 +358,11 @@ public final class SailingQuery
 		{
 			return Arrays.stream(Tiles.within(target, vessel.kind().reach())).filter(tile -> flags.water(vessel, tile)).toArray();
 		}
+	}
+
+	private static String toTargetLabel(SailingVessel vessel)
+	{
+		return "Sail " + SailingTransports.name(vessel) + " to the target";
 	}
 
 	// The boat's kind and parts at the fastest speed, which the floods and stored legs are for

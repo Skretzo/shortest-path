@@ -186,14 +186,13 @@ public class SailingServiceTest
 		assertFalse(state.hasBoat());
 		assertFalse(state.hasBounds());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
-		assertEquals(-1, state.getHeading());
 		assertEquals(0, state.getPivotX());
 		assertEquals(0, state.getPivotY());
 		verify(client, never()).getLocalPlayer();
 	}
 
 	@Test
-	public void entityCaptureResolvesBoatBoundsPointPivotAndHeading()
+	public void entityCaptureResolvesBoatBoundsPointAndPivot()
 	{
 		stubVarbits(1, 192, 384, 96);
 
@@ -218,7 +217,6 @@ public class SailingServiceTest
 		when(bounds.getBoundsHeight()).thenReturn(2);
 		when(bounds.getId()).thenReturn(42);
 		when(boat.getConfig()).thenReturn(bounds);
-		when(boat.getTargetOrientation()).thenReturn(7);
 
 		// 80/40 sub-tile units inside a tile put the pivots at +16/-24 from its centre.
 		LocalPoint boatLp = new LocalPoint(10 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW);
@@ -247,7 +245,6 @@ public class SailingServiceTest
 		assertEquals(WorldPointUtil.packWorldPoint(3010, 3120, 0), state.getBoatPoint());
 		assertEquals(16, state.getPivotX());
 		assertEquals(-24, state.getPivotY());
-		assertEquals(7, state.getHeading());
 	}
 
 	@Test
@@ -269,7 +266,6 @@ public class SailingServiceTest
 		assertFalse("a top-level world view means no boat in the scene", state.hasBoat());
 		assertFalse(state.hasBounds());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
-		assertEquals(-1, state.getHeading());
 	}
 
 	@Test
@@ -497,7 +493,6 @@ public class SailingServiceTest
 		when(bounds.getBoundsHeight()).thenReturn(2);
 		when(bounds.getId()).thenReturn(42);
 		when(boat.getConfig()).thenReturn(bounds);
-		when(boat.getTargetOrientation()).thenReturn(7);
 
 		when(boat.getTargetLocation()).thenReturn(new LocalPoint(10 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW));
 

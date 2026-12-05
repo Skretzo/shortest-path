@@ -230,11 +230,11 @@ public final class AStarPathfinder implements ActiveSearch
 	}
 
 	/**
-	 * For a route that ends aboard at a target at sea, that target if a boat on {@code boatTile} facing {@code heading}
-	 * has arrived at it, within its hull's reach, by the boat the player is aboard.
+	 * For a route that ends aboard at a target at sea, that target if a boat on {@code boatTile} has arrived at it,
+	 * within its hull's reach, by the boat the player is aboard.
 	 */
 	@Override
-	public int sailingArrivedTarget(int boatTile, int heading)
+	public int sailingArrivedTarget(int boatTile)
 	{
 		int target = seaTarget;
 		SailingFleet.Aboard aboard = sailing.fleet().aboard();

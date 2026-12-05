@@ -235,7 +235,7 @@ public class RefreshCoordinator
 	 * per config. With no running search there is nothing to guard — the shell
 	 * already declined the tick, and the re-read below keeps that no-op exact.
 	 */
-	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation, int boatHeading)
+	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation)
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		if (pathfinder == null)
@@ -250,8 +250,7 @@ public class RefreshCoordinator
 		// Aboard, the boat moves the player along the route whatever animation they are in
 		boolean sailing = boatLocation != WorldPointUtil.UNDEFINED;
 		if (settings.num(ConfigKey.FINISH_DISTANCE) >= 0
-			&& boatLocation != WorldPointUtil.UNDEFINED && boatHeading != WorldPointUtil.UNDEFINED
-			&& pathfinder.sailingArrivedTarget(boatLocation, boatHeading) != WorldPointUtil.UNDEFINED)
+			&& sailing && pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED)
 		{
 			scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			return;

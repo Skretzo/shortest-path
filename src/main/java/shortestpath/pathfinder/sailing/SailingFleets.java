@@ -51,9 +51,7 @@ public final class SailingFleets
 		if (kind == null) return null;
 		// The restricted sea areas its parts let it enter, from the side panel's resistances
 		SailingVessel vessel = SailingVessel.of(kind, speed(state.getBaseSpeed())).withAreas(state.getSeaAreas());
-		// One of the 16 headings 128 angle units apart, from the boat's target orientation
-		int heading = state.getHeading() < 0 ? -1 : Math.floorMod((state.getHeading() + 64) / 128, 16);
-		return new SailingFleet.Aboard(state.getBoatPoint(), heading, vessel);
+		return new SailingFleet.Aboard(state.getBoatPoint(), vessel);
 	}
 
 	private static SailingVessel.Kind aboardKind(SailingState state)

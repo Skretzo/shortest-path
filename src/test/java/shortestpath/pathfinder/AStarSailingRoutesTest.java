@@ -61,7 +61,7 @@ public class AStarSailingRoutesTest
 	private static final int OFF_UNKAH = point(3143, 2847);
 	private static final int PAST_THE_ELID_DELTA = point(3273, 2738);
 	private static final SailingFleet ABOARD_IN_THE_BAY = SailingFleet.aboard(
-		new SailingFleet.Aboard(PORT_SARIM_BAY, 8, SailingVessel.of(SailingVessel.Kind.RAFT, 256)));
+		new SailingFleet.Aboard(PORT_SARIM_BAY, SailingVessel.of(SailingVessel.Kind.RAFT, 256)));
 
 	private static final SailingFleet RAFT_EVERYWHERE = everywhere(SailingVessel.of(SailingVessel.Kind.RAFT, 256));
 
@@ -359,7 +359,7 @@ public class AStarSailingRoutesTest
 	// Aboard a boat with every part, as the plugin takes the boat the player is on to be: only its hull limits it
 	private static SailingFleet aboard(int tile, SailingVessel.Kind kind)
 	{
-		return SailingFleet.aboard(new SailingFleet.Aboard(tile, -1, SailingVessel.of(kind, 256).fullyFitted()));
+		return SailingFleet.aboard(new SailingFleet.Aboard(tile, SailingVessel.of(kind, 256).fullyFitted()));
 	}
 
 	@Test
@@ -382,8 +382,8 @@ public class AStarSailingRoutesTest
 	{
 		AStarPathfinder search = search(ABOARD_IN_THE_BAY, 99, PORT_SARIM_BAY, MUDSKIPPER_DIVE);
 		assertTrue(search.getResult().isReached());
-		assertEquals(MUDSKIPPER_DIVE, search.sailingArrivedTarget(MUDSKIPPER_DIVE, 8));
-		assertEquals(WorldPointUtil.UNDEFINED, search.sailingArrivedTarget(PORT_SARIM_BAY, 8));
+		assertEquals(MUDSKIPPER_DIVE, search.sailingArrivedTarget(MUDSKIPPER_DIVE));
+		assertEquals(WorldPointUtil.UNDEFINED, search.sailingArrivedTarget(PORT_SARIM_BAY));
 	}
 
 	@Test

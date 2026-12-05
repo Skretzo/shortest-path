@@ -13,8 +13,8 @@ import shortestpath.WorldPointUtil;
  * varbit side carries the boarded-boat flag, the raw side-panel speed
  * values (in the game's own units) and the restricted sea areas the boarded
  * boat's parts let it enter; the entity side carries the boarded
- * boat's hull bounds, packed world point, in-tile pivot, and
- * target orientation. Deliberately plain values only — no {@code Client},
+ * boat's hull bounds, packed world point and in-tile pivot.
+ * Deliberately plain values only — no {@code Client},
  * {@code WorldEntity}, {@code LocalPoint}, or hull-type references — so the
  * sailing package never couples to the entity graph or the search engine.
  */
@@ -24,10 +24,10 @@ public final class SailingState
 	/**
 	 * The never-refreshed snapshot: not aboard, no boat, no bounds, every
 	 * numeric field at its documented empty value ({@code boatPoint} =
-	 * {@link WorldPointUtil#UNDEFINED}, {@code heading} = -1, the rest 0).
+	 * {@link WorldPointUtil#UNDEFINED}, the rest 0).
 	 */
 	public static final SailingState EMPTY = new SailingState(
-		false, 0, SeaArea.NONE, List.of(), 0, false, false, 0, 0, 0, 0, WorldPointUtil.UNDEFINED, 0, 0, -1);
+		false, 0, SeaArea.NONE, List.of(), 0, false, false, 0, 0, 0, 0, WorldPointUtil.UNDEFINED, 0, 0);
 
 	/** Whether the boarded-boat varbit reported the player on a boat. */
 	private final boolean aboard;
@@ -57,13 +57,11 @@ public final class SailingState
 	/** The boat's position within its tile in local units, signed from the tile centre; 0 when there is no boat point. */
 	private final int pivotX;
 	private final int pivotY;
-	/** The boat's target orientation, or -1 when there is no boat. */
-	private final int heading;
 
 	SailingState(boolean aboard, int baseSpeed, Set<SeaArea> seaAreas,
 		List<SailingBoat> boats, int boardedSlot, boolean hasBoat, boolean hasBounds,
 		int boundsX, int boundsY, int boundsWidth, int boundsHeight,
-		int boatPoint, int pivotX, int pivotY, int heading)
+		int boatPoint, int pivotX, int pivotY)
 	{
 		this.aboard = aboard;
 		this.baseSpeed = baseSpeed;
@@ -79,7 +77,6 @@ public final class SailingState
 		this.boatPoint = boatPoint;
 		this.pivotX = pivotX;
 		this.pivotY = pivotY;
-		this.heading = heading;
 	}
 
 	/**
@@ -89,7 +86,7 @@ public final class SailingState
 	 * {@code baseSpeed} prices the sailing moves, {@code seaAreas} says
 	 * which water the boat may enter, and {@code boats} and
 	 * {@code boardedSlot} say which boats wait at which moorings. Positional fields
-	 * ({@code boatPoint}, {@code pivotX}, {@code pivotY}, {@code heading})
+	 * ({@code boatPoint}, {@code pivotX}, {@code pivotY})
 	 * are deliberately excluded: ordinary boat movement never changes a
 	 * route's sailing inputs.
 	 */

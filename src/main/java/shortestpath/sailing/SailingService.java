@@ -17,8 +17,8 @@ import shortestpath.settings.Effect;
 /**
  * Owns the plugin's sailing state observed at refresh time: the boarded-boat
  * varbit, the side-panel speed varbits, and the boarded boat's entity-graph
- * facts (hull bounds, packed boat point, in-tile pivot, target
- * orientation). {@link #refresh(PlayerStateSource)} captures all of it once
+ * facts (hull bounds, packed boat point, in-tile pivot).
+ * {@link #refresh(PlayerStateSource)} captures all of it once
  * per engine refresh on the client thread and publishes a single immutable
  * {@link SailingState} through a volatile holder, so readers on other threads
  * never observe a torn snapshot.
@@ -192,8 +192,8 @@ public class SailingService
 	 * and clears to zero otherwise, matching the existing reset; only the
 	 * resistances are read aboard alone, as they describe the boarded boat.
 	 * The entity
-	 * side resolves the boat, its hull bounds, packed point, in-tile pivot
-	 * and target orientation through the {@link WorldPointUtil} statics; it
+	 * side resolves the boat, its hull bounds, packed point and in-tile
+	 * pivot through the {@link WorldPointUtil} statics; it
 	 * runs only while the source reports {@link GameState#LOGGED_IN}, since
 	 * nothing reads the entity fields logged out and the world-view graph
 	 * can be mid-rebuild on the far side of a hop. A null client (detached
@@ -233,11 +233,10 @@ public class SailingService
 			: (boatLp.getX() & (Perspective.LOCAL_TILE_SIZE - 1)) - Perspective.LOCAL_HALF_TILE_SIZE;
 		int pivotY = boatLp == null ? 0
 			: (boatLp.getY() & (Perspective.LOCAL_TILE_SIZE - 1)) - Perspective.LOCAL_HALF_TILE_SIZE;
-		int heading = boat == null ? -1 : boat.getTargetOrientation();
 
 		publish(new SailingState(aboard, baseSpeed, seaAreas, boats, boardedSlot,
 			hasBoat, hasBounds, boundsX, boundsY, boundsWidth, boundsHeight,
-			boatPoint, pivotX, pivotY, heading));
+			boatPoint, pivotX, pivotY));
 	}
 
 	/**

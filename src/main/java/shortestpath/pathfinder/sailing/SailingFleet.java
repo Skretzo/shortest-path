@@ -66,20 +66,17 @@ public final class SailingFleet
 		}
 	}
 
-	/** The boat the player is aboard, where it is and which way it faces. */
+	/** The boat the player is aboard, and where it is. */
 	@Getter
 	@Accessors(fluent = true)
 	public static final class Aboard
 	{
 		private final int tile;
-		/** One of the 16 headings (0 south, 8 north), or -1 when unknown. */
-		private final int heading;
 		private final SailingVessel vessel;
 
-		public Aboard(int tile, int heading, SailingVessel vessel)
+		public Aboard(int tile, SailingVessel vessel)
 		{
 			this.tile = tile;
-			this.heading = heading;
 			this.vessel = vessel;
 		}
 	}

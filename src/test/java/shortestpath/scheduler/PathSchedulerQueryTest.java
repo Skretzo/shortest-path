@@ -150,7 +150,7 @@ public class PathSchedulerQueryTest
 		int boatTile = packed(3050, 3180);
 		SailingVessel skiff = SailingVessel.of(
 			SailingVessel.Kind.SKIFF, 256);
-		SailingFleet fleet = SailingFleet.aboard(new SailingFleet.Aboard(boatTile, 0, skiff));
+		SailingFleet fleet = SailingFleet.aboard(new SailingFleet.Aboard(boatTile, skiff));
 		when(pathfinderConfig.prepareSailingCapability()).thenReturn(
 			new PreparedSailingCapability(fleet, List.of()));
 		when(pathfinderConfig.getAStarHeuristicWeight()).thenReturn(1.0);

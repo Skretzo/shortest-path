@@ -35,13 +35,12 @@ public interface ActiveSearch extends Runnable
 	String backendName();
 
 	/**
-	 * The requested target a boat on {@code boatTile} facing {@code heading}
-	 * (one of the 16 headings, -1 unknown) has arrived at by the route's sailing
-	 * arrival rule — its hull covers the target — or
-	 * {@link WorldPointUtil#UNDEFINED} if none, or if the route
-	 * does not end at sea.
+	 * The requested target a boat on {@code boatTile} has arrived at by the
+	 * route's sailing arrival rule — its hull covers the target — or
+	 * {@link WorldPointUtil#UNDEFINED} if none, or if the route does not end
+	 * at sea.
 	 */
-	default int sailingArrivedTarget(int boatTile, int heading)
+	default int sailingArrivedTarget(int boatTile)
 	{
 		return WorldPointUtil.UNDEFINED;
 	}

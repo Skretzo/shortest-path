@@ -21,17 +21,17 @@ public class SailingStateTest
 	private static SailingState state(boolean aboard, int baseSpeed,
 		boolean hasBoat, boolean hasBounds,
 		int boundsX, int boundsY, int boundsWidth, int boundsHeight,
-		int boatPoint, int pivotX, int pivotY, int heading)
+		int boatPoint, int pivotX, int pivotY)
 	{
 		return new SailingState(aboard, baseSpeed, SeaArea.NONE, List.of(), 0,
 			hasBoat, hasBounds, boundsX, boundsY, boundsWidth, boundsHeight,
-			boatPoint, pivotX, pivotY, heading);
+			boatPoint, pivotX, pivotY);
 	}
 
 	private static SailingState material()
 	{
 		return state(true, 192, true, true, 1, 2, 3, 2,
-			WorldPointUtil.packWorldPoint(3010, 3120, 0), 16, -24, 7);
+			WorldPointUtil.packWorldPoint(3010, 3120, 0), 16, -24);
 	}
 
 	@Test
@@ -49,7 +49,6 @@ public class SailingStateTest
 		assertEquals(WorldPointUtil.UNDEFINED, empty.getBoatPoint());
 		assertEquals(0, empty.getPivotX());
 		assertEquals(0, empty.getPivotY());
-		assertEquals(-1, empty.getHeading());
 	}
 
 	@Test
@@ -57,7 +56,7 @@ public class SailingStateTest
 	{
 		int boatPoint = WorldPointUtil.packWorldPoint(3010, 3120, 0);
 		SailingState state = state(true, 192, true, true, 1, 2, 3, 2,
-			boatPoint, 16, -24, 7);
+			boatPoint, 16, -24);
 
 		assertTrue(state.isAboard());
 		assertEquals(192, state.getBaseSpeed());
@@ -70,7 +69,6 @@ public class SailingStateTest
 		assertEquals(boatPoint, state.getBoatPoint());
 		assertEquals(16, state.getPivotX());
 		assertEquals(-24, state.getPivotY());
-		assertEquals(7, state.getHeading());
 	}
 
 	@Test
@@ -78,7 +76,7 @@ public class SailingStateTest
 	{
 		SailingState a = material();
 		SailingState moved = state(true, 192, true, true, 1, 2, 3, 2,
-			WorldPointUtil.packWorldPoint(3011, 3121, 0), 0, 5, 11);
+			WorldPointUtil.packWorldPoint(3011, 3121, 0), 0, 5);
 
 		assertTrue("identical snapshots are materially equal", a.materiallyEquals(material()));
 		assertTrue("boat movement never counts as a material change", a.materiallyEquals(moved));
@@ -91,13 +89,13 @@ public class SailingStateTest
 		SailingState a = material();
 
 		assertFalse(a.materiallyEquals(state(false, 192, true, true, 1, 2, 3, 2,
-			a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse("losing the boat entity is material",
 			a.materiallyEquals(state(true, 192, false, true, 1, 2, 3, 2,
-				a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse("losing the bounds is material",
 			a.materiallyEquals(state(true, 192, true, false, 1, 2, 3, 2,
-				a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
 	@Test
@@ -106,13 +104,13 @@ public class SailingStateTest
 		SailingState a = material();
 
 		assertFalse(a.materiallyEquals(state(true, 192, true, true, 2, 2, 3, 2,
-			a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 3, 3, 2,
-			a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 2, 4, 2,
-			a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 2, 3, 3,
-			a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
+			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
 	@Test
@@ -122,17 +120,7 @@ public class SailingStateTest
 
 		assertFalse("the route sails at the base speed, so a change there is material",
 			a.materiallyEquals(state(true, 128, true, true, 1, 2, 3, 2,
-				a.getBoatPoint(), a.getPivotX(), a.getPivotY(), a.getHeading())));
-	}
-
-	@Test
-	public void materiallyEqualsIgnoresUnconsumedFields()
-	{
-		SailingState a = material();
-
-		assertTrue("heading is not a routing input",
-			a.materiallyEquals(state(true, 192, true, true, 1, 2, 3, 2,
-				a.getBoatPoint(), a.getPivotX(), a.getPivotY(), 11)));
+				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
 	@Test

@@ -244,7 +244,7 @@ public class RefreshCoordinatorTest
 		coordinator.sailingChanged(TestSailingChange.of(
 			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)));
 		coordinator.configChanged(configChange("avoidWilderness"));
-		coordinator.offRouteTick(WorldPointUtil.packWorldPoint(3100, 3200, 0), false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(WorldPointUtil.packWorldPoint(3100, 3200, 0), false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());
@@ -345,7 +345,7 @@ public class RefreshCoordinatorTest
 		when(scheduler.isNearPath(location)).thenReturn(false);
 		config.set("cancelInstead", false);
 
-		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler).restart("off route", location, Targets.at(Set.of(target)));
 		verify(scheduler, never()).drainDueTasks(anyInt());
@@ -360,13 +360,13 @@ public class RefreshCoordinatorTest
 		runningSearch(50, targets);
 		when(scheduler.isNearPath(location)).thenReturn(false);
 
-		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler, never()).isNearPath(location);
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 		verify(scheduler, never()).setTarget(anyInt());
 
-		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler).restart("off route", location, targets);
 	}
@@ -381,8 +381,8 @@ public class RefreshCoordinatorTest
 		runningSearch(start, Targets.at(Set.of(target)));
 		when(scheduler.isNearPath(landing)).thenReturn(true);
 
-		coordinator.offRouteTick(midCrossing, true, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
-		coordinator.offRouteTick(landing, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(midCrossing, true, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(landing, false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler, never()).isNearPath(midCrossing);
 		verify(scheduler).isNearPath(landing);
@@ -404,7 +404,7 @@ public class RefreshCoordinatorTest
 		config.set("cancelInstead", false);
 
 		coordinator.gameTick(20);
-		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED);
 
 		InOrder order = inOrder(scheduler);
 		order.verify(scheduler).drainDueTasks(20);
@@ -420,7 +420,7 @@ public class RefreshCoordinatorTest
 		runningSearch(50, Targets.at(Set.of(target)));
 		config.set("finishDistance", 10);
 
-		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());
@@ -440,10 +440,10 @@ public class RefreshCoordinatorTest
 		republish.setKey("cancelInstead");
 		settings.onConfigChanged(republish);
 
-		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, true, WorldPointUtil.UNDEFINED);
 		verify(scheduler, never()).setTarget(anyInt());
 
-		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(location, false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());
@@ -466,9 +466,9 @@ public class RefreshCoordinatorTest
 		search = sailingSearch;
 		runningSearch(50, Targets.at(Set.of(target)));
 		config.set("finishDistance", 10);
-		when(sailingSearch.sailingArrivedTarget(boat, 8)).thenReturn(target);
+		when(sailingSearch.sailingArrivedTarget(boat)).thenReturn(target);
 
-		coordinator.offRouteTick(location, false, boat, 8);
+		coordinator.offRouteTick(location, false, boat);
 
 		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
 		verify(scheduler, never()).isNearPath(anyInt());
@@ -489,9 +489,9 @@ public class RefreshCoordinatorTest
 		search = sailingSearch;
 		runningSearch(50, Targets.at(Set.of(target)));
 		config.set("finishDistance", 10);
-		when(sailingSearch.sailingArrivedTarget(boat, 8)).thenReturn(WorldPointUtil.UNDEFINED);
+		when(sailingSearch.sailingArrivedTarget(boat)).thenReturn(WorldPointUtil.UNDEFINED);
 
-		coordinator.offRouteTick(location, false, boat, 8);
+		coordinator.offRouteTick(location, false, boat);
 
 		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());

@@ -40,6 +40,7 @@ public final class SailingTransports
 		if (fleet.boats().isEmpty() || !stored.present()) return NONE;
 		Map<Transport, SailingLegs.Leg> legs = new IdentityHashMap<>();
 		Map<Transport, Integer> fees = new IdentityHashMap<>();
+		Set<String> keys = new HashSet<>();
 		for (Map.Entry<SailingVessel, Map<SailingMooring, Integer>> boat : boardings(fleet, moorings, stored).entrySet())
 		{
 			SailingVessel vessel = boat.getKey();
@@ -55,6 +56,9 @@ public final class SailingTransports
 						.duration(SailingMooring.BOARD_TICKS + SailingLegs.ticks(leg, vessel) + SailingMooring.DISEMBARK_TICKS)
 						.displayInfo("Sail " + name(vessel) + " to " + to.name()).build();
 					Transport offered = withRecovery(transport, from.getValue());
+					// Two boats can give equal transports, which the search can't tell apart: keep one, so a transport
+					// from an earlier refresh finds its own leg
+					if (!keys.add(key(offered))) continue;
 					legs.put(offered, leg);
 					if (from.getValue() > 0) fees.put(offered, from.getValue());
 				}
