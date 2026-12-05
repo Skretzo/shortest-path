@@ -52,7 +52,7 @@ public class PathMapOverlay extends Overlay
 		{
 			return null;
 		}
-		graphics.setClip(canvas.clipArea(worldMapRectangle));
+		graphics.setClip(geometry.getWorldMapClipArea(worldMapRectangle));
 
 		ActiveSearch search = scheduler.getActiveSearch();
 		if (search != null)

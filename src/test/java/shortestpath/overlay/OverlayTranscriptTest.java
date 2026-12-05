@@ -18,7 +18,9 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 import static org.mockito.ArgumentMatchers.any;
@@ -570,6 +572,30 @@ public class OverlayTranscriptTest
 			.thenAnswer(inv -> ((Transport) inv.getArgument(0)).getDisplayInfo());
 		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenReturn("Port Sarim");
 		check("map-tooltip", injector.getInstance(PathMapTooltipOverlay.class));
+	}
+
+	@Test
+	public void debugMapTooltipWithRouteMapDisabled()
+	{
+		withWorldMap();
+		override("drawMap", false);
+		int point = packed(BASE + 20, BASE + 20);
+		Point cursor = geometry.mapWorldPointToGraphicsPoint(point);
+		when(client.getMouseCanvasPosition()).thenReturn(cursor);
+		PathMapTooltipOverlay overlay = injector.getInstance(PathMapTooltipOverlay.class);
+		overlay.setExtraMapTooltip(rows ->
+		{
+			rows.add("Debug transport");
+			return point;
+		});
+		List<String> transcript = new ArrayList<>();
+		BufferedImage image = new BufferedImage(500, 300, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = new RecordingGraphics2D(image.createGraphics(), transcript);
+		overlay.render(graphics);
+		graphics.dispose();
+
+		assertTrue(transcript.stream().anyMatch(row -> row.contains("Debug transport")));
+		assertFalse(transcript.stream().anyMatch(row -> row.contains("Shortest path:")));
 	}
 
 	// ---------------------------------------------------------------

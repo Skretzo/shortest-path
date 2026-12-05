@@ -4,7 +4,6 @@ import com.google.inject.Inject;
 import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
-import java.awt.geom.Area;
 import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
@@ -44,27 +43,6 @@ public class WorldMapCanvas
 		return map == null ? null : map.getBounds();
 	}
 
-	/** The map's bounds less the overview and surface selector drawn over it. */
-	public Area clipArea(Rectangle bounds)
-	{
-		final Widget overview = client.getWidget(InterfaceID.Worldmap.OVERVIEW_CONTAINER);
-		final Widget surfaceSelector = client.getWidget(InterfaceID.Worldmap.MAPLIST_BOX_GRAPHIC0);
-
-		Area clipArea = new Area(bounds);
-
-		if (overview != null && !overview.isHidden())
-		{
-			clipArea.subtract(new Area(overview.getBounds()));
-		}
-
-		if (surfaceSelector != null && !surfaceSelector.isHidden())
-		{
-			clipArea.subtract(new Area(surfaceSelector.getBounds()));
-		}
-
-		return clipArea;
-	}
-
 	/** The canvas x of a tile's centre, or {@link Integer#MIN_VALUE} when the map is closed. */
 	public int x(int point)
 	{
@@ -75,11 +53,6 @@ public class WorldMapCanvas
 	public int y(int point)
 	{
 		return geometry.mapWorldPointToGraphicsPointY(point);
-	}
-
-	public float pixelsPerTile()
-	{
-		return client.getWorldMap().getWorldMapZoom();
 	}
 
 	/** The square a tile covers on the map, or null when the map is closed. */
@@ -107,44 +80,6 @@ public class WorldMapCanvas
 		return rect != null && cursor != null
 			&& cursor.getX() >= rect.x && cursor.getX() <= rect.x + rect.width
 			&& cursor.getY() >= rect.y && cursor.getY() <= rect.y + rect.height;
-	}
-
-	/**
-	 * How far, in pixels, the cursor may be from a tile's centre and still hover it: the tile's
-	 * own half-width, but never so small that a zoomed-out marker cannot be hovered.
-	 */
-	public double hoverRadius()
-	{
-		return Math.max(6, pixelsPerTile() / 2);
-	}
-
-	/** The pixel distance from the cursor to a tile's centre; infinite when the map is closed. */
-	public double distance(int point, Point cursor)
-	{
-		int x = x(point);
-		int y = y(point);
-		if (cursor == null || x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
-		{
-			return Double.POSITIVE_INFINITY;
-		}
-		return Math.hypot(cursor.getX() - x, cursor.getY() - y);
-	}
-
-	/**
-	 * The world tiles the map shows: {minX, minY, maxX, maxY}, inclusive, or null when the map is
-	 * closed.
-	 */
-	public int[] visibleTiles(Rectangle bounds)
-	{
-		int topLeft = geometry.calculateMapPoint(bounds.x, bounds.y);
-		int bottomRight = geometry.calculateMapPoint(bounds.x + bounds.width, bounds.y + bounds.height);
-		if (topLeft == WorldPointUtil.UNDEFINED || bottomRight == WorldPointUtil.UNDEFINED)
-		{
-			return null;
-		}
-		return new int[]{
-			WorldPointUtil.unpackWorldX(topLeft), WorldPointUtil.unpackWorldY(bottomRight),
-			WorldPointUtil.unpackWorldX(bottomRight), WorldPointUtil.unpackWorldY(topLeft)};
 	}
 
 	/** Draws a game-style tooltip next to (x, y), kept inside the map's bounds. */

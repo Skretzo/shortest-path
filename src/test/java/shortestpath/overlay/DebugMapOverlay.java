@@ -28,6 +28,7 @@ import shortestpath.settings.Settings;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.transport.Transport;
+import shortestpath.widgets.WidgetGeometry;
 
 /**
  * The debug layers drawn on the world map. What the cursor hovers is kept for the map tooltip
@@ -51,6 +52,7 @@ public class DebugMapOverlay extends Overlay
 	private final Settings settings;
 	private final DebugConfig config;
 	private final WorldMapCanvas canvas;
+	private final WidgetGeometry geometry;
 	private final TeleportMarkers teleportMarkers;
 	private final TransportMarkers transportMarkers;
 
@@ -61,7 +63,7 @@ public class DebugMapOverlay extends Overlay
 	private List<String> hoverRows = List.of();
 
 	@Inject
-	public DebugMapOverlay(Client client, PathAnnotator annotator, PathScheduler scheduler, Settings settings, DebugConfig config, WorldMapCanvas canvas)
+	public DebugMapOverlay(Client client, PathAnnotator annotator, PathScheduler scheduler, Settings settings, DebugConfig config, WorldMapCanvas canvas, WidgetGeometry geometry)
 	{
 		this.client = client;
 		this.annotator = annotator;
@@ -69,6 +71,7 @@ public class DebugMapOverlay extends Overlay
 		this.settings = settings;
 		this.config = config;
 		this.canvas = canvas;
+		this.geometry = geometry;
 		this.teleportMarkers = new TeleportMarkers(annotator);
 		this.transportMarkers = new TransportMarkers(annotator);
 		setPosition(OverlayPosition.DYNAMIC);
@@ -98,7 +101,7 @@ public class DebugMapOverlay extends Overlay
 		{
 			return null;
 		}
-		Area clip = canvas.clipArea(bounds);
+		Area clip = geometry.getWorldMapClipArea(bounds);
 		graphics.setClip(clip);
 
 		if (collision)
@@ -132,8 +135,8 @@ public class DebugMapOverlay extends Overlay
 
 	private void renderBankApproaches(Graphics2D graphics, Area clip, Point cursor)
 	{
-		int size = Math.max(3, Math.round(canvas.pixelsPerTile()));
-		double hoveredDistance = canvas.hoverRadius();
+		int size = Math.max(3, Math.round(pixelsPerTile()));
+		double hoveredDistance = hoverRadius();
 		for (int point : annotator.getBankApproachTiles())
 		{
 			int x = canvas.x(point);
@@ -142,7 +145,7 @@ public class DebugMapOverlay extends Overlay
 			boolean accessible = annotator.bankAccessible(point);
 			graphics.setColor(accessible ? Color.CYAN : COLOR_UNAVAILABLE);
 			graphics.fillRect(x - size / 2, y - size / 2, size, size);
-			double distance = canvas.distance(point, cursor);
+			double distance = distance(point, cursor);
 			if (distance <= hoveredDistance)
 			{
 				hoveredDistance = distance;
@@ -155,8 +158,8 @@ public class DebugMapOverlay extends Overlay
 
 	private void renderTeleports(Graphics2D graphics, Area clip, Point cursor)
 	{
-		int size = Math.max(4, Math.round(canvas.pixelsPerTile() * 0.7f));
-		double hoveredDistance = canvas.hoverRadius();
+		int size = Math.max(4, Math.round(pixelsPerTile() * 0.7f));
+		double hoveredDistance = hoverRadius();
 		TeleportMarkers.Marker hovered = null;
 		for (TeleportMarkers.Marker marker : teleportMarkers.markers())
 		{
@@ -170,7 +173,7 @@ public class DebugMapOverlay extends Overlay
 			graphics.fillPolygon(new int[]{x, x + size, x, x - size}, new int[]{y - size, y, y + size, y}, 4);
 			graphics.setColor(Color.BLACK);
 			graphics.drawPolygon(new int[]{x, x + size, x, x - size}, new int[]{y - size, y, y + size, y}, 4);
-			double distance = canvas.distance(marker.point, cursor);
+			double distance = distance(marker.point, cursor);
 			if (distance <= hoveredDistance)
 			{
 				hovered = marker;
@@ -187,7 +190,7 @@ public class DebugMapOverlay extends Overlay
 	private void renderTargets(Graphics2D graphics, Point cursor)
 	{
 		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getFilteredTargets());
-		float pixelsPerTile = canvas.pixelsPerTile();
+		float pixelsPerTile = pixelsPerTile();
 		Stroke previousStroke = graphics.getStroke();
 
 		// Lines from each blocked target to its goals, under the markers.
@@ -202,7 +205,7 @@ public class DebugMapOverlay extends Overlay
 		}
 
 		TargetMarkers.Marker hovered = null;
-		double hoveredDistance = canvas.hoverRadius();
+		double hoveredDistance = hoverRadius();
 		int goalSize = Math.max(3, Math.round(pixelsPerTile * 0.6f));
 		int targetRadius = Math.max(5, Math.round(pixelsPerTile * 0.75f));
 		graphics.setStroke(new BasicStroke(2));
@@ -223,7 +226,7 @@ public class DebugMapOverlay extends Overlay
 			{
 				graphics.fillRect(x - goalSize / 2, y - goalSize / 2, goalSize, goalSize);
 			}
-			double distance = canvas.distance(marker.point, cursor);
+			double distance = distance(marker.point, cursor);
 			if (distance <= hoveredDistance)
 			{
 				hovered = marker;
@@ -262,13 +265,13 @@ public class DebugMapOverlay extends Overlay
 	 */
 	private void renderCollisionMap(Graphics2D graphics, Rectangle bounds)
 	{
-		int[] visible = canvas.visibleTiles(bounds);
+		int[] visible = visibleTiles(bounds);
 		if (visible == null)
 		{
 			return;
 		}
 		Color fill = settings.get(ConfigKey.COLOUR_COLLISION_MAP);
-		boolean walls = canvas.pixelsPerTile() >= WALL_MIN_ZOOM;
+		boolean walls = pixelsPerTile() >= WALL_MIN_ZOOM;
 		Stroke previousStroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(2));
 		final CollisionMap map = annotator.getMap();
@@ -317,14 +320,14 @@ public class DebugMapOverlay extends Overlay
 	private void renderTransports(Graphics2D graphics, Area clip, Point cursor)
 	{
 		List<TransportMarkers.Origin> origins = transportMarkers.origins();
-		float pixelsPerTile = canvas.pixelsPerTile();
+		float pixelsPerTile = pixelsPerTile();
 		boolean arrows = pixelsPerTile >= LOCAL_ARROW_MIN_ZOOM;
 		int dot = Math.max(3, Math.round(pixelsPerTile * 0.5f));
 		Stroke previousStroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(1));
 
 		int hovered = WorldPointUtil.UNDEFINED;
-		double hoveredDistance = canvas.hoverRadius();
+		double hoveredDistance = hoverRadius();
 		for (TransportMarkers.Origin origin : origins)
 		{
 			int x = canvas.x(origin.point);
@@ -347,7 +350,7 @@ public class DebugMapOverlay extends Overlay
 			}
 			graphics.setColor(origin.anyAvailable ? COLOR_AVAILABLE : COLOR_UNAVAILABLE);
 			graphics.fillOval(x - dot / 2, y - dot / 2, dot, dot);
-			double distance = canvas.distance(origin.point, cursor);
+			double distance = distance(origin.point, cursor);
 			if (distance <= hoveredDistance)
 			{
 				hovered = origin.point;
@@ -401,5 +404,48 @@ public class DebugMapOverlay extends Overlay
 		{
 			ArrowHead.draw(graphics, x1, y1, x2, y2, headSize);
 		}
+	}
+
+	private float pixelsPerTile()
+	{
+		return client.getWorldMap().getWorldMapZoom();
+	}
+
+	/**
+	 * How far, in pixels, the cursor may be from a tile's centre and still hover it: the tile's
+	 * own half-width, but never so small that a zoomed-out marker cannot be hovered.
+	 */
+	private double hoverRadius()
+	{
+		return Math.max(6, pixelsPerTile() / 2);
+	}
+
+	/** The pixel distance from the cursor to a tile's centre; infinite when the map is closed. */
+	private double distance(int point, Point cursor)
+	{
+		int x = canvas.x(point);
+		int y = canvas.y(point);
+		if (cursor == null || x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
+		{
+			return Double.POSITIVE_INFINITY;
+		}
+		return Math.hypot(cursor.getX() - x, cursor.getY() - y);
+	}
+
+	/**
+	 * The world tiles the map shows: {minX, minY, maxX, maxY}, inclusive, or null when the map is
+	 * closed.
+	 */
+	private int[] visibleTiles(Rectangle bounds)
+	{
+		int topLeft = geometry.calculateMapPoint(bounds.x, bounds.y);
+		int bottomRight = geometry.calculateMapPoint(bounds.x + bounds.width, bounds.y + bounds.height);
+		if (topLeft == WorldPointUtil.UNDEFINED || bottomRight == WorldPointUtil.UNDEFINED)
+		{
+			return null;
+		}
+		return new int[]{
+			WorldPointUtil.unpackWorldX(topLeft), WorldPointUtil.unpackWorldY(bottomRight),
+			WorldPointUtil.unpackWorldX(bottomRight), WorldPointUtil.unpackWorldY(topLeft)};
 	}
 }

@@ -49,7 +49,7 @@ public class PathMapTooltipOverlay extends Overlay
 	public Dimension render(Graphics2D graphics)
 	{
 		Rectangle bounds = canvas.bounds();
-		if (!settings.bool(ConfigKey.DRAW_MAP) || bounds == null)
+		if (bounds == null)
 		{
 			return null;
 		}
@@ -57,9 +57,10 @@ public class PathMapTooltipOverlay extends Overlay
 		Point cursorPos = client.getMouseCanvasPosition();
 		int point = WorldPointUtil.UNDEFINED;
 		List<String> rows = new ArrayList<>();
-		if (scheduler.getActiveSearch() != null)
+		ActiveSearch search = scheduler.getActiveSearch();
+		if (settings.bool(ConfigKey.DRAW_MAP) && search != null)
 		{
-			List<PathStep> path = scheduler.getActiveSearch().getPath();
+			List<PathStep> path = search.getPath();
 			for (int i = 0; i < path.size() && point == WorldPointUtil.UNDEFINED; i++)
 			{
 				int nextPoint = WorldPointUtil.UNDEFINED;
@@ -73,7 +74,7 @@ public class PathMapTooltipOverlay extends Overlay
 					rows.addAll(pathRows(nextPoint, i + 1, path, i));
 				}
 			}
-			for (int target : scheduler.getActiveSearch().getTargets().points())
+			for (int target : search.getTargets().points())
 			{
 				if (point == WorldPointUtil.UNDEFINED && !path.isEmpty()
 					&& target != path.get(path.size() - 1).getPackedPosition() && canvas.isHovered(target, cursorPos))
@@ -101,7 +102,7 @@ public class PathMapTooltipOverlay extends Overlay
 	private List<String> pathRows(int nextPoint, int n, List<PathStep> path, int pathIndex)
 	{
 		List<String> rows = new ArrayList<>(Arrays.asList("Shortest path:",
-			n < 0 ? "Unused target" : ("Step " + n + " of " + scheduler.getActiveSearch().getPath().size())));
+			n < 0 ? "Unused target" : ("Step " + n + " of " + path.size())));
 		if (nextPoint != WorldPointUtil.UNDEFINED)
 		{
 			PathStep currentStep = path.get(pathIndex);

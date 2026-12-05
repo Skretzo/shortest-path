@@ -96,7 +96,7 @@ public final class Requirements
 	 * named requirement gates, then {@link #itemRequirement} consults the
 	 * eligibility snapshot's item pools last.
 	 */
-	public RejectionReason check(Transport transport)
+	RejectionReason check(Transport transport)
 	{
 		RejectionReason reason = gates(transport);
 		if (reason == RejectionReason.NONE) reason = itemRequirement(transport);

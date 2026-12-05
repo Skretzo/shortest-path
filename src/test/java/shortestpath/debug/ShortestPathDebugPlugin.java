@@ -26,6 +26,7 @@ import shortestpath.overlay.WorldMapCanvas;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.settings.Settings;
+import shortestpath.widgets.WidgetGeometry;
 
 @PluginDescriptor(
 	name = "Shortest Path Debug",
@@ -68,7 +69,7 @@ public class ShortestPathDebugPlugin extends Plugin
 		PathScheduler scheduler = injector.getInstance(PathScheduler.class);
 		Settings settings = injector.getInstance(Settings.class);
 		DebugMapOverlay map = new DebugMapOverlay(client, annotator, scheduler, settings, config,
-			injector.getInstance(WorldMapCanvas.class));
+			injector.getInstance(WorldMapCanvas.class), injector.getInstance(WidgetGeometry.class));
 		DebugSceneOverlay scene = new DebugSceneOverlay(client, annotator, scheduler, settings, config,
 			injector.getInstance(TooltipManager.class));
 		overlays = List.of(scene, map);

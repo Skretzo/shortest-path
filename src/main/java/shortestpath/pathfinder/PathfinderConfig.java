@@ -268,9 +268,10 @@ public class PathfinderConfig
 		Map<Integer, Set<Transport>> loadedTransports = ResourceLoader.transports();
 		PohService.remapPohDestinations(loadedTransports);
 		this.allTransports = flatten(loadedTransports);
-		this.allTeleports = teleports(this.allTransports);
+		TransportAvailability displayData = buildDisplayData(this.allTransports);
+		this.allTeleports = displayData.getUsableTeleports();
 		this.transportDestinations = collectTransportDestinations(this.allTransports);
-		this.allDisplayTransports = buildAllDisplayTransports(this.allTransports);
+		this.allDisplayTransports = displayData.getDisplayTransports();
 		this.transportAvailabilities = new TransportAvailabilities(
 			new TransportAvailability.Builder(allTransports.length).build(),
 			new TransportAvailability.Builder(allTransports.length).build());
@@ -291,9 +292,10 @@ public class PathfinderConfig
 		this.mapData = mapData;
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(this.mapData));
 		this.allTransports = flatten(allTransports);
-		this.allTeleports = teleports(this.allTransports);
+		TransportAvailability displayData = buildDisplayData(this.allTransports);
+		this.allTeleports = displayData.getUsableTeleports();
 		this.transportDestinations = collectTransportDestinations(this.allTransports);
-		this.allDisplayTransports = buildAllDisplayTransports(this.allTransports);
+		this.allDisplayTransports = displayData.getDisplayTransports();
 		this.transportAvailabilities = new TransportAvailabilities(
 			new TransportAvailability.Builder(this.allTransports.length).build(),
 			new TransportAvailability.Builder(this.allTransports.length).build());
@@ -902,13 +904,6 @@ public class PathfinderConfig
 		return transportDestinations.contains(packedPosition);
 	}
 
-	private static Transport[] teleports(Transport[] transports)
-	{
-		return Arrays.stream(transports)
-			.filter(transport -> transport.getOrigin() == Transport.UNDEFINED_ORIGIN)
-			.toArray(Transport[]::new);
-	}
-
 	/**
 	 * Why the player cannot use {@code transport} as of the last refresh, as a few words for the
 	 * debug overlays, or null when they can without banking. Uses the quest, varbit and item state
@@ -916,16 +911,21 @@ public class PathfinderConfig
 	 */
 	public String explainUnavailable(Transport transport)
 	{
-		shortestpath.requirement.RejectionReason reason = requirements.check(transport);
-		if (reason != shortestpath.requirement.RejectionReason.NONE)
-		{
-			return reason.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
-		}
-		if (eligibility.usable(transport, BankVisitState.CARRIED))
+		if (requirements == null)
 		{
 			return null;
 		}
-		return eligibility.usable(transport, BankVisitState.BANKED) ? "items in the bank" : "missing items";
+		Transport offered = eligibility.wrapFairyRingStaff(transport);
+		RejectionReason reason = requirements.gates(offered);
+		if (reason != RejectionReason.NONE)
+		{
+			return reason.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+		}
+		if (eligibility.usable(offered, BankVisitState.CARRIED))
+		{
+			return null;
+		}
+		return eligibility.usable(offered, BankVisitState.BANKED) ? "items in the bank" : "missing items";
 	}
 
 	/** Every teleport usable from anywhere, including those the player cannot currently use. */
@@ -934,7 +934,7 @@ public class PathfinderConfig
 		return allTeleports;
 	}
 
-	private static PrimitiveIntHashMap<Transport[]> buildAllDisplayTransports(Transport[] transports)
+	private static TransportAvailability buildDisplayData(Transport[] transports)
 	{
 		TransportAvailability.Builder builder = new TransportAvailability.Builder(transports.length);
 		for (Transport transport : transports)
@@ -942,7 +942,7 @@ public class PathfinderConfig
 			builder.add(transport);
 		}
 		builder.remapPohTransports();
-		return builder.build().getDisplayTransports();
+		return builder.build();
 	}
 
 	public QuestState getQuestState(Quest quest)
