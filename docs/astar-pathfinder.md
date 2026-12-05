@@ -65,3 +65,10 @@ layer locally, run
 The cuts only affect how much preparation and search the heuristic needs: cuts
 that no longer match the collision map are dropped at generation, so they only
 cost performance, never routes.
+
+## Sailing
+
+Sailing the player's own boats is added to this search as transports: stored
+legs between moorings, and per-query trips to targets at sea or from a start
+aboard. See [sailing.md](sailing.md) for how it works and
+[collision-map.md](collision-map.md) for the data it reads.

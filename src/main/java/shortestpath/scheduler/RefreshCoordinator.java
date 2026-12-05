@@ -9,7 +9,6 @@ import shortestpath.settings.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.items.ItemChange;
 import shortestpath.pathfinder.*;
-import shortestpath.pathfinder.sailing.SailingPathfinder;
 import shortestpath.poh.PohChange;
 import shortestpath.sailing.SailingChange;
 import shortestpath.spirittree.TreeChange;
@@ -236,7 +235,7 @@ public class RefreshCoordinator
 	 * per config. With no running search there is nothing to guard — the shell
 	 * already declined the tick, and the re-read below keeps that no-op exact.
 	 */
-	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation, int boatHeading)
+	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation)
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		if (pathfinder == null)
@@ -248,10 +247,10 @@ public class RefreshCoordinator
 		// tile farther than the reached distance on long hulls — check the live boat rather than the
 		// player's tile, and not the search's verdict: that says a route was found, not that it sailed
 		// there. The reached-distance check below still runs for goal-tile arrivals and disembarking.
-		boolean sailing = pathfinder.isSailing();
-		if (sailing && settings.num(ConfigKey.FINISH_DISTANCE) >= 0
-			&& boatLocation != WorldPointUtil.UNDEFINED && boatHeading != WorldPointUtil.UNDEFINED
-			&& ((SailingPathfinder) pathfinder).arrivedTarget(boatLocation, boatHeading) != WorldPointUtil.UNDEFINED)
+		// Aboard, the boat moves the player along the route whatever animation they are in
+		boolean sailing = boatLocation != WorldPointUtil.UNDEFINED;
+		if (settings.num(ConfigKey.FINISH_DISTANCE) >= 0
+			&& sailing && pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED)
 		{
 			scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			return;

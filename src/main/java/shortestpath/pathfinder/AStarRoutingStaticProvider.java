@@ -1,12 +1,12 @@
 package shortestpath.pathfinder;
 
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
 import java.util.*;
 import java.util.function.Supplier;
 import lombok.extern.slf4j.Slf4j;
 import shortestpath.pathfinder.astar.*;
 import shortestpath.transport.*;
+import shortestpath.pathfinder.sailing.SailingMoorings;
 
 /**
  * Builds the A* backend's static routing data once per plugin session, on first use.
@@ -55,8 +55,9 @@ public final class AStarRoutingStaticProvider implements Supplier<RoutingStatic>
 			Set<Integer> banks = ResourceLoader.destinations().get("bank");
 			try (InputStream layer = layerSource.get())
 			{
-				routingStatic = RoutingStaticLoader.build(collision.get(), transports, banks == null ? Set.of() : banks,
-					layer);
+				// The moorings are joined by the sea
+				routingStatic = RoutingStaticLoader.build(collision.get(), transports, SailingMoorings.landTiles(),
+					banks == null ? Set.of() : banks, layer);
 			}
 			log.debug("Loaded A* routing data in {} ms: {} search tiles, {} sites",
 				(System.nanoTime() - started) / 1_000_000, routingStatic.searchTileCount(), routingStatic.siteCount());

@@ -41,6 +41,11 @@ public final class PreparedTarget
 		return prepare(new TargetOverlay(graph, collision, targets));
 	}
 
+	static PreparedTarget prepare(SiteGraph graph, CollisionMap collision, long[] targets, int[] seeds)
+	{
+		return prepare(TargetOverlay.withCanonicalSeeds(graph, collision, targets, seeds));
+	}
+
 	private static PreparedTarget prepare(TargetOverlay overlay)
 	{
 		long phaseStarted = System.nanoTime();
@@ -70,6 +75,15 @@ public final class PreparedTarget
 	{
 		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
 			restrictions, progressed, goal, startOverlay);
+	}
+
+	/** As above, also taking this query's own transports, {@code extra}. */
+	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
+		SearchRestrictions restrictions, Runnable progressed, GoalTest goal, StartOverlay startOverlay,
+		QueryTransports extra)
+	{
+		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
+			restrictions, progressed, goal, startOverlay, extra);
 	}
 
 	/** The target tiles, in unsigned order. */

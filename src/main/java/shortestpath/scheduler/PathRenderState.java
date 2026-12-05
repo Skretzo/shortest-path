@@ -1,6 +1,6 @@
 package shortestpath.scheduler;
 
-import shortestpath.settings.ConfigKey;
+import shortestpath.settings.*;
 import java.awt.Color;
 import java.util.List;
 
@@ -11,7 +11,6 @@ import lombok.RequiredArgsConstructor;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.sailing.SailingService;
-import shortestpath.settings.Settings;
 
 /**
  * The render-side read seam over the scheduler's published state: which
@@ -34,17 +33,6 @@ public final class PathRenderState
 	private final PathScheduler scheduler;
 	private final SailingService sailing;
 	private final Settings settings;
-
-	/**
-	 * Whether the active search sails a boat's headings rather than walking
-	 * (see {@link ActiveSearch#isSailing}), so it has a point at the end of
-	 * each move and is drawn as lines along its headings.
-	 */
-	public boolean isSailing()
-	{
-		ActiveSearch search = scheduler.getActiveSearch();
-		return search != null && search.isSailing();
-	}
 
 	/**
 	 * The boat's in-tile pivot X for the current sailing dispatch, in local
@@ -96,9 +84,9 @@ public final class PathRenderState
 			return false;
 		}
 
-		// A sailing path arrives once the boat's hull covers the target, with the boat's own tile up to a boat length
-		// from it, so the search says whether it got there
-		if (pathfinder.isSailing())
+		// A route that ends with a sailing leg arrives once the boat's hull covers the target, with the boat's own tile
+		// up to a boat length from it, so the search says whether it got there
+		if (!path.isEmpty() && path.get(path.size() - 1).isSailing())
 		{
 			PathfinderResult result = pathfinder.getResult();
 			return result != null && !result.isReached();
@@ -115,6 +103,12 @@ public final class PathRenderState
 		}
 
 		return closestTargetDistance > settings.num(ConfigKey.UNREACHABLE_TARGET_DISTANCE_THRESHOLD);
+	}
+
+	/** The colour of a route's sailing legs: blue, or the unreachable colour when the route falls short. */
+	public Color getSailingPathColor()
+	{
+		return isPathUnreachable() ? getPathColor() : SAILING_PATH_COLOUR;
 	}
 
 	/**

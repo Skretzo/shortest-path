@@ -43,10 +43,10 @@ public final class ReverseLabelsOracle
 		{
 			for (BankVisitState banked : BankVisitState.values())
 			{
-				if (!overlay.isTerminal(target, banked)) continue;
-				int seed = overlay.targetState(target, banked);
-				labels[seed] = 0;
-				queue.push(0, 0, seed);
+				if (!overlay.isTerminal(target, banked) || overlay.seedCost(target) == CostArithmetic.INF) continue;
+				int seed = overlay.targetState(target, banked), cost = overlay.seedCost(target);
+				labels[seed] = cost;
+				queue.push(cost, cost, seed);
 				pushes++;
 			}
 		}
