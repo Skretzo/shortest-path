@@ -156,27 +156,66 @@ public class PluginMessageHandlerTest
 	@Test
 	public void pathDispatchDefaultsStartToLocalPlayer()
 	{
-		// In an instance the player's world location is the instance's own copy (x=10529, y=3932 in
-		// the bug report); the route starts on the real map tile that the instance copies.
 		int target = packed(3300, 3300);
-		Player player = mock(Player.class);
-		WorldView view = mock(WorldView.class);
-		when(view.getId()).thenReturn(WorldView.TOPLEVEL);
-		when(view.isInstance()).thenReturn(true);
-		when(view.getPlane()).thenReturn(0);
-		int[][][] chunks = new int[1][3][3];
-		chunks[0][2][2] = ((2360 / 8) << 14) | ((7392 / 8) << 3);
-		when(view.getInstanceTemplateChunks()).thenReturn(chunks);
-		when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(view);
-		when(player.getWorldView()).thenReturn(view);
-		when(player.getLocalLocation()).thenReturn(new LocalPoint(17 << 7, 20 << 7, WorldView.TOPLEVEL));
-		when(player.getWorldLocation()).thenReturn(new WorldPoint(10529, 3932, 0));
+		Player player = inInstance();
 		when(client.getLocalPlayer()).thenReturn(player);
 
 		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
 			Map.of("target", Set.of(target))));
 
 		verify(coordinator).targetRequest(packed(2361, 7396), Targets.at(Set.of(target)));
+	}
+
+	@Test
+	public void pathDispatchMovesAnInstanceStartOntoTheRealTile()
+	{
+		// Quest Helper sends the player's world location, which inside an instance is the copy
+		inInstance();
+		int target = packed(3300, 3300);
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", new WorldPoint(10529, 3932, 0), "target", Set.of(target))));
+
+		verify(coordinator).targetRequest(packed(2361, 7396), Targets.at(Set.of(target)));
+	}
+
+	@Test
+	public void pathDispatchKeepsARealStartInsideAnInstance()
+	{
+		inInstance();
+		int start = packed(3200, 3200);
+		int target = packed(3300, 3300);
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", start, "target", Set.of(target))));
+
+		verify(coordinator).targetRequest(start, Targets.at(Set.of(target)));
+	}
+
+	/**
+	 * A player inside an instance whose scene starts at (10512, 3912): their world location is the
+	 * copy (10529, 3932), which copies the real tile (2361, 7396), as in the bug report.
+	 */
+	private Player inInstance()
+	{
+		Player player = mock(Player.class);
+		WorldView view = mock(WorldView.class);
+		when(view.getId()).thenReturn(WorldView.TOPLEVEL);
+		when(view.isInstance()).thenReturn(true);
+		when(view.getPlane()).thenReturn(0);
+		when(view.getBaseX()).thenReturn(10512);
+		when(view.getBaseY()).thenReturn(3912);
+		when(view.getSizeX()).thenReturn(104);
+		when(view.getSizeY()).thenReturn(104);
+		int[][][] chunks = new int[1][13][13];
+		chunks[0][2][2] = ((2360 / 8) << 14) | ((7392 / 8) << 3);
+		when(view.getInstanceTemplateChunks()).thenReturn(chunks);
+		when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(view);
+		when(client.getTopLevelWorldView()).thenReturn(view);
+		when(player.getWorldView()).thenReturn(view);
+		when(player.getLocalLocation()).thenReturn(new LocalPoint(17 << 7, 20 << 7, WorldView.TOPLEVEL));
+		when(player.getWorldLocation()).thenReturn(new WorldPoint(10529, 3932, 0));
+		return player;
 	}
 
 	@Test

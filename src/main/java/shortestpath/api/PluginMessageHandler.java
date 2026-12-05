@@ -7,6 +7,8 @@ import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -155,19 +157,46 @@ public class PluginMessageHandler implements QueryResponder
 	}
 
 	/**
-	 * The packed start of a plugin message path, defaulting to the player's location, which in an
-	 * instance is the real map tile the instance copies, as for every other route start.
+	 * The packed start of a plugin message path, defaulting to the player's location. Inside an
+	 * instance this is the real map tile the instance copies, as for every other route start.
 	 * {@link WorldPointUtil#UNDEFINED} when there is neither.
 	 */
 	private int parseStart(Object objStart)
 	{
 		int start = (objStart instanceof WorldPoint) ? WorldPointUtil.packWorldPoint((WorldPoint) objStart)
 			: ((objStart instanceof Integer) ? ((int) objStart) : WorldPointUtil.UNDEFINED);
-		if (start == WorldPointUtil.UNDEFINED && client.getLocalPlayer() != null)
+		if (start != WorldPointUtil.UNDEFINED)
+		{
+			return realTile(start);
+		}
+		if (client.getLocalPlayer() != null)
 		{
 			start = WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer());
 		}
 		return start;
+	}
+
+	/**
+	 * {@code start} moved off the instance's own copy of a tile, which is what
+	 * {@code Player#getWorldLocation} gives inside one and what callers such as Quest Helper send,
+	 * onto the real tile it copies. The copy has no collision data, so a route can never start on it.
+	 * Any other tile is returned unchanged.
+	 */
+	private int realTile(int start)
+	{
+		WorldView view = client.getTopLevelWorldView();
+		if (view == null || !view.isInstance() || WorldPointUtil.unpackWorldPlane(start) != view.getPlane())
+		{
+			return start;
+		}
+		LocalPoint local = LocalPoint.fromWorld(view, WorldPointUtil.unpackWorldX(start),
+			WorldPointUtil.unpackWorldY(start));
+		if (local == null)
+		{
+			return start;
+		}
+		int real = WorldPointUtil.fromLocalInstance(client, local);
+		return real == WorldPointUtil.UNDEFINED ? start : real;
 	}
 
 	/**
