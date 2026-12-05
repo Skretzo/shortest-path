@@ -24,6 +24,7 @@ public class WildernessCheckerTest
 	private static final int WILDERNESS_GOD_WARS_DUNGEON_UPSTAIRS = WorldPointUtil.packWorldPoint(3065, 10155, 3);
 
 	private static final int WILDERNESS_FEROX_ENCLAVE = WorldPointUtil.packWorldPoint(3134, 3629, 0);
+	private static final int WILDERNESS_FEROX_ENCLAVE_UNDERGROUND = WorldPointUtil.packWorldPoint(3164, 10043, 0);
 	private static final int NON_WILDERNESS_PENINSULA = WorldPointUtil.packWorldPoint(3009, 3531, 0);
 
 	private static final int WILDERNESS_BANDIT_CAMP = WorldPointUtil.packWorldPoint(3037, 3700, 0);
@@ -43,6 +44,7 @@ public class WildernessCheckerTest
 
 		assertFalse(WildernessChecker.isInWilderness(NON_WILDERNESS_PENINSULA));
 		assertFalse(WildernessChecker.isInWilderness(WILDERNESS_FEROX_ENCLAVE));
+		assertFalse(WildernessChecker.isInWilderness(WILDERNESS_FEROX_ENCLAVE_UNDERGROUND));
 	}
 
 	@Test

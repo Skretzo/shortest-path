@@ -61,16 +61,16 @@ public class AStarAvoidWildernessParityTest
 	@Test
 	public void wildernessCannotBeEnteredOnFootWhileAvoidingIt()
 	{
-		// Every walking route to Ferox crosses the wilderness; with no teleports enabled both
-		// backends must give up.
-		PathfinderConfig config = config(true, false);
+		// Every walking route to Ferox crosses the wilderness; with no teleports or portals
+		// enabled both backends must give up.
+		PathfinderConfig config = config(true, false, false);
 		PathfinderResult legacy = legacy(config, LUMBRIDGE, FEROX_ENCLAVE);
 		AStarPathfinder aStar = aStar(config, LUMBRIDGE, FEROX_ENCLAVE);
 		assertFalse("legacy reached Ferox without entering the wilderness", legacy.isReached());
 		assertFalse("aStar entered the wilderness while avoiding it", aStar.getResult().isReached());
 
 		// Without the gate the same search walks straight through, and pays the same as legacy.
-		config = config(false, false);
+		config = config(false, false, false);
 		legacy = legacy(config, LUMBRIDGE, FEROX_ENCLAVE);
 		aStar = aStar(config, LUMBRIDGE, FEROX_ENCLAVE);
 		assertTrue(legacy.isReached());
@@ -170,6 +170,12 @@ public class AStarAvoidWildernessParityTest
 	/** A maxed account with no items and, optionally, wilderness obelisks and minigame teleports. */
 	private static PathfinderConfig config(boolean avoidWilderness, boolean teleports)
 	{
+		return config(avoidWilderness, teleports, true);
+	}
+
+	/** As above, optionally without teleportation portals. */
+	private static PathfinderConfig config(boolean avoidWilderness, boolean teleports, boolean portals)
+	{
 		Client client = mock(Client.class);
 		TestShortestPathConfig settings = new TestShortestPathConfig();
 		ItemContainer empty = mock(ItemContainer.class);
@@ -186,6 +192,7 @@ public class AStarAvoidWildernessParityTest
 		settings.set("avoidWilderness", avoidWilderness);
 		settings.set("useWildernessObelisks", teleports);
 		settings.set("useTeleportationMinigames", teleports);
+		settings.set("useTeleportationPortals", portals);
 
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
 		config.refresh();

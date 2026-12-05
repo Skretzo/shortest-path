@@ -60,6 +60,9 @@ public enum TeleportCapability
 		{3141, 3625, 14, 11}, {3141, 3619, 7, 6}, {2997, 3525, 34, 9}, {3005, 3534, 21, 10}, {3000, 3534, 5, 5},
 		{3031, 3525, 2, 2}};
 
+	/** {left, bottom, width, height} of Ferox Enclave's cellar, inside the underground wilderness area. */
+	static final int[] NOT_WILDERNESS_UNDERGROUND = {3158, 10022, 18, 23};
+
 	public static TeleportCapability at(int tile)
 	{
 		return at(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
@@ -72,7 +75,7 @@ public enum TeleportCapability
 		if (y >= 9918)
 		{
 			if (y >= 10376) return ALL;
-			return y >= 10155 ? OVER_30 : y >= 10075 ? OVER_20 : OVER_0;
+			return y >= 10155 ? OVER_30 : y >= 10075 ? OVER_20 : inArea(NOT_WILDERNESS_UNDERGROUND, x, y) ? ALL : OVER_0;
 		}
 		if (x >= 3392) return ALL;
 		if (y >= 3760 && y < 4208) return OVER_30;
