@@ -572,4 +572,16 @@ public class PathAnnotator
 		}
 		return null;
 	}
+
+	/** Every teleport usable from anywhere, including those the player cannot currently use. */
+	public Transport[] getAllTeleports()
+	{
+		return pathfinderConfig == null ? new Transport[0] : pathfinderConfig.getAllTeleports();
+	}
+
+	/** The config the annotator reads, for the route explanations. */
+	public PathfinderConfig getPathfinderConfig()
+	{
+		return pathfinderConfig;
+	}
 }

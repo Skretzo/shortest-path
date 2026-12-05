@@ -5,6 +5,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.*;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.pathfinder.astar.*;
+import shortestpath.transport.Transport;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -53,6 +54,13 @@ public final class AStarPathfinder implements ActiveSearch
 	private volatile List<Integer> keptStepIndices = List.of();
 	private volatile boolean graphReused;
 	private volatile boolean targetReused;
+	// What transport previews need from a search that reached a target.
+	private volatile PreparedTarget reachedTarget;
+	private volatile AStarRoute reachedRoute;
+	private volatile SiteGraph reachedGraph;
+	private volatile StartOverlay reachedStartOverlay;
+	private volatile List<AlternativeRoute> alternatives = List.of();
+	private volatile int selectedRoute;
 
 	public AStarPathfinder(PathfinderConfig config, RoutingStatic routingStatic, int start, Set<Integer> targets,
 		Runnable completionCallback)
@@ -222,7 +230,9 @@ public final class AStarPathfinder implements ActiveSearch
 	public List<PathStep> getPath()
 	{
 		List<PathStep> shown = provisionalPath;
-		return shown != null ? shown : path;
+		if (shown != null) return shown;
+		AlternativeRoute selected = selectedAlternative();
+		return selected != null ? selected.getPathSteps() : path;
 	}
 
 	/**
@@ -267,6 +277,8 @@ public final class AStarPathfinder implements ActiveSearch
 	@Override
 	public PathfinderResult getResult()
 	{
+		AlternativeRoute selected = selectedAlternative();
+		if (selected != null) return selected.getResult();
 		return stats.started && stats.ended ? result : null;
 	}
 
@@ -315,7 +327,9 @@ public final class AStarPathfinder implements ActiveSearch
 	 */
 	@Override
 	public List<Integer> getClickPoints()
-	{ return clickPoints;
+	{
+		AlternativeRoute selected = selectedAlternative();
+		return selected != null ? selected.getClickPoints() : clickPoints;
 	}
 
 	/**
@@ -443,6 +457,10 @@ public final class AStarPathfinder implements ActiveSearch
 				{
 					best = current;
 					found = current.route();
+					reachedTarget = prepared.value();
+					reachedRoute = found;
+					reachedGraph = graph.value();
+					reachedStartOverlay = startOverlay;
 				}
 				else if (timedOut.get() && !cancelled)
 				{
@@ -517,6 +535,84 @@ public final class AStarPathfinder implements ActiveSearch
 			stats.end();
 			if (completionCallback != null) completionCallback.run();
 		}
+	}
+
+	@Override
+	public List<AlternativeRoute> getAlternatives()
+	{
+		return alternatives;
+	}
+
+	@Override
+	public int getSelectedRoute()
+	{
+		return selectedRoute;
+	}
+
+	@Override
+	public void selectRoute(int route)
+	{
+		if (route >= 0 && route <= alternatives.size()) selectedRoute = route;
+	}
+
+	@Override
+	public List<PathStep> getRoutePath(int route)
+	{
+		return route == 0 ? path : alternatives.get(route - 1).getPathSteps();
+	}
+
+	private AlternativeRoute selectedAlternative()
+	{
+		int route = selectedRoute;
+		return route == 0 ? null : alternatives.get(route - 1);
+	}
+
+	/**
+	 * The fastest route taking one of {@code vias}, searched on the calling thread, or why there is
+	 * none; see {@link ViaRoutes}. A found route is shown as route 1, after the search's own route 0,
+	 * so the player can follow it like any other route.
+	 */
+	@Override
+	public ViaRoute findVia(Collection<Transport> vias)
+	{
+		return showVia(previewVia(vias, () -> false));
+	}
+
+	/**
+	 * As {@link #findVia} without showing the route: a hovered "why not?" answers first and is
+	 * shown only if the player asks. {@code stop} abandons the search, as for a hover moved on.
+	 */
+	@Override
+	public ViaRoute previewVia(Collection<Transport> vias, BooleanSupplier stop)
+	{
+		PreparedTarget target = reachedTarget;
+		AStarRoute first = reachedRoute;
+		if (target == null || first == null) return ViaRoute.failed(ViaRoute.Outcome.NO_ROUTE_FROM_IT);
+		SearchDeadline deadline = new SearchDeadline(cutoffMillis);
+		ViaRoutes.Via found = ViaRoutes.find(reachedGraph, collision, target, start, reachedStartOverlay, vias,
+			restrictions, goals::accepts, () -> cancelled || stop.getAsBoolean() || deadline.expired());
+		if (found.outcome() != ViaRoute.Outcome.FOUND) return ViaRoute.failed(found.outcome());
+		AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account, restrictions)
+			.canonicalize(found.route());
+		List<PathStep> steps = walked.path();
+		PathfinderResult route = new PathfinderResult(start, last(steps), true, steps, last(steps), found.duration(),
+			0, 0, found.searchNanos(), PathTerminationReason.TARGET_REACHED, null, arrival(steps));
+		// The route names the transport it took; every via is one way to make the same journey.
+		Transport taken = vias.iterator().next();
+		for (PathStep step : found.route().steps())
+			if (step.getTransport() != null && vias.contains(step.getTransport())) taken = step.getTransport();
+		return new ViaRoute(ViaRoute.Outcome.FOUND, new AlternativeRoute(route, walked.clickPoints(),
+			found.duration() - first.cost(first.size() - 1), found.searchNanos(), taken), -1);
+	}
+
+	/** Shows a route {@link #previewVia} found as route 1, replacing any earlier one. */
+	@Override
+	public ViaRoute showVia(ViaRoute preview)
+	{
+		if (preview.getRoute() == null) return preview;
+		alternatives = List.of(preview.getRoute());
+		selectedRoute = 1;
+		return new ViaRoute(preview.getOutcome(), preview.getRoute(), 1);
 	}
 
 	/** The arrival of a route that reached a goal, read from where and in which layer it ends. */

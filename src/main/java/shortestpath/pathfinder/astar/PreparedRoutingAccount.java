@@ -102,6 +102,13 @@ public final class PreparedRoutingAccount
 	{
 		return IntArrays.binarySearch(accessibleBankTiles, packedTile) >= 0;
 	}
+
+	/** The bank tiles this account may use, in unsigned order. */
+	int[] accessibleBankTiles()
+	{
+		return accessibleBankTiles.clone();
+	}
+
 	/** The cost of switching into the banked layer at the accessible bank {@code packedTile}. */
 	public int bankVisitCost(int packedTile)
 	{

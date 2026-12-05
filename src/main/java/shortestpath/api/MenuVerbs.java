@@ -13,6 +13,7 @@ import net.runelite.client.util.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.WhyNotCandidates;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.widgets.WidgetGeometry;
 
@@ -38,11 +39,13 @@ public class MenuVerbs
 	private static final String FLASH_ICONS = "Flash icons";
 	private static final String START = ColorUtil.wrapWithColorTag("Start", JagexColors.MENU_TARGET);
 	private static final String TARGET = ColorUtil.wrapWithColorTag("Target", JagexColors.MENU_TARGET);
+	private static final String WHY_NOT = "Why not";
 
 	private final Client client;
 	private final PathScheduler scheduler;
 	private final PathAnnotator annotator;
 	private final WidgetGeometry geometry;
+	private final WhyNotQueries queries;
 
 	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
@@ -61,6 +64,7 @@ public class MenuVerbs
 				client.getMouseCanvasPosition().getY()))
 			{
 				addSurfaceEntries(event, 0, false);
+				addWhyNotEntries(event);
 			}
 			if (event.getOption().equals(FLASH_ICONS) && annotator.hasDestination(simplify(event.getTarget())))
 			{
@@ -83,6 +87,28 @@ public class MenuVerbs
 			|| "Close Floating panel".equals(Text.removeTags(event.getOption()))))
 		{
 			addMenuEntry(event, CLEAR, PATH, 1);
+		}
+	}
+
+	/**
+	 * Offers "Why not" for the journeys landing on or leaving the clicked spot, once the route is
+	 * found. Each is answered in chat and, when there is a route, shown as one of the routes.
+	 */
+	private void addWhyNotEntries(MenuEntryAdded event)
+	{
+		for (WhyNotCandidates.Choice choice : queries.underMouse())
+		{
+			String target = ColorUtil.wrapWithColorTag(choice.getName(), JagexColors.MENU_TARGET);
+			if (Arrays.stream(client.getMenu().getMenuEntries())
+				.anyMatch(e -> e.getOption().equals(WHY_NOT) && e.getTarget().equals(target)))
+			{
+				continue;
+			}
+			client.getMenu().createMenuEntry(0)
+				.setOption(WHY_NOT)
+				.setTarget(target)
+				.setType(MenuAction.RUNELITE)
+				.onClick(entry -> queries.ask(choice));
 		}
 	}
 
