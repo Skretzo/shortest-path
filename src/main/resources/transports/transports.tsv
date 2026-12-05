@@ -2281,6 +2281,11 @@
 ## Ivandis' Tomb to Castle Drakan mines (The Blood Moon Rises stage 54)									
 3505 9858 0	3093 7453 2	Enter Cave entrance 61191				15464>53		2	
 3093 7453 2	3505 9858 0	Enter Hole 61196						2	
+## Daeyalt refinery after the rescue (The Blood Moon Rises stage 62)									
+3116 7473 2	3169 7456 0	Enter Tunnel 61197				15464>61		1	
+3169 7456 0	3116 7473 2	Enter Tunnel 61201				15464>61		1	
+3182 7469 0	3170 7573 0	Enter Entry 61203				15464>61		1	
+3170 7573 0	3182 7469 0	Enter Entry 61206						1	
 									
 # Darkmeyer									
 3627 3328 0	3627 3332 0	Enter Cracked wall 39170							
