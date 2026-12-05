@@ -2,7 +2,9 @@ package shortestpath;
 
 import com.google.inject.*;
 import java.awt.event.KeyEvent;
+import java.util.List;
 import java.util.Set;
+import javax.swing.SwingUtilities;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
@@ -24,9 +26,11 @@ import net.runelite.client.util.ImageUtil;
 import shortestpath.api.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.overlay.*;
+import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.poh.PohService;
 import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.RouteChoices;
 import shortestpath.sailing.SailingService;
 import shortestpath.scheduler.*;
 import shortestpath.settings.*;
@@ -113,7 +117,7 @@ public class ShortestPathPlugin extends Plugin
 	// Built in startUp — the overlay references it bundles are @Inject
 	// fields, so the composite cannot exist before injection completes.
 	private PluginOverlays pluginOverlays;
-	private final KeyListener clearPathKeylistener = new KeyListener()
+	private final KeyListener hotkeyListener = new KeyListener()
 	{
 		@Override
 		public void keyTyped(KeyEvent e)
@@ -127,6 +131,11 @@ public class ShortestPathPlugin extends Plugin
 			{
 				scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			}
+			if (config.nextRouteHotkey().matches(e))
+			{
+				scheduler.selectNextRoute();
+				clientThread.invokeLater(ShortestPathPlugin.this::announceSelectedRoute);
+			}
 		}
 
 		@Override
@@ -134,6 +143,15 @@ public class ShortestPathPlugin extends Plugin
 		{
 		}
 	};
+
+	private void announceSelectedRoute()
+	{
+		ActiveSearch search = scheduler.getActiveSearch();
+		if (search != null)
+		{
+			client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", RouteChoices.describeSelected(search), null);
+		}
+	}
 
 	@Provides
 	public ShortestPathConfig provideConfig(ConfigManager configManager)
@@ -179,12 +197,20 @@ public class ShortestPathPlugin extends Plugin
 			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay, debugOverlayPanel);
 		pluginOverlays.register(overlayManager, settings.bool(ConfigKey.DRAW_DEBUG_PANEL));
 
-		keyManager.registerKeyListener(clearPathKeylistener);
+		keyManager.registerKeyListener(hotkeyListener);
 		pohService.loadFromProfile();
 		itemState.loadFromProfile();
 
 		panel = new ShortestPathPanel(settings, client, clientThread, itemManager,
 			spriteManager, itemState, eventBus, this);
+		// The listener runs on the pathfinding thread, possibly after shutDown clears the field.
+		ShortestPathPanel routesPanel = panel;
+		routesPanel.onRouteChosen(scheduler::selectRoute);
+		scheduler.setRoutesListener(() ->
+		{
+			List<RouteChoices.Choice> choices = RouteChoices.choices(scheduler.getActiveSearch());
+			SwingUtilities.invokeLater(() -> routesPanel.showRoutes(choices));
+		});
 		navButton = NavigationButton.builder()
 			.tooltip("Shortest Path")
 			.icon(ImageUtil.loadImageResource(ShortestPathPlugin.class, "/shortestpath/panel_icon.png"))
@@ -209,7 +235,7 @@ public class ShortestPathPlugin extends Plugin
 
 		scheduler.shutdown();
 
-		keyManager.unregisterKeyListener(clearPathKeylistener);
+		keyManager.unregisterKeyListener(hotkeyListener);
 
 		if (navButton != null)
 		{
@@ -217,6 +243,7 @@ public class ShortestPathPlugin extends Plugin
 			navButton = null;
 		}
 
+		scheduler.setRoutesListener(PathScheduler.NO_ROUTES_LISTENER);
 		if (panel != null)
 		{
 			// The settings service is a singleton — release this panel's
