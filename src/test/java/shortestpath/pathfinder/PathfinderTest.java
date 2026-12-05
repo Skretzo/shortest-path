@@ -13,6 +13,7 @@ import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
@@ -487,20 +488,54 @@ public class PathfinderTest
 	{
 		// Cabin Fever halves charter fares (https://oldschool.runescape.wiki/w/Charter_ship).
 		// With 2,500 coins, Civitas illa Fortis -> Port Tyras is a direct 1,600 coin fare,
-		// not a detour via Mos Le'Harmless, whose fares are listed halved already.
-		config.set("useCharterShips", true);
-		setupInventory(new Item(ItemID.COINS, 2500));
-		setupEquipment();
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE);
-
-		Pathfinder pathfinder = runPathfinder(
-			WorldPointUtil.packWorldPoint(1743, 3136, 0),
-			WorldPointUtil.packWorldPoint(2142, 3122, 0));
+		// not a detour via Mos Le'Harmless.
+		Pathfinder pathfinder = runCivitasToPortTyrasCharter(2500, QuestState.FINISHED);
 
 		assertTrue("expected path to reach Port Tyras",
 			pathfinder.getResult() != null && pathfinder.getResult().isReached());
+		assertTrue("expected the direct half-price charter to Port Tyras",
+			usedTransportWithDisplayInfo(pathfinder, TransportType.CHARTER_SHIP, "8: Port Tyras"));
 		assertFalse("expected the direct half-price charter, not a detour via Mos Le'Harmless",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.CHARTER_SHIP, "Mos Le'Harmless"));
+	}
+
+	@Test
+	public void testCharterFaresAreNotHalvedBeforeCabinFever()
+	{
+		// Without Cabin Fever the Civitas illa Fortis -> Port Tyras fare is the full 3,200 coins,
+		// which 2,500 coins cannot pay.
+		Pathfinder pathfinder = runCivitasToPortTyrasCharter(2500, QuestState.NOT_STARTED);
+
+		assertFalse("expected no half-price charter to Port Tyras before Cabin Fever",
+			usedTransportWithDisplayInfo(pathfinder, TransportType.CHARTER_SHIP, "8: Port Tyras"));
+	}
+
+	@Test
+	public void testCharterPaysFullFareBeforeCabinFever()
+	{
+		// Without Cabin Fever the direct charter is still available for the full 3,200 coins.
+		Pathfinder pathfinder = runCivitasToPortTyrasCharter(3200, QuestState.NOT_STARTED);
+
+		assertTrue("expected path to reach Port Tyras",
+			pathfinder.getResult() != null && pathfinder.getResult().isReached());
+		assertTrue("expected the direct full-price charter to Port Tyras",
+			usedTransportWithDisplayInfo(pathfinder, TransportType.CHARTER_SHIP, "8: Port Tyras"));
+	}
+
+	private Pathfinder runCivitasToPortTyrasCharter(int coins, QuestState cabinFeverState)
+	{
+		config.set("useCharterShips", true);
+		setupInventory(new Item(ItemID.COINS, coins));
+		setupEquipment();
+		pathfinderConfig = new CabinFeverPathfinderConfig(client, config, cabinFeverState);
+		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
+		when(client.getBoostedSkillLevel(any(Skill.class))).thenReturn(99);
+		config.set("useTeleportationItems", TeleportationItem.NONE);
+		pathfinderConfig.refresh();
+
+		return runPathfinder(
+			WorldPointUtil.packWorldPoint(1743, 3136, 0),
+			WorldPointUtil.packWorldPoint(2142, 3122, 0));
 	}
 
 	@Test
@@ -3684,6 +3719,24 @@ public class PathfinderTest
 		int withHighPrayer = PathfinderConfig.computeCombatLevel(60, 60, 60, 60, 1, 1, 99);
 		assertTrue("Higher prayer should yield a higher or equal combat level",
 			withHighPrayer >= withLowPrayer);
+	}
+
+	/** Every quest is finished except Cabin Fever, which takes the given state. */
+	private static final class CabinFeverPathfinderConfig extends TestPathfinderConfig
+	{
+		private final QuestState cabinFeverState;
+
+		private CabinFeverPathfinderConfig(Client client, ShortestPathConfig config, QuestState cabinFeverState)
+		{
+			super(client, config, QuestState.FINISHED, true, true);
+			this.cabinFeverState = cabinFeverState;
+		}
+
+		@Override
+		public QuestState getQuestState(Quest quest)
+		{
+			return quest == Quest.CABIN_FEVER ? cabinFeverState : QuestState.FINISHED;
+		}
 	}
 
 	private static final class ChangingTimePathfinderConfig extends TestPathfinderConfig
