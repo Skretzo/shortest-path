@@ -173,6 +173,8 @@ public final class SailingQuery
 			// Leaving the boat the route started aboard: the start is the boat at sea
 			if (fromBoat) out.set(out.size() - 1, PathStep.sailing(start, banked));
 			boolean ashore = !seaTargets.contains(step.getPackedPosition());
+			tiles = fromBerth(tiles, fromBoat ? null : SailingMoorings.atLand(transport.getOrigin()),
+				ashore ? SailingMoorings.atLand(step.getPackedPosition()) : null);
 			for (int k = 0; k < tiles.length; k++)
 			{
 				Transport shown = k == 0 && !ashore && !fromBoat ? transport : null;
@@ -190,6 +192,19 @@ public final class SailingQuery
 		}
 		nanos += System.nanoTime() - started;
 		return new Filled(out, indices);
+	}
+
+	/**
+	 * {@code tiles}, from where the boat is moored at {@code from} and to where it moors at {@code to} (either null for
+	 * none): a stretch is drawn from the dock, not from where the boat first reaches open water.
+	 */
+	private static int[] fromBerth(int[] tiles, SailingMooring from, SailingMooring to)
+	{
+		List<Integer> out = new ArrayList<>(tiles.length + 2);
+		if (from != null && tiles[0] != from.berthTile()) out.add(from.berthTile());
+		for (int tile : tiles) out.add(tile);
+		if (to != null && tiles[tiles.length - 1] != to.berthTile()) out.add(to.berthTile());
+		return out.stream().mapToInt(Integer::intValue).toArray();
 	}
 
 	private int[] draw(Transport transport)
