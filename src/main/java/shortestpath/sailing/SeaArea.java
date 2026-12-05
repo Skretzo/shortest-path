@@ -25,16 +25,4 @@ public enum SeaArea
 	public static final Set<SeaArea> NONE = Collections.unmodifiableSet(EnumSet.noneOf(SeaArea.class));
 	/** Every restricted area. */
 	public static final Set<SeaArea> ALL = Collections.unmodifiableSet(EnumSet.allOf(SeaArea.class));
-
-	/** The areas a transport file's field names, separated by {@code ;}. */
-	public static Set<SeaArea> parse(String field)
-	{
-		if (field == null || field.trim().isEmpty()) return NONE;
-		Set<SeaArea> areas = EnumSet.noneOf(SeaArea.class);
-		for (String name : field.split(";"))
-		{
-			if (!name.trim().isEmpty()) areas.add(valueOf(name.trim()));
-		}
-		return Collections.unmodifiableSet(areas);
-	}
 }

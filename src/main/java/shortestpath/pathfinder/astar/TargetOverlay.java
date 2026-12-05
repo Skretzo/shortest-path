@@ -54,15 +54,9 @@ public final class TargetOverlay
 	/**
 	 * An overlay whose targets are not destinations but places a route can go on from at a known least cost: a
 	 * heuristic towards it bounds the cost of reaching a target and carrying on from it, {@code seedCosts[i]} more
-	 * from {@code packedTargets[i]}. Both bank layers are terminal; a tile listed twice keeps its smaller cost.
+	 * from {@code packedTargets[i]}. Each target is terminal in the layers of {@code terminalLayers} (null for both);
+	 * a tile listed twice keeps its smaller cost.
 	 */
-	public static TargetOverlay withSeedCosts(SiteGraph graph, CollisionMap collision, int[] packedTargets,
-		int[] seedCosts)
-	{
-		return withSeedCosts(graph, collision, packedTargets, null, seedCosts);
-	}
-
-	/** As above, each target terminal in the layers of {@code terminalLayers} (null for both). */
 	public static TargetOverlay withSeedCosts(SiteGraph graph, CollisionMap collision, int[] packedTargets,
 		int[] terminalLayers, int[] seedCosts)
 	{

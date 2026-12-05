@@ -307,7 +307,7 @@ public final class SailingQuery
 			SailingMooring here = null;
 			for (SailingMooring mooring : moorings)
 			{
-				if (!mooring.inDockingRange(boat) || !mooring.fits(vessel) || stored.launch(vessel, mooring) < 0) continue;
+				if (!mooring.inDockingRange(boat) || !mooring.fits(vessel) || !stored.hasLegs(vessel, mooring)) continue;
 				if (here == null || Tiles.distance(boat, mooring.berthTile()) < Tiles.distance(boat, here.berthTile())) here = mooring;
 			}
 			if (here == null) return;

@@ -80,7 +80,7 @@ public final class SailingTransports
 			for (SailingMooring mooring : moorings)
 			{
 				int coins = boat.boardingCost(mooring);
-				if (coins == SailingFleet.UNAVAILABLE || !mooring.fits(boat.vessel()) || stored.launch(boat.vessel(), mooring) < 0)
+				if (coins == SailingFleet.UNAVAILABLE || !mooring.fits(boat.vessel()) || !stored.hasLegs(boat.vessel(), mooring))
 					continue;
 				boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>()).merge(mooring, coins, Math::min);
 			}

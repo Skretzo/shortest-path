@@ -72,7 +72,7 @@ public class OwnedBoatsTest
 		SailingMooring mooring = mooring("Catherby");
 		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, 4125)),
 			new SailingFleet.Aboard(0, vessel), 1000);
-		PreparedSailingCapability onFoot = new PreparedSailingCapability(fleet, List.of(mooring)).onFoot();
+		PreparedSailingCapability onFoot = new PreparedSailingCapability(fleet, List.of(mooring), SailingTransports.NONE).onFoot();
 
 		assertTrue(onFoot.fleet().aboard() == null);
 		assertEquals(4125, onFoot.fleet().boats().get(0).boardingCost(mooring));

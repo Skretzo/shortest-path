@@ -151,15 +151,14 @@ public final class SailingLegs
 		return best;
 	}
 
-	/** Where {@code vessel} casts off from {@code from}: the start of its first leg from there; -1 if it has none. */
-	int launch(SailingVessel vessel, SailingMooring from)
+	/** Whether {@code vessel} has a leg from {@code from} to any other mooring. */
+	boolean hasLegs(SailingVessel vessel, SailingMooring from)
 	{
 		for (SailingMooring to : SailingMoorings.all())
 		{
-			Leg leg = to == from ? null : leg(vessel, from, to);
-			if (leg != null) return leg.start;
+			if (to != from && leg(vessel, from, to) != null) return true;
 		}
-		return -1;
+		return false;
 	}
 
 	/** The ticks {@code vessel} takes over {@code leg}: the leg's ticks scaled by the fastest speed over its own. */

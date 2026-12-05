@@ -41,6 +41,7 @@ import shortestpath.sailing.SailingState;
 import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.pathfinder.sailing.SailingFleet;
 import shortestpath.pathfinder.sailing.PreparedSailingCapability;
+import shortestpath.pathfinder.sailing.SailingTransports;
 import shortestpath.settings.Settings;
 
 /**
@@ -152,7 +153,7 @@ public class PathSchedulerQueryTest
 			SailingVessel.Kind.SKIFF, 256);
 		SailingFleet fleet = SailingFleet.aboard(new SailingFleet.Aboard(boatTile, skiff));
 		when(pathfinderConfig.prepareSailingCapability()).thenReturn(
-			new PreparedSailingCapability(fleet, List.of()));
+			new PreparedSailingCapability(fleet, List.of(), SailingTransports.NONE));
 		when(pathfinderConfig.getAStarHeuristicWeight()).thenReturn(1.0);
 		when(pathfinderConfig.getMap()).thenReturn(mock(CollisionMap.class));
 		Targets targets = Targets.at(Set.of(packed(3240, 3225)));

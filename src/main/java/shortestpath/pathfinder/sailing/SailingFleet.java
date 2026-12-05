@@ -95,14 +95,6 @@ public final class SailingFleet
 		this.carriedCoins = carriedCoins;
 	}
 
-	/** Each of {@code vessels} moored at every mooring ({@link Boat#everywhere}), none aboard. */
-	public static SailingFleet everywhere(List<SailingVessel> vessels)
-	{
-		List<Boat> boats = new ArrayList<>();
-		for (SailingVessel vessel : vessels) boats.add(Boat.everywhere(vessel));
-		return new SailingFleet(boats, null, Integer.MAX_VALUE);
-	}
-
 	/** Aboard {@code aboard}, with no other boats. */
 	public static SailingFleet aboard(Aboard aboard)
 	{

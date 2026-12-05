@@ -165,7 +165,7 @@ public class SailingDataTest
 		{
 			for (SailingVessel vessel : List.of(SailingVessel.of(kind, 192), SailingVessel.of(kind, 384).fullyFitted()))
 			{
-				Map<Long, Integer> edges = durations(SailingTransports.of(SailingFleet.everywhere(List.of(vessel)), moorings, legs));
+				Map<Long, Integer> edges = durations(SailingTransports.of(new SailingFleet(List.of(SailingFleet.Boat.everywhere(vessel)), null, Integer.MAX_VALUE), moorings, legs));
 				for (int i = 0; i < moorings.size(); i += 7)
 				{
 					for (int j = 3; j < moorings.size(); j += 11)

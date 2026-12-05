@@ -23,11 +23,6 @@ public final class PreparedSailingCapability
 	/** The account's transports between moorings, whose stored legs a route's drawing needs. */
 	private final SailingTransports legs;
 
-	public PreparedSailingCapability(SailingFleet fleet, List<SailingMooring> moorings)
-	{
-		this(fleet, moorings, SailingTransports.NONE);
-	}
-
 	public PreparedSailingCapability(SailingFleet fleet, List<SailingMooring> moorings, SailingTransports legs)
 	{
 		this.fleet = fleet;

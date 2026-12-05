@@ -11,6 +11,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -338,9 +339,12 @@ public class AStarSailingRoutesTest
 		assertTrue(raft.getResult().getMessage(), raft.getResult().isReached());
 	}
 
-	private static SailingFleet everywhere(SailingVessel vessel)
+	// Each of the boats moored at every mooring
+	private static SailingFleet everywhere(SailingVessel... vessels)
 	{
-		return SailingFleet.everywhere(List.of(vessel));
+		List<SailingFleet.Boat> boats = new ArrayList<>();
+		for (SailingVessel vessel : vessels) boats.add(SailingFleet.Boat.everywhere(vessel));
+		return new SailingFleet(boats, null, Integer.MAX_VALUE);
 	}
 
 	// The boat moored at no known mooring: it can't be boarded anywhere
@@ -369,7 +373,7 @@ public class AStarSailingRoutesTest
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 256);
 		SailingVessel fitted = raft.withAreas(Set.of(SeaArea.TEMPOR_TANTRUM));
 		AStarPathfinder alone = search(everywhere(fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
-		AStarPathfinder both = search(SailingFleet.everywhere(List.of(raft, fitted)), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
+		AStarPathfinder both = search(everywhere(raft, fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
 		assertEquals(alone.getResult().getPathCost(), both.getResult().getPathCost());
 		// Only the fitted raft may sail into the storm
 		SeaFlags sea = SeaFlags.of(new CollisionMap(TestWorldData.map()));

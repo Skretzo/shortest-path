@@ -33,8 +33,6 @@ public final class SailingMooring
 	 * 20 tiles across where it is marked.
 	 */
 	public static final int DOCKING_RANGE = 8;
-	/** The furthest a tile in docking range is from its berth in a straight line, in tiles. */
-	public static final double DOCKING_REACH = DOCKING_RANGE * Math.sqrt(2);
 
 	/** Index in {@link SailingMoorings#all()}: the mooring's identity within one data set. */
 	private final int id;

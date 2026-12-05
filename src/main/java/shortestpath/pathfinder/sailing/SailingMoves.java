@@ -3,8 +3,6 @@ package shortestpath.pathfinder.sailing;
 import java.util.Arrays;
 
 import net.runelite.api.Perspective;
-import lombok.*;
-import lombok.experimental.Accessors;
 
 /**
  * The moves the sailing search uses for one boat speed.
@@ -51,31 +49,24 @@ public final class SailingMoves
 	// These moves and the slowed ones, computed on first use
 	private volatile SailingMoves withSlow;
 
-	@Getter @Accessors(fluent = true) private final double speed;
 	private final int[] dx;
 	private final int[] dy;
 	private final int[] ticks;
 	private final int[] headings;
 	private final String[] names;
-	private final double longestMove, topSpeed;
+	private final double topSpeed;
 
-	private SailingMoves(double speed, int[] dx, int[] dy, int[] ticks, int[] headings, String[] names)
+	private SailingMoves(int[] dx, int[] dy, int[] ticks, int[] headings, String[] names)
 	{
-		this.speed = speed;
 		this.dx = dx;
 		this.dy = dy;
 		this.ticks = ticks;
 		this.headings = headings;
 		this.names = names;
-		double longest = 0, top = 0;
-		for (int move = 0; move < dx.length; move++)
-		{
-			longest = Math.max(longest, Math.hypot(dx[move], dy[move]));
-			top = Math.max(top, Math.hypot(dx[move], dy[move]) / ticks[move]);
-		}
-		buildFacets();
-		longestMove = longest;
+		double top = 0;
+		for (int move = 0; move < dx.length; move++) top = Math.max(top, Math.hypot(dx[move], dy[move]) / ticks[move]);
 		topSpeed = top;
+		buildFacets();
 	}
 
 	/**
@@ -122,7 +113,7 @@ public final class SailingMoves
 			// stale base-speed reading must not produce a search that can never move
 			return ESTIMATE;
 		}
-		return new SailingMoves(tilesPerTick, Arrays.copyOf(dx, count), Arrays.copyOf(dy, count),
+		return new SailingMoves(Arrays.copyOf(dx, count), Arrays.copyOf(dy, count),
 			Arrays.copyOf(ticks, count), Arrays.copyOf(headings, count),
 			Arrays.copyOf(names, count));
 	}
@@ -149,7 +140,7 @@ public final class SailingMoves
 			bh[count] = SLOW.headings[move];
 			bn[count++] = SLOW.names[move] + " slowly";
 		}
-		both = new SailingMoves(speed, Arrays.copyOf(bx, count), Arrays.copyOf(by, count), Arrays.copyOf(bt, count),
+		both = new SailingMoves(Arrays.copyOf(bx, count), Arrays.copyOf(by, count), Arrays.copyOf(bt, count),
 			Arrays.copyOf(bh, count), Arrays.copyOf(bn, count));
 		withSlow = both;
 		return both;
@@ -203,14 +194,6 @@ public final class SailingMoves
 	}
 
 	/** A lower bound on the ticks to sail (x, y) tiles by these moves, however they are combined. */
-	public double openWaterTicks(int x, int y)
-	{
-		double most = 0;
-		for (int i = 0; i < facetX.length; i++) most = Math.max(most, facetX[i] * x + facetY[i] * y);
-		return most;
-	}
-
-	/** {@link #openWaterTicks(int, int)} for a displacement off the tile grid. */
 	public double openWaterTicks(double x, double y)
 	{
 		double most = 0;
@@ -255,12 +238,6 @@ public final class SailingMoves
 	public double distance(int move)
 	{
 		return Math.hypot(dx[move], dy[move]);
-	}
-
-	/** The farthest any move sails, in tiles. */
-	public double longestMove()
-	{
-		return longestMove;
 	}
 
 	/** The fastest any move sails in a straight line, in tiles per tick. */

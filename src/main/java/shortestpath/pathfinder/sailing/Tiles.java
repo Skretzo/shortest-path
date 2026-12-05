@@ -17,14 +17,6 @@ final class Tiles
 			WorldPointUtil.unpackWorldY(a) - WorldPointUtil.unpackWorldY(b));
 	}
 
-	/** The least distance from any of {@code tiles} to {@code b}, or {@link Double#MAX_VALUE} for none. */
-	static double distance(int[] tiles, int b)
-	{
-		double least = Double.MAX_VALUE;
-		for (int tile : tiles) least = Math.min(least, distance(tile, b));
-		return least;
-	}
-
 	/** The tiles on {@code centre}'s plane whose centres are within {@code radius} tiles of its centre. */
 	static int[] within(int centre, double radius)
 	{

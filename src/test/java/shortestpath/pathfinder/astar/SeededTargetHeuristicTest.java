@@ -34,7 +34,7 @@ public class SeededTargetHeuristicTest
 		SiteGraph graph = new SiteGraph(stat, account);
 		int[] targets = {tile(10), tile(25), tile(40)};
 		int[] seeds = {30, 2, 7};
-		TargetOverlay overlay = TargetOverlay.withSeedCosts(graph, collision, targets, seeds);
+		TargetOverlay overlay = TargetOverlay.withSeedCosts(graph, collision, targets, null, seeds);
 		PreparedHeuristic seeded = PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay));
 		for (int x = 10; x <= 40; x++)
 		{
