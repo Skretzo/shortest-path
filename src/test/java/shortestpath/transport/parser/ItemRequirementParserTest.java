@@ -14,73 +14,111 @@ import shortestpath.requirement.model.Unlock;
  */
 public class ItemRequirementParserTest
 {
+	/**
+	 * Asserts the parse fails with exactly {@link IllegalArgumentException}.
+	 * A {@link NumberFormatException} is a subclass and would be softened into
+	 * dropping the whole Items cell, so it must not satisfy these tests.
+	 */
+	private static void assertRejected(String cell)
+	{
+		try
+		{
+			new ItemRequirementParser().parse(cell);
+		}
+		catch (IllegalArgumentException e)
+		{
+			Assert.assertSame("Wrong exception type for " + cell,
+				IllegalArgumentException.class, e.getClass());
+			return;
+		}
+		Assert.fail("Expected IllegalArgumentException for " + cell);
+	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void zeroQuantityUnlockIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=0");
+		assertRejected("UNLOCK_XERICS_HONOUR=0");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void greaterThanOneQuantityUnlockIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=2");
+		assertRejected("UNLOCK_XERICS_HONOUR=2");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void negativeQuantityUnlockIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=-1");
+		assertRejected("UNLOCK_XERICS_HONOUR=-1");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void unknownUnlockNameIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_BOGUS=1");
+		assertRejected("UNLOCK_BOGUS=1");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void nonNumericUnlockQuantityIsRejected()
 	{
-		new ItemRequirementParser().parse("13393=1&UNLOCK_XERICS_HONOUR=abc");
+		assertRejected("13393=1&UNLOCK_XERICS_HONOUR=abc");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void missingQuantityUnlockIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR");
+		assertRejected("UNLOCK_XERICS_HONOUR");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
+	public void emptyQuantityUnlockIsRejected()
+	{
+		assertRejected("UNLOCK_XERICS_HONOUR=");
+	}
+
+	@Test
+	public void extraEqualsUnlockIsRejected()
+	{
+		assertRejected("UNLOCK_XERICS_HONOUR=1=1");
+	}
+
+	@Test
 	public void overflowingUnlockQuantityIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=99999999999");
+		assertRejected("UNLOCK_XERICS_HONOUR=99999999999");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void leadingZeroUnlockQuantityIsRejected()
 	{
 		// '=1' is a grammar contract: only the literal string "1" is legal,
-		// matching check_tsv.py's string-level check.
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=01");
+		// so numerically equal spellings such as '01' are malformed.
+		assertRejected("UNLOCK_XERICS_HONOUR=01");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void signedUnlockQuantityIsRejected()
 	{
-		new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=+1");
+		assertRejected("UNLOCK_XERICS_HONOUR=+1");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
+	public void lowercaseUnlockWithBadQuantityIsRejected()
+	{
+		// The cell is uppercased before parsing, so case never hides a bad token.
+		assertRejected("unlock_xerics_honour=2");
+	}
+
+	@Test
 	public void nonOneUnlockInsideOrGroupIsRejected()
 	{
-		new ItemRequirementParser().parse("AXE=1|UNLOCK_XERICS_HONOUR=2");
+		assertRejected("AXE=1|UNLOCK_XERICS_HONOUR=2");
 	}
 
-	@Test(expected = IllegalArgumentException.class)
+	@Test
 	public void nonOneUnlockInsideAndGroupIsRejected()
 	{
-		new ItemRequirementParser().parse("13393=1&UNLOCK_XERICS_HONOUR=0");
+		assertRejected("13393=1&UNLOCK_XERICS_HONOUR=0");
 	}
 
 	@Test
@@ -97,5 +135,46 @@ public class ItemRequirementParserTest
 		ItemRequirement.Branch branch = requirement.getBranches().get(0);
 		Assert.assertTrue("Branch must be unlock-only", branch.isUnlockOnly());
 		Assert.assertEquals("Branch carries the named unlock", Unlock.XERICS_HONOUR, branch.getUnlock());
+	}
+
+	@Test
+	public void lowercaseUnlockTokenParses()
+	{
+		TransportItems items = new ItemRequirementParser().parse("unlock_xerics_honour=1");
+
+		Assert.assertNotNull("Lowercase UNLOCK_*=1 must parse", items);
+		ItemRequirement.Branch branch = items.getRequirements().get(0).getBranches().get(0);
+		Assert.assertEquals(Unlock.XERICS_HONOUR, branch.getUnlock());
+	}
+
+	@Test
+	public void unlockInsideOrGroupIsAReliefAlternative()
+	{
+		TransportItems items = new ItemRequirementParser().parse("1351=1|UNLOCK_CANOE_AXE=1");
+
+		Assert.assertNotNull("OR group with an unlock must parse", items);
+		Assert.assertEquals("One ANDed requirement", 1, items.getRequirements().size());
+
+		ItemRequirement requirement = items.getRequirements().get(0);
+		Assert.assertEquals("Item branch plus unlock branch", 2, requirement.getBranches().size());
+		Assert.assertFalse("First branch is the carried item", requirement.getBranches().get(0).isUnlockOnly());
+
+		ItemRequirement.Branch unlockBranch = requirement.getBranches().get(1);
+		Assert.assertTrue("Second branch is unlock-only", unlockBranch.isUnlockOnly());
+		Assert.assertEquals(Unlock.CANOE_AXE, unlockBranch.getUnlock());
+	}
+
+	@Test
+	public void unlockInsideAndGroupIsAGate()
+	{
+		TransportItems items = new ItemRequirementParser().parse("13393=1&UNLOCK_XERICS_HONOUR=1");
+
+		Assert.assertNotNull("AND group with an unlock must parse", items);
+		Assert.assertEquals("Item requirement and unlock gate", 2, items.getRequirements().size());
+		Assert.assertFalse(items.getRequirements().get(0).getBranches().get(0).isUnlockOnly());
+
+		ItemRequirement.Branch gate = items.getRequirements().get(1).getBranches().get(0);
+		Assert.assertTrue("Second requirement is an unlock-only gate", gate.isUnlockOnly());
+		Assert.assertEquals(Unlock.XERICS_HONOUR, gate.getUnlock());
 	}
 }
