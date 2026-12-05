@@ -155,7 +155,8 @@ public class PluginMessageHandler implements QueryResponder
 	}
 
 	/**
-	 * The packed start of a plugin message path, defaulting to the player's location.
+	 * The packed start of a plugin message path, defaulting to the player's location, which in an
+	 * instance is the real map tile the instance copies, as for every other route start.
 	 * {@link WorldPointUtil#UNDEFINED} when there is neither.
 	 */
 	private int parseStart(Object objStart)
@@ -164,7 +165,7 @@ public class PluginMessageHandler implements QueryResponder
 			: ((objStart instanceof Integer) ? ((int) objStart) : WorldPointUtil.UNDEFINED);
 		if (start == WorldPointUtil.UNDEFINED && client.getLocalPlayer() != null)
 		{
-			start = WorldPointUtil.packWorldPoint(client.getLocalPlayer().getWorldLocation());
+			start = WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer());
 		}
 		return start;
 	}

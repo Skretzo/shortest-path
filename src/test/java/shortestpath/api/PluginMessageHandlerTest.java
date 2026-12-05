@@ -24,6 +24,8 @@ import org.mockito.ArgumentCaptor;
 
 import net.runelite.api.Client;
 import net.runelite.api.Player;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -154,15 +156,27 @@ public class PluginMessageHandlerTest
 	@Test
 	public void pathDispatchDefaultsStartToLocalPlayer()
 	{
+		// In an instance the player's world location is the instance's own copy (x=10529, y=3932 in
+		// the bug report); the route starts on the real map tile that the instance copies.
 		int target = packed(3300, 3300);
 		Player player = mock(Player.class);
-		when(player.getWorldLocation()).thenReturn(new WorldPoint(3100, 3500, 0));
+		WorldView view = mock(WorldView.class);
+		when(view.getId()).thenReturn(WorldView.TOPLEVEL);
+		when(view.isInstance()).thenReturn(true);
+		when(view.getPlane()).thenReturn(0);
+		int[][][] chunks = new int[1][3][3];
+		chunks[0][2][2] = ((2360 / 8) << 14) | ((7392 / 8) << 3);
+		when(view.getInstanceTemplateChunks()).thenReturn(chunks);
+		when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(view);
+		when(player.getWorldView()).thenReturn(view);
+		when(player.getLocalLocation()).thenReturn(new LocalPoint(17 << 7, 20 << 7, WorldView.TOPLEVEL));
+		when(player.getWorldLocation()).thenReturn(new WorldPoint(10529, 3932, 0));
 		when(client.getLocalPlayer()).thenReturn(player);
 
 		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
 			Map.of("target", Set.of(target))));
 
-		verify(coordinator).targetRequest(packed(3100, 3500), Targets.at(Set.of(target)));
+		verify(coordinator).targetRequest(packed(2361, 7396), Targets.at(Set.of(target)));
 	}
 
 	@Test
