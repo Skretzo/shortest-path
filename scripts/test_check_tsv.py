@@ -2,8 +2,10 @@
 """Regression tests for the UNLOCK_* token checks in check_tsv.py.
 
 A typo'd 'UNLOCK_<NAME>=1' Items token used to reach the Java parser and
-kill plugin startup; check_tsv.py now rejects unknown unlock names and any
-quantity other than the literal '=1'. These tests pin that contract:
+kill plugin startup; check_tsv.py now rejects unknown unlock names. It also
+requires the literal '=1' quantity: that is a data convention the lint
+enforces to keep cells canonical (the parser accepts any quantity >= 1 and
+ignores it), not a parser rule. These tests pin that contract:
  - the '=1' grammar check is unconditional (it must still fire when the
    Unlock.java enum source cannot be read — fail-open applies to the name
    check only),
@@ -148,11 +150,16 @@ class UnlockNamesLoadingTest(unittest.TestCase):
     """The name set must come from the live Unlock.java, never a literal."""
 
     def test_enum_members_load_from_source(self):
+        # No member names are hardcoded: adding, removing or renaming an
+        # enum member must not fail this test. It only checks that the scan
+        # finds members and that each one really is a word in the source.
         names = check_tsv.load_unlock_names()
         self.assertIsNotNone(names, "Unlock.java must be readable next to the script")
-        for member in ("XERICS_HONOUR", "CANOE_AXE", "BALLOON_LOG_BASKET",
-                       "DRAGONTOOTH", "KARAMJA_ELITE", "MOR_UL_REK"):
-            self.assertIn(member, names)
+        with open(check_tsv.UNLOCK_JAVA, "r", encoding="utf-8") as f:
+            source = f.read()
+        for member in names:
+            self.assertRegex(member, r"^[A-Z][A-Z0-9_]*$")
+            self.assertRegex(source, r"\b%s\b" % member)
 
     def test_empty_scan_fails_open(self):
         # A reformatted/misparsed Unlock.java yielding zero members must not
@@ -257,11 +264,14 @@ class EndToEndTest(unittest.TestCase):
 
     def test_committed_resources_have_no_unlock_regressions(self):
         # Every committed UNLOCK_* token is '=1' and names a real enum
-        # member — the lint must stay green on the shipped data.
+        # member. Only unlock findings are asserted: an unrelated TSV lint
+        # error elsewhere in the data must not fail this test.
         result = run_linter(
             os.path.join(SCRIPT_DIR, "check_tsv.py"), check_tsv.DEFAULT_DIR)
-        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
-        self.assertNotIn("unknown unlock token", result.stdout)
+        self.assertNotIn("Traceback", result.stderr)
+        unlock_lines = [line for line in result.stdout.splitlines()
+                        if "unlock token" in line]
+        self.assertEqual([], unlock_lines)
 
     def test_script_detached_from_enum_still_enforces_grammar(self):
         # Run a copy of the script where ../src/.../Unlock.java does not

@@ -15,7 +15,8 @@ Validates TSV transport files for:
  10. Duration must be a positive integer
  11. Wilderness level must be a non-negative integer
  12. Consumable must be 'T' or 'F'
- 13. UNLOCK_* Items tokens must name an Unlock enum member and be '=1'
+ 13. UNLOCK_* Items tokens must name an Unlock enum member and be written
+     '=1' (a data convention the lint enforces; the parser ignores the quantity)
 
 Usage:
   python3 check_tsv.py [directory]
@@ -236,13 +237,17 @@ def validate_items(value):
                 )
                 continue
             if or_part.startswith("UNLOCK_"):
-                # 'UNLOCK_<NAME>=1' is the only legal unlock token form. The
-                # '=1' check is grammar and always runs; the name check is
-                # skipped (fail-open) when Unlock.java could not be read.
+                # 'UNLOCK_<NAME>=1' is the only unlock token form the data
+                # uses. '=1' is a convention this lint enforces to keep cells
+                # canonical, not a parser rule (ItemRequirementParser accepts
+                # any quantity >= 1 and ignores it). The '=1' check always
+                # runs; the name check is skipped (fail-open) when Unlock.java
+                # could not be read.
                 unlock_name, _, unlock_qty = or_part[len("UNLOCK_"):].partition("=")
                 if unlock_qty != "1":
                     errors.append(
-                        f"unlock token must be =1: '{or_part}' in '{value}'"
+                        f"unlock token must be written =1 (data convention; the "
+                        f"parser ignores the quantity): '{or_part}' in '{value}'"
                     )
                 if UNLOCK_NAMES is not None and unlock_name not in UNLOCK_NAMES:
                     errors.append(
@@ -491,7 +496,8 @@ def main():
 
     if UNLOCK_NAMES is None:
         print(
-            "note: Unlock.java not found; unlock-name check skipped "
+            "note: Unlock.java not found or yielded no enum members; "
+            "unlock-name check skipped "
             "(=1 form still enforced)",
             file=sys.stderr,
         )
