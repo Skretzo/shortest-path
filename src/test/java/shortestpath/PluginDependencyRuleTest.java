@@ -164,6 +164,10 @@ public class PluginDependencyRuleTest
 		// poh package — the extraction's seams. The inbound edges are the
 		// consumers that used to read the shell statics; the outbound edges
 		// are the service's reads of sibling leaf types.
+		LEAF_EDGES.put("overlay -> api",
+			"PathMapTooltipOverlay asks WhyNotQueries for the hovered \"why not?\" answer");
+		LEAF_EDGES.put("scheduler -> transport",
+			"PathScheduler runs \"why not?\" searches through the transports the player asked about");
 		LEAF_EDGES.put("overlay -> poh",
 			"PathTileOverlay reads PohService display/exit-info output");
 		LEAF_EDGES.put("pathfinder -> poh",
