@@ -742,4 +742,51 @@ public class TransportDataLintTest
 		System.out.printf("Validated %d balloon unlock relief rows across %d departure rows.\n",
 			unlockRows, departureRows);
 	}
+
+	/**
+	 * The loader skips a record whose Transport construction throws
+	 * IllegalArgumentException (for example an unknown UNLOCK_* name, a
+	 * quantity other than =1, or a non-numeric coordinate) with a log warning
+	 * only. This test turns such a skip in the bundled data into a failure, so
+	 * a typo in a TSV row cannot silently drop a route.
+	 */
+	@Test
+	public void everyBundledRecordBuildsATransport() throws IOException
+	{
+		TsvParser parser = new TsvParser();
+		List<String> dropped = new ArrayList<>();
+		int built = 0;
+		for (TransportType type : TransportType.values())
+		{
+			if (!type.hasResourcePath())
+			{
+				continue;
+			}
+			// A type may list several files, comma-separated.
+			for (String path : type.getResourcePath().split(","))
+			{
+				String tsv = new String(
+					Util.readAllBytes(Objects.requireNonNull(
+						TransportDataLintTest.class.getResourceAsStream(path), path)),
+					StandardCharsets.UTF_8);
+				for (TransportRecord record : parser.parse(tsv))
+				{
+					try
+					{
+						new Transport(record, type);
+						built++;
+					}
+					catch (IllegalArgumentException e)
+					{
+						dropped.add(path + " (" + record.getOrigin() + " -> "
+							+ record.getDestination() + "): " + e.getMessage());
+					}
+				}
+			}
+		}
+
+		Assert.assertTrue("bundled records the loader would skip as malformed:\n"
+			+ String.join("\n", dropped), dropped.isEmpty());
+		Assert.assertTrue("expected the bundled data to build transports", built > 0);
+	}
 }

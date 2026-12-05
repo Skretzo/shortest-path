@@ -23,7 +23,13 @@ import shortestpath.transport.parser.*;
  * {@code RuntimeException} on {@link IOException}), league regions degrade to
  * an empty map with a warning, and the collision map hands the caller a raw
  * stream so the zip walk keeps its own failure posture. These postures are
- * behaviour; they are preserved verbatim from the incumbent readers.
+ * behaviour. Transports are fail-fast per file but forgiving per record: a
+ * single record whose construction throws {@link IllegalArgumentException}
+ * (an unknown {@code UNLOCK_*} name, an unlock quantity other than {@code =1},
+ * or a non-numeric coordinate, which surfaces as a
+ * {@link NumberFormatException}) is skipped with a warning and its file-mates
+ * still load. Any other {@code RuntimeException} from a record stays fatal.
+ * The remaining postures are preserved verbatim from the incumbent readers.
  * <p>
  * The class is a loader, not a universal TSV iterator — per-resource row
  * idioms that diverge from {@link TsvParser} stay as private methods here
@@ -77,8 +83,32 @@ public final class ResourceLoader
 		Set<Transport> newTransports = new LinkedHashSet<>();
 		for (TransportRecord record : records)
 		{
-			Transport transport = new Transport(record, transportType);
-			newTransports.add(transport);
+			try
+			{
+				newTransports.add(new Transport(record, transportType));
+			}
+			catch (IllegalArgumentException e)
+			{
+				// One malformed record must not take down the whole file:
+				// skip it and keep loading its file-mates. This covers any
+				// IllegalArgumentException from the constructor (an unknown
+				// UNLOCK_* name, a non-=1 unlock quantity, a non-numeric
+				// coordinate), not only the unlock cases. Other runtime
+				// exceptions are genuine bugs and stay fatal. The bundled
+				// data is checked by a test, since this only logs.
+				log.warn("Skipping malformed {} transport record ({} -> {}): {}",
+					transportType, record.getOrigin(), record.getDestination(), e.getMessage());
+			}
+		}
+
+		if (newTransports.isEmpty() && !records.isEmpty())
+		{
+			// A file that yields zero transports from a non-empty record list
+			// is a systematic failure (parser regression or wholesale data
+			// drift), not per-record noise — elevate above the per-record
+			// warn so it cannot degrade to a silently empty transport map.
+			log.error("Every one of {} {} transport record(s) was skipped as malformed; the file produced no transports",
+				records.size(), transportType);
 		}
 
 		/*
@@ -150,7 +180,8 @@ public final class ResourceLoader
 	 * resource path) and returns the origin-keyed transport map with
 	 * requirement interning applied. A missing resource throws
 	 * {@link NullPointerException}; an {@link IOException} is wrapped in
-	 * {@link RuntimeException}.
+	 * {@link RuntimeException}. An individual record that throws
+	 * {@link IllegalArgumentException} is skipped with a warning.
 	 */
 	public static HashMap<Integer, Set<Transport>> transports()
 	{
