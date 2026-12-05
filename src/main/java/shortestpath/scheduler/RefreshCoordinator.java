@@ -238,7 +238,7 @@ public class RefreshCoordinator
 	 * per config. With no running search there is nothing to guard — the shell
 	 * already declined the tick, and the re-read below keeps that no-op exact.
 	 */
-	public void offRouteTick(int currentLocation, boolean animating, int boatLocation, int boatHeading)
+	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation, int boatHeading)
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		if (pathfinder == null)
@@ -268,8 +268,8 @@ public class RefreshCoordinator
 			}
 		}
 
-		// On foot, an action animation can move the player through tiles omitted from the route.
-		if ((!animating || sailing) && !scheduler.isStartPointSet() && !scheduler.isNearPath(currentLocation))
+		// Shortcuts can move the player through tiles omitted from the route, even between animations.
+		if ((!inAction || sailing) && !scheduler.isStartPointSet() && !scheduler.isNearPath(currentLocation))
 		{
 			if (settings.bool(ConfigKey.CANCEL_INSTEAD))
 			{
