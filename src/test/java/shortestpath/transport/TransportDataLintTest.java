@@ -641,22 +641,25 @@ public class TransportDataLintTest
 			{
 				continue;
 			}
-			String tsv = new String(
-				Util.readAllBytes(Objects.requireNonNull(
-					TransportDataLintTest.class.getResourceAsStream(type.getResourcePath()),
-					type.getResourcePath())),
-				StandardCharsets.UTF_8);
-			for (TransportRecord record : parser.parse(tsv))
+			// A type may list several files, comma-separated.
+			for (String path : type.getResourcePath().split(","))
 			{
-				try
+				String tsv = new String(
+					Util.readAllBytes(Objects.requireNonNull(
+						TransportDataLintTest.class.getResourceAsStream(path), path)),
+					StandardCharsets.UTF_8);
+				for (TransportRecord record : parser.parse(tsv))
 				{
-					new Transport(record, type);
-					built++;
-				}
-				catch (IllegalArgumentException e)
-				{
-					dropped.add(type.getResourcePath() + " (" + record.getOrigin() + " -> "
-						+ record.getDestination() + "): " + e.getMessage());
+					try
+					{
+						new Transport(record, type);
+						built++;
+					}
+					catch (IllegalArgumentException e)
+					{
+						dropped.add(path + " (" + record.getOrigin() + " -> "
+							+ record.getDestination() + "): " + e.getMessage());
+					}
 				}
 			}
 		}
