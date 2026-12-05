@@ -93,8 +93,8 @@ jobs:
           zip -r collision-map.zip .
           mv collision-map.zip ../src/main/resources/collision-map.zip
 
-      # The sailing layer (the sea, each boat kind's bodies of water and sea graph) is made from the collision map and
-      # written into it, so it comes before the routing cuts, whose fingerprint covers the whole collision map.
+      # The sailing layer (sea flags and stored legs, see docs/collision-map.md) is made from the collision map's
+      # regions and sea layer and written into the zip.
       - name: Generate sailing data
         run: |
           cd tooling
