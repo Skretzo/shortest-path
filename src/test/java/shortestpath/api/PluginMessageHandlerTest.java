@@ -180,6 +180,19 @@ public class PluginMessageHandlerTest
 	}
 
 	@Test
+	public void pathDispatchMovesInstanceTargetsOntoTheRealTile()
+	{
+		// An NPC's or object's world location inside an instance is the copy too
+		inInstance();
+		int start = packed(3200, 3200);
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", start, "target", Set.of(new WorldPoint(10529, 3932, 0), packed(3300, 3300)))));
+
+		verify(coordinator).targetRequest(start, Targets.at(Set.of(packed(2361, 7396), packed(3300, 3300))));
+	}
+
+	@Test
 	public void pathDispatchKeepsARealStartInsideAnInstance()
 	{
 		inInstance();

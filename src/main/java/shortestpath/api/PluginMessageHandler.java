@@ -177,38 +177,44 @@ public class PluginMessageHandler implements QueryResponder
 	}
 
 	/**
-	 * {@code start} moved off the instance's own copy of a tile, which is what
-	 * {@code Player#getWorldLocation} gives inside one and what callers such as Quest Helper send,
-	 * onto the real tile it copies. The copy has no collision data, so a route can never start on it.
-	 * Any other tile is returned unchanged.
+	 * {@code tile} moved off the instance's own copy of a tile, which is what
+	 * {@code getWorldLocation} gives for the player, an NPC or an object inside one and what callers
+	 * such as Quest Helper send, onto the real tile it copies. The copy has no collision data, so a
+	 * route can never start or end on it. Any other tile is returned unchanged.
 	 */
-	private int realTile(int start)
+	private int realTile(int tile)
 	{
 		WorldView view = client.getTopLevelWorldView();
-		if (view == null || !view.isInstance() || WorldPointUtil.unpackWorldPlane(start) != view.getPlane())
+		if (view == null || !view.isInstance() || WorldPointUtil.unpackWorldPlane(tile) != view.getPlane())
 		{
-			return start;
+			return tile;
 		}
-		LocalPoint local = LocalPoint.fromWorld(view, WorldPointUtil.unpackWorldX(start),
-			WorldPointUtil.unpackWorldY(start));
+		LocalPoint local = LocalPoint.fromWorld(view, WorldPointUtil.unpackWorldX(tile),
+			WorldPointUtil.unpackWorldY(tile));
 		if (local == null)
 		{
-			return start;
+			return tile;
 		}
 		int real = WorldPointUtil.fromLocalInstance(client, local);
-		return real == WorldPointUtil.UNDEFINED ? start : real;
+		return real == WorldPointUtil.UNDEFINED ? tile : real;
 	}
 
 	/**
-	 * The targets of a plugin message, with the items each needs on arrival; see
-	 * {@link PluginMessageTargets}. {@link Targets#NONE} when none were given, and {@code null} when
-	 * the value is malformed.
+	 * The targets of a plugin message, with the items each needs on arrival and each on its real
+	 * tile (see {@link #realTile}); see {@link PluginMessageTargets}. {@link Targets#NONE} when none
+	 * were given, and {@code null} when the value is malformed.
 	 */
-	private static Targets decodeTargets(Object objTarget)
+	private Targets decodeTargets(Object objTarget)
 	{
 		try
 		{
-			return PluginMessageTargets.decode(objTarget);
+			List<Target> real = new ArrayList<>();
+			for (Target target : PluginMessageTargets.decode(objTarget))
+			{
+				int point = realTile(target.getPoint());
+				real.add(target.hasRequiredItems() ? Target.requiring(point, target.getRequiredItems()) : Target.at(point));
+			}
+			return Targets.of(real);
 		}
 		catch (IllegalArgumentException e)
 		{
