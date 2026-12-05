@@ -1,0 +1,98 @@
+name: Plugin Hub Tokens Comment
+
+# Posts / updates the Plugin Hub token estimate on PRs. Runs after the
+# unprivileged "Plugin Hub Tokens" workflow completes, so it has
+# pull-requests:write without ever executing PR code.
+on:
+  workflow_run:
+    workflows: ["Plugin Hub Tokens"]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    name: Post Token Estimate Comment
+    runs-on: ubuntu-latest
+    if: >
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+
+    steps:
+      - name: Download report
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const artifacts = await github.rest.actions.listWorkflowRunArtifacts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              run_id: ${{ github.event.workflow_run.id }},
+            });
+            const match = artifacts.data.artifacts.find(a => a.name === 'hub-tokens-report');
+            if (!match) {
+              core.setFailed('hub-tokens-report artifact not found');
+              return;
+            }
+            const download = await github.rest.actions.downloadArtifact({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              artifact_id: match.id,
+              archive_format: 'zip',
+            });
+            const fs = require('fs');
+            fs.writeFileSync('${{ github.workspace }}/artifact.zip', Buffer.from(download.data));
+
+      - name: Unpack report
+        run: unzip artifact.zip -d artifact
+
+      - name: Post or update comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report   = fs.readFileSync('artifact/report.md', 'utf8');
+            const summary  = JSON.parse(fs.readFileSync('artifact/summary.json', 'utf8'));
+            const prNumber = parseInt(fs.readFileSync('artifact/pr-number.txt', 'utf8').trim(), 10);
+
+            if (isNaN(prNumber) || prNumber <= 0) {
+              core.setFailed(`Invalid PR number: ${prNumber}`);
+              return;
+            }
+
+            const MARKER = '<!-- plugin-hub-token-estimate -->';
+            const body = `${MARKER}\n${report}`;
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner:        context.repo.owner,
+              repo:         context.repo.repo,
+              issue_number: prNumber,
+            });
+            const existing = comments.find(c => c.body && c.body.includes(MARKER));
+
+            // Stay quiet on PRs that leave the Java sources alone (most data PRs),
+            // unless the plugin is already over the limit or a comment exists.
+            const changed = summary.change !== null && Math.abs(summary.change) >= 50;
+            const over = summary.total > summary.limit;
+            if (!existing && !changed && !over) {
+              core.info('Token count unchanged — skipping comment.');
+              return;
+            }
+
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner:      context.repo.owner,
+                repo:       context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+              core.info(`Updated comment #${existing.id} on PR #${prNumber}.`);
+            } else {
+              await github.rest.issues.createComment({
+                owner:        context.repo.owner,
+                repo:         context.repo.repo,
+                issue_number: prNumber,
+                body,
+              });
+              core.info(`Created new comment on PR #${prNumber}.`);
+            }

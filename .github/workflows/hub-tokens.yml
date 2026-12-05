@@ -1,0 +1,56 @@
+name: Plugin Hub Tokens
+
+# Estimates the plugin's size as the Plugin Hub reviewer counts it, reports what
+# a pull request adds, and fails when the plugin goes over the 200k limit for
+# automatic review. Uses `pull_request` so it never has write access; the PR
+# comment is posted by the separate hub-tokens-comment.yml workflow_run workflow.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  tokens:
+    name: Plugin Hub token estimate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install tiktoken
+        run: pip install tiktoken==0.12.0
+
+      - name: Estimate tokens
+        id: estimate
+        continue-on-error: true
+        shell: bash
+        run: |
+          mkdir -p artifact
+          base=()
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            base=(--base "$(git merge-base HEAD origin/${{ github.base_ref }})")
+          fi
+          exit_code=0
+          python3 scripts/hub_tokens.py "${base[@]}" --limit 200000 \
+            --markdown artifact/report.md --json artifact/summary.json || exit_code=$?
+          cat artifact/report.md >> "$GITHUB_STEP_SUMMARY"
+          exit $exit_code
+
+      - name: Save PR number
+        if: github.event_name == 'pull_request'
+        run: echo "${{ github.event.number }}" > artifact/pr-number.txt
+
+      - name: Upload report
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v7
+        with:
+          name: hub-tokens-report
+          path: artifact/
+
+      - name: Fail if over the limit
+        if: steps.estimate.outcome == 'failure'
+        run: exit 1
