@@ -49,7 +49,9 @@ public class ShortestPathDebugPluginTest
 		when(routingInjector.createChildInjector(any(Module.class))).thenReturn(routingInjector);
 		when(routingInjector.getInstance(PathMapTooltipOverlay.class)).thenReturn(mock(PathMapTooltipOverlay.class));
 		when(routingInjector.getInstance(PathScheduler.class)).thenReturn(mock(PathScheduler.class));
-		when(routingInjector.getInstance(Settings.class)).thenReturn(Settings.wrap(new ShortestPathConfig() {}));
+		when(routingInjector.getInstance(Settings.class)).thenReturn(Settings.wrap(new ShortestPathConfig()
+		{
+		}));
 		when(routingInjector.getInstance(DebugOverlayPanel.class)).thenReturn(panel);
 
 		DebugConfig config = new DebugConfig()
