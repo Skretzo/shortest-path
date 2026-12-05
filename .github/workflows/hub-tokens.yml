@@ -1,0 +1,33 @@
+name: Plugin Hub Tokens
+
+# Estimates the plugin's size as the Plugin Hub reviewer counts it, reports what
+# a pull request adds, and fails when the plugin goes over the 200k limit for
+# automatic review.
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+jobs:
+  tokens:
+    name: Plugin Hub token estimate
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Install tiktoken
+        run: pip install tiktoken==0.12.0
+
+      - name: Estimate tokens
+        shell: bash
+        run: |
+          base=()
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            base=(--base "$(git merge-base HEAD origin/${{ github.base_ref }})")
+          fi
+          python3 scripts/hub_tokens.py "${base[@]}" --limit 200000 --markdown "$GITHUB_STEP_SUMMARY"
