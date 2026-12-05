@@ -58,6 +58,12 @@ public final class SailingFleet
 			return new Boat(vessel, EVERYWHERE, UNAVAILABLE);
 		}
 
+		/** Whether the boat can be boarded at {@code mooring}: it fits there and is moored there or can be brought. */
+		public boolean canBoard(SailingMooring mooring)
+		{
+			return mooring.fits(vessel) && boardingCost(mooring) != UNAVAILABLE;
+		}
+
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
 		public int boardingCost(SailingMooring mooring)
 		{

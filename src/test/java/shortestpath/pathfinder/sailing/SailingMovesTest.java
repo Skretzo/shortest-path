@@ -80,8 +80,8 @@ public class SailingMovesTest
 	@Test
 	public void testSailingSpeedIsTheBoatsBaseSpeed()
 	{
-		assertEquals(192, SailingFleets.speed(192));
-		assertEquals("Falls back to the estimate", BoatSpeed.ESTIMATED, SailingFleets.speed(0));
+		assertEquals(192, BoatSpeed.orEstimate(192));
+		assertEquals("Falls back to the estimate", BoatSpeed.ESTIMATED, BoatSpeed.orEstimate(0));
 	}
 
 	@Test
@@ -98,11 +98,11 @@ public class SailingMovesTest
 		// The moves a far-too-fast reading builds are so long every leg clips a blocked tile and the
 		// search ends at once, so like a negative or NaN one it falls back to the estimate
 		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(512));
-		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(SailingMoves.MAX_SPEED + 1));
+		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(BoatSpeed.tilesPerTick(BoatSpeed.MAX) + 1));
 		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(-1));
 		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(Double.NaN));
 		assertSame(SailingMoves.ESTIMATE, SailingMoves.forSpeed(0));
-		assertTrue(SailingMoves.forSpeed(SailingMoves.MAX_SPEED).size() > 0);
+		assertTrue(SailingMoves.forSpeed(BoatSpeed.tilesPerTick(BoatSpeed.MAX)).size() > 0);
 	}
 
 	@Test
@@ -110,10 +110,10 @@ public class SailingMovesTest
 	{
 		// The side-panel varbit is in 1/128ths of a tile per tick: a stale or mis-scaled read far above
 		// a real boat's speed is not a faster boat
-		int fastest = (int) (SailingMoves.MAX_SPEED * BoatSpeed.UNITS);
-		assertEquals(BoatSpeed.ESTIMATED, SailingFleets.speed(65536));
-		assertEquals("The fastest real speed still counts", fastest, SailingFleets.speed(fastest));
-		assertEquals("Just above it does not", BoatSpeed.ESTIMATED, SailingFleets.speed(fastest + 1));
+		int fastest = BoatSpeed.MAX;
+		assertEquals(BoatSpeed.ESTIMATED, BoatSpeed.orEstimate(65536));
+		assertEquals("The fastest real speed still counts", fastest, BoatSpeed.orEstimate(fastest));
+		assertEquals("Just above it does not", BoatSpeed.ESTIMATED, BoatSpeed.orEstimate(fastest + 1));
 	}
 
 	@Test

@@ -7,12 +7,6 @@ import shortestpath.sailing.*;
 /** The live plugin's fleet: the player's boats as the game shows them ({@link SailingState}). */
 public final class SailingFleets
 {
-	/**
-	 * The fastest a real boat's base speed can be: double the fastest hull, for headroom. A reading above it is a stale
-	 * or mis-scaled varbit rather than a faster boat, so the estimate is used instead.
-	 */
-	private static final int MAX_SPEED = (int) (SailingMoves.MAX_SPEED * BoatSpeed.UNITS);
-
 	private SailingFleets()
 	{
 	}
@@ -32,7 +26,7 @@ public final class SailingFleets
 		{
 			SailingVessel.Kind kind = SailingVessel.Kind.ofGameType(boat.getType());
 			if (kind == null || boat.getSlot() == state.getBoardedSlot()) continue;
-			SailingVessel vessel = SailingVessel.of(kind, speed(boat.getBaseSpeed())).withAreas(boat.getSeaAreas());
+			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.orEstimate(boat.getBaseSpeed())).withAreas(boat.getSeaAreas());
 			int cost = boat.getRecoveryCost();
 			boolean recoverable = cost > 0 && cost <= recoveryLimit && cost <= coinsOwned;
 			boats.add(SailingFleet.Boat.at(vessel, boat.getDock(), recoverable ? cost : SailingFleet.UNAVAILABLE));
@@ -50,7 +44,7 @@ public final class SailingFleets
 		SailingVessel.Kind kind = aboardKind(state);
 		if (kind == null) return null;
 		// The restricted sea areas its parts let it enter, from the side panel's resistances
-		SailingVessel vessel = SailingVessel.of(kind, speed(state.getBaseSpeed())).withAreas(state.getSeaAreas());
+		SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.orEstimate(state.getBaseSpeed())).withAreas(state.getSeaAreas());
 		return new SailingFleet.Aboard(state.getBoatPoint(), vessel);
 	}
 
@@ -66,9 +60,4 @@ public final class SailingFleets
 		return null;
 	}
 
-	/** A base speed read from the game, or the estimate when it is unread or out of range. */
-	static int speed(int read)
-	{
-		return read > 0 && read <= MAX_SPEED ? read : BoatSpeed.ESTIMATED;
-	}
 }

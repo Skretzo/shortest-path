@@ -165,11 +165,17 @@ public class SailingService
 			? (Integer) values[index] : -1;
 	}
 
-	private static boolean isBoatVarbit(int varbitId)
+	// Every varbit the sailing state is captured from: a change to any other leaves it as it is
+	private static final Set<Integer> STATE_VARBITS = stateVarbits();
+
+	private static Set<Integer> stateVarbits()
 	{
-		if (varbitId == VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) return true;
-		for (int[] varbits : SLOT_VARBITS) for (int varbit : varbits) if (varbit == varbitId) return true;
-		return false;
+		Set<Integer> varbits = new HashSet<>(AREA_VARBITS.values());
+		varbits.add(VarbitID.SAILING_BOARDED_BOAT);
+		varbits.add(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
+		varbits.add(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
+		for (int[] slot : SLOT_VARBITS) for (int varbit : slot) varbits.add(varbit);
+		return Set.copyOf(varbits);
 	}
 
 	/** The restricted sea areas the boarded boat's parts let it enter, from the side panel's resistances. */
@@ -259,10 +265,7 @@ public class SailingService
 		{
 			return;
 		}
-		if (varbitId != VarbitID.SAILING_BOARDED_BOAT
-			&& varbitId != VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED
-			&& !AREA_VARBITS.containsValue(varbitId)
-			&& !isBoatVarbit(varbitId))
+		if (!STATE_VARBITS.contains(varbitId))
 		{
 			return;
 		}

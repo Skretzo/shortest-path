@@ -306,7 +306,7 @@ public class OwnedBoatsTest
 	private boolean canBoardAt(String name)
 	{
 		PreparedSailingCapability capability = pathfinderConfig.prepareSailingCapability();
-		return capability.fleet().boats().stream().anyMatch(boat -> capability.canBoard(mooring(name), boat));
+		return capability.fleet().boats().stream().anyMatch(boat -> boat.canBoard(mooring(name)));
 	}
 
 	private void recoverableSkiff(int coins)

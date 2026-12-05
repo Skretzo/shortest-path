@@ -78,7 +78,7 @@ public final class AStarRoutingSession
 	public synchronized Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int[] packedTargets,
 		int[] terminalLayers)
 	{
-		return target(graph, collision, new TargetKey(packedTargets, java.util.Objects.requireNonNull(terminalLayers)));
+		return target(graph, collision, new TargetKey(packedTargets, Objects.requireNonNull(terminalLayers)));
 	}
 
 	/**
@@ -88,8 +88,8 @@ public final class AStarRoutingSession
 	public synchronized Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int[] packedTargets,
 		int[] terminalLayers, int[] seedCosts)
 	{
-		return target(graph, collision, new TargetKey(packedTargets, java.util.Objects.requireNonNull(terminalLayers),
-			java.util.Objects.requireNonNull(seedCosts)));
+		return target(graph, collision, new TargetKey(packedTargets, Objects.requireNonNull(terminalLayers),
+			Objects.requireNonNull(seedCosts)));
 	}
 
 	private Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, TargetKey key)

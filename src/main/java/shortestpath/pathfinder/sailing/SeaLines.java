@@ -26,21 +26,21 @@ final class SeaLines
 	/**
 	 * The boat's tiles from {@code from} to {@code flood}'s sources along the headings it can sail. The flood's path
 	 * is straightened into a few long lines over water the boat fits, then each line is sailed as at most two runs on
-	 * the two headings either side of it. So the drawing keeps close to the straight
-	 * line and can be sailed as drawn, as a stored leg can.
+	 * the two headings either side of it. So the drawing keeps close to the straight line and can be sailed as drawn,
+	 * as a stored leg can.
 	 */
 	static int[] alongHeadings(SeaFlags flags, SailingVessel vessel, SeaFlood flood, int from)
 	{
 		int[] path = flood.descend(from);
 		if (path == null) return null;
-		SailingMoves moves = vessel.moves();
+		double[] headings = headingAngles(vessel.moves());
 		List<Integer> corners = corners(flags, vessel, path);
 		List<Integer> out = new ArrayList<>();
 		int at = corners.get(0);
 		out.add(at);
 		for (int i = 1; i < corners.size(); i++)
 		{
-			out.addAll(dogleg(flags, vessel, moves, at, corners.get(i), 0));
+			out.addAll(dogleg(flags, vessel, headings, at, corners.get(i), 0));
 			at = out.get(out.size() - 1);
 		}
 		return out.stream().mapToInt(Integer::intValue).toArray();
@@ -71,15 +71,14 @@ final class SeaLines
 
 	/**
 	 * Points from {@code a} to {@code b}, a straight line over water the boat fits, as at most two runs on the two
-	 * headings either side of it, a point every few tiles; a line within a few degrees of a heading is one run. Where
+	 * {@code headings} (the boat's, in radians from east, smallest first) either side of it, a point every few tiles; a line within a few degrees of a heading is one run. Where
 	 * neither order of the two runs is clear, each half of the line is tried, and in the end the line itself is kept.
 	 */
-	private static List<Integer> dogleg(SeaFlags flags, SailingVessel vessel, SailingMoves moves, int a, int b, int depth)
+	private static List<Integer> dogleg(SeaFlags flags, SailingVessel vessel, double[] headings, int a, int b, int depth)
 	{
 		int ax = WorldPointUtil.unpackWorldX(a), ay = WorldPointUtil.unpackWorldY(a);
 		int dx = WorldPointUtil.unpackWorldX(b) - ax, dy = WorldPointUtil.unpackWorldY(b) - ay;
 		double angle = Math.atan2(dy, dx);
-		double[] headings = headingAngles(moves);
 		// The headings either side of the line, and how far it is from the nearer
 		int below = 0;
 		for (int h = 0; h < headings.length; h++) if (headings[h] <= angle) below = h;
@@ -103,8 +102,8 @@ final class SeaLines
 		if (depth < MAX_SPLITS)
 		{
 			int mid = WorldPointUtil.packWorldPoint(ax + dx / 2, ay + dy / 2, 0);
-			List<Integer> points = dogleg(flags, vessel, moves, a, mid, depth + 1);
-			points.addAll(dogleg(flags, vessel, moves, mid, b, depth + 1));
+			List<Integer> points = dogleg(flags, vessel, headings, a, mid, depth + 1);
+			points.addAll(dogleg(flags, vessel, headings, mid, b, depth + 1));
 			return points;
 		}
 		return run(ax, ay, dx, dy);
@@ -114,8 +113,8 @@ final class SeaLines
 	private static List<Integer> run(int x, int y, int dx, int dy)
 	{
 		List<Integer> points = new ArrayList<>();
-		int parts = Math.max(1, (int) Math.ceil(Math.hypot(dx, dy) / MAX_RUN));
 		if (dx == 0 && dy == 0) return points;
+		int parts = (int) Math.ceil(Math.hypot(dx, dy) / MAX_RUN);
 		for (int p = 1; p <= parts; p++)
 			points.add(WorldPointUtil.packWorldPoint(x + Math.round(dx * p / (float) parts), y + Math.round(dy * p / (float) parts), 0));
 		return points;

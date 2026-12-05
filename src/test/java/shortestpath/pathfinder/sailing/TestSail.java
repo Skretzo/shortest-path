@@ -47,7 +47,7 @@ final class TestSail
 	// The base speed, in BoatSpeed units, that moves were made for
 	private static int speedOf(SailingMoves moves)
 	{
-		for (int speed = 1; speed <= SailingMoves.MAX_SPEED * BoatSpeed.UNITS; speed++)
+		for (int speed = 1; speed <= BoatSpeed.MAX; speed++)
 		{
 			SailingMoves at = SailingMoves.forSpeed(BoatSpeed.tilesPerTick(speed));
 			boolean same = at.size() == moves.size();

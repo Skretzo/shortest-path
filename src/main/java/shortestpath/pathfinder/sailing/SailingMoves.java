@@ -3,6 +3,7 @@ package shortestpath.pathfinder.sailing;
 import java.util.Arrays;
 
 import net.runelite.api.Perspective;
+import shortestpath.sailing.BoatSpeed;
 
 /**
  * The moves the sailing search uses for one boat speed.
@@ -24,21 +25,11 @@ public final class SailingMoves
 	};
 
 	/**
-	 * Fallback speed when the boat's base speed can't be read. Straight and diagonal headings go the same
-	 * way at every speed; at speed 2 the in-between headings (NNE and so on) are within a couple of degrees
-	 * of their direction at the common speeds 2 to 4.
+	 * The moves at {@link BoatSpeed#ESTIMATED}, for when the boat's base speed can't be read. Straight and diagonal
+	 * headings go the same way at every speed; at speed 2 the in-between headings (NNE and so on) are within a couple
+	 * of degrees of their direction at the common speeds 2 to 4.
 	 */
-	public static final double ESTIMATED_SPEED = 2.0;
-
-	/**
-	 * The fastest a real boat's base speed can be, in tiles per tick: the common speeds are 2 to 4, and
-	 * double the fastest leaves headroom for quicker hulls. A speed above it is a stale or mis-scaled
-	 * reading rather than a faster boat, and its moves would be too long to sail, so the estimate is used
-	 * instead.
-	 */
-	public static final double MAX_SPEED = 8.0;
-
-	public static final SailingMoves ESTIMATE = forSpeed(ESTIMATED_SPEED);
+	public static final SailingMoves ESTIMATE = forSpeed(BoatSpeed.tilesPerTick(BoatSpeed.ESTIMATED));
 
 	/**
 	 * The speed a boat can always slow to, in tiles per tick: to come in to a berth, or round a bend too tight for its
@@ -55,6 +46,8 @@ public final class SailingMoves
 	private final int[] headings;
 	private final String[] names;
 	private final double topSpeed;
+	// The convex hull of the moves' velocities, as facets {nx, ny}: a velocity v is inside when n.v <= 1 for each
+	private double[] facetX, facetY;
 
 	private SailingMoves(int[] dx, int[] dy, int[] ticks, int[] headings, String[] names)
 	{
@@ -74,7 +67,7 @@ public final class SailingMoves
 	 */
 	public static SailingMoves forSpeed(double tilesPerTick)
 	{
-		if (!(tilesPerTick > 0) || tilesPerTick > MAX_SPEED)
+		if (!(tilesPerTick > 0) || tilesPerTick > BoatSpeed.tilesPerTick(BoatSpeed.MAX))
 		{
 			return ESTIMATE;
 		}
@@ -153,15 +146,12 @@ public final class SailingMoves
 		return (int) (Math.signum(local) * Math.round(Math.abs(local) / 32.0));
 	}
 
-	// The convex hull of the moves' velocities, as facets {nx, ny}: a velocity v is inside when n.v <= 1 for each
-	private double[] facetX, facetY;
-
 	private void buildFacets()
 	{
 		int n = dx.length;
 		double[][] v = new double[n][];
 		for (int i = 0; i < n; i++) v[i] = new double[] {(double) dx[i] / ticks[i], (double) dy[i] / ticks[i]};
-		java.util.Arrays.sort(v, (a, b) -> a[0] != b[0] ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]));
+		Arrays.sort(v, (a, b) -> a[0] != b[0] ? Double.compare(a[0], b[0]) : Double.compare(a[1], b[1]));
 		double[][] hull = new double[2 * n + 1][];
 		int k = 0;
 		for (int i = 0; i < n; i++)

@@ -2,7 +2,7 @@ package shortestpath.pathfinder.sailing;
 
 import java.util.*;
 import java.util.function.Supplier;
-import lombok.Getter;
+import lombok.Value;
 import lombok.experimental.Accessors;
 import shortestpath.pathfinder.*;
 import shortestpath.pathfinder.astar.*;
@@ -20,24 +20,17 @@ public final class SailingQuery
 {
 	/** The heuristic's accepted layers for a boarding: reached with or without a bank visit. */
 	private static final int ANY_BANK_STATE = 3;
-	// A flood from a place at sea stops this much further than its nearest moorings
+	// A flood from a place at sea goes on until it has reached this many moorings, then MARGIN times as far
 	private static final int NEAREST_MOORINGS = 4;
 	private static final double MARGIN = 1.25;
 	private static final double MARGIN_TO_BOAT = 1.3;
 
 	/** The heuristic's targets: tiles, the bank states each accepts, and the cost left from each. */
-	@Getter
+	@Value
 	@Accessors(fluent = true)
-	public static final class HeuristicTargets
+	public static class HeuristicTargets
 	{
-		private final int[] tiles, layers, seedCosts;
-
-		HeuristicTargets(int[] tiles, int[] layers, int[] seedCosts)
-		{
-			this.tiles = tiles;
-			this.layers = layers;
-			this.seedCosts = seedCosts;
-		}
+		int[] tiles, layers, seedCosts;
 	}
 
 	private final int start;
@@ -225,12 +218,10 @@ public final class SailingQuery
 			if (targets.length == 0) return;
 			SailingVessel fast = fastest(vessel);
 			Map<Integer, Integer> departures = new HashMap<>();
-			Map<Integer, SailingMooring> byId = new HashMap<>();
 			// A boat casts off anywhere in its mooring's docking range
 			for (SailingMooring mooring : boardings.keySet())
 			{
 				for (int tile : flags.castOff(mooring, fast)) departures.putIfAbsent(tile, mooring.id());
-				byId.put(mooring.id(), mooring);
 			}
 			for (int target : targets)
 			{
@@ -239,7 +230,7 @@ public final class SailingQuery
 				SeaFlood flood = SeaFlood.from(map, flags, fast, over, departures, NEAREST_MOORINGS, MARGIN);
 				for (int id : flood.reached)
 				{
-					SailingMooring mooring = byId.get(id);
+					SailingMooring mooring = SailingMoorings.all().get(id);
 					int launch = nearest(flood, flags.castOff(mooring, fast));
 					int ticks = scaled(SeaFlood.ticks(flood.at(launch)), fast, vessel);
 					Transport transport = SailingTransports.withRecovery(new Transport.TransportBuilder()
@@ -266,17 +257,15 @@ public final class SailingQuery
 				return;
 			}
 			Map<Integer, Integer> stops = new HashMap<>();
-			Map<Integer, SailingMooring> byId = new HashMap<>();
 			for (SailingMooring mooring : moorings)
 			{
 				if (!mooring.fits(vessel)) continue;
-				byId.put(mooring.id(), mooring);
 				for (int tile : mooring.dockingTiles()) stops.putIfAbsent(tile, mooring.id());
 			}
 			SeaFlood flood = SeaFlood.from(map, flags, fast, new int[] {boat}, stops, NEAREST_MOORINGS, MARGIN);
 			for (int id : flood.reached)
 			{
-				SailingMooring mooring = byId.get(id);
+				SailingMooring mooring = SailingMoorings.all().get(id);
 				int dockAt = nearest(flood, mooring.dockingTiles());
 				if (dockAt < 0) continue;
 				int ticks = scaled(SeaFlood.ticks(flood.at(dockAt)), fast, vessel);
@@ -311,7 +300,6 @@ public final class SailingQuery
 				if (here == null || Tiles.distance(boat, mooring.berthTile()) < Tiles.distance(boat, here.berthTile())) here = mooring;
 			}
 			if (here == null) return;
-			SailingMooring from = here;
 			add(new Transport.TransportBuilder().origin(boat).destination(here.landTile()).type(TransportType.SAILING)
 				.duration(SailingMooring.DISEMBARK_TICKS).displayInfo("Dock at " + here.name()).build(), 0);
 			for (SailingMooring to : moorings)
@@ -326,7 +314,7 @@ public final class SailingQuery
 				drawings.put(transport, () -> SailingLegs.tiles(leg));
 			}
 			SailingVessel fast = fastest(vessel);
-			int[] castOff = flags.castOff(from, fast);
+			int[] castOff = flags.castOff(here, fast);
 			if (castOff.length == 0) return;
 			Map<Integer, Integer> stops = new HashMap<>();
 			for (int tile : castOff) stops.putIfAbsent(tile, -1);

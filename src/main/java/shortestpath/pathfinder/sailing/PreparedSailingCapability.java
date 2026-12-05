@@ -36,12 +36,6 @@ public final class PreparedSailingCapability
 		return fleet.aboard() == null ? this : new PreparedSailingCapability(fleet.ashore(), moorings, legs);
 	}
 
-	/** Whether {@code boat} can be boarded at {@code mooring}: it fits there and is moored there or can be brought. */
-	public boolean canBoard(SailingMooring mooring, SailingFleet.Boat boat)
-	{
-		return mooring.fits(boat.vessel()) && boat.boardingCost(mooring) != SailingFleet.UNAVAILABLE;
-	}
-
 	/** Whether any route can sail: the player is aboard, or some boat can be boarded somewhere. */
 	public boolean active()
 	{
@@ -50,7 +44,7 @@ public final class PreparedSailingCapability
 		{
 			for (SailingMooring mooring : moorings)
 			{
-				if (canBoard(mooring, boat)) return true;
+				if (boat.canBoard(mooring)) return true;
 			}
 		}
 		return false;
