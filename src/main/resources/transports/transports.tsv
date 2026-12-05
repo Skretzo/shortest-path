@@ -2174,6 +2174,9 @@
 3601 3214 1	3604 3214 1	Walk-across Floor 18133							
 3601 3216 1	3601 3214 0	Climb-down Ladder 17975						2	
 3601 3214 0	3601 3216 1	Climb-up Ladder 17974						2	
+## Old Man Ral's basement (A Taste of Hope stage 110)									
+3606 3215 0	3603 9611 0	Climb-down Trapdoor 32578				6396>109		3	
+3603 9611 0	3606 3215 0	Climb-up Ladder 32579						3	
 3598 3215 0	3598 3220 0	Climb-into Trapdoor tunnel 18083						1	
 3598 3220 0	3598 3215 0	Climb-into Tunnel 18085						1	
 3597 3219 0	3598 3215 0	Climb-into Tunnel 18085							
