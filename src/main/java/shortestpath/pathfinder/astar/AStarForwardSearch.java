@@ -8,6 +8,8 @@ import shortestpath.*;
 import shortestpath.pathfinder.*;
 import shortestpath.transport.Transport;
 
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
+
 /** Correctness-first forward search over tiles, capability hubs, and bank layers. */
 public final class AStarForwardSearch
 {
@@ -25,37 +27,29 @@ public final class AStarForwardSearch
 	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start)
 	{
 		return search(target, heuristic, start, () -> false, true, 1, SearchRestrictions.none(), NO_PROGRESS,
-			(tile, banked) -> target.isTarget(tile));
+			(tile, banked) -> target.isTarget(tile), StartOverlay.none(target.routingStatic()));
 	}
 
 	/**
-	 * {@code restrictions} applies the same positional gates as legacy's per-edge checks: the
-	 * caller decides them per search, while the prepared graph and heuristic stay unchanged —
-	 * gating only removes edges, so the heuristic can only under-estimate the distances left.
-	 * {@code progressed} runs whenever the closest-reached-tile record improves, the same
-	 * moment legacy reports progress for its without-progress cutoff.
+	 * {@code restrictions} gates individual steps (see {@link SearchRestrictions}): the caller
+	 * decides them per search, while the prepared graph and heuristic stay unchanged — gating
+	 * only removes edges, so the heuristic can only under-estimate the distances left.
+	 * {@code progressed} runs whenever the closest-reached-tile record improves; the caller's
+	 * without-progress cutoff restarts then.
 	 */
 	static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
 		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
 		Runnable progressed)
 	{
 		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed,
-			target::accepts);
+			target::accepts, StartOverlay.none(target.routingStatic()));
 	}
 
 	/**
 	 * {@code goal} decides which target states finish the search; it must only accept target
 	 * tiles, and leaves the prepared heuristic admissible since it can only accept fewer states.
+	 * The search also walks the land {@code startOverlay} adds around the start.
 	 */
-	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
-		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
-		Runnable progressed, GoalTest goal)
-	{
-		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed,
-			goal, StartOverlay.none(target.routingStatic()));
-	}
-
-	/** As above, also walking the land {@code startOverlay} adds around the start. */
 	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
 		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
 		Runnable progressed, GoalTest goal, StartOverlay startOverlay)
@@ -70,7 +64,7 @@ public final class AStarForwardSearch
 		SearchCtx ctx = new SearchCtx(target, heuristic, start, optimized, heuristicWeight, restrictions, startOverlay);
 		AStarRoute startPath = AStarRoute.of(List.of(new PathStep(start, BankVisitState.CARRIED)), new int[1]);
 		Closest closest = new Closest(target);
-		if (cancelled.getAsBoolean()) return Result.cancelled(ctx.counters.snapshot(ctx.bestBankCost[0]), startPath);
+		if (cancelled.getAsBoolean()) return Result.cancelled(ctx.snapshot(), startPath);
 
 		int startState = ctx.space.state(start, BankVisitState.CARRIED);
 		ctx.updateBestBank(startState, 0);
@@ -82,7 +76,7 @@ public final class AStarForwardSearch
 		}
 		else
 		{
-			ctx.counters.heuristicUnreachable++;
+			ctx.count(HEURISTIC_UNREACHABLE);
 		}
 		if (ctx.capability != TeleportCapability.ALL)
 		{
@@ -95,11 +89,11 @@ public final class AStarForwardSearch
 		while (ctx.queue.poll())
 		{
 			if (cancelled.getAsBoolean())
-				return Result.cancelled(ctx.counters.snapshot(ctx.bestBankCost[0]), startPath,
+				return Result.cancelled(ctx.snapshot(), startPath,
 					closest.path(ctx, startState, startPath), closest.cost());
 			int state = ctx.queue.state(), cost = ctx.queue.cost(), queuedPriority = ctx.queue.priority();
 			if (cost != ctx.best.get(state))
-	{ ctx.counters.staleEntries++; continue;
+	{ ctx.count(STALE_ENTRIES); continue;
 	}
 			if (state >= ctx.tileStates)
 			{
@@ -117,12 +111,12 @@ public final class AStarForwardSearch
 			if (currentPriority > queuedPriority)
 			{
 				ctx.push(state, cost, currentPriority, false, PUSH_REKEY);
-				ctx.counters.rekeys++;
+				ctx.count(REKEYS);
 				continue;
 			}
-			ctx.counters.statesPopped++;
+			ctx.count(STATES_POPPED);
 			if (target.isTarget(tile) && goal.accepts(tile, banked))
-				return Result.reached(cost, state, ctx.counters.snapshot(ctx.bestBankCost[0]), ctx.reconstruct(startState, state));
+				return Result.reached(cost, state, ctx.snapshot(), ctx.reconstruct(startState, state));
 			if (closest.consider(state, tile, cost))
 				progressed.run();
 			if (ctx.space.isBase(node))
@@ -139,20 +133,13 @@ public final class AStarForwardSearch
 			ctx.relaxBank(node, banked, state, cost);
 			ctx.relaxLocalTransports(tile, banked, state, cost);
 		}
-		return Result.unreachable(ctx.counters.snapshot(ctx.bestBankCost[0]), startPath,
+		return Result.unreachable(ctx.snapshot(), startPath,
 			closest.path(ctx, startState, startPath), closest.cost());
 	}
 
 	/**
-	 * The popped tile nearest to any target, chosen like the legacy pathfinder's closest reachable
-	 * tile: minimum squared Euclidean distance, then travelled cost, then x, then y.
-	 *
-	 * <p>Only popped states compete: a state improved by a rekey after its last pop never wins
-	 * the tie-break, which can shift which partial path a cut-off search returns.
-	 */
-	/**
 	 * The transport behind each state a transport edge last improved, keyed by state. Only those
-	 * few states have an entry, so a search no longer pays for one slot per reachable tile. An
+	 * few states have an entry, so a search does not pay for one slot per reachable tile. An
 	 * entry records the cost it set; every later improvement of the state lowers {@code best},
 	 * so an entry still applies exactly when its cost equals the state's best cost, and walking
 	 * improvements need not touch the map.
@@ -193,6 +180,13 @@ public final class AStarForwardSearch
 		}
 	}
 
+	/**
+	 * The popped tile nearest to any target: minimum squared Euclidean distance, then travelled
+	 * cost, then x, then y.
+	 *
+	 * <p>Only popped states compete: a state improved by a rekey after its last pop never wins
+	 * the tie-break, which can shift which partial path a cut-off search returns.
+	 */
 	private static final class Closest
 	{
 		private final TargetOverlay target;
@@ -252,7 +246,7 @@ public final class AStarForwardSearch
 		final TeleportCapability capability;
 		final AStarMinHeap queue;
 		final TransportWins transportWins = new TransportWins();
-		final MutableCounters counters;
+		final int[] counts = new int[COUNTERS.length];
 		final PagedSearchArray best, previous;
 		final int[] globalBounds;
 		final int[] bestBankCost = {CostArithmetic.INF};
@@ -274,9 +268,28 @@ public final class AStarForwardSearch
 			best = new PagedSearchArray(stateCount, CostArithmetic.INF);
 			previous = new PagedSearchArray(stateCount, 0);
 			restrictedHeuristic = capability != TeleportCapability.ALL && hasGlobals(target.account());
-			counters = new MutableCounters(capability, !restrictedHeuristic);
 			globalBounds = restrictedHeuristic ? computeGlobalBounds() : null;
 			queue = new AStarMinHeap(Math.min(stateCount, 32_768));
+		}
+
+		private void count(Counter counter)
+		{
+			counts[counter.ordinal()]++;
+		}
+
+		private Counters snapshot()
+		{
+			return new Counters(counts.clone(), capability.name(), !restrictedHeuristic);
+		}
+
+		/** Makes {@code cost} the best known cost of {@code state}, reached from {@code from}, and queues it. */
+		private void improve(int state, int from, int cost, Transport transport, int priority, int kind)
+		{
+			boolean newState = best.get(state) == CostArithmetic.INF;
+			best.set(state, cost);
+			previous.set(state, from);
+			transportWins.record(state, transport, cost);
+			push(state, cost, priority, newState, kind);
 		}
 
 		private void walkBase(int node, BankVisitState banked, int from, int cost)
@@ -341,7 +354,7 @@ public final class AStarForwardSearch
 					if (!optimized || bankedCost <= bestBankCost[0])
 						relaxTransport(from, BankVisitState.BANKED, bankedCost, destination, target.account().globalCost(here, BankVisitState.BANKED, i), target.account().globalTransport(here, BankVisitState.BANKED, i), PUSH_GLOBAL);
 					else if (space.node(destination) >= 0)
-						counters.bankGlobalSuppressed++;
+						count(BANK_GLOBAL_SUPPRESSED);
 				}
 			}
 		}
@@ -353,9 +366,8 @@ public final class AStarForwardSearch
 			for (int i = start; i < view.destinations.length && view.origins[i] == tile; i++)
 			{
 				int node = space.node(view.destinations[i]);
-				// Legacy checks the positional gates on a transport's destination node exactly like a
-				// walked neighbour (crossing the wilderness ditch is a transport, and must not bypass
-				// the avoid-wilderness gate), so apply them to the jump's landing tile.
+				// A transport's landing tile is gated exactly like a walked neighbour: crossing the
+				// wilderness ditch is a transport, and must not bypass the avoid-wilderness gate.
 				if (node < 0 || !space.stepAllowed(from / 2, node)) continue;
 				relaxTransport(from, banked, cost, view.destinations[i], view.costs[i], view.transports[i], PUSH_LOCAL);
 			}
@@ -364,7 +376,7 @@ public final class AStarForwardSearch
 		private void relaxTransport(int from, BankVisitState banked, int cost, int destination, int stepCost,
 			Transport transport, int pushKind)
 		{
-			counters.transportCandidates++;
+			count(TRANSPORT_CANDIDATES);
 			int node = space.node(destination);
 			if (node >= 0) relaxState(from, stateForNode(node, banked), cost, stepCost, transport, pushKind);
 		}
@@ -373,17 +385,14 @@ public final class AStarForwardSearch
 		{
 			int candidate = CostArithmetic.add(cost, stepCost);
 			if (candidate == CostArithmetic.INF) return;
-			if (pushKind == PUSH_WALKING) counters.walkingRelaxations++; else counters.transportRelaxations++;
+			if (pushKind == PUSH_WALKING) count(WALKING_RELAXATIONS); else count(TRANSPORT_RELAXATIONS);
 			if (candidate >= best.get(state)) return;
 			updateBestBank(state, candidate);
 			int h = effectiveHeuristic(state, candidate);
 			if (h == CostArithmetic.INF)
-	{ counters.heuristicUnreachable++; return;
+	{ count(HEURISTIC_UNREACHABLE); return;
 	}
-			boolean newState = best.get(state) == CostArithmetic.INF;
-			best.set(state, candidate); previous.set(state, from); transportWins.record(state, transport, candidate);
-			push(state, candidate, priority(candidate, h, heuristicWeight), newState, pushKind);
-			if (pushKind == PUSH_LOCAL || pushKind == PUSH_GLOBAL) counters.successfulTransportRelaxations++;
+			improve(state, from, candidate, transport, priority(candidate, h, heuristicWeight), pushKind);
 		}
 
 		private void seedGlobals(int startState)
@@ -391,29 +400,16 @@ public final class AStarForwardSearch
 			int count = target.account().globalCount(capability, BankVisitState.CARRIED);
 			for (int i = 0; i < count; i++)
 			{
-				counters.transportCandidates++;
+				count(TRANSPORT_CANDIDATES);
 				int destination = target.account().globalDestination(capability, BankVisitState.CARRIED, i);
 				// This duplicates the start-capability hub: the hub offers these transports again when
 				// it pops, but seeding them here starts their states without a hub round-trip.
 				if (!space.globalAllowed(capability, destination)) continue;
 				int node = space.node(destination);
 				if (node < 0) continue;
-				int state = stateForNode(node, BankVisitState.CARRIED);
-				int cost = target.account().globalCost(capability, BankVisitState.CARRIED, i);
-				if (cost < best.get(state))
-				{
-					updateBestBank(state, cost);
-					int h = effectiveHeuristic(state, cost);
-					if (h == CostArithmetic.INF)
-					{
-						counters.heuristicUnreachable++;
-						continue;
-					}
-					best.set(state, cost); previous.set(state, startState);
-					transportWins.record(state, target.account().globalTransport(capability, BankVisitState.CARRIED, i), cost);
-					push(state, cost, priority(cost, h, heuristicWeight), true, PUSH_GLOBAL);
-					counters.successfulTransportRelaxations++;
-		}
+				relaxState(startState, stateForNode(node, BankVisitState.CARRIED), 0,
+					target.account().globalCost(capability, BankVisitState.CARRIED, i),
+					target.account().globalTransport(capability, BankVisitState.CARRIED, i), PUSH_GLOBAL);
 			}
 		}
 
@@ -422,12 +418,7 @@ public final class AStarForwardSearch
 			TeleportCapability tileCapability = capabilityAt(tile);
 			if (target.account().globalCount(tileCapability, banked) == 0) return;
 			int state = hub(tileStates, tileCapability, banked);
-			if (cost < best.get(state))
-			{
-				boolean newState = best.get(state) == CostArithmetic.INF;
-				best.set(state, cost); previous.set(state, from);
-				push(state, cost, cost, newState, PUSH_GLOBAL);
-		}
+			if (cost < best.get(state)) improve(state, from, cost, null, cost, PUSH_GLOBAL);
 		}
 
 		private void relaxGlobalHub(int state, int cost)
@@ -435,11 +426,11 @@ public final class AStarForwardSearch
 			TeleportCapability hubCap = hubCapability(tileStates, state);
 			BankVisitState banked = ((state - tileStates) & 1) != 0 ? BankVisitState.BANKED : BankVisitState.CARRIED;
 			// A hub stands for every tile in its wilderness band, so the capability doubles as the
-			// source position legacy checks a global teleport against.
+			// source position a global teleport is checked against.
 			int count = target.account().globalCount(hubCap, banked);
 			for (int i = 0; i < count; i++)
 			{
-				counters.transportCandidates++;
+				count(TRANSPORT_CANDIDATES);
 				int destination = target.account().globalDestination(hubCap, banked, i);
 				if (!space.globalAllowed(hubCap, destination)) continue;
 				int node = space.node(destination);
@@ -447,13 +438,10 @@ public final class AStarForwardSearch
 				int stepCost = target.account().globalCost(hubCap, banked, i);
 				int next = stateForNode(node, banked), candidate = CostArithmetic.add(cost, stepCost);
 				if (candidate == CostArithmetic.INF) continue;
-				counters.transportRelaxations++;
-				if (candidate >= best.get(next)) continue;
-				boolean newState = best.get(next) == CostArithmetic.INF;
-				best.set(next, candidate); previous.set(next, state);
-				transportWins.record(next, target.account().globalTransport(hubCap, banked, i), candidate);
-				push(next, candidate, candidate, newState, PUSH_GLOBAL);
-				counters.successfulTransportRelaxations++;
+				count(TRANSPORT_RELAXATIONS);
+				if (candidate < best.get(next))
+					improve(next, state, candidate, target.account().globalTransport(hubCap, banked, i), candidate,
+						PUSH_GLOBAL);
 			}
 		}
 
@@ -498,7 +486,7 @@ public final class AStarForwardSearch
 			int cached = page[slot];
 			if (cached != 0)
 			{
-				counters.heuristicCacheHits++;
+				count(HEURISTIC_CACHE_HITS);
 				return cached == SearchSpace.CACHED_INF ? CostArithmetic.INF : cached - 1;
 			}
 			int node = state / 2;
@@ -517,21 +505,21 @@ public final class AStarForwardSearch
 			int resolved;
 			if (banked == BankVisitState.BANKED)
 			{
-				counters.heuristicEvaluations++;
+				count(HEURISTIC_EVALUATIONS);
 				resolved = heuristicValue(state);
 			}
 			else
 			{
 				int unbanked = heuristicValue(state);
-				counters.heuristicEvaluations++;
+				count(HEURISTIC_EVALUATIONS);
 				if (!optimized || !space.bankGlobalRelevant()
 					|| CostArithmetic.add(cost, target.account().bankVisitCost()) <= bestBankCost[0])
 					resolved = unbanked;
 				else
 				{
 					int bankedHeuristic = heuristicValue(state | 1);
-					counters.heuristicEvaluations++;
-					counters.bankDominated++;
+					count(HEURISTIC_EVALUATIONS);
+					count(BANK_DOMINATED);
 					resolved = bankedHeuristic == CostArithmetic.INF ? unbanked : Math.max(unbanked, bankedHeuristic);
 				}
 			}
@@ -540,15 +528,11 @@ public final class AStarForwardSearch
 			if (restrictedHeuristic && (capabilityAt(space.tile(state / 2)) != TeleportCapability.ALL
 				|| !allGlobalsActivated))
 			{
-				counters.restrictedHeuristicStates++;
+				count(RESTRICTED_HEURISTIC_STATES);
 				int restricted = Math.min(resolved, globalBounds[banked == BankVisitState.BANKED ? 1 : 0]);
-				// Both infinite: no route from here reaches a target without a global teleport of this
-				// layer (h), nor with one (every cast lands where h is infinite), so the state is pruned
-				// like any other.
-				if (restricted == CostArithmetic.INF) counters.restrictedHeuristicZeroes++;
 				return restricted;
 			}
-			counters.normalHeuristicStates++;
+			count(NORMAL_HEURISTIC_STATES);
 			return resolved;
 		}
 
@@ -562,7 +546,7 @@ public final class AStarForwardSearch
 				if (visited < bestBankCost[0])
 				{
 					bestBankCost[0] = visited;
-					counters.bestBankUpdates++;
+					count(BEST_BANK_UPDATES);
 				}
 			}
 		}
@@ -571,13 +555,9 @@ public final class AStarForwardSearch
 		{
 			if (priority == CostArithmetic.INF) return;
 			queue.push(priority, cost, state);
-			counters.pqPushes++;
-			if (kind == PUSH_WALKING) counters.walkingPqPushes++;
-			else if (kind == PUSH_LOCAL) counters.localTransportPqPushes++;
-			else if (kind == PUSH_GLOBAL) counters.globalPqPushes++;
-			else if (kind == PUSH_BANKING) counters.bankingPqPushes++;
-			if (queue.size() > counters.maxQueueSize) counters.maxQueueSize = queue.size();
-			if (uniqueState) counters.uniqueStatesReached++;
+			if (kind == PUSH_WALKING) count(WALKING_PQ_PUSHES);
+			else if (kind == PUSH_LOCAL) count(LOCAL_TRANSPORT_PQ_PUSHES);
+			if (uniqueState) count(UNIQUE_STATES_REACHED);
 		}
 
 		private int[] computeGlobalBounds()
@@ -689,88 +669,39 @@ public final class AStarForwardSearch
 	}
 	}
 
-	@Getter @Accessors(fluent = true)
+	/** Search diagnostics. Tests read them to check that pruning and caching happen. */
+	public enum Counter
+	{
+		STATES_POPPED, STALE_ENTRIES, UNIQUE_STATES_REACHED, WALKING_RELAXATIONS, TRANSPORT_RELAXATIONS,
+		TRANSPORT_CANDIDATES, HEURISTIC_EVALUATIONS, HEURISTIC_UNREACHABLE, HEURISTIC_CACHE_HITS,
+		RESTRICTED_HEURISTIC_STATES, NORMAL_HEURISTIC_STATES, BEST_BANK_UPDATES, BANK_DOMINATED,
+		BANK_GLOBAL_SUPPRESSED, REKEYS, WALKING_PQ_PUSHES, LOCAL_TRANSPORT_PQ_PUSHES
+	}
+
+	private static final Counter[] COUNTERS = Counter.values();
+
 	public static final class Counters
 	{
-		private final int statesPopped, staleEntries, pqPushes, uniqueStatesReached, walkingRelaxations, transportRelaxations,
-			heuristicEvaluations, bestBankUpdates, bankDominated, bankGlobalSuppressed, rekeys,
-			maxQueueSize, walkingPqPushes, localTransportPqPushes, globalPqPushes,
-			bankingPqPushes, transportCandidates, successfulTransportRelaxations, restrictedHeuristicStates,
-			normalHeuristicStates;
-		/** Restricted states with no route to a target, with or without a global teleport: pruned. */
-		private final int restrictedHeuristicZeroes;
-		/** Heuristic lookups answered from the per-search cache rather than computed. */
-		private final int heuristicCacheHits;
-		private final String initialCapability;
-		private final boolean normalHeuristicEnabledAtStart;
-		private final int heuristicUnreachable;
-		@Getter(AccessLevel.NONE) private final int finalBestBankCost;
-		private Counters(int statesPopped, int staleEntries, int pqPushes, int uniqueStatesReached, int walkingRelaxations,
-			int transportRelaxations, int heuristicEvaluations, int heuristicUnreachable, int bestBankUpdates,
-			int bankDominated, int bankGlobalSuppressed, int rekeys, int finalBestBankCost, int maxQueueSize,
-			int walkingPqPushes, int localTransportPqPushes, int globalPqPushes, int bankingPqPushes,
-			int transportCandidates, int successfulTransportRelaxations, int restrictedHeuristicStates,
-			int normalHeuristicStates, int restrictedHeuristicZeroes, int heuristicCacheHits, String initialCapability,
-			boolean normalHeuristicEnabledAtStart)
+		private final int[] counts;
+		@Getter @Accessors(fluent = true) private final String initialCapability;
+		@Getter @Accessors(fluent = true) private final boolean normalHeuristicEnabledAtStart;
+
+		private Counters(int[] counts, String initialCapability, boolean normalHeuristicEnabledAtStart)
 		{
-			this.heuristicCacheHits = heuristicCacheHits;
-			this.statesPopped = statesPopped; this.staleEntries = staleEntries; this.pqPushes = pqPushes; this.uniqueStatesReached = uniqueStatesReached; this.walkingRelaxations = walkingRelaxations; this.transportRelaxations = transportRelaxations; this.heuristicEvaluations = heuristicEvaluations; this.heuristicUnreachable = heuristicUnreachable; this.bestBankUpdates = bestBankUpdates; this.bankDominated = bankDominated; this.bankGlobalSuppressed = bankGlobalSuppressed; this.rekeys = rekeys; this.finalBestBankCost = finalBestBankCost;
-			this.maxQueueSize = maxQueueSize; this.walkingPqPushes = walkingPqPushes;
-			this.localTransportPqPushes = localTransportPqPushes; this.globalPqPushes = globalPqPushes;
-			this.bankingPqPushes = bankingPqPushes; this.transportCandidates = transportCandidates;
-			this.successfulTransportRelaxations = successfulTransportRelaxations;
-			this.restrictedHeuristicStates = restrictedHeuristicStates;
-			this.normalHeuristicStates = normalHeuristicStates;
-			this.restrictedHeuristicZeroes = restrictedHeuristicZeroes; this.initialCapability = initialCapability;
+			this.counts = counts;
+			this.initialCapability = initialCapability;
 			this.normalHeuristicEnabledAtStart = normalHeuristicEnabledAtStart;
 		}
+
 		public static Counters empty()
-		{ return new Counters(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, CostArithmetic.INF,
-			0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "UNKNOWN", false);
-		}
-		public Counters plus(Counters other)
 		{
-			if (other == null) throw new NullPointerException();
-			return new Counters(statesPopped + other.statesPopped, staleEntries + other.staleEntries,
-				pqPushes + other.pqPushes, uniqueStatesReached + other.uniqueStatesReached,
-				walkingRelaxations + other.walkingRelaxations, transportRelaxations + other.transportRelaxations,
-				heuristicEvaluations + other.heuristicEvaluations, heuristicUnreachable + other.heuristicUnreachable,
-				bestBankUpdates + other.bestBankUpdates, bankDominated + other.bankDominated,
-				bankGlobalSuppressed + other.bankGlobalSuppressed, rekeys + other.rekeys,
-				Math.min(finalBestBankCost, other.finalBestBankCost), Math.max(maxQueueSize, other.maxQueueSize),
-				walkingPqPushes + other.walkingPqPushes, localTransportPqPushes + other.localTransportPqPushes,
-				globalPqPushes + other.globalPqPushes, bankingPqPushes + other.bankingPqPushes,
-				transportCandidates + other.transportCandidates,
-				successfulTransportRelaxations + other.successfulTransportRelaxations,
-				restrictedHeuristicStates + other.restrictedHeuristicStates,
-				normalHeuristicStates + other.normalHeuristicStates,
-				restrictedHeuristicZeroes + other.restrictedHeuristicZeroes,
-				heuristicCacheHits + other.heuristicCacheHits,
-				initialCapability.equals(other.initialCapability) ? initialCapability : "MIXED",
-				normalHeuristicEnabledAtStart && other.normalHeuristicEnabledAtStart);
+			return new Counters(new int[COUNTERS.length], "UNKNOWN", false);
 		}
-	}
-	private static final class MutableCounters
-	{
-		int statesPopped, staleEntries, pqPushes, uniqueStatesReached, walkingRelaxations, transportRelaxations,
-			heuristicEvaluations, heuristicUnreachable, bestBankUpdates, bankDominated, bankGlobalSuppressed, rekeys,
-			maxQueueSize, walkingPqPushes, localTransportPqPushes, globalPqPushes, bankingPqPushes,
-			transportCandidates, successfulTransportRelaxations, restrictedHeuristicStates, normalHeuristicStates;
-		int restrictedHeuristicZeroes, heuristicCacheHits;
-		final String initialCapability;
-		final boolean normalHeuristicEnabledAtStart;
-		MutableCounters(TeleportCapability initialCapability, boolean normalHeuristicEnabledAtStart)
+
+		public int get(Counter counter)
 		{
-			this.initialCapability = initialCapability.name();
-			this.normalHeuristicEnabledAtStart = normalHeuristicEnabledAtStart;
+			return counts[counter.ordinal()];
 		}
-		Counters snapshot(int finalBestBankCost)
-	{ return new Counters(statesPopped, staleEntries, pqPushes, uniqueStatesReached, walkingRelaxations, transportRelaxations,
-		heuristicEvaluations, heuristicUnreachable, bestBankUpdates, bankDominated, bankGlobalSuppressed, rekeys,
-		finalBestBankCost, maxQueueSize, walkingPqPushes, localTransportPqPushes, globalPqPushes, bankingPqPushes,
-		transportCandidates, successfulTransportRelaxations, restrictedHeuristicStates, normalHeuristicStates,
-		restrictedHeuristicZeroes, heuristicCacheHits, initialCapability, normalHeuristicEnabledAtStart);
-	}
 	}
 
 	private static final class SearchSpace
@@ -895,7 +826,7 @@ public final class AStarForwardSearch
 			}
 			return value;
 		}
-		/** Legacy's tile-to-tile gate: a step may not enter the wilderness or the blocked region. */
+		/** The tile-to-tile gate: a step may not enter the wilderness or the blocked region. */
 		boolean stepAllowed(int fromNode, int toNode)
 		{
 			if (gateBits == null) return true;

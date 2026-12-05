@@ -753,8 +753,8 @@ public class PathfinderTest
 			int south = WorldPointUtil.packWorldPoint(c[2], c[3], 0);
 			for (int[] route : new int[][]{{north, south}, {south, north}})
 			{
-				AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData.routingStatic(),
-					null, route[0], Set.of(route[1]), null, 1);
+				AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
+					Targets.at(Set.of(route[1])), null, 1);
 				search.run();
 				assertTrue(WorldPointUtil.unpackWorldPoint(route[0]) + " -> " + WorldPointUtil.unpackWorldPoint(route[1]),
 					search.getResult().isReached());
@@ -783,8 +783,8 @@ public class PathfinderTest
 		assertFalse(activeTransportList().stream().anyMatch(t ->
 			t.getOrigin() == outside && t.getDestination() == entrance
 				|| t.getOrigin() == entrance && t.getDestination() == outside));
-		AStarPathfinder locked = new AStarPathfinder(pathfinderConfig, TestWorldData.routingStatic(),
-			null, outside, Set.of(inside), null, 1);
+		AStarPathfinder locked = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, outside,
+			Targets.at(Set.of(inside)), null, 1);
 		locked.run();
 		assertFalse("The guard must not be bypassed before MM2", locked.getResult().isReached());
 
@@ -794,8 +794,8 @@ public class PathfinderTest
 				|| t.getOrigin() == entrance && t.getDestination() == outside).count());
 		for (int[] route : new int[][]{{outside, inside}, {inside, outside}})
 		{
-			AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData.routingStatic(),
-				null, route[0], Set.of(route[1]), null, 1);
+			AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
+				Targets.at(Set.of(route[1])), null, 1);
 			search.run();
 			assertTrue(search.getResult().getTerminationReason().toString(), search.getResult().isReached());
 		}

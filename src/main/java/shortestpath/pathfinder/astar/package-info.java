@@ -2,8 +2,8 @@
  * A* pathfinder core.
  *
  * <p>This package may depend on shared coordinates, collision, transport,
- * result, and prepared-account APIs. It must not depend on the legacy search
- * implementation or RuneLite's mutable client state.</p>
+ * result, and prepared-account APIs. It must not depend on RuneLite's mutable
+ * client state.</p>
  *
  * <p>Static world data is plugin-lifetime and immutable. Prepared account data
  * is account/config-lifetime and immutable. Target overlays and reverse labels

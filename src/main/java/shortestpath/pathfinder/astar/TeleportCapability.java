@@ -8,8 +8,7 @@ import lombok.experimental.Accessors;
 
 /**
  * Which global teleports the A* backend lets the player cast from a tile, by the tile's
- * wilderness band. These are legacy's global-teleport abstract nodes ({@code AbstractNodeKind}),
- * plus the player-owned house:
+ * wilderness band, plus the player-owned house:
  *
  * <pre>
  * OVER_30  level 31+     cast level 31  GLOBAL_TELEPORTS_OVER_30
@@ -20,7 +19,7 @@ import lombok.experimental.Accessors;
  * </pre>
  *
  * A global is castable with a capability when {@link Transport#isUsableAtWildernessLevel} allows
- * the capability's cast level, as in legacy. Grouping (minigame) teleports cannot be cast from
+ * the capability's cast level. Grouping (minigame) teleports cannot be cast from
  * inside the house (https://oldschool.runescape.wiki/w/Grouping), and none is usable in the
  * wilderness, so each capability can still cast everything the one before it can.
  *

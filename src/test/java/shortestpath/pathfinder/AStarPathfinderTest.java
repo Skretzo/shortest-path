@@ -18,9 +18,11 @@ import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
 import shortestpath.pathfinder.astar.SearchRestrictions;
 import shortestpath.pathfinder.astar.SiteGraph;
+import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.pathfinder.astar.TargetOverlay;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 public class AStarPathfinderTest
 {
@@ -46,8 +48,9 @@ public class AStarPathfinderTest
 		when(config.isTransportDestination(RoutingStaticTestFixture.D)).thenReturn(true);
 		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
-		AStarPathfinder search = new AStarPathfinder(config, RoutingStaticTestFixture.create(), null,
-			RoutingStaticTestFixture.A, java.util.Set.of(RoutingStaticTestFixture.D), null, 1);
+		RoutingStatic stat = RoutingStaticTestFixture.create();
+		AStarPathfinder search = new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
+			Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, 1);
 		search.run();
 
 		assertTrue(search.getResult().getMessage(), search.getResult().isReached());
@@ -73,8 +76,8 @@ public class AStarPathfinderTest
 		when(config.getUnreachableTargetDistance()).thenReturn(1);
 		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
 			.thenReturn(account());
-		return new AStarPathfinder(config, RoutingStaticTestFixture.createT3(), null, start,
-			java.util.Set.of(blocked), null, 1);
+		RoutingStatic stat = RoutingStaticTestFixture.createT3();
+		return new AStarPathfinder(config, () -> stat, null, start, Targets.at(java.util.Set.of(blocked)), null, 1);
 	}
 
 	@Test
@@ -92,7 +95,7 @@ public class AStarPathfinderTest
 		assertEquals(2, result.path().size());
 		assertEquals(RoutingStaticTestFixture.A, result.path().get(0).getPackedPosition());
 		assertEquals(RoutingStaticTestFixture.D, result.path().get(1).getPackedPosition());
-		assertTrue(result.counters().heuristicEvaluations() > 0);
+		assertTrue(result.counters().get(HEURISTIC_EVALUATIONS) > 0);
 	}
 
 	@Test
@@ -194,7 +197,8 @@ public class AStarPathfinderTest
 		TargetOverlay target = target(stat, account, RoutingStaticTestFixture.D);
 
 		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
+			StartOverlay.none(target.routingStatic()));
 
 		assertTrue(result.cancelled());
 		assertFalse(result.reached());
@@ -257,8 +261,8 @@ public class AStarPathfinderTest
 		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
 		when(config.getCalculationCutoffMillis()).thenReturn(cutoffMillis);
-		return new AStarPathfinder(config, stat, null, RoutingStaticTestFixture.A,
-			java.util.Set.of(RoutingStaticTestFixture.D), null, 1);
+		return new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
+			Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, 1);
 	}
 
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)
