@@ -112,10 +112,4 @@ public final class SailingFleet
 	{
 		return aboard == null ? this : new SailingFleet(boats, null, carriedCoins);
 	}
-
-	/** Whether a recovery costs more than the player carries, so a route may need to visit a bank to pay for it. */
-	public boolean recoveryMayNeedBank()
-	{
-		return boats.stream().anyMatch(boat -> boat.recoveryCost() > carriedCoins);
-	}
 }

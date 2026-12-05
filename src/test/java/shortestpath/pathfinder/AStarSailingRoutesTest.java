@@ -78,7 +78,8 @@ public class AStarSailingRoutesTest
 	public void aRecoveryNotCoveredByCarriedCoinsVisitsABankFirst()
 	{
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 256);
-		AStarPathfinder needsBank = search(recoveredFor(raft, 4125, 0), 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
+		AStarPathfinder needsBank = search(recoveredFor(raft, 4125, 0), 99, QuestState.FINISHED, true, PORT_SARIM_DOCK,
+			MUDSKIPPER_DIVE);
 		AStarPathfinder carried = search(recoveredFor(raft, 4125, 4125), 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
 		assertTrue(carried.getResult().isReached());
 		assertTrue(needsBank.getResult().isReached());
@@ -86,6 +87,11 @@ public class AStarSailingRoutesTest
 		assertEquals(shortestpath.pathfinder.BankVisitState.BANKED, withBank.get(withBank.size() - 1).getBankVisitState());
 		assertTrue(carried.getPath().stream().allMatch(step -> step.getBankVisitState() == shortestpath.pathfinder.BankVisitState.CARRIED));
 		assertTrue(needsBank.getResult().getPathCost() > carried.getResult().getPathCost());
+		// With bank visits off, the recovery is like any other transport whose items are in the bank: not taken
+		AStarPathfinder bankOff = search(recoveredFor(raft, 4125, 0), 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
+		assertTrue(bankOff.getPath().stream().allMatch(step -> step.getBankVisitState() == shortestpath.pathfinder.BankVisitState.CARRIED));
+		assertTrue(bankOff.getPath().stream().noneMatch(step -> step.getTransport() != null
+			&& step.getTransport().getDisplayInfo() != null && step.getTransport().getDisplayInfo().startsWith("Recover")));
 	}
 
 	@Test
@@ -466,7 +472,13 @@ public class AStarSailingRoutesTest
 
 	private static AStarPathfinder search(SailingFleet fleet, int levels, QuestState quests, int start, int target)
 	{
-		PathfinderConfig config = config(fleet, levels, quests);
+		return search(fleet, levels, quests, false, start, target);
+	}
+
+	private static AStarPathfinder search(SailingFleet fleet, int levels, QuestState quests, boolean bankPath, int start,
+		int target)
+	{
+		PathfinderConfig config = config(fleet, levels, quests, bankPath);
 		AStarPathfinder search = new AStarPathfinder(config, () -> routingStatic, null, start,
 			Targets.at(Set.of(target)), null, 1, config.prepareSailingCapability());
 		search.run();
@@ -474,7 +486,7 @@ public class AStarSailingRoutesTest
 		return search;
 	}
 
-	private static PathfinderConfig config(SailingFleet fleet, int levels, QuestState quests)
+	private static PathfinderConfig config(SailingFleet fleet, int levels, QuestState quests, boolean bankPath)
 	{
 		Client client = mock(Client.class);
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
@@ -485,6 +497,7 @@ public class AStarSailingRoutesTest
 		TestShortestPathConfig settings = new TestShortestPathConfig();
 		settings.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.setCalculationCutoffValue(100);
+		settings.setIncludeBankPathValue(bankPath);
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, quests, true, true)
 		{
 			@Override

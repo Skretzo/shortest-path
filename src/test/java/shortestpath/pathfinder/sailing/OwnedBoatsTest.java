@@ -186,7 +186,7 @@ public class OwnedBoatsTest
 	}
 
 	@Test
-	public void bankCoinsCanPayRecoveryWithBankTeleportsDisabled()
+	public void bankCoinsPayARecoveryOnlyAfterABankVisit()
 	{
 		recoverableSkiff(0);
 		config.set("boatRecoveryThreshold", 4125);
@@ -197,7 +197,7 @@ public class OwnedBoatsTest
 		pathfinderConfig.setItemStateService(items);
 		pathfinderConfig.refresh();
 		assertTrue(canBoardAt("Port Roberts"));
-		assertTrue("bank routing enabled for recovery", pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
 		assertFalse(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
 		assertTrue(boardedAt(BankVisitState.BANKED).contains("Port Roberts"));
 

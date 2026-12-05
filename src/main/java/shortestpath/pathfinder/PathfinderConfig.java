@@ -248,8 +248,6 @@ public class PathfinderConfig
 	/** Whether routes sail the player's boats: "Sail on boats" on, logged in. */
 	private volatile boolean sailingBoats;
 	private volatile int boatRecoveryThreshold;
-	/** Whether a boat recovery costs more than the player carries, so routes may visit a bank whatever the settings. */
-	private volatile boolean recoveryNeedsBank;
 	/** Sailing the player's boats between moorings, as transports ({@link SailingTransports}). */
 	private volatile SailingTransports sailingTransports = SailingTransports.NONE;
 
@@ -380,7 +378,7 @@ public class PathfinderConfig
 		}
 		return PreparedRoutingAccount.compile(
 			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED),
-			includeBankPath || targetsNeedBank || recoveryNeedsBank, accessibleBankTiles, bankVisitCost, preferred,
+			includeBankPath || targetsNeedBank, accessibleBankTiles, bankVisitCost, preferred,
 			otherBankCost, allowTransports, this::getAdditionalTransportCost);
 	}
 
@@ -859,7 +857,6 @@ public class PathfinderConfig
 		varPlayerValues = context.getVarPlayerValues();
 		requirements = new Requirements(context, policy, requirementHooks);
 		SailingFleet fleet = sailingFleet();
-		recoveryNeedsBank = fleet.recoveryMayNeedBank();
 		sailingTransports = SailingTransports.of(fleet, usableMoorings(), SailingLegs.of(getMap()));
 		TransportAvailability.Builder withoutBank = new TransportAvailability.Builder(allTransports.length);
 		TransportAvailability.Builder withBank = new TransportAvailability.Builder(allTransports.length);
