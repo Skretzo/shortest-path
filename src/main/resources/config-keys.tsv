@@ -99,7 +99,6 @@ COLOUR_TELEPORT_PULSE	colourTeleportPulse	Color		#ffaa00	DISPLAY_ONLY
 COLOUR_BANK_PICKUP_HIGHLIGHT	colourBankPickupHighlight	Color		#00ffff	DISPLAY_ONLY
 DRAW_TRANSPORTS	drawTransports	boolean		false	DISPLAY_ONLY
 DRAW_COLLISION_MAP	drawCollisionMap	boolean		false	DISPLAY_ONLY
-DRAW_DEBUG_PANEL	drawDebugPanel	boolean		false	SIDE_EFFECT_DEBUG_OVERLAY
 POST_TRANSPORTS	postTransports	boolean		false	DISPLAY_ONLY
 UNREACHABLE_TEXT	unreachableText	String		Destination could not be reached	DISPLAY_ONLY
 BUILT_TELEPORTATION_BOXES	builtTeleportationBoxes	String			DISPLAY_ONLY

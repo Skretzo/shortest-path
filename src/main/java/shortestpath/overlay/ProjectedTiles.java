@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.function.*;
 
 import net.runelite.api.Client;
+import net.runelite.api.Perspective;
+import net.runelite.api.Point;
 import net.runelite.api.coords.LocalPoint;
 
 import shortestpath.*;
@@ -70,6 +72,32 @@ final class ProjectedTiles
 				return;
 			}
 		}
+	}
+
+	static Point tileCenter(Client client, int b)
+	{
+		if (b == WorldPointUtil.UNDEFINED || client == null)
+		{
+			return null;
+		}
+
+		// Map the canonical point into the viewed instance before checking the
+		// plane — inside an instance (e.g. a POH) the stored template plane can
+		// differ from the instance plane without being on a different floor.
+		// The point filter runs pre-projection so an out-of-plane mapped point
+		// never reaches toLocalPoint, and the consumer's early exit keeps the
+		// first-valid selection.
+		final Point[] centre = new Point[1];
+		ProjectedTiles.eachProjectedTile(client, b,
+			point -> WorldPointUtil.unpackWorldPlane(point) == client.getTopLevelWorldView().getPlane(),
+			lp -> Perspective.getCanvasTilePoly(client, lp), poly ->
+			{
+				int cx = poly.getBounds().x + poly.getBounds().width / 2;
+				int cy = poly.getBounds().y + poly.getBounds().height / 2;
+				centre[0] = new Point(cx, cy);
+				return true;
+			});
+		return centre[0];
 	}
 
 	/**

@@ -55,121 +55,6 @@ public class PathTileOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_SCENE);
 	}
 
-	private static final Color COLOR_AVAILABLE = Color.WHITE;
-	private static final Color COLOR_UNAVAILABLE = Color.ORANGE;
-	private static final Color COLOR_CLICK_POINT = new Color(255, 0, 255, 150);
-
-	private void renderTransports(Graphics2D graphics, ActiveSearch search)
-	{
-		OverlayDrawing.forEachDisplayTransport(annotator, new OverlayDrawing.TransportVisitor()
-		{
-			private Point ca;
-			private boolean drawStart;
-			private StringBuilder s;
-
-			@Override
-			public boolean beginOrigin(int origin)
-			{
-				ca = tileCenter(origin);
-				if (ca == null)
-				{
-					return false;
-				}
-				drawStart = false;
-				s = new StringBuilder();
-				return true;
-			}
-
-			@Override
-			public void visit(int origin, Transport b, boolean isAvailable)
-			{
-				graphics.setColor(isAvailable ? COLOR_AVAILABLE : COLOR_UNAVAILABLE);
-
-				int destination = b.getDestination();
-				if (destination == Transport.UNDEFINED_DESTINATION)
-				{
-					return;
-				}
-				Point cb = tileCenter(destination);
-				if (cb != null)
-				{
-					graphics.drawLine(ca.getX(), ca.getY(), cb.getX(), cb.getY());
-					drawStart = true;
-				}
-				if (WorldPointUtil.unpackWorldPlane(destination) > WorldPointUtil.unpackWorldPlane(origin))
-				{
-					s.append("+");
-				}
-				else if (WorldPointUtil.unpackWorldPlane(destination) < WorldPointUtil.unpackWorldPlane(origin))
-				{
-					s.append("-");
-				}
-				else
-				{
-					s.append("=");
-				}
-			}
-
-			@Override
-			public void endOrigin(int origin)
-			{
-				if (drawStart)
-				{
-					drawTile(graphics, origin, settings.get(ConfigKey.COLOUR_TRANSPORTS), -1, true, search);
-				}
-
-				graphics.setColor(Color.WHITE);
-				graphics.drawString(s.toString(), ca.getX(), ca.getY());
-			}
-		});
-	}
-
-	private void renderCollisionMap(Graphics2D graphics)
-	{
-		CollisionMap map = annotator.getMap();
-		for (Tile[] row : client.getTopLevelWorldView().getScene().getTiles()[client.getTopLevelWorldView().getPlane()])
-		{
-			for (Tile tile : row)
-			{
-				if (tile == null)
-				{
-					continue;
-				}
-
-				Polygon tilePolygon = Perspective.getCanvasTilePoly(client, tile.getLocalLocation());
-
-				if (tilePolygon == null)
-				{
-					continue;
-				}
-
-				int location = WorldPointUtil.fromLocalInstance(client, tile.getLocalLocation());
-				int x = WorldPointUtil.unpackWorldX(location);
-				int y = WorldPointUtil.unpackWorldY(location);
-				int z = WorldPointUtil.unpackWorldPlane(location);
-
-				String s = (!map.n(x, y, z) ? "n" : "") +
-					(!map.s(x, y, z) ? "s" : "") +
-					(!map.e(x, y, z) ? "e" : "") +
-					(!map.w(x, y, z) ? "w" : "");
-
-				if (map.isBlocked(x, y, z))
-				{
-					graphics.setColor(settings.get(ConfigKey.COLOUR_COLLISION_MAP));
-					graphics.fill(tilePolygon);
-				}
-				if (!s.isEmpty() && !s.equals("nsew"))
-				{
-					graphics.setColor(Color.WHITE);
-					int stringX = (int) (tilePolygon.getBounds().getCenterX()
-						- graphics.getFontMetrics().getStringBounds(s, graphics).getWidth() / 2);
-					int stringY = (int) tilePolygon.getBounds().getCenterY();
-					graphics.drawString(s, stringX, stringY);
-				}
-			}
-		}
-	}
-
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
@@ -178,16 +63,6 @@ public class PathTileOverlay extends Overlay
 		ActiveSearch search = scheduler.getActiveSearch();
 		playerTileLabelOffset = 0;
 		teleportPulseDrawn = false;
-
-		if (settings.bool(ConfigKey.DRAW_TRANSPORTS))
-		{
-			renderTransports(graphics, search);
-		}
-
-		if (settings.bool(ConfigKey.DRAW_COLLISION_MAP))
-		{
-			renderCollisionMap(graphics);
-		}
 
 		if (settings.bool(ConfigKey.DRAW_TILES) && search != null && search.getPath() != null)
 		{
@@ -275,7 +150,7 @@ public class PathTileOverlay extends Overlay
 					int tracerY = WorldPointUtil.unpackWorldY(tracerPoint);
 					if (!PohService.isInsidePoh(tracerX, tracerY))
 					{
-						Point current = tileCenter(tracerPoint);
+						Point current = ProjectedTiles.tileCenter(client, tracerPoint);
 						if (current != null)
 						{
 							Color previousColour = graphics.getColor();
@@ -284,7 +159,7 @@ public class PathTileOverlay extends Overlay
 							graphics.fillOval(current.getX() - radius, current.getY() - radius, radius * 2, radius * 2);
 							if (tracerIndex + 1 < path.size())
 							{
-								Point next = tileCenter(path.get(tracerIndex + 1).getPackedPosition());
+								Point next = ProjectedTiles.tileCenter(client, path.get(tracerIndex + 1).getPackedPosition());
 								if (next != null)
 								{
 									ArrowHead.draw(graphics, current.getX(), current.getY(), next.getX(), next.getY(), 10);
@@ -305,7 +180,7 @@ public class PathTileOverlay extends Overlay
 					(steps, i) -> i % SPRITE_STRIDE == 0 || i == steps.size() - 1,
 					(step, i) ->
 					{
-						Point p = tileCenter(step.getPackedPosition());
+						Point p = ProjectedTiles.tileCenter(client, step.getPackedPosition());
 						if (p != null)
 						{
 							BufferedImage sprite = itemManager.getImage(SPRITE_ITEM_ID);
@@ -356,50 +231,7 @@ public class PathTileOverlay extends Overlay
 			}
 		}
 
-		// Click points without the path are floating marks, so they follow the same drawTiles
-		// gate and POH skip as the path tiles.
-		if (settings.bool(ConfigKey.DRAW_TILES) && settings.bool(ConfigKey.DRAW_CLICK_POINTS)
-			&& search != null && search.isDone() && !search.isShowingProvisionalPath())
-		{
-			List<PathStep> path = search.getPath();
-			for (int index : search.getClickPoints())
-			{
-				int point = path.get(index).getPackedPosition();
-				if (!PohService.isInsidePoh(WorldPointUtil.unpackWorldX(point),
-					WorldPointUtil.unpackWorldY(point)))
-				{
-					drawTile(graphics, point, COLOR_CLICK_POINT, -1, true, search);
-				}
-			}
-		}
-
 		return null;
-	}
-
-	private Point tileCenter(int b)
-	{
-		if (b == WorldPointUtil.UNDEFINED || client == null)
-		{
-			return null;
-		}
-
-		// Map the canonical point into the viewed instance before checking the
-		// plane — inside an instance (e.g. a POH) the stored template plane can
-		// differ from the instance plane without being on a different floor.
-		// The point filter runs pre-projection so an out-of-plane mapped point
-		// never reaches toLocalPoint, and the consumer's early exit keeps the
-		// first-valid selection.
-		final Point[] centre = new Point[1];
-		ProjectedTiles.eachProjectedTile(client, b,
-			point -> WorldPointUtil.unpackWorldPlane(point) == client.getTopLevelWorldView().getPlane(),
-			lp -> Perspective.getCanvasTilePoly(client, lp), poly ->
-			{
-				int cx = poly.getBounds().x + poly.getBounds().width / 2;
-				int cy = poly.getBounds().y + poly.getBounds().height / 2;
-				centre[0] = new Point(cx, cy);
-				return true;
-			});
-		return centre[0];
 	}
 
 	private void drawTile(Graphics2D graphics, int location, Color color, int counter, boolean draw,
@@ -445,7 +277,7 @@ public class PathTileOverlay extends Overlay
 	// which has no outgoing segment.
 	private void drawTurnMarkerGlyph(Graphics2D graphics, List<PathStep> path, int index)
 	{
-		Point here = tileCenter(path.get(index).getPackedPosition());
+		Point here = ProjectedTiles.tileCenter(client, path.get(index).getPackedPosition());
 		if (here == null)
 		{
 			return;
@@ -454,7 +286,7 @@ public class PathTileOverlay extends Overlay
 		graphics.setColor(settings.get(ConfigKey.COLOUR_TEXT));
 		if (index + 1 < path.size())
 		{
-			Point next = tileCenter(path.get(index + 1).getPackedPosition());
+			Point next = ProjectedTiles.tileCenter(client, path.get(index + 1).getPackedPosition());
 			if (next != null)
 			{
 				ArrowHead.draw(graphics, here.getX(), here.getY(), next.getX(), next.getY(), 8);

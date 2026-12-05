@@ -12,10 +12,8 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
-import shortestpath.presentation.PathAnnotator;
 import shortestpath.scheduler.*;
 import shortestpath.settings.Settings;
-import shortestpath.transport.Transport;
 import shortestpath.widgets.WidgetGeometry;
 
 public class PathMapOverlay extends Overlay
@@ -25,26 +23,21 @@ public class PathMapOverlay extends Overlay
 	private final PathRenderState renderState;
 	private final PathScheduler scheduler;
 	private final WidgetGeometry geometry;
-	private final PathAnnotator annotator;
 
 	@Inject
 	private PathMapOverlay(Client client, Settings settings, PathRenderState renderState,
-		PathScheduler scheduler, WidgetGeometry geometry, PathAnnotator annotator)
+		PathScheduler scheduler, WidgetGeometry geometry)
 	{
 		this.client = client;
 		this.settings = settings;
 		this.renderState = renderState;
 		this.scheduler = scheduler;
 		this.geometry = geometry;
-		this.annotator = annotator;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_LOW);
 		setLayer(OverlayLayer.MANUAL);
 		drawAfterLayer(InterfaceID.Worldmap.MAP_CONTAINER);
 	}
-
-	private static final Color COLOR_AVAILABLE = Color.WHITE;
-	private static final Color COLOR_UNAVAILABLE = Color.ORANGE;
 
 	@Override
 	public Dimension render(Graphics2D graphics)
@@ -62,56 +55,6 @@ public class PathMapOverlay extends Overlay
 		Rectangle worldMapRectangle = Objects.requireNonNull(client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER)).getBounds();
 		Area worldMapClipArea = geometry.getWorldMapClipArea(worldMapRectangle);
 		graphics.setClip(worldMapClipArea);
-
-		if (settings.bool(ConfigKey.DRAW_COLLISION_MAP))
-		{
-			graphics.setColor(settings.get(ConfigKey.COLOUR_COLLISION_MAP));
-			int mapWorldPoint = geometry.calculateMapPoint(worldMapRectangle.x, worldMapRectangle.y);
-			int extentX = WorldPointUtil.unpackWorldX(mapWorldPoint);
-			int extentY = WorldPointUtil.unpackWorldY(mapWorldPoint);
-			int extentWidth = getWorldMapExtentWidth(worldMapRectangle);
-			int extentHeight = getWorldMapExtentHeight(worldMapRectangle);
-			final CollisionMap map = annotator.getMap();
-			final int z = client.getTopLevelWorldView().getPlane();
-			for (int x = extentX; x < (extentX + extentWidth + 1); x++)
-			{
-				for (int y = extentY - extentHeight; y < (extentY + 1); y++)
-				{
-					if (map.isBlocked(x, y, z))
-					{
-						drawOnMap(graphics, WorldPointUtil.packWorldPoint(x, y, z), false, null);
-					}
-				}
-			}
-		}
-
-		if (settings.bool(ConfigKey.DRAW_TRANSPORTS))
-		{
-			OverlayDrawing.forEachDisplayTransport(annotator, new OverlayDrawing.TransportVisitor()
-			{
-				private Point mapA;
-
-				@Override
-				public boolean beginOrigin(int origin)
-				{
-					mapA = geometry.mapWorldPointToGraphicsPoint(origin);
-					return mapA != null && worldMapClipArea.contains(mapA.getX(), mapA.getY());
-				}
-
-				@Override
-				public void visit(int origin, Transport b, boolean isAvailable)
-				{
-					Point mapB = geometry.mapWorldPointToGraphicsPoint(b.getDestination());
-					if (mapB == null || !worldMapClipArea.contains(mapB.getX(), mapB.getY()))
-					{
-						return;
-					}
-
-					graphics.setColor(isAvailable ? COLOR_AVAILABLE : COLOR_UNAVAILABLE);
-					graphics.drawLine(mapA.getX(), mapA.getY(), mapB.getX(), mapB.getY());
-				}
-			});
-		}
 
 		ActiveSearch search = scheduler.getActiveSearch();
 		if (search != null)
@@ -298,31 +241,5 @@ public class PathMapOverlay extends Overlay
 			}
 			graphics.fillRect(x, y, width, height);
 		}
-	}
-
-	private int getWorldMapExtentWidth(Rectangle baseRectangle)
-	{
-		return (WorldPointUtil.unpackWorldX(
-			geometry.calculateMapPoint(
-				baseRectangle.x + baseRectangle.width,
-				baseRectangle.y + baseRectangle.height))
-			-
-			WorldPointUtil.unpackWorldX(
-				geometry.calculateMapPoint(
-					baseRectangle.x,
-					baseRectangle.y)));
-	}
-
-	private int getWorldMapExtentHeight(Rectangle baseRectangle)
-	{
-		return (WorldPointUtil.unpackWorldY(
-			geometry.calculateMapPoint(
-				baseRectangle.x,
-				baseRectangle.y))
-			-
-			WorldPointUtil.unpackWorldY(
-				geometry.calculateMapPoint(
-					baseRectangle.x + baseRectangle.width,
-					baseRectangle.y + baseRectangle.height)));
 	}
 }

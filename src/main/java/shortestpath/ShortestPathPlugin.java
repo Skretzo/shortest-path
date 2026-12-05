@@ -2,7 +2,6 @@ package shortestpath;
 
 import com.google.inject.*;
 import java.awt.event.KeyEvent;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
@@ -70,8 +69,6 @@ public class ShortestPathPlugin extends Plugin
 	private InventoryHighlightOverlay inventoryHighlightOverlay;
 	@Inject
 	private ScrollBookHighlightOverlay scrollBookHighlightOverlay;
-	@Inject
-	private DebugOverlayPanel debugOverlayPanel;
 	@Inject
 	private KeyManager keyManager;
 	@Inject
@@ -141,6 +138,11 @@ public class ShortestPathPlugin extends Plugin
 		return configManager.getConfig(ShortestPathConfig.class);
 	}
 
+	public PathAnnotator getPathAnnotator()
+	{
+		return annotator;
+	}
+
 	@Override
 	protected void startUp()
 	{
@@ -176,8 +178,8 @@ public class ShortestPathPlugin extends Plugin
 
 		pluginOverlays = new PluginOverlays(pathOverlay, pathMinimapOverlay,
 			pathMapOverlay, pathMapTooltipOverlay, bankItemHighlightOverlay,
-			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay, debugOverlayPanel);
-		pluginOverlays.register(overlayManager, settings.bool(ConfigKey.DRAW_DEBUG_PANEL));
+			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay);
+		pluginOverlays.register(overlayManager);
 
 		keyManager.registerKeyListener(clearPathKeylistener);
 		pohService.loadFromProfile();
@@ -250,13 +252,6 @@ public class ShortestPathPlugin extends Plugin
 			return;
 		}
 
-		Set<Effect> effects = change.getEffects();
-
-		if (effects.contains(Effect.SIDE_EFFECT_DEBUG_OVERLAY))
-		{
-			syncDebugPanelVisibility();
-		}
-
 		if ("showSidebarPanel".equals(change.getKey()))
 		{
 			syncSidebarButton();
@@ -296,9 +291,8 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		activeConfigProfileId = profileId;
-		syncDebugPanelVisibility();
 		// The new profile may carry a different sidebar-visibility value —
-		// re-resolve the nav button just like the debug overlay above.
+		// re-resolve the nav button.
 		syncSidebarButton();
 		if (pathfinderConfig == null)
 		{
@@ -309,11 +303,6 @@ public class ShortestPathPlugin extends Plugin
 		{
 			clientThread.invokeLater(pathfinderConfig::refresh);
 		}
-	}
-
-	private void syncDebugPanelVisibility()
-	{
-		pluginOverlays.syncDebug(overlayManager, settings.bool(ConfigKey.DRAW_DEBUG_PANEL));
 	}
 
 	@Subscribe

@@ -248,12 +248,15 @@ public class OverlayTranscriptTest
 		settings.applyOverrides(Map.of(key, value));
 	}
 
-	private void check(String scenario, net.runelite.client.ui.overlay.Overlay overlay)
+	private void check(String scenario, net.runelite.client.ui.overlay.Overlay... overlays)
 	{
 		List<String> transcript = new ArrayList<>();
 		BufferedImage image = new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = new RecordingGraphics2D(image.createGraphics(), transcript);
-		overlay.render(g);
+		for (net.runelite.client.ui.overlay.Overlay overlay : overlays)
+		{
+			overlay.render(g);
+		}
 		TranscriptGolden.compareOrRegen(scenario, transcript);
 	}
 
@@ -466,7 +469,7 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 20, BASE + 20), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		checkTileOverlay("render-transports");
+		check("render-transports", injector.getInstance(DebugSceneOverlay.class), tileOverlay);
 	}
 
 	@Test
@@ -518,7 +521,7 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 28, BASE + 21), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		check("map-overlay-transports", injector.getInstance(PathMapOverlay.class));
+		check("map-overlay-transports", injector.getInstance(DebugMapOverlay.class), injector.getInstance(PathMapOverlay.class));
 	}
 
 	@Test

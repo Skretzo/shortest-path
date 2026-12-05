@@ -67,6 +67,10 @@ RuneLite's developer mode gives you access to some debug tools. This includes:
 
 If you already have the shortest-path plugin checked out then you can run `./gradlew run` to launch a RuneLite instance with developer mode enabled.
 
+### Shortest Path Debug
+
+Launch the local client with `./gradlew run` and enable **Shortest Path Debug** in RuneLite alongside **Shortest Path**. The debug plugin has its own settings for transports, collision tiles, click points, the search stats panel and transport messages.
+
 ### RuneLite Source files
 
 The RuneLite source files are a great resource for finding IDs, names of quests, varbits, varplayers, and more.

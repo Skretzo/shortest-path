@@ -284,8 +284,8 @@ public class ConfigDemotionTest
 	}
 
 	/**
-	 * The settings panel keeps exactly its five real sections — Settings,
-	 * Display, Colours, Hotkeys and Debug Options. The two "(Moved To
+	 * The settings panel keeps exactly its four real sections — Settings,
+	 * Display, Colours and Hotkeys. The two "(Moved To
 	 * Sidebar)" pointer sections rendered as empty collapsible headers
 	 * once their items went hidden, so they are deleted outright: a
 	 * hidden item needs no section to stay hidden. Pinning the set
@@ -304,9 +304,9 @@ public class ConfigDemotionTest
 				sectionNames.add(section.name());
 			}
 		}
-		assertEquals("the settings surface keeps exactly its five sections",
+		assertEquals("the settings surface keeps exactly its four sections",
 			new TreeSet<>(Arrays.asList(
-				"Settings", "Display", "Colours", "Hotkeys", "Debug Options")),
+				"Settings", "Display", "Colours", "Hotkeys")),
 			sectionNames);
 	}
 
