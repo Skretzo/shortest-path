@@ -34,7 +34,6 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.TestPathfinderConfig;
 import shortestpath.sailing.SeaArea;
-import shortestpath.sailing.SailingService;
 import shortestpath.items.ItemStateService;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;

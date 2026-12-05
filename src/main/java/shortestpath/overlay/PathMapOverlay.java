@@ -12,7 +12,6 @@ import shortestpath.*;
 import shortestpath.pathfinder.*;
 import shortestpath.scheduler.*;
 import shortestpath.settings.Settings;
-import shortestpath.transport.Transport;
 import shortestpath.widgets.WidgetGeometry;
 
 public class PathMapOverlay extends Overlay

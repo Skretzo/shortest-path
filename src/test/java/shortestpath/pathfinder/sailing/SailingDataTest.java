@@ -3,7 +3,6 @@ package shortestpath.pathfinder.sailing;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import java.util.EnumSet;
@@ -13,7 +12,6 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.Test;
 import shortestpath.WorldPointUtil;
-import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.SplitFlagMap;
 import shortestpath.pathfinder.TestWorldData;
