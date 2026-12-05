@@ -170,6 +170,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
 
+The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
+
 ```java
 Map<String, Object> configOverride = new HashMap<>();
 configOverride.put("colourPath", new Color(255, 255, 0));
@@ -257,7 +259,7 @@ eventBus.post(new PluginMessage("shortestpath", "clear", new HashMap<>()));
 
 ## `transports`
 
-With the `postTransports` setting (or override) on, Shortest Path posts a `transports` message
-whenever the shown path finishes calculating. It has four lists of the same length, one entry per
+With the `postTransports` override or the local Shortest Path Debug setting on, Shortest Path
+posts a `transports` message whenever the shown path finishes calculating. It has four lists of the same length, one entry per
 transport on the path: `origin` and `destination` (`List<WorldPoint>`), and `objectInfo` and
 `displayInfo` (`List<String>`).

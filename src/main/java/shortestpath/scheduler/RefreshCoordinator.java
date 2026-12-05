@@ -135,9 +135,7 @@ public class RefreshCoordinator
 
 	/**
 	 * Maps a config change fact to its follow-up actions: a routing-input
-	 * change restarts the running search. The debug-overlay side effect stays
-	 * with the shell, which owns the overlay manager; {@link
-	 * Effect#DISPLAY_ONLY} maps to no action.
+	 * change restarts the running search. {@link Effect#DISPLAY_ONLY} maps to no action.
 	 */
 	public void configChanged(ConfigChange change)
 	{

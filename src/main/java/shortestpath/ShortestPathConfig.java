@@ -517,32 +517,6 @@ public interface ShortestPathConfig extends Config
 
 	@Alpha
 	@ConfigItem(
-		keyName = "colourTransports",
-		name = "Transports",
-		description = "Transport tile colour",
-		position = 187,
-		section = sectionColours
-	)
-	default Color colourTransports()
-	{
-		return new Color(0, 255, 0, 128);
-	}
-
-	@Alpha
-	@ConfigItem(
-		keyName = "colourCollisionMap",
-		name = "Collision Map",
-		description = "Collision map tile colour",
-		position = 188,
-		section = sectionColours
-	)
-	default Color colourCollisionMap()
-	{
-		return new Color(0, 128, 255, 128);
-	}
-
-	@Alpha
-	@ConfigItem(
 		keyName = "colourText",
 		name = "Text",
 		description = "Text colour for the tile counter and fairy ring codes",
@@ -596,74 +570,6 @@ public interface ShortestPathConfig extends Config
 	default Keybind clearPathHotkey()
 	{
 		return Keybind.NOT_SET;
-	}
-
-	@ConfigSection(
-		name = "Debug Options",
-		description = "Debugging options",
-		position = 203,
-		closedByDefault = true
-	)
-	String sectionDebug = "sectionDebug";
-
-	@ConfigItem(
-		keyName = "drawTransports",
-		name = "Draw Transports",
-		description = "Draw all transports on map and game view.<br>White = available, Orange = unavailable (missing requirements)",
-		position = 204,
-		section = sectionDebug
-	)
-	default boolean drawTransports()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "drawCollisionMap",
-		name = "Draw Collision Map",
-		description = "Draw the collision map",
-		position = 205,
-		section = sectionDebug
-	)
-	default boolean drawCollisionMap()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "drawDebugPanel",
-		name = "Show Debug Panel",
-		description = "Show the pathfinding debug stats panel",
-		position = 206,
-		section = sectionDebug
-	)
-	default boolean drawDebugPanel()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "drawClickPoints",
-		name = "Show Click Points",
-		description = "Highlight route click points in magenta in the game view",
-		position = 208,
-		section = sectionDebug
-	)
-	default boolean drawClickPoints()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "postTransports",
-		name = "Post Transports",
-		description = "Post the current path's transports as a PluginMessage event",
-		position = 209,
-		section = sectionDebug
-	)
-	default boolean postTransports()
-	{
-		return false;
 	}
 
 	/**

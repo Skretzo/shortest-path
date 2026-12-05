@@ -161,12 +161,6 @@ public class ConfigChangeTest
 	}
 
 	@Test
-	public void drawDebugPanelIsOverlaySideEffectOnly()
-	{
-		assertEffects("drawDebugPanel", Set.of(Effect.SIDE_EFFECT_DEBUG_OVERLAY));
-	}
-
-	@Test
 	public void displayKeysAreNotRouteInvalidating()
 	{
 		assertDisplayOnly("unreachableText");

@@ -1,6 +1,7 @@
 setClip Area(0.0,0.0 500.0x300.0) | color=rgb(255,255,255) a=255 stroke=BasicStroke(w=1.0) clip=null
 setColor rgb(255,255,255) a=255 | color=rgb(255,255,255) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)
 drawLine 250,150->258,146 | color=rgb(255,255,255) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)
+setClip Area(0.0,0.0 500.0x300.0) | color=rgb(255,255,255) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)
 setColor rgb(255,0,0) a=255 | color=rgb(255,255,255) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)
 fillRect 216,152 4x4 | color=rgb(255,0,0) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)
 setColor rgb(255,0,0) a=255 | color=rgb(255,0,0) a=255 stroke=BasicStroke(w=1.0) clip=Path2D(M L L L Z)

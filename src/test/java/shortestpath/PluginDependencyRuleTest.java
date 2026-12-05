@@ -180,10 +180,9 @@ public class PluginDependencyRuleTest
 			"Settings/EffectiveConfig expose POH-facing effective-config reads");
 
 		// scheduler package — the extraction's seams. The outbound edges are
-		// the engine inputs and the attach seam; the inbound edge is the
-		// debug overlay reading the injectable diagnostics state.
+		// the engine inputs and the attach seam; the inbound edge lets the route overlays read scheduler state.
 		LEAF_EDGES.put("overlay -> scheduler",
-			"DebugOverlayPanel injects and reads DebugState directly");
+			"Route overlays read the active search and render state");
 		LEAF_EDGES.put("scheduler -> items",
 			"PathScheduler.attach takes the ItemStateService for refresh routing");
 		LEAF_EDGES.put("scheduler -> pathfinder",

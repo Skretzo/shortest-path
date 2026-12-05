@@ -3,9 +3,9 @@ package shortestpath.overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
- * The plugin's overlay set as one composite: the shell keeps the nine
+ * The plugin's overlay set as one composite: the shell keeps the eight
  * overlay references injected but delegates every lifecycle call here, so
- * the add/remove/debug-toggle idioms each have a single owner. Register
+ * registration and removal each have a single owner. Register
  * order is render order, so the field order below mirrors the order the
  * plugin used to add them in.
  *
@@ -21,7 +21,6 @@ public final class PluginOverlays
 	private final SpellbookHighlightOverlay spellbookHighlightOverlay;
 	private final InventoryHighlightOverlay inventoryHighlightOverlay;
 	private final ScrollBookHighlightOverlay scrollBookHighlightOverlay;
-	private final DebugOverlayPanel debugOverlayPanel;
 
 	public PluginOverlays(
 		PathTileOverlay pathOverlay,
@@ -31,8 +30,7 @@ public final class PluginOverlays
 		BankItemHighlightOverlay bankItemHighlightOverlay,
 		SpellbookHighlightOverlay spellbookHighlightOverlay,
 		InventoryHighlightOverlay inventoryHighlightOverlay,
-		ScrollBookHighlightOverlay scrollBookHighlightOverlay,
-		DebugOverlayPanel debugOverlayPanel)
+		ScrollBookHighlightOverlay scrollBookHighlightOverlay)
 	{
 		this.pathOverlay = pathOverlay;
 		this.pathMinimapOverlay = pathMinimapOverlay;
@@ -42,15 +40,9 @@ public final class PluginOverlays
 		this.spellbookHighlightOverlay = spellbookHighlightOverlay;
 		this.inventoryHighlightOverlay = inventoryHighlightOverlay;
 		this.scrollBookHighlightOverlay = scrollBookHighlightOverlay;
-		this.debugOverlayPanel = debugOverlayPanel;
 	}
 
-	/**
-	 * Adds every overlay in declaration order — register order is render
-	 * order — with the debug panel conditional on the visibility flag the
-	 * caller resolved from settings.
-	 */
-	public void register(OverlayManager overlayManager, boolean drawDebug)
+	public void register(OverlayManager overlayManager)
 	{
 		overlayManager.add(pathOverlay);
 		overlayManager.add(pathMinimapOverlay);
@@ -60,17 +52,8 @@ public final class PluginOverlays
 		overlayManager.add(spellbookHighlightOverlay);
 		overlayManager.add(inventoryHighlightOverlay);
 		overlayManager.add(scrollBookHighlightOverlay);
-		if (drawDebug)
-		{
-			overlayManager.add(debugOverlayPanel);
-		}
 	}
 
-	/**
-	 * Removes all nine overlays unconditionally, matching the plugin's
-	 * shut-down semantics — a never-registered debug panel removes as a
-	 * no-op.
-	 */
 	public void unregister(OverlayManager overlayManager)
 	{
 		overlayManager.remove(pathOverlay);
@@ -81,22 +64,5 @@ public final class PluginOverlays
 		overlayManager.remove(spellbookHighlightOverlay);
 		overlayManager.remove(inventoryHighlightOverlay);
 		overlayManager.remove(scrollBookHighlightOverlay);
-		overlayManager.remove(debugOverlayPanel);
-	}
-
-	/**
-	 * The debug-panel toggle idiom: add iff {@code drawDebug}, else remove.
-	 * The single owner of the config-change and profile-change paths.
-	 */
-	public void syncDebug(OverlayManager overlayManager, boolean drawDebug)
-	{
-		if (drawDebug)
-		{
-			overlayManager.add(debugOverlayPanel);
-		}
-		else
-		{
-			overlayManager.remove(debugOverlayPanel);
-		}
 	}
 }

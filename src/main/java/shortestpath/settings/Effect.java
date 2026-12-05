@@ -11,8 +11,6 @@ public enum Effect
 {
 	/** The running search can no longer be trusted; pathfinding must restart. */
 	ROUTE_INVALIDATING,
-	/** The debug overlay panel must be added to or removed from the overlay manager. */
-	SIDE_EFFECT_DEBUG_OVERLAY,
 	/** No shell side effect; a running search continues. */
 	DISPLAY_ONLY,
 	/** The eligibility snapshot is stale; the engine rebuilds it lazily. */
