@@ -51,8 +51,8 @@ public class AStarPohMinigameTeleportTest
 	@Test
 	public void minigameTeleportsAreNotCastFromInsideThePoh()
 	{
-		AStarPathfinder aStar = new AStarPathfinder(config(), routingStatic, null, POH_LANDING, Set.of(ROGUES_DEN),
-			null, 1);
+		AStarPathfinder aStar = new AStarPathfinder(config(), () -> routingStatic, null, POH_LANDING,
+			Targets.at(Set.of(ROGUES_DEN)), null, 1);
 		aStar.run();
 
 		assertTrue(aStar.getResult().isReached());

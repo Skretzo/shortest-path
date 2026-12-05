@@ -54,60 +54,12 @@ public final class AStarPathfinder implements ActiveSearch
 	private volatile boolean graphReused;
 	private volatile boolean targetReused;
 
-	public AStarPathfinder(PathfinderConfig config, RoutingStatic routingStatic, int start, Set<Integer> targets,
-		Runnable completionCallback)
-	{
-		this(config, constant(routingStatic), start, targets, completionCallback);
-	}
-
-	public AStarPathfinder(PathfinderConfig config, RoutingStatic routingStatic, int start, Set<Integer> targets,
-		Runnable completionCallback, double heuristicWeight)
-	{
-		this(config, constant(routingStatic), start, targets, completionCallback, heuristicWeight);
-	}
-
 	/**
-	 * Creates a search whose static routing data is obtained from {@code routingStatic} when the
-	 * search runs, so a first-use build happens on the pathfinding thread rather than here.
+	 * Creates a search with the configured heuristic weight. Static routing data is obtained from
+	 * {@code routingStatic} when the search runs, so a first-use build happens on the pathfinding
+	 * thread rather than here. {@code session} reuses the account graph and prepared targets across
+	 * queries; {@code null} prepares everything for this search alone.
 	 */
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic, int start,
-		Set<Integer> targets, Runnable completionCallback)
-	{
-		this(config, routingStatic, start, targets, completionCallback,
-			config == null ? 1 : config.getAStarHeuristicWeight());
-	}
-
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic, int start,
-		Set<Integer> targets, Runnable completionCallback, double heuristicWeight)
-	{
-		this(config, routingStatic, null, start, targets, completionCallback, heuristicWeight);
-	}
-
-	/**
-	 * Creates a search that reuses the account graph and prepared targets held by {@code session}
-	 * across queries; {@code null} prepares everything for this search alone.
-	 */
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
-		AStarRoutingSession session, int start, Set<Integer> targets, Runnable completionCallback)
-	{
-		this(config, routingStatic, session, start, targets, completionCallback,
-			config == null ? 1 : config.getAStarHeuristicWeight());
-	}
-
-	public AStarPathfinder(PathfinderConfig config, RoutingStatic routingStatic, AStarRoutingSession session,
-		int start, Set<Integer> targets, Runnable completionCallback, double heuristicWeight)
-	{
-		this(config, constant(routingStatic), session, start, targets, completionCallback, heuristicWeight);
-	}
-
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
-		AStarRoutingSession session, int start, Set<Integer> targets, Runnable completionCallback,
-		double heuristicWeight)
-	{
-		this(config, routingStatic, session, start, Targets.at(targets), completionCallback,
-			heuristicWeight);
-	}
-
 	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
 		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback)
 	{
@@ -147,14 +99,8 @@ public final class AStarPathfinder implements ActiveSearch
 		this.path = List.of(new PathStep(start, BankVisitState.CARRIED));
 	}
 
-	private static Supplier<RoutingStatic> constant(RoutingStatic routingStatic)
-	{
-		if (routingStatic == null) throw new NullPointerException();
-		return () -> routingStatic;
-	}
-
 	/**
-	 * The same positional gates legacy checks per edge: {@code avoidWilderness} and the league's
+	 * The positional gates checked per edge: {@code avoidWilderness} and the league's
 	 * always-blocked region, each lifted when a target lies inside the gated area (the user asked
 	 * for that tile, so the route must be allowed to reach it).
 	 */
@@ -390,7 +336,7 @@ public final class AStarPathfinder implements ActiveSearch
 			graphReused = graph.reused();
 			AtomicBoolean timedOut = new AtomicBoolean();
 			// The cutoff counts time without progress — and a zero cutoff expires at the
-			// first clock read, exactly like the legacy backend's unconditional deadline.
+			// first clock read.
 			SearchDeadline deadline = new SearchDeadline(cutoffMillis);
 			// Blocked targets attach to neighbouring components in the relaxed graph, but only
 			// transport landings can actually end a route on them. Keep their snapped goals instead.
@@ -404,7 +350,7 @@ public final class AStarPathfinder implements ActiveSearch
 			aStarStats = AStarForwardSearch.Counters.empty();
 			// When every target is a blocked tile that no transport lands on and
 			// no walkable tile exists within the unreachable distance, no state can
-			// satisfy the goal set — skip the search like the legacy backend does.
+			// satisfy the goal set — skip the search.
 			if (!cancelled && goals.hasViableGoal() && packedTargets.length != 0)
 			{
 				// One search towards every target at once; it ends at the cheapest one to reach.
@@ -435,8 +381,8 @@ public final class AStarPathfinder implements ActiveSearch
 					}, heuristicWeight, restrictions, deadline::progressed,
 					goals::accepts, startOverlay);
 				forwardSearchNanos = System.nanoTime() - phaseStarted;
-				stats.nodesChecked += current.counters().statesPopped();
-				stats.transportsChecked += current.counters().transportCandidates();
+				stats.nodesChecked += current.counters().get(AStarForwardSearch.Counter.STATES_POPPED);
+				stats.transportsChecked += current.counters().get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES);
 				aStarStats = current.counters();
 				AStarRoute found = null;
 				if (current.reached())
@@ -446,7 +392,7 @@ public final class AStarPathfinder implements ActiveSearch
 				}
 				else if (timedOut.get() && !cancelled)
 				{
-					// Like legacy: a cut-off search still routes to the tile it got closest to.
+					// A cut-off search still routes to the tile it got closest to.
 					found = current.closestRoute();
 					partialCost = current.closestCost();
 				}

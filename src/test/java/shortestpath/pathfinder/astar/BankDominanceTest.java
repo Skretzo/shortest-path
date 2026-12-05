@@ -9,6 +9,7 @@ import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 public class BankDominanceTest
 {
@@ -26,12 +27,12 @@ public class BankDominanceTest
 		assertEquals(oracle.reached(), optimized.reached());
 		assertEquals(oracle.cost(), optimized.cost());
 		assertEquals(12, optimized.cost());
-		assertTrue(optimized.counters().bestBankUpdates() >= 2);
-		assertTrue(optimized.counters().bankDominated() > 0);
-		assertTrue(String.valueOf(optimized.counters().bankGlobalSuppressed()), optimized.counters().bankGlobalSuppressed() > 0);
-		assertTrue(String.valueOf(optimized.counters().rekeys()), optimized.counters().rekeys() > 0);
-		assertEquals(0, oracle.counters().bankGlobalSuppressed());
-		assertEquals(0, oracle.counters().rekeys());
+		assertTrue(optimized.counters().get(BEST_BANK_UPDATES) >= 2);
+		assertTrue(optimized.counters().get(BANK_DOMINATED) > 0);
+		assertTrue(String.valueOf(optimized.counters().get(BANK_GLOBAL_SUPPRESSED)), optimized.counters().get(BANK_GLOBAL_SUPPRESSED) > 0);
+		assertTrue(String.valueOf(optimized.counters().get(REKEYS)), optimized.counters().get(REKEYS) > 0);
+		assertEquals(0, oracle.counters().get(BANK_GLOBAL_SUPPRESSED));
+		assertEquals(0, oracle.counters().get(REKEYS));
 	}
 
 	private static final int A = WorldPointUtil.packWorldPoint(1000, 1000, 0);
