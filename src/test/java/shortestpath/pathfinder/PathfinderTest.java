@@ -231,6 +231,29 @@ public class PathfinderTest
 	}
 
 	@Test
+	public void testEnakhraSecretEntranceNeedsOpenBoulder()
+	{
+		// The south entrance to Enakhra's temple is a solid boulder that only opens after
+		// leaving the temple through it; a walk past it must never climb through it.
+		int south = WorldPointUtil.packWorldPoint(3189, 2887, 0);
+		int north = WorldPointUtil.packWorldPoint(3189, 2889, 0);
+
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.ENAKH_BOULDER_S_MULTIVAR, 0));
+		Pathfinder route = runPathfinder(south, north);
+		assertTrue(route.getResult().isReached());
+		assertTrue("Walk around the closed boulder", route.getPath().stream()
+			.allMatch(step -> step.getTransport() == null));
+
+		// Once open, climbing down and back up still takes longer than walking around.
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.ENAKH_BOULDER_S_MULTIVAR, 1));
+		assertTrue("The open entrance can be climbed down", activeTransportList().stream()
+			.anyMatch(t -> t.getOrigin() == south && WorldPointUtil.unpackWorldPlane(t.getDestination()) == 1));
+		route = runPathfinder(south, north);
+		assertTrue("Walk around the open boulder", route.getPath().stream()
+			.allMatch(step -> step.getTransport() == null));
+	}
+
+	@Test
 	public void testCanoes()
 	{
 		config.set("useCanoes", true);
