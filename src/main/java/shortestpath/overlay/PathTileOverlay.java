@@ -564,6 +564,12 @@ public class PathTileOverlay extends Overlay
 		}
 		int locationEnd = nextStep.getPackedPosition();
 		Set<Transport> candidateTransports = annotator.transportsForEdge(currentStep, nextStep);
+		// Boarding a boat: label the boat at its berth, where the sea line starts, not the land tile it is boarded from
+		if (!currentStep.isSailing() && pathIndex + 1 < path.size() && path.get(pathIndex + 1).isSailing()
+			&& candidateTransports.stream().anyMatch(transport -> transport.getType() != null && transport.getType().isSailing()))
+		{
+			location = path.get(pathIndex + 1).getPackedPosition();
+		}
 
 		drawTeleportPulseOnce(graphics, location, candidateTransports);
 
