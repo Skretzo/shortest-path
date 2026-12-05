@@ -7,6 +7,8 @@ import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
@@ -155,30 +157,64 @@ public class PluginMessageHandler implements QueryResponder
 	}
 
 	/**
-	 * The packed start of a plugin message path, defaulting to the player's location.
+	 * The packed start of a plugin message path, defaulting to the player's location. Inside an
+	 * instance this is the real map tile the instance copies, as for every other route start.
 	 * {@link WorldPointUtil#UNDEFINED} when there is neither.
 	 */
 	private int parseStart(Object objStart)
 	{
 		int start = (objStart instanceof WorldPoint) ? WorldPointUtil.packWorldPoint((WorldPoint) objStart)
 			: ((objStart instanceof Integer) ? ((int) objStart) : WorldPointUtil.UNDEFINED);
-		if (start == WorldPointUtil.UNDEFINED && client.getLocalPlayer() != null)
+		if (start != WorldPointUtil.UNDEFINED)
 		{
-			start = WorldPointUtil.packWorldPoint(client.getLocalPlayer().getWorldLocation());
+			return realTile(start);
+		}
+		if (client.getLocalPlayer() != null)
+		{
+			start = WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer());
 		}
 		return start;
 	}
 
 	/**
-	 * The targets of a plugin message, with the items each needs on arrival; see
-	 * {@link PluginMessageTargets}. {@link Targets#NONE} when none were given, and {@code null} when
-	 * the value is malformed.
+	 * {@code tile} moved off the instance's own copy of a tile, which is what
+	 * {@code getWorldLocation} gives for the player, an NPC or an object inside one and what callers
+	 * such as Quest Helper send, onto the real tile it copies. The copy has no collision data, so a
+	 * route can never start or end on it. Any other tile is returned unchanged.
 	 */
-	private static Targets decodeTargets(Object objTarget)
+	private int realTile(int tile)
+	{
+		WorldView view = client.getTopLevelWorldView();
+		if (view == null || !view.isInstance() || WorldPointUtil.unpackWorldPlane(tile) != view.getPlane())
+		{
+			return tile;
+		}
+		LocalPoint local = LocalPoint.fromWorld(view, WorldPointUtil.unpackWorldX(tile),
+			WorldPointUtil.unpackWorldY(tile));
+		if (local == null)
+		{
+			return tile;
+		}
+		int real = WorldPointUtil.fromLocalInstance(client, local);
+		return real == WorldPointUtil.UNDEFINED ? tile : real;
+	}
+
+	/**
+	 * The targets of a plugin message, with the items each needs on arrival and each on its real
+	 * tile (see {@link #realTile}); see {@link PluginMessageTargets}. {@link Targets#NONE} when none
+	 * were given, and {@code null} when the value is malformed.
+	 */
+	private Targets decodeTargets(Object objTarget)
 	{
 		try
 		{
-			return PluginMessageTargets.decode(objTarget);
+			List<Target> real = new ArrayList<>();
+			for (Target target : PluginMessageTargets.decode(objTarget))
+			{
+				int point = realTile(target.getPoint());
+				real.add(target.hasRequiredItems() ? Target.requiring(point, target.getRequiredItems()) : Target.at(point));
+			}
+			return Targets.of(real);
 		}
 		catch (IllegalArgumentException e)
 		{
