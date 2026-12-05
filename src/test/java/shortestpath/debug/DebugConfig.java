@@ -9,7 +9,7 @@ import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import shortestpath.settings.Settings;
 
-// Keep existing profile values and the postTransports API setting.
+// Keep existing debug profile values.
 @ConfigGroup(Settings.CONFIG_GROUP)
 public interface DebugConfig extends Config
 {
@@ -95,17 +95,6 @@ public interface DebugConfig extends Config
 		hidden = true
 	)
 	default boolean drawClickPoints()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "postTransports",
-		name = "Post Transports",
-		description = "Post the current path's transports as a PluginMessage event",
-		position = 209
-	)
-	default boolean postTransports()
 	{
 		return false;
 	}

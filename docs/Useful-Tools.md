@@ -69,7 +69,7 @@ If you already have the shortest-path plugin checked out then you can run `./gra
 
 ### Shortest Path Debug
 
-Launch the local client with `./gradlew run` and enable **Shortest Path Debug** in RuneLite alongside **Shortest Path**. The debug plugin has its own settings for transports, collision tiles, click points, the search stats panel and transport messages.
+Launch the local client with `./gradlew run` and enable **Shortest Path Debug** in RuneLite alongside **Shortest Path**. The debug plugin has its own settings for transports, collision tiles, click points and the search stats panel.
 
 ### RuneLite Source files
 
