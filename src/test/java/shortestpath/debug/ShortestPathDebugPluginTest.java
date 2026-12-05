@@ -8,11 +8,9 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Set;
 import net.runelite.api.Client;
-import net.runelite.client.callback.ClientThread;
 import net.runelite.client.events.PluginChanged;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginManager;
-import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 import org.junit.Test;
@@ -22,7 +20,6 @@ import shortestpath.ShortestPathConfig;
 import shortestpath.overlay.DebugMapOverlay;
 import shortestpath.overlay.DebugOverlayPanel;
 import shortestpath.overlay.DebugSceneOverlay;
-import shortestpath.overlay.LocationMinimapOverlay;
 import shortestpath.overlay.PathMapTooltipOverlay;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.presentation.PathAnnotator;
@@ -40,7 +37,6 @@ public class ShortestPathDebugPluginTest
 		ShortestPathPlugin routing = new ShortestPathPlugin();
 		Injector routingInjector = mock(Injector.class);
 		PathAnnotator annotator = mock(PathAnnotator.class);
-		LocationMinimapOverlay minimap = mock(LocationMinimapOverlay.class);
 		DebugOverlayPanel panel = mock(DebugOverlayPanel.class);
 
 		when(plugins.getPlugins()).thenReturn(List.of(routing));
@@ -51,7 +47,6 @@ public class ShortestPathDebugPluginTest
 		annotatorField.setAccessible(true);
 		annotatorField.set(routing, annotator);
 		when(routingInjector.createChildInjector(any(Module.class))).thenReturn(routingInjector);
-		when(routingInjector.getInstance(LocationMinimapOverlay.class)).thenReturn(minimap);
 		when(routingInjector.getInstance(PathMapTooltipOverlay.class)).thenReturn(mock(PathMapTooltipOverlay.class));
 		when(routingInjector.getInstance(PathScheduler.class)).thenReturn(mock(PathScheduler.class));
 		when(routingInjector.getInstance(Settings.class)).thenReturn(Settings.wrap(new ShortestPathConfig() {}));
@@ -71,8 +66,6 @@ public class ShortestPathDebugPluginTest
 			binder.bind(OverlayManager.class).toInstance(overlays);
 			binder.bind(DebugConfig.class).toInstance(config);
 			binder.bind(Client.class).toInstance(mock(Client.class));
-			binder.bind(ClientToolbar.class).toInstance(mock(ClientToolbar.class));
-			binder.bind(ClientThread.class).toInstance(mock(ClientThread.class));
 		}).getInstance(ShortestPathDebugPlugin.class);
 
 		debug.startUp();
@@ -80,11 +73,10 @@ public class ShortestPathDebugPluginTest
 
 		debug.onPluginChanged(new PluginChanged(routing, true));
 		verify(overlays).add(isA(DebugMapOverlay.class));
-		verify(overlays).add(minimap);
 		verify(overlays).add(panel);
 
 		ArgumentCaptor<Overlay> added = ArgumentCaptor.forClass(Overlay.class);
-		verify(overlays, times(4)).add(added.capture());
+		verify(overlays, times(3)).add(added.capture());
 		DebugSceneOverlay sceneOverlay = added.getAllValues().stream()
 			.filter(DebugSceneOverlay.class::isInstance).map(DebugSceneOverlay.class::cast).findFirst().orElseThrow();
 		sceneOverlay.render(mock(Graphics2D.class));
@@ -92,7 +84,6 @@ public class ShortestPathDebugPluginTest
 
 		debug.onPluginChanged(new PluginChanged(routing, false));
 		verify(overlays).remove(sceneOverlay);
-		verify(overlays).remove(minimap);
 		verify(overlays).remove(isA(DebugMapOverlay.class));
 		verify(overlays).remove(panel);
 	}

@@ -26,8 +26,7 @@ public interface DebugConfig extends Config
 			+ "hover one for its routes<br>"
 			+ "Bank approach tiles: cyan = bank requirements met, orange = unavailable<br>"
 			+ "Collision map: blocked tiles, walls (solid) and doors (dashed)<br>"
-			+ "Click points: exact route click points in the game view<br>"
-			+ "Location list (minimap): cyan markers for the sidebar’s current category and search results",
+			+ "Click points: exact route click points in the game view",
 		position = 204
 	)
 	default Set<DebugLayer> debugLayers()
