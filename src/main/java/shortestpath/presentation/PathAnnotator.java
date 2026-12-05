@@ -572,4 +572,15 @@ public class PathAnnotator
 		}
 		return null;
 	}
+	public Transport[] getAllTeleports()
+	{
+		return pathfinderConfig == null ? new Transport[0] : pathfinderConfig.getAllTeleports();
+	}
+
+	/** The config the annotator reads, for the route explanations. */
+	public PathfinderConfig getPathfinderConfig()
+	{
+		return pathfinderConfig;
+	}
+
 }

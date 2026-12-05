@@ -83,7 +83,7 @@ public class MenuVerbsTest
 		scheduler = mock(PathScheduler.class);
 		annotator = mock(PathAnnotator.class);
 		geometry = mock(WidgetGeometry.class);
-		verbs = new MenuVerbs(client, scheduler, annotator, geometry);
+		verbs = new MenuVerbs(client, scheduler, annotator, geometry, mock(WhyNotQueries.class));
 
 		when(client.getMenu()).thenReturn(menu);
 		// The menu reads the live entry list for dedup and records each created

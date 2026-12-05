@@ -60,6 +60,15 @@ public final class AStarForwardSearch
 		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
 		Runnable progressed, GoalTest goal, StartOverlay startOverlay)
 	{
+		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed, goal,
+			startOverlay, BankVisitState.CARRIED);
+	}
+
+	/** Continue after a bank visit without losing its items or paying for the visit again. */
+	static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
+		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
+		Runnable progressed, GoalTest goal, StartOverlay startOverlay, BankVisitState startLayer)
+	{
 		if (target == null || heuristic == null || cancelled == null || restrictions == null || progressed == null
 			|| goal == null || startOverlay == null)
 			throw new NullPointerException();
@@ -68,11 +77,11 @@ public final class AStarForwardSearch
 			throw new IllegalArgumentException("start overlay belongs to other routing data");
 		validateHeuristicWeight(heuristicWeight);
 		SearchCtx ctx = new SearchCtx(target, heuristic, start, optimized, heuristicWeight, restrictions, startOverlay);
-		AStarRoute startPath = AStarRoute.of(List.of(new PathStep(start, BankVisitState.CARRIED)), new int[1]);
+		AStarRoute startPath = AStarRoute.of(List.of(new PathStep(start, startLayer)), new int[1]);
 		Closest closest = new Closest(target);
 		if (cancelled.getAsBoolean()) return Result.cancelled(ctx.counters.snapshot(ctx.bestBankCost[0]), startPath);
 
-		int startState = ctx.space.state(start, BankVisitState.CARRIED);
+		int startState = ctx.space.state(start, startLayer);
 		ctx.updateBestBank(startState, 0);
 		int startH = ctx.effectiveHeuristic(startState, 0);
 		if (startH != CostArithmetic.INF)
@@ -86,11 +95,11 @@ public final class AStarForwardSearch
 		}
 		if (ctx.capability != TeleportCapability.ALL)
 		{
-			int hub = hub(ctx.tileStates, ctx.capability, BankVisitState.CARRIED);
+			int hub = hub(ctx.tileStates, ctx.capability, startLayer);
 			ctx.best.set(hub, 0);
 			ctx.push(hub, 0, 0, true, PUSH_GLOBAL);
 		}
-		ctx.seedGlobals(startState);
+		ctx.seedGlobals(startState, startLayer);
 
 		while (ctx.queue.poll())
 		{
@@ -386,20 +395,20 @@ public final class AStarForwardSearch
 			if (pushKind == PUSH_LOCAL || pushKind == PUSH_GLOBAL) counters.successfulTransportRelaxations++;
 		}
 
-		private void seedGlobals(int startState)
+		private void seedGlobals(int startState, BankVisitState layer)
 		{
-			int count = target.account().globalCount(capability, BankVisitState.CARRIED);
+			int count = target.account().globalCount(capability, layer);
 			for (int i = 0; i < count; i++)
 			{
 				counters.transportCandidates++;
-				int destination = target.account().globalDestination(capability, BankVisitState.CARRIED, i);
+				int destination = target.account().globalDestination(capability, layer, i);
 				// This duplicates the start-capability hub: the hub offers these transports again when
 				// it pops, but seeding them here starts their states without a hub round-trip.
 				if (!space.globalAllowed(capability, destination)) continue;
 				int node = space.node(destination);
 				if (node < 0) continue;
-				int state = stateForNode(node, BankVisitState.CARRIED);
-				int cost = target.account().globalCost(capability, BankVisitState.CARRIED, i);
+				int state = stateForNode(node, layer);
+				int cost = target.account().globalCost(capability, layer, i);
 				if (cost < best.get(state))
 				{
 					updateBestBank(state, cost);
@@ -410,7 +419,7 @@ public final class AStarForwardSearch
 						continue;
 					}
 					best.set(state, cost); previous.set(state, startState);
-					transportWins.record(state, target.account().globalTransport(capability, BankVisitState.CARRIED, i), cost);
+					transportWins.record(state, target.account().globalTransport(capability, layer, i), cost);
 					push(state, cost, priority(cost, h, heuristicWeight), true, PUSH_GLOBAL);
 					counters.successfulTransportRelaxations++;
 		}

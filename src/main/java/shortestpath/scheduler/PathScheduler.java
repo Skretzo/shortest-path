@@ -49,6 +49,10 @@ public class PathScheduler
 	private PathfinderConfig pathfinderConfig;
 	private SailingService sailing;
 	private QueryResponder responder;
+	// Told, on any thread, when the active search's routes or selected route may have changed.
+	@Setter private volatile Runnable routesListener = () ->
+	{
+	};
 
 	private WorldMapPoint marker;
 	private int lastLocation = WorldPointUtil.packWorldPoint(0, 0, 0);
@@ -162,6 +166,7 @@ public class PathScheduler
 					}
 				}
 				ActiveSearch search = pathfinder;
+				routesListener.run();
 				debugState.searchStarted(search);
 				pathfinderFuture = pathfindingExecutor.submit(() ->
 				{
@@ -174,8 +179,102 @@ public class PathScheduler
 						debugState.searchError(error, client.getTickCount());
 						throw error;
 					}
+					if (search == pathfinder) routesListener.run();
 				});
 			}
+		}
+	}
+
+	/**
+	 * Looks for the active search's fastest route taking one of {@code vias} on the pathfinding
+	 * thread, after the route search. A route found is shown; {@code done} hears the
+	 * answer on the client thread, unless the search has been replaced by then.
+	 */
+	public void findVia(java.util.Collection<shortestpath.transport.Transport> vias,
+		java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	{
+		runVia(search -> search.findVia(vias), true, () -> false, done);
+	}
+
+	/**
+	 * As {@link #findVia} without showing the route, for a hovered question. It is skipped, or
+	 * abandoned mid-search, once {@code stale} says the hover has moved on.
+	 */
+	public void previewVia(java.util.Collection<shortestpath.transport.Transport> vias,
+		java.util.function.BooleanSupplier stale, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	{
+		runVia(search -> search.previewVia(vias, stale), false, stale, done);
+	}
+
+	/** Shows a route {@link #previewVia} found, then tells {@code done} its number. */
+	public void showVia(ViaRoute preview, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	{
+		runVia(search -> search.showVia(preview), true, () -> false, done);
+	}
+
+	private void runVia(java.util.function.Function<ActiveSearch, ViaRoute> work, boolean changesRoutes,
+		java.util.function.BooleanSupplier stale, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	{
+		ActiveSearch search = pathfinder;
+		if (search == null)
+		{
+			return;
+		}
+		ensurePathfindingExecutor();
+		synchronized (pathfinderMutex)
+		{
+			pathfindingExecutor.submit(() ->
+			{
+				if (search != pathfinder)
+				{
+					return;
+				}
+				ViaRoute via;
+				try
+				{
+					// A stale question still answers, as cancelled, so its asker stops waiting.
+					via = stale.getAsBoolean()
+						? new ViaRoute(shortestpath.pathfinder.astar.ViaRoutes.Outcome.CANCELLED, null, -1)
+						: work.apply(search);
+				}
+				catch (RuntimeException error)
+				{
+					log.warn("Failed to find a route via a transport", error);
+					return;
+				}
+				if (changesRoutes)
+				{
+					routesListener.run();
+				}
+				clientThread.invokeLater(() ->
+				{
+					if (search == pathfinder)
+					{
+						done.accept(search, via);
+					}
+				});
+			});
+		}
+	}
+
+	/** Shows the active search's next route, wrapping round to its first. */
+	public void selectNextRoute()
+	{
+		ActiveSearch search = pathfinder;
+		if (search != null)
+		{
+			selectRoute((search.getSelectedRoute() + 1) % (search.getAlternatives().size() + 1));
+		}
+	}
+
+	/** Shows route {@code route} of the active search, numbered as in {@link ActiveSearch#getSelectedRoute()}. */
+	public void selectRoute(int route)
+	{
+		ActiveSearch search = pathfinder;
+		if (search != null)
+		{
+			search.selectRoute(route);
+			routesListener.run();
 		}
 	}
 
@@ -509,6 +608,7 @@ public class PathScheduler
 				}
 				pathfinder = null;
 			}
+			routesListener.run();
 
 			worldMapPointManager.removeIf(x -> x == marker);
 			marker = null;

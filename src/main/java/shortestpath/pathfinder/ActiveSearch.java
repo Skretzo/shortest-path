@@ -59,6 +59,57 @@ public interface ActiveSearch extends Runnable
 		return Map.of();
 	}
 
+	/** The routes through transports the player asked about, besides the search's own. */
+	default List<AlternativeRoute> getAlternatives()
+	{
+		return List.of();
+	}
+
+	/** Whether {@link #getAlternatives()} is final for this search. */
+	default boolean isAlternativesLoaded()
+	{
+		return false;
+	}
+
+	/** Which route {@link #getPath()} shows: 0 the search's own, then the alternatives in order. */
+	default int getSelectedRoute()
+	{
+		return 0;
+	}
+
+	/** The steps of route {@code route}, numbered as in {@link #getSelectedRoute()}. */
+	default List<PathStep> getRoutePath(int route)
+	{
+		return getPath();
+	}
+
+	/** Shows route {@code route}, numbered as in {@link #getSelectedRoute()}; ignored when out of range. */
+	default void selectRoute(int route)
+	{
+	}
+
+	/**
+	 * The fastest route taking one of {@code vias} for this completed search, searched on the
+	 * calling thread and shown when found; backends without it find none.
+	 */
+	default ViaRoute findVia(Collection<shortestpath.transport.Transport> vias)
+	{
+		return new ViaRoute(shortestpath.pathfinder.astar.ViaRoutes.Outcome.NO_ROUTE_FROM_IT, null, -1);
+	}
+
+	/** As {@link #findVia} without showing the route; {@code stop} abandons the search. */
+	default ViaRoute previewVia(Collection<shortestpath.transport.Transport> vias,
+		java.util.function.BooleanSupplier stop)
+	{
+		return findVia(vias);
+	}
+
+	/** Shows a route {@link #previewVia} found, numbered as {@link #getSelectedRoute()} in the result. */
+	default ViaRoute showVia(ViaRoute preview)
+	{
+		return preview;
+	}
+
 	PathfinderResult getResult();
 
 	PathfinderStats getStats();
