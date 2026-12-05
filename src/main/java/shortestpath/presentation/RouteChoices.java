@@ -85,7 +85,7 @@ public final class RouteChoices
 		String object = transport.getObjectInfo();
 		// Object info reads "menuOption menuTarget objectID"; the id means nothing to the player.
 		return object != null && !object.isEmpty() ? object.replaceAll(" \\d+$", "")
-			: transport.getType().name().toLowerCase().replace('_', ' ');
+			: WhyNotCandidates.typeName(transport.getType());
 	}
 
 	/** What the next-route hotkey says it did: which route is showing, or why there is only one. */

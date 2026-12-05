@@ -57,8 +57,16 @@ up to four **Why not** entries appear, nearest first:
 - **Why not Fairy ring to here**: every fairy ring that dials this ring.
 - **Why not Fairy ring from here**: every code you could dial from this ring.
 
-Ships, charter ships and other transport types work the same way. Doors, stairs and
-other short hops are not offered.
+- **Why not Squeeze-through Pipe**: a door, staircase, agility shortcut or other
+  short hop. These are named by their menu text and only offered when the mouse
+  is within one tile of either end, so a spot doesn't fill up with every door
+  nearby. Both directions are one choice.
+
+Ships, charter ships and other transport types work like fairy rings. Agility
+shortcuts that move you further than eight tiles go by their own name too.
+
+A common answer for a shortcut needs no search: *Squeeze-through Pipe isn't used:
+it needs 22 Agility.*
 
 ## How the route through a transport is found
 

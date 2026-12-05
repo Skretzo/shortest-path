@@ -61,9 +61,9 @@ public class AStarPathfinderViaTest
 		assertEquals(2, choices.size());
 		assertEquals("Fastest", choices.get(0).getTitle());
 		assertEquals("2 ticks", choices.get(0).getTicks());
-		assertEquals("teleportation minigame", choices.get(0).getJourneys());
+		assertEquals("Teleportation minigame", choices.get(0).getJourneys());
 		assertFalse(choices.get(0).isSelected());
-		assertEquals("Via teleportation minigame, +5 ticks", choices.get(1).getTitle());
+		assertEquals("Via Teleportation minigame, +5 ticks", choices.get(1).getTitle());
 		assertEquals("7 ticks", choices.get(1).getTicks());
 		assertTrue(choices.get(1).isSelected());
 	}

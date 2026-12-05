@@ -2,7 +2,9 @@ package shortestpath.presentation;
 
 import static org.junit.Assert.assertEquals;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.junit.Test;
 import shortestpath.PrimitiveIntHashMap;
@@ -21,8 +23,10 @@ public class WhyNotCandidatesTest
 	public void groupsTheWaysToMakeEachJourneyNearestFirst()
 	{
 		Transport ringAToHere = ring(RING_A, HERE), ringBToHere = ring(RING_B, HERE), ringHereToA = ring(HERE, RING_A);
-		Transport door = new Transport.TransportBuilder().origin(HERE).destination(HERE + 1)
-			.type(TransportType.TRANSPORT).duration(1).build();
+		// Two tiles away: too far for a short hop to be offered.
+		int nearby = WorldPointUtil.packWorldPoint(3202, 3200, 0);
+		Transport door = new Transport.TransportBuilder().origin(nearby).destination(nearby + 1)
+			.type(TransportType.TRANSPORT).objectInfo("Open Door 1234").duration(1).build();
 		Transport teleport = new Transport.TransportBuilder().destination(WorldPointUtil.packWorldPoint(3202, 3200, 0))
 			.type(TransportType.TELEPORTATION_SPELL).displayInfo("Varrock Teleport").duration(4).build();
 		Transport elsewhere = new Transport.TransportBuilder().destination(FAR)
@@ -30,7 +34,8 @@ public class WhyNotCandidatesTest
 		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(4);
 		transports.put(RING_A, new Transport[] {ringAToHere});
 		transports.put(RING_B, new Transport[] {ringBToHere});
-		transports.put(HERE, new Transport[] {ringHereToA, door});
+		transports.put(HERE, new Transport[] {ringHereToA});
+		transports.put(nearby, new Transport[] {door});
 
 		List<WhyNotCandidates.Choice> choices = WhyNotCandidates.near(3200, 3200, 3, transports,
 			new Transport[] {teleport, elsewhere}, transport -> true, 4);
@@ -39,6 +44,33 @@ public class WhyNotCandidatesTest
 			choices.stream().map(WhyNotCandidates.Choice::getName).collect(Collectors.toList()));
 		assertEquals(List.of(ringAToHere, ringBToHere), choices.get(1).getTransports());
 		assertEquals(List.of(ringHereToA), choices.get(0).getTransports());
+	}
+
+	@Test
+	public void offersAShortHopUnderTheMouseByItsMenuText()
+	{
+		int pipeStart = WorldPointUtil.packWorldPoint(3201, 3200, 0);
+		int pipeEnd = WorldPointUtil.packWorldPoint(3205, 3200, 0);
+		Transport there = shortcut(pipeStart, pipeEnd), back = shortcut(pipeEnd, pipeStart);
+		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(2);
+		transports.put(pipeStart, new Transport[] {there});
+		transports.put(pipeEnd, new Transport[] {back});
+
+		List<WhyNotCandidates.Choice> choices = WhyNotCandidates.near(3200, 3200, 10, transports,
+			new Transport[0], transport -> true, 4);
+
+		assertEquals(1, choices.size());
+		assertEquals("Squeeze-through Pipe", choices.get(0).getName());
+		assertEquals("both directions are one choice", Set.of(there, back), new HashSet<>(choices.get(0).getTransports()));
+
+		assertEquals("a short hop two tiles away is not offered", List.of(),
+			WhyNotCandidates.near(3199, 3198, 10, transports, new Transport[0], transport -> true, 4));
+	}
+
+	private static Transport shortcut(int origin, int destination)
+	{
+		return new Transport.TransportBuilder().origin(origin).destination(destination)
+			.type(TransportType.AGILITY_SHORTCUT).objectInfo("Squeeze-through Pipe 16511").duration(4).build();
 	}
 
 	private static Transport ring(int origin, int destination)

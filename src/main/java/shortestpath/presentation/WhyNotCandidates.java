@@ -18,9 +18,10 @@ import shortestpath.transport.TransportType;
 
 /**
  * What a player may mean by right-clicking a spot on the world map and asking "why not?": the
- * journeys that land there (a teleport, a ship, a fairy ring to here) and the journeys that leave
- * from there (the fairy ring or charter ship here). Each choice groups every way to make that
- * journey, so "Fairy ring to here" covers the rings dialled from every other ring.
+ * journeys that land there (a teleport, a ship, a fairy ring to here), the journeys that leave
+ * from there (the fairy ring or charter ship here), and any short hop right there (a pipe, a
+ * stile, a staircase). Each choice groups every way to make that journey, so "Fairy ring to
+ * here" covers the rings dialled from every other ring.
  */
 public final class WhyNotCandidates
 {
@@ -41,9 +42,16 @@ public final class WhyNotCandidates
 	}
 
 	/**
+	 * How close, in tiles, the mouse must be to a door, stair or other short hop for it to be
+	 * offered. Kept small so a spot doesn't fill up with every door nearby.
+	 */
+	static final int SHORT_HOP_RADIUS = 1;
+
+	/**
 	 * The choices within {@code radius} tiles of map tile ({@code x}, {@code y}), nearest first, at
-	 * most {@code max}. {@code offered} leaves out transports nobody on this world could use.
-	 * Journeys with the same name are one choice, such as two ships "to here" from different piers.
+	 * most {@code max}. Short hops such as agility shortcuts must be within {@link #SHORT_HOP_RADIUS}.
+	 * {@code offered} leaves out transports nobody on this world could use. Journeys with the same
+	 * name are one choice, such as two ships "to here" from different piers.
 	 */
 	public static List<Choice> near(int x, int y, int radius, PrimitiveIntHashMap<Transport[]> transports,
 		Transport[] teleports, Predicate<Transport> offered, int max)
@@ -64,11 +72,20 @@ public final class WhyNotCandidates
 			{
 				if (transport == null || transport.getType() == null || transport.getType().isTeleport()
 					|| transport.getDestination() == Transport.UNDEFINED_DESTINATION
-					|| !Journeys.isJourney(transport) || !offered.test(transport)) continue;
-				// Plain transports have their own names; fairy rings, ships and the like share their type's.
-				boolean named = transport.getType() == TransportType.TRANSPORT;
-				String type = typeName(transport.getType());
+					|| !offered.test(transport)) continue;
 				int toHere = distance(x, y, transport.getDestination());
+				if (!Journeys.isJourney(transport))
+				{
+					// A short hop: one choice for both ends, named by its menu text ("Squeeze-through Pipe").
+					int distance = Math.min(fromHere, toHere);
+					if (distance <= Math.min(radius, SHORT_HOP_RADIUS))
+						add(groups, RouteChoices.label(transport), false, transport, distance);
+					continue;
+				}
+				// Shortcuts and plain transports have their own names; fairy rings, ships and the like
+				// share their type's.
+				boolean named = isNamed(transport.getType());
+				String type = typeName(transport.getType());
 				if (toHere <= radius)
 					add(groups, named ? RouteChoices.label(transport) : type + " to here", false, transport, toHere);
 				if (fromHere <= radius)
@@ -108,6 +125,13 @@ public final class WhyNotCandidates
 	private static int distance(int x, int y, int point)
 	{
 		return Math.max(Math.abs(WorldPointUtil.unpackWorldX(point) - x), Math.abs(WorldPointUtil.unpackWorldY(point) - y));
+	}
+
+	/** Whether each transport of {@code type} goes by its own menu text rather than the type's name. */
+	private static boolean isNamed(TransportType type)
+	{
+		return type == TransportType.TRANSPORT || type == TransportType.AGILITY_SHORTCUT
+			|| type == TransportType.GRAPPLE_SHORTCUT;
 	}
 
 	/** "FAIRY_RING" as "Fairy ring". */
