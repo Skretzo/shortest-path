@@ -14,7 +14,7 @@ import shortestpath.transport.*;
  * transports to each target at sea from the nearest moorings a boat can leave from, and, for a route that starts
  * aboard, off the boat to the nearest moorings or straight to a target. They are planned on a {@link SeaFlood}, the
  * boat as a point on water it fits. Once a route is found, {@link #fill} draws its stretches at sea: a stored leg as it
- * was sailed, anything else along its flood, straightened ({@link SeaLines}).
+ * was sailed, anything else along its flood on the boat's own headings ({@link SeaLines}).
  */
 public final class SailingQuery
 {
@@ -173,8 +173,6 @@ public final class SailingQuery
 			// Leaving the boat the route started aboard: the start is the boat at sea
 			if (fromBoat) out.set(out.size() - 1, PathStep.sailing(start, banked));
 			boolean ashore = !seaTargets.contains(step.getPackedPosition());
-			tiles = fromBerth(tiles, fromBoat ? null : SailingMoorings.atLand(transport.getOrigin()),
-				ashore ? SailingMoorings.atLand(step.getPackedPosition()) : null);
 			for (int k = 0; k < tiles.length; k++)
 			{
 				Transport shown = k == 0 && !ashore && !fromBoat ? transport : null;
@@ -192,19 +190,6 @@ public final class SailingQuery
 		}
 		nanos += System.nanoTime() - started;
 		return new Filled(out, indices);
-	}
-
-	/**
-	 * {@code tiles}, from where the boat is moored at {@code from} and to where it moors at {@code to} (either null for
-	 * none): a stretch is drawn from the dock, not from where the boat first reaches open water.
-	 */
-	private static int[] fromBerth(int[] tiles, SailingMooring from, SailingMooring to)
-	{
-		List<Integer> out = new ArrayList<>(tiles.length + 2);
-		if (from != null && tiles[0] != from.berthTile()) out.add(from.berthTile());
-		for (int tile : tiles) out.add(tile);
-		if (to != null && tiles[tiles.length - 1] != to.berthTile()) out.add(to.berthTile());
-		return out.stream().mapToInt(Integer::intValue).toArray();
 	}
 
 	private int[] draw(Transport transport)
@@ -267,7 +252,7 @@ public final class SailingQuery
 					add(transport, boardings.get(mooring));
 					seaTargets.add(target);
 					boardingBounds.merge(mooring.landTile(), transport.getDuration(), Math::min);
-					drawings.put(transport, () -> SeaLines.straighten(flags, fast, flood.descend(launch)));
+					drawings.put(transport, () -> SeaLines.alongHeadings(flags, fast, flood, launch));
 				}
 			}
 		}
@@ -301,7 +286,7 @@ public final class SailingQuery
 					.type(TransportType.SAILING).duration(ticks + SailingMooring.DISEMBARK_TICKS)
 					.displayInfo("Dock at " + mooring.name()).build();
 				add(transport, 0);
-				drawings.put(transport, () -> reversed(SeaLines.straighten(flags, fast, flood.descend(dockAt))));
+				drawings.put(transport, () -> reversed(SeaLines.alongHeadings(flags, fast, flood, dockAt)));
 			}
 			for (int target : targets)
 			{
@@ -313,7 +298,7 @@ public final class SailingQuery
 					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(toTarget.at(boat)), fast, vessel)).build();
 				add(transport, 0);
 				seaTargets.add(target);
-				drawings.put(transport, () -> SeaLines.straighten(flags, fast, toTarget.descend(boat)));
+				drawings.put(transport, () -> SeaLines.alongHeadings(flags, fast, toTarget, boat));
 			}
 		}
 
@@ -357,7 +342,7 @@ public final class SailingQuery
 					.type(TransportType.SAILING).duration(scaled(SeaFlood.ticks(flood.at(launch)), fast, vessel)).build();
 				add(transport, 0);
 				seaTargets.add(target);
-				drawings.put(transport, () -> SeaLines.straighten(flags, fast, flood.descend(launch)));
+				drawings.put(transport, () -> SeaLines.alongHeadings(flags, fast, flood, launch));
 			}
 		}
 

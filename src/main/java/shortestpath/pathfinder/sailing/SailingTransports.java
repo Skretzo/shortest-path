@@ -18,11 +18,21 @@ public final class SailingTransports
 	private final Map<Transport, SailingLegs.Leg> legs;
 	// The shipwright's fee each needs, for those that need one
 	private final Map<Transport, Integer> fees;
+	// The legs by what their transport is: a route may carry an equal transport from an earlier refresh, as the search
+	// keeps its prepared graph while the account's transports are unchanged
+	private final Map<String, SailingLegs.Leg> byKey = new HashMap<>();
 
 	private SailingTransports(Map<Transport, SailingLegs.Leg> legs, Map<Transport, Integer> fees)
 	{
 		this.legs = legs;
 		this.fees = fees;
+		legs.forEach((transport, leg) -> byKey.put(key(transport), leg));
+	}
+
+	private static String key(Transport transport)
+	{
+		return transport.getOrigin() + ":" + transport.getDestination() + ":" + transport.getDuration() + ":"
+			+ transport.getDisplayInfo();
 	}
 
 	public static SailingTransports of(SailingFleet fleet, Collection<SailingMooring> moorings, SailingLegs stored)
@@ -88,7 +98,8 @@ public final class SailingTransports
 	/** The stored leg {@code transport} sails, or null if it is no transport of these. */
 	SailingLegs.Leg leg(Transport transport)
 	{
-		return legs.get(transport);
+		SailingLegs.Leg leg = legs.get(transport);
+		return leg != null || transport.getType() == null || !transport.getType().isSailing() ? leg : byKey.get(key(transport));
 	}
 
 	static String name(SailingVessel vessel)

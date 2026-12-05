@@ -187,6 +187,18 @@ public class SailingDataTest
 	}
 
 	@Test
+	public void aLegIsFoundForAnEqualTransportFromAnEarlierRefresh()
+	{
+		// The search keeps its prepared graph across refreshes, so a route may carry the transport an earlier refresh made
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(SailingVessel.of(SailingVessel.Kind.RAFT, 256),
+			mooring("Port Sarim").dock(), SailingFleet.UNAVAILABLE)), null, 0);
+		SailingTransports earlier = SailingTransports.of(fleet, SailingMoorings.all(), SailingLegs.of(MAP));
+		SailingTransports now = SailingTransports.of(fleet, SailingMoorings.all(), SailingLegs.of(MAP));
+		assertFalse(earlier.all().isEmpty());
+		for (Transport transport : earlier.all()) assertNotNull(now.leg(transport));
+	}
+
+	@Test
 	public void aBoatAShipwrightBringsNeedsItsFee()
 	{
 		SailingMooring sarim = mooring("Port Sarim"), pandemonium = mooring("The Pandemonium");
