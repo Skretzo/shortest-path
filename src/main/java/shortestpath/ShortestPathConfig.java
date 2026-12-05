@@ -163,7 +163,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "useTeleportationItems",
 		name = "Use Teleportation Items",
 		description = "Whether to include teleportation items from the player's inventory, equipment and bank.<br>" +
-			"The (perm) label limits items from the indicated location to permanent items without charges.<br>" +
+			"Options labelled (perm) only use permanent non-charge items, in Inventory (all) and Bank (perm) only from the bank.<br>" +
 			"The All options do not check skill, quest or item requirements.",
 		position = 20,
 		section = sectionSettings

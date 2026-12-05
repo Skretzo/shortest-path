@@ -165,7 +165,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `colourTransports`
 - `String` naming an option as the settings panel shows it:
   - `useTeleportationItems`: `None`, `Inventory`, `Inventory (perm)`, `Inventory and Bank`,
-    `Inventory and Bank (perm)`, `Inventory (all) and bank (perm)`, `Unlocked`,
+    `Inventory and Bank (perm)`, `Inventory (all) and Bank (perm)`, `Unlocked`,
     `Unlocked (perm)`, `All`, `All (perm)`
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
@@ -173,7 +173,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
-`Inventory (all) and bank (perm)` uses all carried teleport items and only permanent
+`Inventory (all) and Bank (perm)` uses all carried teleport items and only permanent
 teleport items from the bank.
 
 ```java
