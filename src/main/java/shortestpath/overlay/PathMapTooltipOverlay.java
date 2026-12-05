@@ -5,6 +5,8 @@ import com.google.inject.Inject;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
+import java.util.function.ToIntFunction;
+import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
@@ -12,98 +14,93 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
-import shortestpath.presentation.PathAnnotator;
-import shortestpath.scheduler.PathScheduler;
-import shortestpath.settings.Settings;
 import shortestpath.transport.Transport;
-import shortestpath.widgets.WidgetGeometry;
 
+@Singleton
 public class PathMapTooltipOverlay extends Overlay
 {
-	private static final int TOOLTIP_OFFSET_HEIGHT = 25;
-	private static final int TOOLTIP_OFFSET_WIDTH = 15;
-	private static final int TOOLTIP_PADDING_HEIGHT = 1;
-	private static final int TOOLTIP_PADDING_WIDTH = 2;
-	private static final int TOOLTIP_TEXT_OFFSET_HEIGHT = -2;
-
 	private final Client client;
-	private final Settings settings;
-	private final PathScheduler scheduler;
-	private final WidgetGeometry geometry;
-	private final PathAnnotator annotator;
+	private final shortestpath.scheduler.PathScheduler scheduler;
+	private final shortestpath.settings.Settings settings;
+	private final shortestpath.presentation.PathAnnotator annotator;
+	private final WorldMapCanvas canvas;
+	private ToIntFunction<List<String>> extraMapTooltip = rows -> WorldPointUtil.UNDEFINED;
 
 	@Inject
-	private PathMapTooltipOverlay(Client client, Settings settings, PathScheduler scheduler,
-		WidgetGeometry geometry, PathAnnotator annotator)
+	private PathMapTooltipOverlay(Client client, shortestpath.scheduler.PathScheduler scheduler, shortestpath.settings.Settings settings, shortestpath.presentation.PathAnnotator annotator, WorldMapCanvas canvas)
 	{
 		this.client = client;
-		this.settings = settings;
 		this.scheduler = scheduler;
-		this.geometry = geometry;
+		this.settings = settings;
 		this.annotator = annotator;
+		this.canvas = canvas;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_HIGHEST);
 		setLayer(OverlayLayer.MANUAL);
 		drawAfterInterface(InterfaceID.WORLDMAP);
 	}
 
+	public void setExtraMapTooltip(ToIntFunction<List<String>> extraMapTooltip)
+	{
+		this.extraMapTooltip = extraMapTooltip;
+	}
+
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		if (!settings.bool(ConfigKey.DRAW_MAP) || !geometry.worldMapOpen())
+		Rectangle bounds = canvas.bounds();
+		if (bounds == null)
 		{
 			return null;
 		}
 
+		Point cursorPos = client.getMouseCanvasPosition();
+		int point = WorldPointUtil.UNDEFINED;
+		List<String> rows = new ArrayList<>();
 		ActiveSearch search = scheduler.getActiveSearch();
-		if (search != null)
+		if (settings.bool(ConfigKey.DRAW_MAP) && search != null)
 		{
 			List<PathStep> path = search.getPath();
-			Point cursorPos = client.getMouseCanvasPosition();
-			for (int i = 0; i < path.size(); i++)
+			for (int i = 0; i < path.size() && point == WorldPointUtil.UNDEFINED; i++)
 			{
 				int nextPoint = WorldPointUtil.UNDEFINED;
 				if (path.size() > i + 1)
 				{
 					nextPoint = path.get(i + 1).getPackedPosition();
 				}
-				if (drawTooltip(graphics, cursorPos, path.get(i).getPackedPosition(), nextPoint, i + 1, path, i))
+				if (canvas.isHovered(path.get(i).getPackedPosition(), cursorPos))
 				{
-					return null;
+					point = path.get(i).getPackedPosition();
+					rows.addAll(pathRows(nextPoint, i + 1, path, i));
 				}
 			}
-			OverlayDrawing.forEachUnreachedTarget(search, path, target ->
-				drawTooltip(graphics, cursorPos, target, WorldPointUtil.UNDEFINED, -1, path, -1));
+			for (int target : search.getTargets().points())
+			{
+				if (point == WorldPointUtil.UNDEFINED && !path.isEmpty()
+					&& target != path.get(path.size() - 1).getPackedPosition() && canvas.isHovered(target, cursorPos))
+				{
+					point = target;
+					rows.addAll(pathRows(WorldPointUtil.UNDEFINED, -1, path, -1));
+				}
+			}
+		}
+
+		int extraPoint = extraMapTooltip.applyAsInt(rows);
+		if (point == WorldPointUtil.UNDEFINED)
+		{
+			point = extraPoint;
+		}
+
+		if (!rows.isEmpty())
+		{
+			canvas.drawTooltip(graphics, bounds, canvas.x(point), canvas.y(point), rows);
 		}
 
 		return null;
 	}
 
-	private boolean drawTooltip(Graphics2D graphics, Point cursorPos, int point, int nextPoint, int n,
-		List<PathStep> path, int pathIndex)
+	private List<String> pathRows(int nextPoint, int n, List<PathStep> path, int pathIndex)
 	{
-		int offsetPoint = WorldPointUtil.dxdy(point, 1, -1);
-		Point start = geometry.mapWorldPointToGraphicsPoint(point);
-		Point end = geometry.mapWorldPointToGraphicsPoint(offsetPoint);
-
-		if (start == null || end == null)
-		{
-			return false;
-		}
-
-		int startX = start.getX();
-		int startY = start.getY();
-		int endX = end.getX();
-		int endY = end.getY();
-
-		int width = endX - startX;
-
-		if (cursorPos.getX() < (startX - width / 2) || cursorPos.getX() > (endX - width / 2) ||
-			cursorPos.getY() < (startY - width / 2) || cursorPos.getY() > (endY - width / 2))
-		{
-			return false;
-		}
-
 		List<String> rows = new ArrayList<>(Arrays.asList("Shortest path:",
 			n < 0 ? "Unused target" : ("Step " + n + " of " + path.size())));
 		if (nextPoint != WorldPointUtil.UNDEFINED)
@@ -128,48 +125,6 @@ public class PathMapTooltipOverlay extends Overlay
 			}
 		}
 
-		graphics.setFont(FontManager.getRunescapeFont());
-		FontMetrics fm = graphics.getFontMetrics();
-		int tooltipHeight = fm.getHeight();
-		int tooltipWidth = 0;
-		if (rows.stream().map(fm::stringWidth).max(Integer::compare).isPresent())
-		{
-			tooltipWidth = rows.stream().map(fm::stringWidth).max(Integer::compareTo).get();
-		}
-		int clippedHeight = tooltipHeight * rows.size() + TOOLTIP_PADDING_HEIGHT * 2;
-		int clippedWidth = tooltipWidth + TOOLTIP_PADDING_WIDTH * 2;
-
-		Rectangle worldMapBounds = Objects.requireNonNull(client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER)).getBounds();
-		int worldMapRightBoundary = worldMapBounds.width + worldMapBounds.x;
-		int worldMapBottomBoundary = worldMapBounds.height + worldMapBounds.y;
-
-		int drawPointX = startX + TOOLTIP_OFFSET_WIDTH;
-		int drawPointY = startY;
-		if (drawPointX + clippedWidth > worldMapRightBoundary)
-		{
-			drawPointX = worldMapRightBoundary - clippedWidth;
-		}
-		if (drawPointY + clippedHeight > worldMapBottomBoundary)
-		{
-			drawPointY = startY - clippedHeight;
-		}
-		drawPointY += TOOLTIP_OFFSET_HEIGHT;
-
-		int tooltipRectX = drawPointX - TOOLTIP_PADDING_WIDTH;
-		int tooltipRectY = drawPointY - TOOLTIP_PADDING_HEIGHT;
-
-		graphics.setColor(JagexColors.TOOLTIP_BACKGROUND);
-		graphics.fillRect(tooltipRectX, tooltipRectY, clippedWidth, clippedHeight);
-
-		graphics.setColor(JagexColors.TOOLTIP_BORDER);
-		graphics.drawRect(tooltipRectX, tooltipRectY, clippedWidth, clippedHeight);
-
-		graphics.setColor(JagexColors.TOOLTIP_TEXT);
-		for (int i = 0; i < rows.size(); i++)
-		{
-			graphics.drawString(rows.get(i), drawPointX, drawPointY + TOOLTIP_TEXT_OFFSET_HEIGHT + (i + 1) * tooltipHeight);
-		}
-
-		return true;
+		return rows;
 	}
 }

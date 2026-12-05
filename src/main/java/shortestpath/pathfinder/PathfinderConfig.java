@@ -32,6 +32,8 @@ public class PathfinderConfig
 	// is re-derived from each transport), so the per-origin Set/HashMap/Integer-key map the loader
 	// produces is flattened here and not retained (issue #491).
 	private final Transport[] allTransports;
+	// The teleports usable from anywhere (no origin tile), whether or not the player can use them.
+	private final Transport[] allTeleports;
 	/**
 	 * Every tile any loaded transport lands on. Transports can place the player onto
 	 * collision-blocked tiles (e.g. fairy rings), so a blocked target is still
@@ -266,8 +268,10 @@ public class PathfinderConfig
 		Map<Integer, Set<Transport>> loadedTransports = ResourceLoader.transports();
 		PohService.remapPohDestinations(loadedTransports);
 		this.allTransports = flatten(loadedTransports);
+		TransportAvailability displayData = buildDisplayData(this.allTransports);
+		this.allTeleports = displayData.getUsableTeleports();
 		this.transportDestinations = collectTransportDestinations(this.allTransports);
-		this.allDisplayTransports = buildAllDisplayTransports(this.allTransports);
+		this.allDisplayTransports = displayData.getDisplayTransports();
 		this.transportAvailabilities = new TransportAvailabilities(
 			new TransportAvailability.Builder(allTransports.length).build(),
 			new TransportAvailability.Builder(allTransports.length).build());
@@ -288,8 +292,10 @@ public class PathfinderConfig
 		this.mapData = mapData;
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(this.mapData));
 		this.allTransports = flatten(allTransports);
+		TransportAvailability displayData = buildDisplayData(this.allTransports);
+		this.allTeleports = displayData.getUsableTeleports();
 		this.transportDestinations = collectTransportDestinations(this.allTransports);
-		this.allDisplayTransports = buildAllDisplayTransports(this.allTransports);
+		this.allDisplayTransports = displayData.getDisplayTransports();
 		this.transportAvailabilities = new TransportAvailabilities(
 			new TransportAvailability.Builder(this.allTransports.length).build(),
 			new TransportAvailability.Builder(this.allTransports.length).build());
@@ -605,6 +611,12 @@ public class PathfinderConfig
 		accessibleBankTiles = Collections.unmodifiableSet(acc);
 	}
 
+	/** The targets {@link #filterLocations} set aside until they become valid again. */
+	public Set<Integer> getFilteredTargets()
+	{
+		return Set.copyOf(filteredTargets.keySet());
+	}
+
 	/**
 	 * The targets still valid under the config, which might have invalidated some, e.g. those in the
 	 * wilderness. Targets set aside here earlier come back once valid again, required items and all.
@@ -892,7 +904,37 @@ public class PathfinderConfig
 		return transportDestinations.contains(packedPosition);
 	}
 
-	private static PrimitiveIntHashMap<Transport[]> buildAllDisplayTransports(Transport[] transports)
+	/**
+	 * Why the player cannot use {@code transport} as of the last refresh, as a few words for the
+	 * debug overlays, or null when they can without banking. Uses the quest, varbit and item state
+	 * that refresh collected.
+	 */
+	public String explainUnavailable(Transport transport)
+	{
+		if (requirements == null)
+		{
+			return null;
+		}
+		Transport offered = eligibility.wrapFairyRingStaff(transport);
+		RejectionReason reason = requirements.gates(offered);
+		if (reason != RejectionReason.NONE)
+		{
+			return reason.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' ');
+		}
+		if (eligibility.usable(offered, BankVisitState.CARRIED))
+		{
+			return null;
+		}
+		return eligibility.usable(offered, BankVisitState.BANKED) ? "items in the bank" : "missing items";
+	}
+
+	/** Every teleport usable from anywhere, including those the player cannot currently use. */
+	public Transport[] getAllTeleports()
+	{
+		return allTeleports;
+	}
+
+	private static TransportAvailability buildDisplayData(Transport[] transports)
 	{
 		TransportAvailability.Builder builder = new TransportAvailability.Builder(transports.length);
 		for (Transport transport : transports)
@@ -900,7 +942,7 @@ public class PathfinderConfig
 			builder.add(transport);
 		}
 		builder.remapPohTransports();
-		return builder.build().getDisplayTransports();
+		return builder.build();
 	}
 
 	public QuestState getQuestState(Quest quest)

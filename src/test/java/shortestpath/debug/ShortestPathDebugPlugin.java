@@ -15,11 +15,16 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.PluginManager;
 import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 import shortestpath.ShortestPathPlugin;
-import shortestpath.overlay.DebugClickPointsOverlay;
+import shortestpath.WorldPointUtil;
 import shortestpath.overlay.DebugMapOverlay;
 import shortestpath.overlay.DebugOverlayPanel;
 import shortestpath.overlay.DebugSceneOverlay;
+import shortestpath.overlay.PathMapTooltipOverlay;
+import shortestpath.overlay.WorldMapCanvas;
+import shortestpath.presentation.PathAnnotator;
+import shortestpath.scheduler.PathScheduler;
 import shortestpath.settings.Settings;
 import shortestpath.widgets.WidgetGeometry;
 
@@ -33,9 +38,11 @@ public class ShortestPathDebugPlugin extends Plugin
 	@Inject private DebugConfig config;
 	@Inject private OverlayManager overlayManager;
 	@Inject private PluginManager pluginManager;
+	@Inject private Client client;
 
 	private List<Overlay> overlays = List.of();
 	private DebugOverlayPanel panel;
+	private PathMapTooltipOverlay mapTooltip;
 
 	@Provides
 	DebugConfig provideConfig(ConfigManager configManager)
@@ -55,14 +62,24 @@ public class ShortestPathDebugPlugin extends Plugin
 
 	private void attach(ShortestPathPlugin plugin)
 	{
-		Injector injector = plugin.getInjector();
-		Client client = injector.getInstance(Client.class);
+		Injector injector = plugin.getInjector().createChildInjector(
+			binder -> binder.bind(DebugConfig.class).toInstance(config));
+		// Use the annotator that received the running plugin's routing data at startup.
+		PathAnnotator annotator = plugin.getPathAnnotator();
+		PathScheduler scheduler = injector.getInstance(PathScheduler.class);
 		Settings settings = injector.getInstance(Settings.class);
-		overlays = List.of(
-			new DebugSceneOverlay(client, plugin.getPathAnnotator(), settings),
-			injector.getInstance(DebugClickPointsOverlay.class),
-			new DebugMapOverlay(client, settings, injector.getInstance(WidgetGeometry.class), plugin.getPathAnnotator()));
+		DebugMapOverlay map = new DebugMapOverlay(client, annotator, scheduler, settings, config,
+			injector.getInstance(WorldMapCanvas.class), injector.getInstance(WidgetGeometry.class));
+		DebugSceneOverlay scene = new DebugSceneOverlay(client, annotator, scheduler, settings, config,
+			injector.getInstance(TooltipManager.class));
+		overlays = List.of(scene, map);
 		panel = injector.getInstance(DebugOverlayPanel.class);
+		mapTooltip = injector.getInstance(PathMapTooltipOverlay.class);
+		mapTooltip.setExtraMapTooltip(rows ->
+		{
+			rows.addAll(map.getHoverRows());
+			return map.getHoverPoint();
+		});
 		overlays.forEach(overlayManager::add);
 		syncPanel();
 	}
@@ -76,6 +93,8 @@ public class ShortestPathDebugPlugin extends Plugin
 		{
 			overlayManager.remove(panel);
 			panel = null;
+			mapTooltip.setExtraMapTooltip(rows -> WorldPointUtil.UNDEFINED);
+			mapTooltip = null;
 		}
 	}
 
@@ -98,7 +117,8 @@ public class ShortestPathDebugPlugin extends Plugin
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (Settings.CONFIG_GROUP.equals(event.getGroup()) && "drawDebugPanel".equals(event.getKey()))
+		if (Settings.CONFIG_GROUP.equals(event.getGroup())
+			&& ("debugLayers".equals(event.getKey()) || "drawDebugPanel".equals(event.getKey())))
 		{
 			syncPanel();
 		}
@@ -117,7 +137,7 @@ public class ShortestPathDebugPlugin extends Plugin
 			return;
 		}
 
-		if (config.drawDebugPanel())
+		if (config.debugLayers().contains(DebugLayer.PANEL))
 		{
 			overlayManager.add(panel);
 		}

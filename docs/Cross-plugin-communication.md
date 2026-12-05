@@ -259,7 +259,9 @@ eventBus.post(new PluginMessage("shortestpath", "clear", new HashMap<>()));
 
 ## `transports`
 
-With the `postTransports` override or the local Shortest Path Debug setting on, Shortest Path
-posts a `transports` message whenever the shown path finishes calculating. It has four lists of the same length, one entry per
-transport on the path: `origin` and `destination` (`List<WorldPoint>`), and `objectInfo` and
+When `postTransports` is enabled, Shortest Path posts a `transports` message whenever the shown
+path finishes calculating. A plugin can request this with `postTransports: true` in its config
+override. Existing saved values apply when there is no override.
+
+The message has four lists of the same length, one entry per transport on the path: `origin` and `destination` (`List<WorldPoint>`), and `objectInfo` and
 `displayInfo` (`List<String>`).

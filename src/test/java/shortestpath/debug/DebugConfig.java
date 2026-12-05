@@ -1,21 +1,65 @@
 package shortestpath.debug;
 
 import java.awt.Color;
+import java.util.EnumSet;
+import java.util.Set;
 import net.runelite.client.config.Alpha;
 import net.runelite.client.config.Config;
 import net.runelite.client.config.ConfigGroup;
 import net.runelite.client.config.ConfigItem;
 import shortestpath.settings.Settings;
 
-// Keep existing profile values and the postTransports API setting.
+// Keep existing debug profile values.
 @ConfigGroup(Settings.CONFIG_GROUP)
 public interface DebugConfig extends Config
 {
 	@ConfigItem(
-		keyName = "drawTransports",
-		name = "Draw Transports",
-		description = "Draw all transports on map and game view.<br>White = available, Orange = unavailable (missing requirements)",
+		keyName = "debugLayers",
+		name = "Debug layers",
+		description = "The debug views to draw:<br>"
+			+ "Stats panel: the pathfinding search state, timings and errors<br>"
+			+ "Targets and goals: each target, coloured by how it resolved, and the goal tiles a blocked target "
+			+ "finishes on instead<br>"
+			+ "Teleport destinations: where each teleport usable from anywhere lands; white = usable, "
+			+ "blue = usable after banking, orange = unavailable<br>"
+			+ "Transports: a dot on each transport origin, white = available, orange = unavailable; "
+			+ "hover one for its routes<br>"
+			+ "Bank approach tiles: cyan = bank requirements met, orange = unavailable<br>"
+			+ "Collision map: blocked tiles, walls (solid) and doors (dashed)<br>"
+			+ "Click points: exact route click points in the game view",
 		position = 204
+	)
+	default Set<DebugLayer> debugLayers()
+	{
+		Set<DebugLayer> layers = EnumSet.noneOf(DebugLayer.class);
+		if (drawDebugPanel())
+		{
+			layers.add(DebugLayer.PANEL);
+		}
+		if (drawTransports())
+		{
+			layers.add(DebugLayer.TRANSPORTS);
+		}
+		if (drawCollisionMap())
+		{
+			layers.add(DebugLayer.COLLISION_MAP);
+		}
+		if (drawClickPoints())
+		{
+			layers.add(DebugLayer.CLICK_POINTS);
+		}
+		return layers;
+	}
+
+	/**
+	 * Legacy persisted settings used as the migration default for {@link #debugLayers()}.
+	 * Remove once the old config values are no longer supported.
+	 */
+	@ConfigItem(
+		keyName = "drawTransports",
+		name = "",
+		description = "",
+		hidden = true
 	)
 	default boolean drawTransports()
 	{
@@ -24,9 +68,9 @@ public interface DebugConfig extends Config
 
 	@ConfigItem(
 		keyName = "drawCollisionMap",
-		name = "Draw Collision Map",
-		description = "Draw the collision map",
-		position = 205
+		name = "",
+		description = "",
+		hidden = true
 	)
 	default boolean drawCollisionMap()
 	{
@@ -35,9 +79,9 @@ public interface DebugConfig extends Config
 
 	@ConfigItem(
 		keyName = "drawDebugPanel",
-		name = "Show Debug Panel",
-		description = "Show the pathfinding debug stats panel",
-		position = 206
+		name = "",
+		description = "",
+		hidden = true
 	)
 	default boolean drawDebugPanel()
 	{
@@ -46,22 +90,11 @@ public interface DebugConfig extends Config
 
 	@ConfigItem(
 		keyName = "drawClickPoints",
-		name = "Show Click Points",
-		description = "Highlight route click points in magenta in the game view",
-		position = 208
+		name = "",
+		description = "",
+		hidden = true
 	)
 	default boolean drawClickPoints()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "postTransports",
-		name = "Post Transports",
-		description = "Post the current path's transports as a PluginMessage event",
-		position = 209
-	)
-	default boolean postTransports()
 	{
 		return false;
 	}
@@ -88,5 +121,30 @@ public interface DebugConfig extends Config
 	default Color colourCollisionMap()
 	{
 		return new Color(0, 128, 255, 128);
+	}
+
+	// Legacy plugin-message overrides take precedence over the saved layer selection.
+	static boolean draws(DebugLayer layer, Set<DebugLayer> layers, Settings settings)
+	{
+		String key;
+		switch (layer)
+		{
+			case PANEL:
+				key = "drawDebugPanel";
+				break;
+			case TRANSPORTS:
+				key = "drawTransports";
+				break;
+			case COLLISION_MAP:
+				key = "drawCollisionMap";
+				break;
+			case CLICK_POINTS:
+				key = "drawClickPoints";
+				break;
+			default:
+				return layers.contains(layer);
+		}
+		Object override = settings.getOverrides().get(key);
+		return override instanceof Boolean ? (Boolean) override : layers.contains(layer);
 	}
 }

@@ -1,5 +1,7 @@
 package shortestpath.overlay;
 
+import shortestpath.debug.DebugConfig;
+
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -16,7 +18,9 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
 import static org.mockito.ArgumentMatchers.any;
@@ -227,7 +231,13 @@ public class OverlayTranscriptTest
 			protected void configure()
 			{
 				bind(Client.class).toInstance(client);
+				bind(shortestpath.ShortestPathPlugin.class).toProvider(() -> mock(shortestpath.ShortestPathPlugin.class));
+				bind(net.runelite.client.ui.overlay.tooltip.TooltipManager.class)
+					.toProvider(() -> mock(net.runelite.client.ui.overlay.tooltip.TooltipManager.class));
 				bind(Settings.class).toInstance(settings);
+				bind(DebugConfig.class).toInstance(new DebugConfig()
+				{
+				});
 				bind(PathRenderState.class).toInstance(renderState);
 				bind(PathScheduler.class).toInstance(scheduler);
 				bind(PathAnnotator.class).toInstance(annotator);
@@ -469,7 +479,7 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 20, BASE + 20), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		check("render-transports", injector.getInstance(DebugSceneOverlay.class), tileOverlay);
+		check("render-transports", tileOverlay, injector.getInstance(DebugSceneOverlay.class));
 	}
 
 	@Test
@@ -521,7 +531,8 @@ public class OverlayTranscriptTest
 		available.put(packed(BASE + 28, BASE + 21), new Transport[]{shuttle});
 		when(annotator.getAllDisplayTransports()).thenReturn(all);
 		when(annotator.getTransports()).thenReturn(available);
-		check("map-overlay-transports", injector.getInstance(DebugMapOverlay.class), injector.getInstance(PathMapOverlay.class));
+		check("map-overlay-transports", injector.getInstance(PathMapOverlay.class),
+			injector.getInstance(DebugMapOverlay.class));
 	}
 
 	@Test
@@ -561,6 +572,40 @@ public class OverlayTranscriptTest
 			.thenAnswer(inv -> ((Transport) inv.getArgument(0)).getDisplayInfo());
 		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenReturn("Port Sarim");
 		check("map-tooltip", injector.getInstance(PathMapTooltipOverlay.class));
+	}
+
+	@Test
+	public void debugMapTransportWithRouteMapDisabled()
+	{
+		withWorldMap();
+		settings.applyOverrides(Map.of("drawMap", false, "drawTransports", true));
+		int point = packed(BASE + 20, BASE + 20);
+		Transport shuttle = transport(point, packed(BASE + 22, BASE + 20), TransportType.SHIP, "Debug ship");
+		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(1);
+		transports.put(point, new Transport[]{shuttle});
+		when(annotator.getAllDisplayTransports()).thenReturn(transports);
+		when(annotator.getTransports()).thenReturn(transports);
+		when(annotator.formatTransportDisplay(shuttle)).thenReturn("Debug ship");
+		Point cursor = geometry.mapWorldPointToGraphicsPoint(point);
+		when(client.getMouseCanvasPosition()).thenReturn(cursor);
+
+		DebugMapOverlay debugMap = injector.getInstance(DebugMapOverlay.class);
+		PathMapTooltipOverlay tooltip = injector.getInstance(PathMapTooltipOverlay.class);
+		tooltip.setExtraMapTooltip(rows ->
+		{
+			rows.addAll(debugMap.getHoverRows());
+			return debugMap.getHoverPoint();
+		});
+		List<String> transcript = new ArrayList<>();
+		BufferedImage image = new BufferedImage(500, 300, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = new RecordingGraphics2D(image.createGraphics(), transcript);
+		debugMap.render(graphics);
+		tooltip.render(graphics);
+		graphics.dispose();
+
+		assertTrue(transcript.stream().anyMatch(row -> row.startsWith("fillOval ")));
+		assertTrue(transcript.stream().anyMatch(row -> row.contains("Debug ship")));
+		assertFalse(transcript.stream().anyMatch(row -> row.contains("Shortest path:")));
 	}
 
 	// ---------------------------------------------------------------

@@ -20,6 +20,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.settings.TeleportationItem;
+import shortestpath.transport.Transport;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -79,6 +80,9 @@ public class PathfinderConfigItemQuantitiesTest
 
 		assertFalse(varrockTeleportUsable(BankVisitState.CARRIED));
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
+		Transport varrock = Arrays.stream(pathfinderConfig.getAllTeleports())
+			.filter(t -> VARROCK_TELEPORT.equals(t.getDisplayInfo())).findFirst().orElseThrow();
+		assertEquals("items in the bank", pathfinderConfig.explainUnavailable(varrock));
 	}
 
 	@Test
