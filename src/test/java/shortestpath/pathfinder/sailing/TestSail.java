@@ -1,0 +1,60 @@
+package shortestpath.pathfinder.sailing;
+
+import java.util.ArrayList;
+import java.util.List;
+import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.BankVisitState;
+import shortestpath.pathfinder.CollisionMap;
+import shortestpath.pathfinder.PathStep;
+import shortestpath.sailing.BoatSpeed;
+
+/** Sails one leg in a test, as a route at sea is drawn: from a boat tile until its hull covers a target. */
+final class TestSail
+{
+	// How far round the start and the target the way may go, in tiles: room for the tests' detours
+	private static final int MARGIN = 96;
+
+	private TestSail()
+	{
+	}
+
+	/**
+	 * The boat's tile at the start and after each move, from {@code start} facing {@code heading} (-1 for any) until its
+	 * hull covers {@code target}: the {@link SteeredSearch}'s path for a boat of {@code kind} with every part at the
+	 * speed {@code moves} are for, within {@link #MARGIN} tiles of the box round both; null if there is none.
+	 */
+	static List<PathStep> sail(CollisionMap map, SailingMoves moves, SailingVessel.Kind kind, int heading, int start, int target)
+	{
+		SailingVessel vessel = SailingVessel.of(kind, speedOf(moves)).fullyFitted();
+		int x0 = Math.min(WorldPointUtil.unpackWorldX(start), WorldPointUtil.unpackWorldX(target)) - MARGIN;
+		int x1 = Math.max(WorldPointUtil.unpackWorldX(start), WorldPointUtil.unpackWorldX(target)) + MARGIN;
+		int y0 = Math.min(WorldPointUtil.unpackWorldY(start), WorldPointUtil.unpackWorldY(target)) - MARGIN;
+		int y1 = Math.max(WorldPointUtil.unpackWorldY(start), WorldPointUtil.unpackWorldY(target)) + MARGIN;
+		// No estimate: every tile in the box is 0 ticks from the end, as far as the search knows
+		SteeredSearch.Estimate inBox = tile -> WorldPointUtil.unpackWorldX(tile) >= x0 && WorldPointUtil.unpackWorldX(tile) <= x1
+			&& WorldPointUtil.unpackWorldY(tile) >= y0 && WorldPointUtil.unpackWorldY(tile) <= y1 ? 0 : SteeredSearch.NO_ROUTE;
+		SteeredSearch search = new SteeredSearch(map, SeaFlags.of(map), vessel, SeaGate.NONE);
+		BoatHull cover = BoatHull.of(vessel);
+		SteeredSearch.Path sailed = search.sail(new int[] {start}, heading, inBox,
+			(tile, facing) -> cover.coversTile(target, tile, facing), SteeredSearch.NO_ROUTE - 1, Integer.MAX_VALUE, () -> false);
+		search.release();
+		if (sailed == null) return null;
+		List<PathStep> path = new ArrayList<>();
+		for (int tile : sailed.tiles) path.add(PathStep.sailing(tile, BankVisitState.CARRIED));
+		return path;
+	}
+
+	// The base speed, in BoatSpeed units, that moves were made for
+	private static int speedOf(SailingMoves moves)
+	{
+		for (int speed = 1; speed <= SailingMoves.MAX_SPEED * BoatSpeed.UNITS; speed++)
+		{
+			SailingMoves at = SailingMoves.forSpeed(BoatSpeed.tilesPerTick(speed));
+			boolean same = at.size() == moves.size();
+			for (int m = 0; same && m < moves.size(); m++)
+				same = at.dx(m) == moves.dx(m) && at.dy(m) == moves.dy(m) && at.ticks(m) == moves.ticks(m);
+			if (same) return speed;
+		}
+		throw new IllegalArgumentException("no base speed has these moves");
+	}
+}

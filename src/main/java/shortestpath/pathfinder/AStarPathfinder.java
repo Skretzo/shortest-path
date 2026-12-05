@@ -5,6 +5,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.*;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.pathfinder.astar.*;
+import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.sailing.*;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -49,6 +51,14 @@ public final class AStarPathfinder implements ActiveSearch
 	private volatile long heuristicPrepareNanos;
 	private volatile long forwardSearchNanos;
 	private volatile long walkNanos;
+	// Time filling in the boat's moves on the found route's sailing legs
+	private volatile long legFillNanos;
+	// The account's boats and moorings, prepared with the account: a start aboard and targets at sea come from it
+	private final PreparedSailingCapability sailing;
+	// The target at sea the route ends aboard at, or UNDEFINED
+	private volatile int seaTarget = WorldPointUtil.UNDEFINED;
+	// Time setting up the sea and drawing the route's stretches at sea
+	private volatile long seaNanos;
 	private volatile List<Integer> clickPoints = List.of();
 	private volatile List<Integer> keptStepIndices = List.of();
 	private volatile boolean graphReused;
@@ -75,6 +85,15 @@ public final class AStarPathfinder implements ActiveSearch
 		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback,
 		double heuristicWeight)
 	{
+		this(config, routingStatic, session, start, targets, completionCallback, heuristicWeight,
+			PreparedSailingCapability.NONE);
+	}
+
+	/** As above, with the boats and moorings of {@code sailing}: a start aboard sails from the boat, and targets at sea are sailed to. */
+	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
+		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback,
+		double heuristicWeight, PreparedSailingCapability sailing)
+	{
 		if (config == null || routingStatic == null || targets == null) throw new NullPointerException();
 		if (!(heuristicWeight > 0) || !Double.isFinite(heuristicWeight))
 			throw new IllegalArgumentException("heuristic weight must be positive and finite");
@@ -92,6 +111,7 @@ public final class AStarPathfinder implements ActiveSearch
 		long phaseStarted = System.nanoTime();
 		this.account = config.prepareAStarRoutingAccount(true, GoalStates.needsBank(targets, heldItems), start);
 		this.accountPrepareNanos = System.nanoTime() - phaseStarted;
+		this.sailing = sailing;
 		this.restrictions = restrictions(config, targets.points());
 		this.cutoffMillis = config.getCalculationCutoffMillis();
 		this.heuristicWeight = heuristicWeight;
@@ -133,6 +153,7 @@ public final class AStarPathfinder implements ActiveSearch
 		this.routingStatic = null;
 		this.session = null;
 		this.account = null;
+		this.sailing = PreparedSailingCapability.NONE;
 		this.restrictions = SearchRestrictions.none();
 		this.goals = null;
 		this.collisionRule = null;
@@ -209,14 +230,22 @@ public final class AStarPathfinder implements ActiveSearch
 	}
 
 	/**
-	 * Always {@code false}: sailing dispatch bypasses the backend choice and
-	 * builds a {@link shortestpath.pathfinder.sailing.SailingPathfinder}
-	 * directly, so an A* search is never a sailing search.
+	 * For a route that ends aboard at a target at sea, that target if a boat on {@code boatTile} facing {@code heading}
+	 * has arrived at it, within its hull's reach, by the boat the player is aboard.
 	 */
 	@Override
-	public boolean isSailing()
+	public int sailingArrivedTarget(int boatTile, int heading)
 	{
-		return false;
+		int target = seaTarget;
+		SailingFleet.Aboard aboard = sailing.fleet().aboard();
+		if (target == WorldPointUtil.UNDEFINED || aboard == null) return WorldPointUtil.UNDEFINED;
+		return aboard.vessel().reaches(target, boatTile) ? target : WorldPointUtil.UNDEFINED;
+	}
+
+	/** The target at sea a route found ends aboard at, or {@link WorldPointUtil#UNDEFINED}. */
+	public int getSeaTarget()
+	{
+		return seaTarget;
 	}
 
 	@Override
@@ -298,6 +327,14 @@ public final class AStarPathfinder implements ActiveSearch
 		int keptSteps = getKeptStepIndices().size();
 		entries.put("Walk rewrite", PathfinderStats.millis(getWalkNanos())
 			+ (keptSteps > 0 ? ", " + keptSteps + " kept" : ""));
+		if (seaNanos > 0)
+		{
+			entries.put("Sea", PathfinderStats.millis(seaNanos));
+		}
+		if (legFillNanos > 0)
+		{
+			entries.put("Sailing legs", PathfinderStats.millis(legFillNanos));
+		}
 		entries.put("Target prep", isTargetReused() ? "reused"
 			: PathfinderStats.millis(getReverseSearchNanos() + getHeuristicPrepareNanos()));
 		entries.put("Graph prep", isGraphReused() ? "reused"
@@ -337,7 +374,8 @@ public final class AStarPathfinder implements ActiveSearch
 					startOverlay::reachable,
 					start, unreachableTargetDistance)
 				: collisionRule;
-			goals = GoalStates.resolve(TargetGoals.resolve(targets.points(), transportDestination, rule), targets,
+			SailingQuery sea = SailingQuery.prepare(collision, sailing, start, targets.points());
+			goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination, rule), targets,
 				heldItems);
 			phaseStarted = System.nanoTime();
 			AStarRoutingSession.Lookup<SiteGraph> graph = session.graph(staticData, account);
@@ -360,12 +398,24 @@ public final class AStarPathfinder implements ActiveSearch
 			// When every target is a blocked tile that no transport lands on and
 			// no walkable tile exists within the unreachable distance, no state can
 			// satisfy the goal set — skip the search.
-			if (!cancelled && goals.hasViableGoal() && packedTargets.length != 0)
+			boolean landGoals = goals.hasViableGoal() && packedTargets.length != 0;
+			if (!cancelled && (landGoals || sea.sails()))
 			{
 				// One search towards every target at once; it ends at the cheapest one to reach.
 				phaseStarted = System.nanoTime();
-				AStarRoutingSession.Lookup<PreparedTarget> prepared = session.target(graph.value(), collision,
-					packedTargets, targetLayers);
+				AStarRoutingSession.Lookup<PreparedTarget> prepared;
+				if (!sea.sails())
+				{
+					prepared = session.target(graph.value(), collision, packedTargets, targetLayers);
+				}
+				else
+				{
+					// Targets at sea are approached through the moorings a boat can be boarded at
+					SailingQuery.HeuristicTargets heuristicTargets = sea.heuristicTargets(
+						landGoals ? packedTargets : new int[0], landGoals ? targetLayers : new int[0]);
+					prepared = session.target(graph.value(), collision, heuristicTargets.tiles(),
+						heuristicTargets.layers(), heuristicTargets.seedCosts());
+				}
 				targetReused = prepared.reused();
 				if (targetReused)
 				{
@@ -388,7 +438,7 @@ public final class AStarPathfinder implements ActiveSearch
 						}
 						return false;
 					}, heuristicWeight, restrictions, deadline::progressed,
-					goals::accepts, startOverlay);
+					(tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked), startOverlay, sea.transports());
 				forwardSearchNanos = System.nanoTime() - phaseStarted;
 				stats.nodesChecked += current.counters().get(AStarForwardSearch.Counter.STATES_POPPED);
 				stats.transportsChecked += current.counters().get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES);
@@ -432,7 +482,20 @@ public final class AStarPathfinder implements ActiveSearch
 					clickPoints = finalClicks;
 					keptStepIndices = finalKept;
 					path = finalPath;
-					if (best != null) bestTarget = last(path);
+					// A route that ends at sea ends on its target
+					int end = last(path);
+					phaseStarted = System.nanoTime();
+					SailingQuery.Filled withLegs = sea.fill(path);
+					keptStepIndices = moved(keptStepIndices, withLegs.indices);
+					clickPoints = moved(clickPoints, withLegs.indices);
+					path = withLegs.path;
+					legFillNanos = System.nanoTime() - phaseStarted;
+					seaNanos = sea.nanos();
+					if (best != null)
+					{
+						seaTarget = sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED;
+						bestTarget = seaTarget != WorldPointUtil.UNDEFINED ? seaTarget : last(path);
+					}
 				}
 			}
 
@@ -472,6 +535,14 @@ public final class AStarPathfinder implements ActiveSearch
 			stats.end();
 			if (completionCallback != null) completionCallback.run();
 		}
+	}
+
+	// Indices into a route as indices of the same steps in the route made from it, by where each step went
+	private static List<Integer> moved(List<Integer> indices, int[] to)
+	{
+		List<Integer> moved = new ArrayList<>(indices.size());
+		for (int index : indices) moved.add(to[index]);
+		return List.copyOf(moved);
 	}
 
 	/** The arrival of a route that reached a goal, read from where and in which layer it ends. */
