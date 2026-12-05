@@ -8,7 +8,7 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.AlternativeRoute;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
-import shortestpath.pathfinder.astar.ReusePenalty;
+import shortestpath.transport.Journeys;
 import shortestpath.transport.Transport;
 
 /** How a search's routes read to the player. */
@@ -24,7 +24,9 @@ public final class RouteChoices
 	public static final class Choice
 	{
 		private final int route;
+		/** "Fastest" for the search's own route, else how much slower it is: "+4 ticks". */
 		private final String title;
+		/** The route's total time: "14 ticks". */
 		private final String ticks;
 		/** The route's journeys and bank visits in the order they are taken. */
 		private final String journeys;
@@ -40,9 +42,11 @@ public final class RouteChoices
 			return List.of();
 		}
 		int selected = search.getSelectedRoute();
-		AlternativeRoute any = alternatives.get(0);
+		// Each alternative knows its cost and how much slower than the fastest it is.
+		AlternativeRoute first = alternatives.get(0);
+		int fastest = first.getPathCost() - first.getExtraCost();
 		List<Choice> choices = new ArrayList<>();
-		choices.add(new Choice(0, "Fastest", (any.getPathCost() - any.getExtraCost()) + " ticks",
+		choices.add(new Choice(0, "Fastest", fastest + " ticks",
 			journeys(search.getRoutePath(0)), selected == 0));
 		for (int i = 0; i < alternatives.size(); i++)
 		{
@@ -65,7 +69,7 @@ public final class RouteChoices
 				parts.add("Bank");
 			}
 			Transport transport = step.getTransport();
-			if (transport != null && ReusePenalty.isJourney(transport))
+			if (transport != null && Journeys.isJourney(transport))
 			{
 				parts.add(label(transport));
 			}

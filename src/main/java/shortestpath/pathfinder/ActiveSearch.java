@@ -79,7 +79,10 @@ public interface ActiveSearch extends Runnable
 		return false;
 	}
 
-	/** Which route {@link #getPath()} shows: 0 the search's own, then the alternatives in order. */
+	/**
+	 * Which route {@link #getPath()}, {@link #getResult()} and {@link #getClickPoints()} describe:
+	 * 0 the search's own, then the alternatives in order. Every caller sees the selected route.
+	 */
 	default int getSelectedRoute()
 	{
 		return 0;

@@ -49,10 +49,11 @@ public class PathScheduler
 	private PathfinderConfig pathfinderConfig;
 	private SailingService sailing;
 	private QueryResponder responder;
-	// Told, on any thread, when the active search's routes or selected route may have changed.
-	@Setter private volatile Runnable routesListener = () ->
+	public static final Runnable NO_ROUTES_LISTENER = () ->
 	{
 	};
+	// Told, on any thread, when the active search's routes or selected route may have changed.
+	@Setter private volatile Runnable routesListener = NO_ROUTES_LISTENER;
 
 	private WorldMapPoint marker;
 	private int lastLocation = WorldPointUtil.packWorldPoint(0, 0, 0);

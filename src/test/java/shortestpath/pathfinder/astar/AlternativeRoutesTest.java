@@ -20,6 +20,7 @@ import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import shortestpath.transport.Journeys;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -89,9 +90,9 @@ public class AlternativeRoutesTest
 	@Test
 	public void aDoorIsNotAJourney()
 	{
-		assertFalse(ReusePenalty.isJourney(local(START, NEAR_START, 1)));
-		assertTrue(ReusePenalty.isJourney(local(START, FAST, 1)));
-		assertTrue(ReusePenalty.isJourney(teleport(FAST)));
+		assertFalse(Journeys.isJourney(local(START, NEAR_START, 1)));
+		assertTrue(Journeys.isJourney(local(START, FAST, 1)));
+		assertTrue(Journeys.isJourney(teleport(FAST)));
 	}
 
 	@Test

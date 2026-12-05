@@ -389,9 +389,8 @@ public final class AStarForwardSearch
 
 		private void relaxState(int from, int state, int cost, int stepCost, Transport transport, int pushKind)
 		{
-			int reuses = reuse == null ? 0 : reused.get(from) + reuse.reuses(transport);
-			int candidate = CostArithmetic.add(cost, reuse == null ? stepCost
-				: CostArithmetic.add(stepCost, (reuses - reused.get(from)) * reuse.perReuse()));
+			int reuses = reusesAfter(from, transport);
+			int candidate = CostArithmetic.add(cost, CostArithmetic.add(stepCost, penalty(transport)));
 			if (candidate == CostArithmetic.INF) return;
 			if (pushKind == PUSH_WALKING) counters.walkingRelaxations++; else counters.transportRelaxations++;
 			if (candidate >= best.get(state)) return;
@@ -403,7 +402,7 @@ public final class AStarForwardSearch
 			if (overruns(candidate, reuses, h)) return;
 			boolean newState = best.get(state) == CostArithmetic.INF;
 			best.set(state, candidate); previous.set(state, from); transportWins.record(state, transport, candidate);
-			if (reuse != null) reused.set(state, reuses);
+			setReuses(state, reuses);
 			push(state, candidate, priority(candidate, h, heuristicWeight), newState, pushKind);
 			if (pushKind == PUSH_LOCAL || pushKind == PUSH_GLOBAL) counters.successfulTransportRelaxations++;
 		}
@@ -422,9 +421,9 @@ public final class AStarForwardSearch
 				if (node < 0) continue;
 				int state = stateForNode(node, BankVisitState.CARRIED);
 				Transport transport = target.account().globalTransport(capability, BankVisitState.CARRIED, i);
-				int reuses = reuse == null ? 0 : reuse.reuses(transport);
+				int reuses = reusesAfter(startState, transport);
 				int cost = CostArithmetic.add(target.account().globalCost(capability, BankVisitState.CARRIED, i),
-					reuse == null ? 0 : reuses * reuse.perReuse());
+					penalty(transport));
 				if (cost < best.get(state))
 				{
 					updateBestBank(state, cost);
@@ -437,7 +436,7 @@ public final class AStarForwardSearch
 					if (overruns(cost, reuses, h)) continue;
 					best.set(state, cost); previous.set(state, startState);
 					transportWins.record(state, transport, cost);
-					if (reuse != null) reused.set(state, reuses);
+					setReuses(state, reuses);
 					push(state, cost, priority(cost, h, heuristicWeight), true, PUSH_GLOBAL);
 					counters.successfulTransportRelaxations++;
 		}
@@ -453,7 +452,7 @@ public final class AStarForwardSearch
 			{
 				boolean newState = best.get(state) == CostArithmetic.INF;
 				best.set(state, cost); previous.set(state, from);
-				if (reuse != null) reused.set(state, reused.get(from));
+				setReuses(state, reusesAt(from));
 				push(state, cost, cost, newState, PUSH_GLOBAL);
 		}
 		}
@@ -472,23 +471,45 @@ public final class AStarForwardSearch
 				if (!space.globalAllowed(hubCap, destination)) continue;
 				int node = space.node(destination);
 				if (node < 0) continue;
-				int stepCost = target.account().globalCost(hubCap, banked, i);
 				Transport transport = target.account().globalTransport(hubCap, banked, i);
-				int reuses = reuse == null ? 0 : reused.get(state) + reuse.reuses(transport);
-				if (reuse != null)
-					stepCost = CostArithmetic.add(stepCost, (reuses - reused.get(state)) * reuse.perReuse());
+				int stepCost = CostArithmetic.add(target.account().globalCost(hubCap, banked, i), penalty(transport));
+				int reuses = reusesAfter(state, transport);
 				int next = stateForNode(node, banked), candidate = CostArithmetic.add(cost, stepCost);
 				if (candidate == CostArithmetic.INF) continue;
 				counters.transportRelaxations++;
 				if (candidate >= best.get(next)) continue;
+				// Checked only when penalising, so the ordinary search skips the heuristic lookup.
 				if (reuse != null && overruns(candidate, reuses, effectiveHeuristic(next, candidate))) continue;
 				boolean newState = best.get(next) == CostArithmetic.INF;
 				best.set(next, candidate); previous.set(next, state);
 				transportWins.record(next, transport, candidate);
-				if (reuse != null) reused.set(next, reuses);
+				setReuses(next, reuses);
 				push(next, candidate, candidate, newState, PUSH_GLOBAL);
 				counters.successfulTransportRelaxations++;
 			}
+		}
+
+		/** What taking {@code transport} adds to the score for reusing a chosen journey; 0 in an ordinary search. */
+		private int penalty(Transport transport)
+		{
+			return reuse == null ? 0 : reuse.reuses(transport) * reuse.perReuse();
+		}
+
+		/** How many chosen journeys the best path to {@code state} reuses; 0 in an ordinary search. */
+		private int reusesAt(int state)
+		{
+			return reuse == null ? 0 : reused.get(state);
+		}
+
+		/** How many chosen journeys a path reuses after taking {@code transport} from {@code from}. */
+		private int reusesAfter(int from, Transport transport)
+		{
+			return reuse == null ? 0 : reused.get(from) + reuse.reuses(transport);
+		}
+
+		private void setReuses(int state, int reuses)
+		{
+			if (reuse != null) reused.set(state, reuses);
 		}
 
 		/** Whether a path scoring {@code score} with {@code reuses} reused journeys overruns the duration limit. */

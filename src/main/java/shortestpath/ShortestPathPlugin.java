@@ -203,6 +203,7 @@ public class ShortestPathPlugin extends Plugin
 
 		panel = new ShortestPathPanel(settings, client, clientThread, itemManager,
 			spriteManager, itemState, eventBus, this);
+		// The listener runs on the pathfinding thread, possibly after shutDown clears the field.
 		ShortestPathPanel routesPanel = panel;
 		routesPanel.onRouteChosen(scheduler::selectRoute);
 		scheduler.setRoutesListener(() ->
@@ -242,9 +243,7 @@ public class ShortestPathPlugin extends Plugin
 			navButton = null;
 		}
 
-		scheduler.setRoutesListener(() ->
-		{
-		});
+		scheduler.setRoutesListener(PathScheduler.NO_ROUTES_LISTENER);
 		if (panel != null)
 		{
 			// The settings service is a singleton — release this panel's

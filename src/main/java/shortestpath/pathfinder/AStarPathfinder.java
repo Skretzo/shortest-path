@@ -344,9 +344,10 @@ public final class AStarPathfinder implements ActiveSearch
 	}
 
 	/** Whether this search's target set was already prepared in the session. */
-	private static final int MAX_ALTERNATIVES = 2;
 	// Static data is built once; only the search that built it spends measurable time on it.
 	private static final long STATIC_BUILD_THRESHOLD_NANOS = 1_000_000;
+	/** How many routes besides the fastest to look for. */
+	private static final int MAX_ALTERNATIVES = 2;
 
 	@Override
 	public Map<String, String> debugStats()

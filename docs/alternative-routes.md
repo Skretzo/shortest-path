@@ -1,53 +1,71 @@
-# Alternative routes experiment
+# Alternative routes (proof of concept)
 
-The aim is to offer a few natural-looking, distinct routes so players can choose
-what they prefer, even when it costs a little more. Changing a door or one walking
-tile is not a useful alternative. This is the initial reuse-penalty experiment;
-it does not enumerate one route per opening teleport or rebuild routes via a point.
+After finding the fastest route, the plugin looks for up to two more routes that
+use different teleports or transports. Players can then pick one they prefer, even
+if it takes a little longer.
+
+## Example
+
+The numbers below are made up to show how it works.
+
+You set a target in Seers' Village. The fastest route is **Camelot Teleport,
+then walk: 100 ticks**.
+
+1. **Set a budget.** An alternative may be up to 25% slower than the fastest
+   route, or 20 ticks slower if that is more. Here that is 25 ticks, so nothing
+   over 125 ticks is offered.
+2. **Search again, charging for reuse.** Using Camelot Teleport again now costs
+   an extra 25 ticks, so any Camelot route scores at least 100 + 25 = 125. A
+   route through **Fairy ring CJR at 112 ticks** scores better, so it becomes
+   route 2 (+12 ticks).
+3. **Search once more**, now charging for both Camelot Teleport and the CJR fairy
+   ring. A **charter ship to Catherby at 121 ticks** becomes route 3 (+21 ticks).
+
+The sidebar then shows:
+
+```
+Routes
+Fastest · 100 ticks
+  Camelot Teleport
++12 ticks · 112 ticks
+  Fairy ring CJR
++21 ticks · 121 ticks
+  Charter ship
+```
+
+The extra 25-tick charge only steers the search. The times shown are real travel
+times.
+
+## What counts as a different route
+
+Only **journeys** count: teleports, and transports that move you more than eight
+tiles. Doors, stairs and short jumps don't. Otherwise the plugin would offer
+"the same route, but walk around this door", which isn't a real choice.
+
+A journey is identified by where it lands. Camelot Teleport cast from the
+spellbook and from a tablet is the same journey.
+
+Each new route must use a different set of journeys from every route already
+offered. The search stops early if it finds nothing new.
 
 ## Try it
 
-Build a local client with `./gradlew shadowJar`, or launch with `./gradlew run`.
-Set a target with Shortest Path enabled. The fastest route appears first; up to
-two alternatives are searched afterwards on the pathfinding thread.
+Build with `./gradlew shadowJar`, or run with `./gradlew run`. Set a target. When
+there are alternatives, a **Routes** list appears under the sidebar search. Click
+a row to show that route. You can also set a **Next Route** hotkey under Hotkeys;
+it cycles the routes and says in chat which one is showing.
 
-A **Routes** section appears beneath the sidebar search when alternatives exist.
-Each row shows its cost, extra ticks, journeys and bank visits. Click a row to show
-it. **Next Route**, under Hotkeys in the plugin settings, cycles the routes and
-announces the selection in chat; it is unset by default. The overlays and bank
-pickup highlights follow the selected route. A new target, route restart or
-route-affecting setting change resets the selection.
+A new target, a restarted route or a routing setting change goes back to the
+fastest route.
 
-## Why this model
+## Limits
 
-The original experiment used costs `(duration, reused journeys)`. Simply breaking
-equal-duration ties would never offer a slower route, so alternative searches
-rank a path by `duration + budget * reused journeys`. The duration budget is the
-larger of 20 ticks and 25% of the fastest route, rounded up. Paths that cannot
-finish within the fastest cost plus that budget are pruned.
+- The extra searches run after the first route appears, on the same thread as
+  other pathfinding work, so they can delay it on long routes.
+- It can miss a valid alternative. The search keeps only the best way to reach
+  each tile, so a slightly worse path that would have led somewhere new is lost.
+- Routes appear in the order found, not sorted. Routes that differ only in
+  where you bank are not filtered out.
 
-A journey is a global teleport or a transport moving more than eight tiles.
-Doors, stairs and short crossings are excluded to avoid detours around them.
-Journeys are identified by their landing tile: a spell and tablet to the same
-place count as the same choice. Each accepted route must have a different set of
-journey landings from every route already offered. The next search penalises the
-union of those landings. Displayed costs exclude this experimental reuse penalty
-but still include the player's normal routing thresholds.
-
-## Limits of the experiment
-
-- Alternatives run automatically after a successful route, on the same worker
-  used by API queries. The first route does not wait, but later work can queue.
-- The initial implementation reuses the original heuristic and disables bank
-  dominance pruning for alternative searches. Long routes or unavoidable shared
-  journeys can make these extra searches slower.
-- One best score is kept per state. This is an approximate diversity search, not
-  an exhaustive list of all routes within the duration budget.
-- The loop stops at a duplicate journey set or a failed search. A walking-only
-  first route starts no alternative search.
-- Routes remain in discovery order. Bank-only variations are not filtered;
-  sorting and bank-swap filtering were deliberately deferred for experimentation.
-
-Focused checks: `./gradlew test --tests '*AlternativeRoutesTest' --tests
+Focused tests: `./gradlew test --tests '*AlternativeRoutesTest' --tests
 '*AStarPathfinderAlternativesTest' --tests '*ShortestPathPanelLayoutTest'`.
-The engine tests include comparison with plain Dijkstra on random graphs.
