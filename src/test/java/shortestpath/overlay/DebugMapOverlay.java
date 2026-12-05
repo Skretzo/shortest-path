@@ -89,7 +89,7 @@ public class DebugMapOverlay extends Overlay
 		hoverRows = List.of();
 		boolean collision = DebugConfig.draws(DebugLayer.COLLISION_MAP, layers, settings);
 		boolean transports = DebugConfig.draws(DebugLayer.TRANSPORTS, layers, settings);
-		if (!settings.bool(ConfigKey.DRAW_MAP) || !(collision || transports
+		if (!(collision || transports
 			|| layers.contains(DebugLayer.TARGETS) || layers.contains(DebugLayer.TELEPORTS)
 			|| layers.contains(DebugLayer.BANK_APPROACHES)))
 		{

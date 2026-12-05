@@ -575,26 +575,36 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
-	public void debugMapTooltipWithRouteMapDisabled()
+	public void debugMapTransportWithRouteMapDisabled()
 	{
 		withWorldMap();
-		override("drawMap", false);
+		settings.applyOverrides(Map.of("drawMap", false, "drawTransports", true));
 		int point = packed(BASE + 20, BASE + 20);
+		Transport shuttle = transport(point, packed(BASE + 22, BASE + 20), TransportType.SHIP, "Debug ship");
+		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(1);
+		transports.put(point, new Transport[]{shuttle});
+		when(annotator.getAllDisplayTransports()).thenReturn(transports);
+		when(annotator.getTransports()).thenReturn(transports);
+		when(annotator.formatTransportDisplay(shuttle)).thenReturn("Debug ship");
 		Point cursor = geometry.mapWorldPointToGraphicsPoint(point);
 		when(client.getMouseCanvasPosition()).thenReturn(cursor);
-		PathMapTooltipOverlay overlay = injector.getInstance(PathMapTooltipOverlay.class);
-		overlay.setExtraMapTooltip(rows ->
+
+		DebugMapOverlay debugMap = injector.getInstance(DebugMapOverlay.class);
+		PathMapTooltipOverlay tooltip = injector.getInstance(PathMapTooltipOverlay.class);
+		tooltip.setExtraMapTooltip(rows ->
 		{
-			rows.add("Debug transport");
-			return point;
+			rows.addAll(debugMap.getHoverRows());
+			return debugMap.getHoverPoint();
 		});
 		List<String> transcript = new ArrayList<>();
 		BufferedImage image = new BufferedImage(500, 300, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D graphics = new RecordingGraphics2D(image.createGraphics(), transcript);
-		overlay.render(graphics);
+		debugMap.render(graphics);
+		tooltip.render(graphics);
 		graphics.dispose();
 
-		assertTrue(transcript.stream().anyMatch(row -> row.contains("Debug transport")));
+		assertTrue(transcript.stream().anyMatch(row -> row.startsWith("fillOval ")));
+		assertTrue(transcript.stream().anyMatch(row -> row.contains("Debug ship")));
 		assertFalse(transcript.stream().anyMatch(row -> row.contains("Shortest path:")));
 	}
 
