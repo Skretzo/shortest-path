@@ -12,6 +12,7 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 /** Correctness and diagnostic counts for unreachable goals the relaxed graph cannot reject. */
 public class UnreachableSearchTest
@@ -33,8 +34,8 @@ public class UnreachableSearchTest
 		AStarForwardSearch.Result result = prepared.search(start, () -> false, 1);
 
 		assertFalse("the account has no transport through the blocked origin", result.reached());
-		System.out.println("Unavailable blocked origin: popped=" + result.counters().statesPopped()
-			+ ", discovered=" + result.counters().uniqueStatesReached());
+		System.out.println("Unavailable blocked origin: popped=" + result.counters().get(STATES_POPPED)
+			+ ", discovered=" + result.counters().get(UNIQUE_STATES_REACHED));
 		PreparedRoutingAccount enabled = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(transport),
 			TransportAvailabilityFixture.of(transport), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
 		assertTrue(PreparedTarget.prepare(new SiteGraph(stat, enabled), collision, target)
@@ -53,18 +54,18 @@ public class UnreachableSearchTest
 		PreparedTarget prepared = PreparedTarget.prepare(new SiteGraph(stat, account), collision,
 			new int[] {target}, new int[] {2});
 		AStarForwardSearch.Result result = prepared.search(start, () -> false, 1, SearchRestrictions.none(),
-			AStarForwardSearch.NO_PROGRESS, (tile, banked) -> banked == BankVisitState.BANKED);
+			AStarForwardSearch.NO_PROGRESS, (tile, banked) -> banked == BankVisitState.BANKED, StartOverlay.none(stat));
 
 		assertFalse("the goal requires a bank visit the account cannot make", result.reached());
 		assertEquals(CostArithmetic.INF, prepared.heuristic().estimate(start, BankVisitState.CARRIED));
-		assertEquals(0, result.counters().statesPopped());
-		System.out.println("Bank-only goal: popped=" + result.counters().statesPopped()
-			+ ", discovered=" + result.counters().uniqueStatesReached());
+		assertEquals(0, result.counters().get(STATES_POPPED));
+		System.out.println("Bank-only goal: popped=" + result.counters().get(STATES_POPPED)
+			+ ", discovered=" + result.counters().get(UNIQUE_STATES_REACHED));
 		PreparedRoutingAccount enabled = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
 			TransportAvailabilityFixture.of(), true, Set.of(middle), 0, java.util.Set.of(), 0, true, ignored -> 0);
 		assertTrue(PreparedTarget.prepare(new SiteGraph(stat, enabled), collision, new int[] {target}, new int[] {2})
 			.search(start, () -> false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS,
-				(tile, banked) -> banked == BankVisitState.BANKED).reached());
+				(tile, banked) -> banked == BankVisitState.BANKED, StartOverlay.none(stat)).reached());
 	}
 
 	private static int tile(int x)

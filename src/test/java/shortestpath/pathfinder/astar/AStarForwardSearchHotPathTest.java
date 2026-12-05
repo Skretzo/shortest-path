@@ -15,6 +15,7 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 public class AStarForwardSearchHotPathTest
 {
@@ -84,7 +85,7 @@ public class AStarForwardSearchHotPathTest
 		assertEquals(2, walked.cost());
 		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK,
 			RoutingStaticTestFixture.C), tiles(walked.path()));
-		assertTrue(walked.counters().walkingPqPushes() > 0);
+		assertTrue(walked.counters().get(WALKING_PQ_PUSHES) > 0);
 
 		RoutingStatic transported = RoutingStaticTestFixture.create();
 		AStarForwardSearch.Result moved = search(transported,
@@ -92,7 +93,7 @@ public class AStarForwardSearchHotPathTest
 			RoutingStaticTestFixture.A, RoutingStaticTestFixture.D);
 		assertEquals(7, moved.cost());
 		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.D), tiles(moved.path()));
-		assertEquals(1, moved.counters().localTransportPqPushes());
+		assertEquals(1, moved.counters().get(LOCAL_TRANSPORT_PQ_PUSHES));
 	}
 
 	@Test
@@ -165,8 +166,8 @@ public class AStarForwardSearchHotPathTest
 		assertEquals(List.of(DEEP_WILDERNESS, OUTSIDE, TARGET), tiles(result.path()));
 		assertEquals("OVER_30", result.counters().initialCapability());
 		assertFalse(result.counters().normalHeuristicEnabledAtStart());
-		assertTrue(result.counters().restrictedHeuristicStates() > 0);
-		assertTrue(result.counters().normalHeuristicStates() > 0);
+		assertTrue(result.counters().get(RESTRICTED_HEURISTIC_STATES) > 0);
+		assertTrue(result.counters().get(NORMAL_HEURISTIC_STATES) > 0);
 	}
 
 	@Test
@@ -178,8 +179,8 @@ public class AStarForwardSearchHotPathTest
 
 		assertEquals(4, result.cost());
 		assertTrue(result.counters().normalHeuristicEnabledAtStart());
-		assertEquals(0, result.counters().restrictedHeuristicStates());
-		assertTrue(result.counters().normalHeuristicStates() > 0);
+		assertEquals(0, result.counters().get(RESTRICTED_HEURISTIC_STATES));
+		assertTrue(result.counters().get(NORMAL_HEURISTIC_STATES) > 0);
 	}
 
 	private static boolean isBankTile(RoutingStatic stat, int tile)

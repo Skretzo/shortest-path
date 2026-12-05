@@ -5,9 +5,8 @@ import shortestpath.pathfinder.WildernessChecker;
 import lombok.AllArgsConstructor;
 
 /**
- * Per-search positional restrictions applied on top of the prepared graph, mirroring the gates
- * the legacy pathfinder checks while relaxing edges ({@code avoidWilderness} and the league's
- * always-blocked region).
+ * Per-search positional restrictions applied on top of the prepared graph while relaxing edges
+ * ({@code avoidWilderness} and the league's always-blocked region).
  *
  * <p>They are per-search rather than part of the account identity: the underlying setting can
  * change on every config refresh, and enforcing them removes edges instead of adding any, so
@@ -35,11 +34,11 @@ public final class SearchRestrictions
 
 	/**
 	 * @param avoidWilderness bar steps and global teleports that enter the wilderness from
-	 *                        outside it; the caller folds in legacy's exemption for a target in
-	 *                        the wilderness
+	 *                        outside it; the caller lifts it when a target lies in the
+	 *                        wilderness
 	 * @param blockedRegion   tests whether a tile lies in the league's always-blocked region, or
 	 *                        {@code null} when the gate is off (a non-seasonal world, or a target
-	 *                        inside the blocked region lifting the gate, as in legacy)
+	 *                        inside the blocked region lifting the gate)
 	 */
 	public static SearchRestrictions of(boolean avoidWilderness, IntPredicate blockedRegion)
 	{
@@ -66,7 +65,7 @@ public final class SearchRestrictions
 
 	/**
 	 * Whether a walking step between adjacent tiles may be relaxed, including the step onto a
-	 * blocked transport origin. Like legacy, crossing into the wilderness or the blocked region
+	 * blocked transport origin. Crossing into the wilderness or the blocked region
 	 * is barred while moving inside either area, or out of it, is allowed.
 	 */
 	public boolean stepAllowed(int fromTile, int toTile)
@@ -92,7 +91,7 @@ public final class SearchRestrictions
 	 * Whether a global teleport cast with {@code capability} may land on {@code destination}.
 	 * A cast level of 0 ({@link TeleportCapability#ALL} or {@link TeleportCapability#POH}) means the
 	 * cast happens outside the wilderness, so a wilderness landing is barred while avoiding it; a cast
-	 * from inside the wilderness (any {@code OVER_*} capability) may land inside it, as in legacy.
+	 * from inside the wilderness (any {@code OVER_*} capability) may land inside it.
 	 */
 	boolean globalAllowed(TeleportCapability capability, int destination)
 	{

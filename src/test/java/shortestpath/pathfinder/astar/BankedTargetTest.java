@@ -13,6 +13,7 @@ import org.junit.Test;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 public class BankedTargetTest
 {
@@ -42,9 +43,9 @@ public class BankedTargetTest
 		assertEquals(0, target.heuristic().reverseLabels().targetLabel(BankVisitState.BANKED));
 		AStarForwardSearch.Result result = target.search(START, () -> false, 1);
 		assertFalse(result.reached());
-		assertEquals(0, result.counters().statesPopped());
-		assertEquals(0, result.counters().uniqueStatesReached());
-		assertEquals(1, result.counters().heuristicUnreachable());
+		assertEquals(0, result.counters().get(STATES_POPPED));
+		assertEquals(0, result.counters().get(UNIQUE_STATES_REACHED));
+		assertEquals(1, result.counters().get(HEURISTIC_UNREACHABLE));
 	}
 
 	@Test

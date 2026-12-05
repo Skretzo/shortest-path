@@ -17,9 +17,11 @@ import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
 import shortestpath.pathfinder.astar.SearchRestrictions;
 import shortestpath.pathfinder.astar.SiteGraph;
+import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.pathfinder.astar.TargetOverlay;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 public class AStarForwardSearchTest
 {
@@ -37,7 +39,7 @@ public class AStarForwardSearchTest
 		assertFalse(result.cancelled());
 		assertEquals(2, result.cost());
 		assertTrue((result.terminalState() & 1) == 0);
-		assertTrue(result.counters().walkingRelaxations() > 0);
+		assertTrue(result.counters().get(WALKING_RELAXATIONS) > 0);
 	}
 
 	@Test
@@ -55,7 +57,7 @@ public class AStarForwardSearchTest
 		assertTrue(result.reached());
 		assertEquals(2, result.cost());
 		assertTrue((result.terminalState() & 1) != 0);
-		assertTrue(result.counters().transportRelaxations() > 0);
+		assertTrue(result.counters().get(TRANSPORT_RELAXATIONS) > 0);
 	}
 
 	@Test
@@ -90,7 +92,7 @@ public class AStarForwardSearchTest
 
 		assertFalse(result.reached());
 		assertEquals(CostArithmetic.INF, result.cost());
-		assertTrue(result.counters().staleEntries() > 0);
+		assertTrue(result.counters().get(STALE_ENTRIES) > 0);
 	}
 
 	@Test
@@ -104,7 +106,8 @@ public class AStarForwardSearchTest
 		BooleanSupplier cancelled = () -> true;
 
 		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
+			StartOverlay.none(target.routingStatic()));
 
 		assertTrue(result.cancelled());
 		assertFalse(result.reached());

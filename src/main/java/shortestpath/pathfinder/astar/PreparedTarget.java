@@ -54,41 +54,23 @@ public final class PreparedTarget
 
 	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight)
 	{
-		return search(start, cancelled, heuristicWeight, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		return search(start, cancelled, heuristicWeight, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS,
+			overlay::accepts, StartOverlay.none(overlay.routingStatic()));
 	}
 
 	/**
-	 * {@code restrictions} mirrors the positional gates legacy applies per edge; they only remove
-	 * edges, so the prepared heuristic stays admissible and this target may be reused.
-	 * {@code progressed} runs each time the closest-reached-tile record improves.
+	 * {@code restrictions} gates individual steps; they only remove edges, so the prepared
+	 * heuristic stays admissible and this target may be reused. {@code progressed} runs each time
+	 * the closest-reached-tile record improves. The search finishes only at target states
+	 * {@code goal} accepts (see {@link GoalTest}), and also walks the land {@code startOverlay}
+	 * adds around the start.
 	 */
-	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
-		SearchRestrictions restrictions, Runnable progressed)
-	{
-		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
-			restrictions, progressed);
-	}
-
-	/**
-	 * As {@link #search(int, BooleanSupplier, double, SearchRestrictions, Runnable)}, finishing only
-	 * at target states {@code goal} accepts; see {@link GoalTest}.
-	 */
-	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
-		SearchRestrictions restrictions, Runnable progressed, GoalTest goal)
-	{
-		return search(start, cancelled, heuristicWeight, restrictions, progressed, goal,
-			StartOverlay.none(overlay.routingStatic()));
-	}
-
-	/** As above, also walking the land {@code startOverlay} adds around the start. */
 	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
 		SearchRestrictions restrictions, Runnable progressed, GoalTest goal, StartOverlay startOverlay)
 	{
 		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
 			restrictions, progressed, goal, startOverlay);
 	}
-
-
 
 	/** The target tiles, in unsigned order. */
 	public int[] packedTargets()

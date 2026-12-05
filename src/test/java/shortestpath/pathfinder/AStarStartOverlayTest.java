@@ -25,6 +25,7 @@ import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.settings.TeleportationItem;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 /**
  * Starts on land no known transport leads into walk their own pocket, as legacy did, while targets
@@ -77,8 +78,8 @@ public class AStarStartOverlayTest
 		int pocket = pocketSize(LIBRARY_START);
 		AStarPathfinder aStar = search(LIBRARY_START, LIBRARY_FAR);
 		assertTrue(aStar.getResult().isReached());
-		assertTrue("popped " + aStar.getAStarStats().statesPopped() + " states for a pocket of " + pocket,
-			aStar.getAStarStats().statesPopped() <= 2 * pocket);
+		assertTrue("popped " + aStar.getAStarStats().get(STATES_POPPED) + " states for a pocket of " + pocket,
+			aStar.getAStarStats().get(STATES_POPPED) <= 2 * pocket);
 	}
 
 	@Test
@@ -89,7 +90,7 @@ public class AStarStartOverlayTest
 		{
 			AStarPathfinder aStar = search(start, LIBRARY_FAR);
 			assertFalse(aStar.getResult().isReached());
-			assertEquals(0, aStar.getAStarStats().statesPopped());
+			assertEquals(0, aStar.getAStarStats().get(STATES_POPPED));
 		}
 	}
 
@@ -123,7 +124,8 @@ public class AStarStartOverlayTest
 
 	private static AStarPathfinder search(int start, int target)
 	{
-		AStarPathfinder aStar = new AStarPathfinder(config, routingStatic, null, start, Set.of(target), null, 1);
+		AStarPathfinder aStar = new AStarPathfinder(config, () -> routingStatic, null, start,
+			Targets.at(Set.of(target)), null, 1);
 		aStar.run();
 		return aStar;
 	}

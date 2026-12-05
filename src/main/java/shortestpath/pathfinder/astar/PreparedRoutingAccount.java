@@ -48,7 +48,7 @@ public final class PreparedRoutingAccount
 	 * @param accessibleBankTiles the bank tiles whose requirements this account meets, as resolved by
 	 * {@code PathfinderConfig.bankAccessible}; the static data knows every bank, so this decides
 	 * which of them may switch a route into the banked layer
-	 * @param bankVisitCost what switching into the banked layer costs, as legacy's bank-visit edge
+	 * @param bankVisitCost what switching into the banked layer costs
 	 * ({@code PathfinderConfig.getBankVisitCost})
 	 * @param otherBankCost what a bank outside {@code preferredBankTiles} costs on top; no preferred
 	 * banks charges every bank the same

@@ -68,8 +68,8 @@ public class AStarPathfinderBlockedTargetTest
 
 	private AStarPathfinder search(int start, Set<Integer> targets)
 	{
-		AStarPathfinder pathfinder = new AStarPathfinder(pathfinderConfig, routingStatic,
-			start, targets, null);
+		AStarPathfinder pathfinder = new AStarPathfinder(pathfinderConfig, () -> routingStatic, null, start,
+			Targets.at(targets), null);
 		pathfinder.run();
 		return pathfinder;
 	}

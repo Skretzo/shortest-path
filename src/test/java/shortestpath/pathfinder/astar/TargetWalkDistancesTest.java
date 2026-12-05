@@ -16,6 +16,7 @@ import org.junit.Test;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
 /**
  * Covers {@link TargetWalkDistances}: the reverse-BFS walking bound a synthetic target's
@@ -195,7 +196,7 @@ public class TargetWalkDistancesTest
 			assertEquals(10, result.cost());
 			assertEquals(corridor, result.path().stream()
 				.map(PathStep::getPackedPosition).collect(Collectors.toList()));
-			assertTrue(result.counters().heuristicCacheHits() > 0);
+			assertTrue(result.counters().get(HEURISTIC_CACHE_HITS) > 0);
 		}
 	}
 }

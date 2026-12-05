@@ -160,8 +160,8 @@ public class AStarBankAccessParityTest
 
 	private static AStarPathfinder aStar(PathfinderConfig config, AStarRoutingSession session)
 	{
-		AStarPathfinder pathfinder = new AStarPathfinder(config, routingStatic, session, START,
-			Set.of(ENAKHRAS_TEMPLE), null, 1);
+		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, session, START,
+			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1);
 		pathfinder.run();
 		return pathfinder;
 	}
