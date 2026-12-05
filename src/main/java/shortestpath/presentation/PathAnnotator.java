@@ -7,8 +7,9 @@ import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 
 import net.runelite.api.*;
+import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.*;
 
 import shortestpath.*;
 import shortestpath.items.ItemStateService;
@@ -65,6 +66,7 @@ public class PathAnnotator
 		TransportType.WILDERNESS_OBELISK, "Obelisk: ");
 
 	private static final String FAIRY_RING_PREFIX = "(Shortest Path) ";
+	private static final String FAIRY_RING_DIAL = "Dial: ";
 
 	private final Client client;
 	private final PohService pohService;
@@ -78,6 +80,7 @@ public class PathAnnotator
 	private PathfinderConfig pathfinderConfig;
 
 	private boolean fairyRingScrolled;
+	private boolean fairyRingAdded;
 	// The missing-items label of missingItemsSearch, built on the client thread when first drawn.
 	private ActiveSearch missingItemsSearch;
 	private String missingItemsText;
@@ -421,6 +424,7 @@ public class PathAnnotator
 		if (groupId == InterfaceID.FAIRYRINGS_LOG)
 		{
 			fairyRingScrolled = false;
+			fairyRingAdded = false;
 		}
 	}
 
@@ -458,26 +462,80 @@ public class PathAnnotator
 		{
 			return;
 		}
+		// The log has no row for the ring's Zanaris option, but B K S goes to the same place.
+		code = code.replace("ZANARIS", "B K S");
 
 		Widget favorites = client.getWidget(InterfaceID.FairyringsLog.FAVES);
 		Widget row = favorites == null ? null : findFairyRingRow(favorites.getStaticChildren(), code);
 		int offset = 0;
 		if (row != null)
 		{
-			// RuneLite uses the favorite's text as the code for tag search and menu actions.
 			offset = favorites.getRelativeY();
+			// RuneLite uses the favorite's text as the code for tag search and menu actions, so label it separately.
+			if (favorites.getDynamicChildren().length == 0)
+			{
+				int x = row.getOriginalX();
+				int width = row.getFont().getTextWidth(FAIRY_RING_PREFIX);
+				row.setOriginalX(x + width);
+				row.revalidate();
+				Widget prefix = favorites.createChild(WidgetType.TEXT);
+				prefix.setText(FAIRY_RING_PREFIX);
+				prefix.setTextColor(0x00FF00);
+				prefix.setTextShadowed(true);
+				prefix.setFontId(row.getFontId());
+				prefix.setOriginalX(x);
+				prefix.setOriginalY(row.getOriginalY());
+				prefix.setOriginalWidth(width);
+				prefix.setOriginalHeight(row.getOriginalHeight());
+				prefix.revalidate();
+			}
 		}
 		else
 		{
 			row = findFairyRingRow(contents.getDynamicChildren(), code);
-			if (row == null)
+			// The hideout has its own line in the log, which shows the next code in white and dials it when clicked.
+			if (code.equals("A I R - D L R - D J Q - A J S"))
 			{
+				row = client.getWidget(InterfaceID.FairyringsLog.HIDEOUT);
+			}
+			if (row == null || row.isHidden())
+			{
+				// The log hides rings the server hasn't named because they were never visited, so name the route's
+				// ring for the game to list it on its next rebuild.
+				for (int dbRow : client.getDBTableRows(DBTableID.Fairyring.ID))
+				{
+					if (code.equals(client.getDBTableField(dbRow, DBTableID.Fairyring.COL_CODE, 0)[0]))
+					{
+						Widget ringWidget = client.getWidget((Integer) client.getDBTableField(dbRow, DBTableID.Fairyring.COL_TEXT_COMPONENT, 0)[0]);
+						// Only an unvisited ring has no name, so an empty name means this is the ring to add.
+						if (ringWidget != null && ringWidget.getText().isEmpty())
+						{
+							fairyRingAdded = true;
+							// Clear the options before the game lists it, so it can't send a click the server doesn't expect.
+							ringWidget.clearActions();
+							ringWidget.setText("<br>Not in travel log");
+							Widget fave = client.getWidget((Integer) client.getDBTableField(dbRow, DBTableID.Fairyring.COL_FAVE_ICON_COMPONENT, 0)[0]);
+							if (fave != null)
+							{
+								fave.clearActions();
+								// The game never restores the heart's sprite, so this hides it until the log reopens.
+								fave.setSpriteId(-1);
+							}
+						}
+						break;
+					}
+				}
 				return;
 			}
 			String label = row.getText();
 			if (!label.startsWith(FAIRY_RING_PREFIX))
 			{
-				row.setText(FAIRY_RING_PREFIX + label);
+				row.setText(FAIRY_RING_PREFIX + (fairyRingAdded ? FAIRY_RING_DIAL : "") + label);
+				// The label wraps the hideout's codes onto another line, so make the list a line longer to fit it.
+				if (row.getId() == InterfaceID.FairyringsLog.HIDEOUT)
+				{
+					contents.setScrollHeight(contents.getScrollHeight() + 12);
+				}
 			}
 		}
 		row.setTextColor(0x00FF00);
@@ -505,7 +563,8 @@ public class PathAnnotator
 			{
 				continue;
 			}
-			String rowCode = label.startsWith(FAIRY_RING_PREFIX) ? label.substring(FAIRY_RING_PREFIX.length()) : label;
+			// Strip only our own prefixes, so a row another plugin labelled (like Hunter Rumours) doesn't match.
+			String rowCode = label.replace(FAIRY_RING_PREFIX, "").replace(FAIRY_RING_DIAL, "");
 			if (code.equals(rowCode))
 			{
 				return row;
