@@ -89,13 +89,16 @@ _VAR_REQ = re.compile(r"^\d+[=><&@]\d+$")
 _COORD = re.compile(r"^\d+ \d+ \d+$")
 # Item requirement part after normalization: 'NAME=qty' where NAME is [A-Z0-9_]
 _ITEM_PART = re.compile(r"^[A-Z0-9_]+=\d+$")
-# Enum member declarations in Unlock.java. Members are always the enum's
-# first declarations, so the member block ends at the first line starting
-# with ';'. A member line starts with UPPER_NAME (comment lines start with
-# '/' or '*' and are skipped); the line may carry several members
-# ('CANOE_AXE, DRAGONTOOTH;') or constructor args ('CANOE_AXE(1),').
-_UNLOCK_MEMBER_LINE = re.compile(r"^\s*[A-Z]")
-_UNLOCK_MEMBER_NAME = re.compile(r"([A-Z][A-Z0-9_]*)\s*(?:\([^)]*\))?\s*[,;]")
+# Java lexical noise stripped before the Unlock enum body is walked: comments
+# and string/char literals (literals are kept as '""' so they cannot hide a
+# paren, brace, comma or ';').
+_JAVA_NOISE = re.compile(
+    r"//[^\n]*|/\*.*?\*/|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'",
+    re.S)
+_ENUM_OPEN = re.compile(r"\benum\s+\w+[^{;]*\{")
+# A member chunk: optional annotations, then the constant name. Constructor
+# arguments and constant bodies sit at depth > 0 and never reach the chunk.
+_UNLOCK_MEMBER = re.compile(r"\s*(?:@\w+(?:\.\w+)*\s*)*([A-Z][A-Z0-9_]*)\b")
 
 # Valid LeagueRegion enum values for the 'Region override' column.
 # Must match shortestpath.leagues.LeagueRegion exactly (case-sensitive).
@@ -121,25 +124,60 @@ UNLOCK_JAVA = os.path.join(
     "shortestpath", "requirement", "model", "Unlock.java")
 
 
+def parse_unlock_members(text):
+    """Return the set of enum constant names declared in Java enum source.
+
+    Strips comments and literals, then walks the enum body up to the first
+    top-level ';' (or the closing '}' of an enum with no members block) and
+    collects the leading identifier of every comma-separated chunk at
+    paren/brace depth 0. Layout does not matter: several members per line,
+    a ';' on the same line as the last member, nested constructor arguments,
+    constant bodies, annotations and a final member without a trailing comma
+    are all handled."""
+    src = _JAVA_NOISE.sub(lambda m: '""' if m.group(0)[0] in "\"'" else " ", text)
+    opening = _ENUM_OPEN.search(src)
+    if not opening:
+        return set()
+    names = set()
+    chunk = []
+    depth = 0
+
+    def flush():
+        m = _UNLOCK_MEMBER.match("".join(chunk))
+        if m:
+            names.add(m.group(1))
+        del chunk[:]
+
+    for ch in src[opening.end():]:
+        if ch in "({":
+            depth += 1
+        elif ch in ")}":
+            if depth == 0:
+                break  # closing brace of the enum: no ';' member terminator
+            depth -= 1
+        elif depth == 0 and ch in ",;":
+            flush()
+            if ch == ";":
+                return names
+            continue
+        if depth == 0 and ch not in ")}":
+            chunk.append(ch)
+    flush()
+    return names
+
+
 def load_unlock_names():
     """Return the Unlock enum member names from Unlock.java, or None on
     failure (fail-open — the '=1' grammar check still applies). Failure
-    covers both an unreadable file and a readable scan that yields zero
-    members: a reformatted or misparsed Unlock.java must not produce an
-    authoritative empty name set that rejects every UNLOCK_* token."""
+    covers both an unreadable file and a scan that yields zero members: a
+    reformatted or misparsed Unlock.java must not produce an authoritative
+    empty name set that rejects every UNLOCK_* token."""
     try:
-        names = set()
         with open(UNLOCK_JAVA, "r", encoding="utf-8") as f:
-            for line in f:
-                if line.lstrip().startswith(";"):
-                    break  # end of the member block
-                if not _UNLOCK_MEMBER_LINE.match(line):
-                    continue
-                code = line.split("//")[0]
-                names.update(_UNLOCK_MEMBER_NAME.findall(code))
-        return names if names else None
-    except OSError:
+            names = parse_unlock_members(f.read())
+    except (OSError, UnicodeDecodeError):
         return None
+    return names if names else None
 
 
 UNLOCK_NAMES = load_unlock_names()

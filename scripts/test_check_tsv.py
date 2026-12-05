@@ -169,6 +169,76 @@ class UnlockNamesLoadingTest(unittest.TestCase):
             check_tsv.UNLOCK_JAVA = orig
 
 
+def enum_source(body):
+    return "package x;\n\npublic enum Unlock\n{\n" + body + "\n}\n"
+
+
+class ParseUnlockMembersTest(unittest.TestCase):
+    """The enum scan must not depend on how Unlock.java is laid out."""
+
+    def members(self, body):
+        return check_tsv.parse_unlock_members(enum_source(body))
+
+    def test_same_line_semicolon_ends_the_members(self):
+        # Code after the members must never leak in as phantom members.
+        names = self.members(
+            "\tCANOE_AXE,\n\tDRAGONTOOTH;\n\n"
+            "\tstatic Object f()\n\t{\n"
+            "\t\treturn foo(\n\t\t\tSOME_CONST,\n\t\t\tOTHER);\n\t}")
+        self.assertEqual({"CANOE_AXE", "DRAGONTOOTH"}, names)
+
+    def test_several_members_per_line_with_semicolon(self):
+        self.assertEqual({"A_ONE", "B_TWO"}, self.members("\tA_ONE, B_TWO;"))
+
+    def test_leading_block_comment_before_member(self):
+        self.assertEqual({"NEW_ONE", "OLD_ONE"},
+                         self.members("\t/* c */ NEW_ONE,\n\tOLD_ONE,\n\t;"))
+
+    def test_last_member_without_comma_then_semicolon_line(self):
+        self.assertEqual({"FIRST", "LAST"}, self.members("\tFIRST,\n\tLAST\n\t;"))
+
+    def test_last_member_with_nothing_after_it(self):
+        self.assertEqual({"FIRST", "LAST"}, self.members("\tFIRST,\n\tLAST"))
+
+    def test_nested_constructor_arguments(self):
+        self.assertEqual(
+            {"CANOE_AXE", "NEXT_ONE"},
+            self.members("\tCANOE_AXE(Foo.of(1), \"a,b;c\"),\n\tNEXT_ONE(2),\n\t;"))
+
+    def test_comments_do_not_contribute_members_or_terminators(self):
+        self.assertEqual(
+            {"REAL_ONE", "OTHER_ONE"},
+            self.members(
+                "\t/**\n\t * FAKE_ONE, ends here;\n\t */\n"
+                "\tREAL_ONE, // TRAILING_ONE; not a member\n"
+                "\tOTHER_ONE\n\t;"))
+
+    def test_annotations_and_constant_bodies(self):
+        self.assertEqual(
+            {"ANNOTATED", "WITH_BODY", "PLAIN"},
+            self.members(
+                "\t@Deprecated ANNOTATED,\n"
+                "\tWITH_BODY {\n\t\tvoid f() { g(INNER, OTHER); }\n\t},\n"
+                "\tPLAIN;"))
+
+    def test_no_enum_or_no_members_yields_empty_set(self):
+        self.assertEqual(set(), check_tsv.parse_unlock_members("class A {}"))
+        self.assertEqual(set(), self.members("\t/* none */"))
+
+    def test_load_reads_the_scan_from_the_configured_file(self):
+        orig = check_tsv.UNLOCK_JAVA
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                stub = os.path.join(tmp, "Unlock.java")
+                with open(stub, "w", encoding="utf-8") as f:
+                    f.write(enum_source("\tCANOE_AXE, DRAGONTOOTH;"))
+                check_tsv.UNLOCK_JAVA = stub
+                self.assertEqual({"CANOE_AXE", "DRAGONTOOTH"},
+                                 check_tsv.load_unlock_names())
+        finally:
+            check_tsv.UNLOCK_JAVA = orig
+
+
 class EndToEndTest(unittest.TestCase):
     """The linter as the CI workflow invokes it: a directory of TSVs."""
 
