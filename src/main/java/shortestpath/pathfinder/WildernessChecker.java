@@ -16,6 +16,7 @@ public class WildernessChecker
 	private static final WorldArea FEROX_ENCLAVE_3 = new WorldArea(3138, 3636, 18, 10, 0);
 	private static final WorldArea FEROX_ENCLAVE_4 = new WorldArea(3141, 3625, 14, 11, 0);
 	private static final WorldArea FEROX_ENCLAVE_5 = new WorldArea(3141, 3619, 7, 6, 0);
+	private static final WorldArea FEROX_ENCLAVE_UNDERGROUND = new WorldArea(3158, 10022, 18, 23, 0);
 
 	private static final WorldArea NOT_WILDERNESS_1 = new WorldArea(2997, 3525, 34, 9, 0);
 	private static final WorldArea NOT_WILDERNESS_2 = new WorldArea(3005, 3534, 21, 10, 0);
@@ -39,7 +40,8 @@ public class WildernessChecker
 			&& WorldPointUtil.distanceToArea2D(packedPoint, NOT_WILDERNESS_2) != 0
 			&& WorldPointUtil.distanceToArea2D(packedPoint, NOT_WILDERNESS_3) != 0
 			&& WorldPointUtil.distanceToArea2D(packedPoint, NOT_WILDERNESS_4) != 0
-			|| WorldPointUtil.distanceToArea2D(packedPoint, WILDERNESS_UNDERGROUND) == 0;
+			|| WorldPointUtil.distanceToArea2D(packedPoint, WILDERNESS_UNDERGROUND) == 0
+			&& WorldPointUtil.distanceToArea2D(packedPoint, FEROX_ENCLAVE_UNDERGROUND) != 0;
 	}
 
 	public static boolean isInWilderness(Set<Integer> packedPoints)

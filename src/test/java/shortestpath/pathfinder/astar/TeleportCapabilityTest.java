@@ -55,6 +55,7 @@ public class TeleportCapabilityTest
 		assertEquals("level 31", TeleportCapability.OVER_30, at(3200, 3760));
 		assertEquals("Ferox Enclave is not wilderness", TeleportCapability.ALL, at(3130, 3630));
 		assertEquals("underground level 1-20", TeleportCapability.OVER_0, at(3000, 10000));
+		assertEquals("Ferox Enclave's cellar is not wilderness", TeleportCapability.ALL, at(3164, 10043));
 		assertEquals("the house landing", TeleportCapability.POH, at(PohService.POH_LANDING_X, PohService.POH_LANDING_Y));
 		assertEquals("Daddy's Home, west of the house", TeleportCapability.ALL, at(1855, 7051));
 	}
