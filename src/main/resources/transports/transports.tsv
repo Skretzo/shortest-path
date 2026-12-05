@@ -2278,6 +2278,9 @@
 3626 3291 1	3626 3293 0	Climb-down Ladder 17975						2	
 3621 3317 0	3619 3317 1	Climb-up Ladder 17974						2	
 3619 3317 1	3621 3317 0	Climb-down Ladder 17975						2	
+## Ivandis' Tomb to Castle Drakan mines (The Blood Moon Rises stage 54)									
+3505 9858 0	3093 7453 2	Enter Cave entrance 61191				15464>53		2	
+3093 7453 2	3505 9858 0	Enter Hole 61196						2	
 									
 # Darkmeyer									
 3627 3328 0	3627 3332 0	Enter Cracked wall 39170							
