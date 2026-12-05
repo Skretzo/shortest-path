@@ -12,10 +12,12 @@ Usage:
   hub_tokens.py --base BASE [REV]     also print what REV adds over BASE
   --limit N                           exit 1 when REV is over N tokens
   --markdown FILE                     append a markdown report to FILE
+  --json FILE                         write the total, the change and the limit to FILE
 
 Needs tiktoken (pip install tiktoken).
 """
 import argparse
+import json
 import subprocess
 import sys
 
@@ -80,6 +82,7 @@ def main():
     parser.add_argument('--base')
     parser.add_argument('--limit', type=int)
     parser.add_argument('--markdown')
+    parser.add_argument('--json')
     args = parser.parse_args()
 
     encoding = tiktoken.get_encoding('cl100k_base')
@@ -94,6 +97,7 @@ def main():
     else:
         lines.append(f'**{k(total)}** tokens.')
 
+    change = None
     if args.base:
         base = count(args.base, encoding)
         change = total - sum(base.values())
@@ -116,6 +120,10 @@ def main():
     if args.markdown:
         with open(args.markdown, 'a') as out:
             out.write(report)
+    if args.json:
+        with open(args.json, 'w') as out:
+            json.dump({'total': round(total), 'change': None if change is None else round(change),
+                       'limit': args.limit}, out)
     if args.limit and total > args.limit:
         sys.exit(1)
 
