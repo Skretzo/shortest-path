@@ -10,16 +10,15 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.ViaRoute;
-import shortestpath.pathfinder.astar.ViaRoutes;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.presentation.RouteExplanations;
 import shortestpath.presentation.WhyNotCandidates;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.transport.Transport;
-import shortestpath.WorldPointUtil;
 import shortestpath.widgets.WidgetGeometry;
 
 /**
@@ -99,7 +98,7 @@ public class WhyNotQueries
 		}
 		int radius = Math.max(1, Math.round(PIXELS / Math.max(zoom, 0.1f)));
 		for (WhyNotCandidates.Choice choice : WhyNotCandidates.near(WorldPointUtil.unpackWorldX(spot),
-			WorldPointUtil.unpackWorldY(spot), radius, point -> point, annotator.getAllDisplayTransports(),
+			WorldPointUtil.unpackWorldY(spot), radius, annotator.getAllDisplayTransports(),
 			annotator.getAllTeleports(), transport -> RouteExplanations.offered(config, transport), MAX_CHOICES))
 		{
 			if (RouteExplanations.worthAsking(search, choice)) choices.add(choice);
@@ -159,7 +158,7 @@ public class WhyNotQueries
 		scheduler.previewVia(usable, () -> !key.equals(wanted), (searched, via) ->
 		{
 			if (key.equals(pending)) pending = null;
-			if (searched != answersFor || via.getOutcome() == ViaRoutes.Outcome.CANCELLED) return;
+			if (searched != answersFor || via.getOutcome() == ViaRoute.Outcome.CANCELLED) return;
 			answers.put(key, new Answer(RouteExplanations.answer(searched, config, choice.getName(), usable, via),
 				via.getRoute() == null ? null : via));
 		});
@@ -189,7 +188,7 @@ public class WhyNotQueries
 		}
 		if (known != null)
 		{
-			scheduler.showVia(known.getPreview(), (searched, via) -> say(known.getText() + shown(via)));
+			scheduler.showVia(known.getPreview(), (searched, via) -> say(known.getText() + RouteExplanations.shownAs(via)));
 			return;
 		}
 		List<Transport> usable = new ArrayList<>();
@@ -200,11 +199,6 @@ public class WhyNotQueries
 			return;
 		}
 		scheduler.findVia(usable, (searched, via) -> say(RouteExplanations.answer(searched, config, name, usable, via)));
-	}
-
-	private static String shown(ViaRoute via)
-	{
-		return via.getRouteNumber() < 0 ? "" : " Showing it as route " + (via.getRouteNumber() + 1) + ".";
 	}
 
 	private void say(String message)

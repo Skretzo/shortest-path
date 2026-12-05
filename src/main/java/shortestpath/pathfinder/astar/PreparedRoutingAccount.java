@@ -102,6 +102,7 @@ public final class PreparedRoutingAccount
 	{
 		return IntArrays.binarySearch(accessibleBankTiles, packedTile) >= 0;
 	}
+
 	/** The bank tiles this account may use, in unsigned order. */
 	int[] accessibleBankTiles()
 	{

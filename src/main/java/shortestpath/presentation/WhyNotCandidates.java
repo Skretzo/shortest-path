@@ -2,16 +2,17 @@ package shortestpath.presentation;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.IntUnaryOperator;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import shortestpath.PrimitiveIntHashMap;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.TransportAvailability;
+import shortestpath.transport.Journeys;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -40,74 +41,73 @@ public final class WhyNotCandidates
 	}
 
 	/**
-	 * The choices within {@code radius} tiles of the drawn map tile ({@code x}, {@code y}), nearest
-	 * first, at most {@code max}. {@code drawn} turns a real tile into where the map draws it;
-	 * {@code offered} leaves out transports nobody on this world could use.
+	 * The choices within {@code radius} tiles of map tile ({@code x}, {@code y}), nearest first, at
+	 * most {@code max}. {@code offered} leaves out transports nobody on this world could use.
+	 * Journeys with the same name are one choice, such as two ships "to here" from different piers.
 	 */
-	public static List<Choice> near(int x, int y, int radius, IntUnaryOperator drawn,
-		PrimitiveIntHashMap<Transport[]> transports, Transport[] teleports, Predicate<Transport> offered, int max)
+	public static List<Choice> near(int x, int y, int radius, PrimitiveIntHashMap<Transport[]> transports,
+		Transport[] teleports, Predicate<Transport> offered, int max)
 	{
-		Map<String, List<Transport>> groups = new LinkedHashMap<>();
-		Map<String, Integer> distances = new LinkedHashMap<>();
-		Map<String, String> names = new LinkedHashMap<>();
+		Map<String, Group> groups = new HashMap<>();
 		for (Transport teleport : teleports)
 		{
 			if (teleport == null || teleport.getDestination() == Transport.UNDEFINED_DESTINATION
 				|| !offered.test(teleport)) continue;
-			int distance = distance(x, y, drawn.applyAsInt(teleport.getDestination()));
-			if (distance > radius) continue;
-			String name = RouteChoices.label(teleport);
-			add(groups, distances, names, "teleport|" + name, name, teleport, distance);
+			int distance = distance(x, y, teleport.getDestination());
+			if (distance <= radius) add(groups, RouteChoices.label(teleport), false, teleport, distance);
 		}
 		for (int origin : transports.keys())
 		{
 			if (origin == Transport.UNDEFINED_ORIGIN) continue;
-			int fromHere = distance(x, y, drawn.applyAsInt(origin));
+			int fromHere = distance(x, y, origin);
 			for (Transport transport : transports.getOrDefault(origin, TransportAvailability.EMPTY_TRANSPORTS))
 			{
 				if (transport == null || transport.getType() == null || transport.getType().isTeleport()
 					|| transport.getDestination() == Transport.UNDEFINED_DESTINATION
-					|| !RouteChoices.isJourney(transport) || !offered.test(transport)) continue;
+					|| !Journeys.isJourney(transport) || !offered.test(transport)) continue;
+				// Plain transports have their own names; fairy rings, ships and the like share their type's.
 				boolean named = transport.getType() == TransportType.TRANSPORT;
-				int toHere = distance(x, y, drawn.applyAsInt(transport.getDestination()));
+				String type = typeName(transport.getType());
+				int toHere = distance(x, y, transport.getDestination());
 				if (toHere <= radius)
-				{
-					String name = named ? RouteChoices.label(transport) : typeName(transport.getType()) + " to here";
-					add(groups, distances, names, "to|" + transport.getDestination() + "|" + name, name, transport, toHere);
-				}
+					add(groups, named ? RouteChoices.label(transport) : type + " to here", false, transport, toHere);
 				if (fromHere <= radius)
-				{
-					String name = named ? RouteChoices.label(transport) : typeName(transport.getType()) + " from here";
-					add(groups, distances, names, "from|" + origin + "|" + name, name, transport, fromHere);
-				}
+					add(groups, named ? RouteChoices.label(transport) : type + " from here", true, transport, fromHere);
 			}
 		}
-		List<Choice> choices = new ArrayList<>();
-		Map<String, Boolean> seenNames = new LinkedHashMap<>();
-		groups.keySet().stream()
-			.sorted(Comparator.comparingInt((String key) -> distances.get(key)).thenComparing(names::get))
-			.forEach(key ->
-			{
-				// Two groups of one name (two ships "to here" from different piers) read as one choice.
-				if (choices.size() < max && seenNames.putIfAbsent(names.get(key), true) == null)
-					choices.add(new Choice(names.get(key), List.copyOf(groups.get(key)), distances.get(key),
-						key.startsWith("from|")));
-			});
-		return choices;
+		return groups.values().stream()
+			.sorted(Comparator.comparingInt((Group group) -> group.distance).thenComparing(group -> group.name))
+			.limit(max)
+			.map(group -> new Choice(group.name, List.copyOf(group.transports), group.distance, group.leaving))
+			.collect(Collectors.toList());
 	}
 
-	private static void add(Map<String, List<Transport>> groups, Map<String, Integer> distances,
-		Map<String, String> names, String key, String name, Transport transport, int distance)
+	/** The transports gathered so far for one choice. */
+	private static final class Group
 	{
-		groups.computeIfAbsent(key, k -> new ArrayList<>()).add(transport);
-		distances.merge(key, distance, Math::min);
-		names.put(key, name);
+		private final String name;
+		private final boolean leaving;
+		private final List<Transport> transports = new ArrayList<>();
+		private int distance = Integer.MAX_VALUE;
+
+		Group(String name, boolean leaving)
+		{
+			this.name = name;
+			this.leaving = leaving;
+		}
 	}
 
-	/** Chebyshev distance on the drawn map, ignoring the plane; drawn points keep the real plane. */
-	private static int distance(int x, int y, int drawn)
+	private static void add(Map<String, Group> groups, String name, boolean leaving, Transport transport, int distance)
 	{
-		return Math.max(Math.abs(WorldPointUtil.unpackWorldX(drawn) - x), Math.abs(WorldPointUtil.unpackWorldY(drawn) - y));
+		Group group = groups.computeIfAbsent(name + (leaving ? "|from" : "|to"), key -> new Group(name, leaving));
+		group.transports.add(transport);
+		group.distance = Math.min(group.distance, distance);
+	}
+
+	/** Chebyshev distance from ({@code x}, {@code y}) to {@code point}, ignoring the plane. */
+	private static int distance(int x, int y, int point)
+	{
+		return Math.max(Math.abs(WorldPointUtil.unpackWorldX(point) - x), Math.abs(WorldPointUtil.unpackWorldY(point) - y));
 	}
 
 	/** "FAIRY_RING" as "Fairy ring". */

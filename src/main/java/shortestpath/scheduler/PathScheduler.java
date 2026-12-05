@@ -5,6 +5,9 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.inject.*;
 import lombok.*;
@@ -19,6 +22,7 @@ import shortestpath.pathfinder.*;
 import shortestpath.pathfinder.sailing.*;
 import shortestpath.pathfinder.astar.AStarRoutingSession;
 import shortestpath.sailing.*;
+import shortestpath.transport.Transport;
 
 /**
  * Owns the plugin's pathfinding concurrency: the single-worker executor, the mutex that pairs
@@ -190,8 +194,8 @@ public class PathScheduler
 	 * thread, after the route search. A route found is shown; {@code done} hears the
 	 * answer on the client thread, unless the search has been replaced by then.
 	 */
-	public void findVia(java.util.Collection<shortestpath.transport.Transport> vias,
-		java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	public void findVia(Collection<Transport> vias,
+		BiConsumer<ActiveSearch, ViaRoute> done)
 	{
 		runVia(search -> search.findVia(vias), true, () -> false, done);
 	}
@@ -200,20 +204,20 @@ public class PathScheduler
 	 * As {@link #findVia} without showing the route, for a hovered question. It is skipped, or
 	 * abandoned mid-search, once {@code stale} says the hover has moved on.
 	 */
-	public void previewVia(java.util.Collection<shortestpath.transport.Transport> vias,
-		java.util.function.BooleanSupplier stale, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	public void previewVia(Collection<Transport> vias,
+		BooleanSupplier stale, BiConsumer<ActiveSearch, ViaRoute> done)
 	{
 		runVia(search -> search.previewVia(vias, stale), false, stale, done);
 	}
 
 	/** Shows a route {@link #previewVia} found, then tells {@code done} its number. */
-	public void showVia(ViaRoute preview, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	public void showVia(ViaRoute preview, BiConsumer<ActiveSearch, ViaRoute> done)
 	{
 		runVia(search -> search.showVia(preview), true, () -> false, done);
 	}
 
-	private void runVia(java.util.function.Function<ActiveSearch, ViaRoute> work, boolean changesRoutes,
-		java.util.function.BooleanSupplier stale, java.util.function.BiConsumer<ActiveSearch, ViaRoute> done)
+	private void runVia(Function<ActiveSearch, ViaRoute> work, boolean changesRoutes,
+		BooleanSupplier stale, BiConsumer<ActiveSearch, ViaRoute> done)
 	{
 		ActiveSearch search = pathfinder;
 		if (search == null)
@@ -234,7 +238,7 @@ public class PathScheduler
 				{
 					// A stale question still answers, as cancelled, so its asker stops waiting.
 					via = stale.getAsBoolean()
-						? new ViaRoute(shortestpath.pathfinder.astar.ViaRoutes.Outcome.CANCELLED, null, -1)
+						? ViaRoute.failed(ViaRoute.Outcome.CANCELLED)
 						: work.apply(search);
 				}
 				catch (RuntimeException error)

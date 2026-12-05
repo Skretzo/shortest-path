@@ -1,6 +1,5 @@
 package shortestpath.overlay;
 
-import shortestpath.settings.ConfigKey;
 import com.google.inject.Inject;
 import java.awt.*;
 import java.util.*;
@@ -11,33 +10,46 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.WorldPointUtil;
+import shortestpath.api.WhyNotQueries;
 import shortestpath.pathfinder.*;
+import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.WhyNotCandidates;
+import shortestpath.scheduler.PathScheduler;
+import shortestpath.settings.ConfigKey;
+import shortestpath.settings.Settings;
 import shortestpath.transport.Transport;
+import shortestpath.widgets.WidgetGeometry;
 
 public class PathMapTooltipOverlay extends Overlay
 {
+	/** How long the mouse rests on a spot before its "why not" is asked. */
+	private static final long DWELL_MILLIS = 150;
+	private static final Color PREVIEW = new Color(255, 152, 31, 190);
+	/** Characters per line in a "why not" tooltip. */
+	private static final int WRAP = 46;
+
 	private final Client client;
-	private final shortestpath.scheduler.PathScheduler scheduler;
-	private final shortestpath.settings.Settings settings;
-	private final shortestpath.presentation.PathAnnotator annotator;
+	private final Settings settings;
+	private final PathScheduler scheduler;
+	private final WidgetGeometry geometry;
+	private final PathAnnotator annotator;
 	private final WorldMapCanvas canvas;
-	private final shortestpath.api.WhyNotQueries whyNot;
-	private final shortestpath.widgets.WidgetGeometry geometry;
+	private final WhyNotQueries whyNot;
 	// The "why not" choice under the mouse and since when, so a question waits for the mouse to settle.
 	private String hoveredKey;
 	private long hoveredSince;
 
 	@Inject
-	private PathMapTooltipOverlay(Client client, shortestpath.scheduler.PathScheduler scheduler, shortestpath.settings.Settings settings, shortestpath.presentation.PathAnnotator annotator, WorldMapCanvas canvas,
-		shortestpath.api.WhyNotQueries whyNot, shortestpath.widgets.WidgetGeometry geometry)
+	private PathMapTooltipOverlay(Client client, Settings settings, PathScheduler scheduler,
+		WidgetGeometry geometry, PathAnnotator annotator, WorldMapCanvas canvas, WhyNotQueries whyNot)
 	{
-		this.whyNot = whyNot;
-		this.geometry = geometry;
 		this.client = client;
-		this.scheduler = scheduler;
 		this.settings = settings;
+		this.scheduler = scheduler;
+		this.geometry = geometry;
 		this.annotator = annotator;
 		this.canvas = canvas;
+		this.whyNot = whyNot;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_HIGHEST);
 		setLayer(OverlayLayer.MANUAL);
@@ -54,12 +66,13 @@ public class PathMapTooltipOverlay extends Overlay
 		}
 
 		Point cursorPos = client.getMouseCanvasPosition();
-		int point = WorldPointUtil.UNDEFINED;
+		int[] point = {WorldPointUtil.UNDEFINED};
 		List<String> rows = new ArrayList<>();
-		if (scheduler.getActiveSearch() != null)
+		ActiveSearch search = scheduler.getActiveSearch();
+		if (search != null)
 		{
-			List<PathStep> path = scheduler.getActiveSearch().getPath();
-			for (int i = 0; i < path.size() && point == WorldPointUtil.UNDEFINED; i++)
+			List<PathStep> path = search.getPath();
+			for (int i = 0; i < path.size() && point[0] == WorldPointUtil.UNDEFINED; i++)
 			{
 				int nextPoint = WorldPointUtil.UNDEFINED;
 				if (path.size() > i + 1)
@@ -68,25 +81,24 @@ public class PathMapTooltipOverlay extends Overlay
 				}
 				if (canvas.isHovered(path.get(i).getPackedPosition(), cursorPos))
 				{
-					point = path.get(i).getPackedPosition();
+					point[0] = path.get(i).getPackedPosition();
 					rows.addAll(pathRows(nextPoint, i + 1, path, i));
 				}
 			}
-			for (int target : scheduler.getActiveSearch().getTargets().points())
+			OverlayDrawing.forEachUnreachedTarget(search, path, target ->
 			{
-				if (point == WorldPointUtil.UNDEFINED && !path.isEmpty()
-					&& target != path.get(path.size() - 1).getPackedPosition() && canvas.isHovered(target, cursorPos))
+				if (point[0] == WorldPointUtil.UNDEFINED && canvas.isHovered(target, cursorPos))
 				{
-					point = target;
+					point[0] = target;
 					rows.addAll(pathRows(WorldPointUtil.UNDEFINED, -1, path, -1));
 				}
-			}
+			});
 		}
 
 		if (!rows.isEmpty())
 		{
 			whyNotLeft();
-			canvas.drawTooltip(graphics, bounds, canvas.x(point), canvas.y(point), rows);
+			canvas.drawTooltip(graphics, bounds, canvas.x(point[0]), canvas.y(point[0]), rows);
 		}
 		else
 		{
@@ -95,11 +107,6 @@ public class PathMapTooltipOverlay extends Overlay
 
 		return null;
 	}
-
-	/** How long the mouse rests on a spot before its "why not" is asked. */
-	private static final long DWELL_MILLIS = 150;
-	private static final Color PREVIEW = new Color(255, 152, 31, 190);
-	private static final int WRAP = 46;
 
 	/**
 	 * Hovering near a journey's end answers "why not this?" once the mouse settles: a tooltip with
@@ -112,14 +119,14 @@ public class PathMapTooltipOverlay extends Overlay
 			whyNotLeft();
 			return;
 		}
-		List<shortestpath.presentation.WhyNotCandidates.Choice> choices = whyNot.underMouse();
+		List<WhyNotCandidates.Choice> choices = whyNot.underMouse();
 		if (choices.isEmpty())
 		{
 			whyNotLeft();
 			return;
 		}
-		shortestpath.presentation.WhyNotCandidates.Choice choice = choices.get(0);
-		String key = shortestpath.api.WhyNotQueries.key(choice);
+		WhyNotCandidates.Choice choice = choices.get(0);
+		String key = WhyNotQueries.key(choice);
 		long now = System.currentTimeMillis();
 		if (!key.equals(hoveredKey))
 		{
@@ -131,7 +138,7 @@ public class PathMapTooltipOverlay extends Overlay
 			return;
 		}
 		whyNot.preview(choice);
-		shortestpath.api.WhyNotQueries.Answer answer = whyNot.answer(choice);
+		WhyNotQueries.Answer answer = whyNot.answer(choice);
 		List<String> rows = new ArrayList<>();
 		rows.add("Why not " + choice.getName() + "?");
 		if (answer == null)
@@ -175,8 +182,8 @@ public class PathMapTooltipOverlay extends Overlay
 		for (int i = 1; i < steps.size(); i++)
 		{
 			int from = steps.get(i - 1).getPackedPosition(), to = steps.get(i).getPackedPosition();
-			net.runelite.api.Point a = geometry.mapWorldPointToGraphicsPoint(from);
-			net.runelite.api.Point b = geometry.mapWorldPointToGraphicsPoint(to);
+			Point a = geometry.mapWorldPointToGraphicsPoint(from);
+			Point b = geometry.mapWorldPointToGraphicsPoint(to);
 			if (a == null || b == null)
 			{
 				continue;
@@ -209,7 +216,7 @@ public class PathMapTooltipOverlay extends Overlay
 	private List<String> pathRows(int nextPoint, int n, List<PathStep> path, int pathIndex)
 	{
 		List<String> rows = new ArrayList<>(Arrays.asList("Shortest path:",
-			n < 0 ? "Unused target" : ("Step " + n + " of " + scheduler.getActiveSearch().getPath().size())));
+			n < 0 ? "Unused target" : ("Step " + n + " of " + path.size())));
 		if (nextPoint != WorldPointUtil.UNDEFINED)
 		{
 			PathStep currentStep = path.get(pathIndex);

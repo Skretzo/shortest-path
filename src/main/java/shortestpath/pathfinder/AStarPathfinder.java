@@ -544,12 +544,6 @@ public final class AStarPathfinder implements ActiveSearch
 	}
 
 	@Override
-	public boolean isAlternativesLoaded()
-	{
-		return true;
-	}
-
-	@Override
 	public int getSelectedRoute()
 	{
 		return selectedRoute;
@@ -575,8 +569,8 @@ public final class AStarPathfinder implements ActiveSearch
 
 	/**
 	 * The fastest route taking one of {@code vias}, searched on the calling thread, or why there is
-	 * none; see {@link ViaRoutes}. A found route joins the alternatives and is shown, replacing an
-	 * earlier one through a transport, so the player can follow it like any other route.
+	 * none; see {@link ViaRoutes}. A found route is shown as route 1, after the search's own route 0,
+	 * so the player can follow it like any other route.
 	 */
 	@Override
 	public ViaRoute findVia(Collection<Transport> vias)
@@ -593,35 +587,32 @@ public final class AStarPathfinder implements ActiveSearch
 	{
 		PreparedTarget target = reachedTarget;
 		AStarRoute first = reachedRoute;
-		if (target == null || first == null) return new ViaRoute(ViaRoutes.Outcome.NO_ROUTE_FROM_IT, null, -1);
+		if (target == null || first == null) return ViaRoute.failed(ViaRoute.Outcome.NO_ROUTE_FROM_IT);
 		SearchDeadline deadline = new SearchDeadline(cutoffMillis);
 		ViaRoutes.Via found = ViaRoutes.find(reachedGraph, collision, target, start, reachedStartOverlay, vias,
 			restrictions, goals::accepts, () -> cancelled || stop.getAsBoolean() || deadline.expired());
-		if (found.outcome() != ViaRoutes.Outcome.FOUND) return new ViaRoute(found.outcome(), null, -1);
+		if (found.outcome() != ViaRoute.Outcome.FOUND) return ViaRoute.failed(found.outcome());
 		AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account, restrictions)
 			.canonicalize(found.route());
 		List<PathStep> steps = walked.path();
 		PathfinderResult route = new PathfinderResult(start, last(steps), true, steps, last(steps), found.duration(),
 			0, 0, found.searchNanos(), PathTerminationReason.TARGET_REACHED, null, arrival(steps));
-		Transport taken = null;
+		// The route names the transport it took; every via is one way to make the same journey.
+		Transport taken = vias.iterator().next();
 		for (PathStep step : found.route().steps())
 			if (step.getTransport() != null && vias.contains(step.getTransport())) taken = step.getTransport();
-		return new ViaRoute(ViaRoutes.Outcome.FOUND, new AlternativeRoute(route, walked.clickPoints(), 0,
+		return new ViaRoute(ViaRoute.Outcome.FOUND, new AlternativeRoute(route, walked.clickPoints(),
 			found.duration() - first.cost(first.size() - 1), found.searchNanos(), taken), -1);
 	}
 
-	/** Shows a route {@link #previewVia} found as the last of the routes, replacing an earlier one through a transport. */
+	/** Shows a route {@link #previewVia} found as route 1, replacing any earlier one. */
 	@Override
 	public ViaRoute showVia(ViaRoute preview)
 	{
 		if (preview.getRoute() == null) return preview;
-		List<AlternativeRoute> routes = new ArrayList<>();
-		for (AlternativeRoute alternative : alternatives)
-			if (alternative.getVia() == null) routes.add(alternative);
-		routes.add(preview.getRoute());
-		alternatives = List.copyOf(routes);
-		selectedRoute = routes.size();
-		return new ViaRoute(preview.getOutcome(), preview.getRoute(), routes.size());
+		alternatives = List.of(preview.getRoute());
+		selectedRoute = 1;
+		return new ViaRoute(preview.getOutcome(), preview.getRoute(), 1);
 	}
 
 	/** The arrival of a route that reached a goal, read from where and in which layer it ends. */

@@ -27,7 +27,6 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.ViaRoute;
-import shortestpath.pathfinder.astar.ViaRoutes;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.presentation.WhyNotCandidates;
 import shortestpath.requirement.RejectionReason;
@@ -82,7 +81,7 @@ public class WhyNotQueriesTest
 		ArgumentCaptor<BiConsumer<ActiveSearch, ViaRoute>> shown = callback();
 		verify(scheduler).showVia(any(), shown.capture());
 		verify(scheduler, never()).findVia(any(), any());
-		shown.getValue().accept(search, new ViaRoute(ViaRoutes.Outcome.FOUND, null, 1));
+		shown.getValue().accept(search, new ViaRoute(ViaRoute.Outcome.FOUND, null, 1));
 		verify(client).addChatMessage(ChatMessageType.GAMEMESSAGE, "",
 			"Via Camelot tablet is 10 ticks slower: 15 against 5. Showing it as route 2.", null);
 	}
@@ -96,7 +95,7 @@ public class WhyNotQueriesTest
 		verify(scheduler).previewVia(any(), stale.capture(), done.capture());
 		queries.hoverCleared();
 		assertTrue(stale.getValue().getAsBoolean());
-		done.getValue().accept(search, new ViaRoute(ViaRoutes.Outcome.CANCELLED, null, -1));
+		done.getValue().accept(search, ViaRoute.failed(ViaRoute.Outcome.CANCELLED));
 
 		assertNull(queries.answer(choice));
 		// Back on it: asked again.
@@ -148,7 +147,7 @@ public class WhyNotQueriesTest
 		PathfinderResult result = mock(PathfinderResult.class);
 		when(result.getPathSteps()).thenReturn(steps);
 		when(result.getPathCost()).thenReturn(cost);
-		return new ViaRoute(ViaRoutes.Outcome.FOUND, new AlternativeRoute(result, List.of(), 0, extra, 0, tablet), -1);
+		return new ViaRoute(ViaRoute.Outcome.FOUND, new AlternativeRoute(result, List.of(), extra, 0, tablet), -1);
 	}
 
 	private static ActiveSearch routed(List<PathStep> path, int cost)

@@ -32,7 +32,7 @@ public class WhyNotCandidatesTest
 		transports.put(RING_B, new Transport[] {ringBToHere});
 		transports.put(HERE, new Transport[] {ringHereToA, door});
 
-		List<WhyNotCandidates.Choice> choices = WhyNotCandidates.near(3200, 3200, 3, point -> point, transports,
+		List<WhyNotCandidates.Choice> choices = WhyNotCandidates.near(3200, 3200, 3, transports,
 			new Transport[] {teleport, elsewhere}, transport -> true, 4);
 
 		assertEquals(List.of("Fairy ring from here", "Fairy ring to here", "Varrock Teleport"),

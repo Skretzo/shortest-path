@@ -7,6 +7,7 @@ import java.util.Map;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.AlternativeRoute;
 import shortestpath.pathfinder.BankVisitState;
@@ -15,6 +16,7 @@ import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.ViaRoute;
 import shortestpath.pathfinder.astar.ViaRoutes;
 import shortestpath.requirement.RejectionReason;
+import shortestpath.requirement.model.SkillLevels;
 import shortestpath.transport.Transport;
 
 /**
@@ -24,6 +26,9 @@ import shortestpath.transport.Transport;
  */
 public final class RouteExplanations
 {
+	/** How near a target a journey leaving it counts as leaving the target. */
+	private static final int AT_TARGET = 10;
+
 	private RouteExplanations()
 	{
 	}
@@ -47,16 +52,13 @@ public final class RouteExplanations
 		return usable.isEmpty() ? choice.getName() + " isn't used: " + reason + "." : null;
 	}
 
-	/** How near a target a journey leaving it counts as leaving the target. */
-	private static final int AT_TARGET = 10;
-
 	/** Whether to offer {@code choice}: not journeys leaving the target, which no route would take. */
 	public static boolean worthAsking(ActiveSearch search, WhyNotCandidates.Choice choice)
 	{
 		if (!choice.isLeaving()) return true;
 		for (Transport transport : choice.getTransports())
 			for (int target : search.getTargets().points())
-				if (shortestpath.WorldPointUtil.distanceBetween2D(transport.getOrigin(), target) <= AT_TARGET)
+				if (WorldPointUtil.distanceBetween2D(transport.getOrigin(), target) <= AT_TARGET)
 					return false;
 		return true;
 	}
@@ -118,7 +120,7 @@ public final class RouteExplanations
 		int viaPenalty = penalties(config, route.getPathSteps(), null);
 		int fastestPenalty = penalties(config, search.getRoutePath(0), null);
 		int viaTicks = route.getPathCost() - viaPenalty, fastestTicks = fastest - fastestPenalty;
-		String shown = via.getRouteNumber() < 0 ? "" : " Showing it as route " + (via.getRouteNumber() + 1) + ".";
+		String shown = shownAs(via);
 		int slower = viaTicks - fastestTicks, added = viaPenalty - fastestPenalty;
 		String time = slower < 0 ? ticks(-slower) + " faster" : slower == 0 ? "just as fast" : ticks(slower) + " slower";
 		if (added > 0)
@@ -157,6 +159,12 @@ public final class RouteExplanations
 		List<String> parts = new ArrayList<>();
 		added.forEach((label, cost) -> parts.add(label + " +" + cost));
 		return String.join(", ", parts);
+	}
+
+	/** " Showing it as route 2." once a found route has been shown; empty for a preview. */
+	public static String shownAs(ViaRoute via)
+	{
+		return via.getRouteNumber() < 0 ? "" : " Showing it as route " + (via.getRouteNumber() + 1) + ".";
 	}
 
 	private static String ticks(int ticks)
@@ -218,7 +226,7 @@ public final class RouteExplanations
 		}
 		int total = transport.getSkillLevels().totalLevel();
 		if (total > 0) parts.add(total + " total level");
-		int questPoints = transport.getSkillLevels().get(shortestpath.requirement.model.SkillLevels.QUEST_POINTS_INDEX);
+		int questPoints = transport.getSkillLevels().get(SkillLevels.QUEST_POINTS_INDEX);
 		if (questPoints > 0) parts.add(questPoints + " quest points");
 		return parts.isEmpty() ? "higher levels" : String.join(", ", parts);
 	}

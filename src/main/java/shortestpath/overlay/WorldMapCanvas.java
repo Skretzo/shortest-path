@@ -12,12 +12,12 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.JagexColors;
-import shortestpath.widgets.WidgetGeometry;
 import shortestpath.WorldPointUtil;
+import shortestpath.widgets.WidgetGeometry;
 
 /**
- * Where world tiles land on the open world map, shared by the map overlays: tile squares, hover
- * tests, the visible extent, and the tooltip box drawn over the map.
+ * Where world tiles land on the open world map, for the map tooltip overlay: tile squares, hover
+ * tests and the tooltip box drawn over the map.
  */
 public class WorldMapCanvas
 {
@@ -75,11 +75,6 @@ public class WorldMapCanvas
 	public int y(int point)
 	{
 		return geometry.mapWorldPointToGraphicsPointY(point);
-	}
-
-	public float pixelsPerTile()
-	{
-		return client.getWorldMap().getWorldMapZoom();
 	}
 
 	/** The square a tile covers on the map, or null when the map is closed. */

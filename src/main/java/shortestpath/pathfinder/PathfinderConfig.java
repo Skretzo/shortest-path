@@ -903,10 +903,10 @@ public class PathfinderConfig
 	}
 
 	/** The first requirement gate {@code transport} fails as of the last refresh, or NONE. */
-	public shortestpath.requirement.RejectionReason rejectionReason(Transport transport)
+	public RejectionReason rejectionReason(Transport transport)
 	{
 		Requirements requirements = this.requirements;
-		return requirements == null ? shortestpath.requirement.RejectionReason.NONE : requirements.check(transport);
+		return requirements == null ? RejectionReason.NONE : requirements.check(transport);
 	}
 
 	/** Whether the player holds what {@code transport} needs in {@code layer}, as of the last refresh. */

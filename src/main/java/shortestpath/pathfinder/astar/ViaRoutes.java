@@ -2,9 +2,11 @@ package shortestpath.pathfinder.astar;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -12,6 +14,7 @@ import lombok.experimental.Accessors;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
+import shortestpath.pathfinder.ViaRoute.Outcome;
 import shortestpath.transport.Transport;
 
 /**
@@ -26,19 +29,6 @@ import shortestpath.transport.Transport;
  */
 public final class ViaRoutes
 {
-	/** Why no route through the transport was found. */
-	public enum Outcome
-	{
-		FOUND,
-		/** The account cannot take it in either bank layer. */
-		UNUSABLE,
-		/** No route reaches where it is taken (or, for a teleport, a bank to fetch its items). */
-		NO_ROUTE_TO_IT,
-		/** No route from where it lands reaches the target. */
-		NO_ROUTE_FROM_IT,
-		CANCELLED
-	}
-
 	@Getter
 	@Accessors(fluent = true)
 	@AllArgsConstructor
@@ -51,7 +41,7 @@ public final class ViaRoutes
 
 		public int duration()
 		{
-			return route.cost(route.size() - 1);
+			return ViaRoutes.duration(route);
 		}
 	}
 
@@ -69,99 +59,151 @@ public final class ViaRoutes
 		BooleanSupplier cancelled)
 	{
 		long started = System.nanoTime();
-		PreparedRoutingAccount account = target.overlay().account();
-		Outcome failure = Outcome.UNUSABLE;
-		AStarRoute best = null;
+		Search search = new Search(graph, collision, target, start, startOverlay, restrictions, goal, cancelled);
 		for (BankVisitState layer : BankVisitState.values())
 		{
-			// Teleports: each is cast where leg 1 ends, at the start or the nearest bank.
+			if (!search.teleports(vias, layer) || !search.fromOrigins(vias, layer))
+				return new Via(Outcome.CANCELLED, null, System.nanoTime() - started);
+		}
+		long nanos = System.nanoTime() - started;
+		return search.best == null ? new Via(search.failure, null, nanos) : new Via(Outcome.FOUND, search.best, nanos);
+	}
+
+	/** One {@link #find}: its inputs, the best route so far, and the furthest failure so far. */
+	private static final class Search
+	{
+		private final SiteGraph graph;
+		private final CollisionMap collision;
+		private final PreparedTarget target;
+		private final int start;
+		private final StartOverlay startOverlay;
+		private final SearchRestrictions restrictions;
+		private final GoalTest goal;
+		private final BooleanSupplier cancelled;
+		private AStarRoute best;
+		private Outcome failure = Outcome.UNUSABLE;
+
+		Search(SiteGraph graph, CollisionMap collision, PreparedTarget target, int start, StartOverlay startOverlay,
+			SearchRestrictions restrictions, GoalTest goal, BooleanSupplier cancelled)
+		{
+			this.graph = graph;
+			this.collision = collision;
+			this.target = target;
+			this.start = start;
+			this.startOverlay = startOverlay;
+			this.restrictions = restrictions;
+			this.goal = goal;
+			this.cancelled = cancelled;
+		}
+
+		private PreparedRoutingAccount account()
+		{
+			return target.overlay().account();
+		}
+
+		/** Tries each teleport in {@code vias}, cast at the start or after the nearest bank; false if cancelled. */
+		boolean teleports(Collection<Transport> vias, BankVisitState layer)
+		{
 			for (Transport via : vias)
 			{
 				if (via.getOrigin() != Transport.UNDEFINED_ORIGIN
-					|| globalCost(account, TeleportCapability.ALL, layer, via) < 0) continue;
-				if (cancelled.getAsBoolean()) return new Via(Outcome.CANCELLED, null, System.nanoTime() - started);
-				AStarRoute leg1 = teleportLeg1(graph, collision, account, start, startOverlay, via, layer,
+					|| globalCost(account(), TeleportCapability.ALL, layer, via) < 0) continue;
+				if (cancelled.getAsBoolean()) return false;
+				AStarRoute leg1 = teleportLeg1(graph, collision, account(), start, startOverlay, via, layer,
 					restrictions, cancelled);
-				int castFrom = leg1 == null ? start : leg1.steps().get(leg1.size() - 1).getPackedPosition();
-				int viaCost = leg1 == null ? -1 : globalCost(account, TeleportCapability.at(castFrom), layer, via);
+				int castFrom = leg1 == null ? start : last(leg1);
+				int viaCost = leg1 == null ? -1 : globalCost(account(), TeleportCapability.at(castFrom), layer, via);
 				if (viaCost < 0)
 				{
-					failure = worse(failure, Outcome.NO_ROUTE_TO_IT);
+					fail(Outcome.NO_ROUTE_TO_IT);
 					continue;
 				}
-				AStarRoute route = finish(target, leg1, viaCost, via, layer, TeleportCapability.at(castFrom),
-					restrictions, goal, cancelled);
-				if (route != null) best = better(best, route);
-				else failure = worse(failure, cancelled.getAsBoolean() ? Outcome.CANCELLED : Outcome.NO_ROUTE_FROM_IT);
+				finish(leg1, viaCost, via, layer, TeleportCapability.at(castFrom));
 			}
-			// Transports with origins: one search to whichever origin is nearest.
+			return true;
+		}
+
+		/**
+		 * Tries the transports in {@code vias} that have an origin: one search to whichever origin is
+		 * nearest, then on from each landing there. False if cancelled.
+		 */
+		boolean fromOrigins(Collection<Transport> vias, BankVisitState layer)
+		{
 			Map<Integer, List<Transport>> byOrigin = new HashMap<>();
 			Map<Transport, Integer> costs = new HashMap<>();
 			for (Transport via : vias)
 			{
 				if (via.getOrigin() == Transport.UNDEFINED_ORIGIN) continue;
-				int cost = localCost(account, layer, via);
+				int cost = localCost(account(), layer, via);
 				if (cost < 0) continue;
 				costs.put(via, cost);
 				byOrigin.computeIfAbsent(via.getOrigin(), o -> new ArrayList<>()).add(via);
 			}
-			if (byOrigin.isEmpty()) continue;
-			if (cancelled.getAsBoolean()) return new Via(Outcome.CANCELLED, null, System.nanoTime() - started);
-			PreparedTarget leg = PreparedTarget.prepare(graph, collision,
+			if (byOrigin.isEmpty()) return true;
+			if (cancelled.getAsBoolean()) return false;
+			PreparedTarget origins = PreparedTarget.prepare(graph, collision,
 				byOrigin.keySet().stream().mapToInt(Integer::intValue).toArray());
-			AStarForwardSearch.Result toOrigin = leg.search(start, cancelled, 1, restrictions,
+			AStarForwardSearch.Result toOrigin = origins.search(start, cancelled, 1, restrictions,
 				AStarForwardSearch.NO_PROGRESS, (tile, banked) -> banked == layer, startOverlay);
 			if (!toOrigin.reached())
 			{
-				failure = worse(failure, cancelled.getAsBoolean() ? Outcome.CANCELLED : Outcome.NO_ROUTE_TO_IT);
-				continue;
+				fail(Outcome.NO_ROUTE_TO_IT);
+				return true;
 			}
 			AStarRoute leg1 = toOrigin.route();
-			int reached = leg1.cost(leg1.size() - 1);
+			int reached = duration(leg1);
 			// One origin can lead to many landings (a fairy ring dials every code). Try them by the
 			// heuristic's lower bound and stop once none can beat the best found.
-			List<Transport> fromThere = new ArrayList<>(byOrigin.get(leg1.steps().get(leg1.size() - 1).getPackedPosition()));
+			List<Transport> fromThere = new ArrayList<>(byOrigin.get(last(leg1)));
 			Map<Transport, Integer> bounds = new HashMap<>();
 			for (Transport via : fromThere)
 				bounds.put(via, CostArithmetic.add(costs.get(via),
 					target.heuristic().estimate(collision, via.getDestination(), layer)));
-			fromThere.sort(java.util.Comparator.comparingInt(bounds::get));
+			fromThere.sort(Comparator.comparingInt(bounds::get));
 			for (Transport via : fromThere)
 			{
 				// An infinite estimate doesn't prove the landing unreachable (a tile the estimate
 				// can't attach), so those are tried last rather than skipped.
 				int bound = bounds.get(via);
 				if (best != null && bound != CostArithmetic.INF
-					&& CostArithmetic.add(reached, bound) >= best.cost(best.size() - 1)) continue;
-				AStarRoute route = finish(target, leg1, costs.get(via), via, layer, null, restrictions, goal, cancelled);
-				if (route != null) best = better(best, route);
-				else failure = worse(failure, cancelled.getAsBoolean() ? Outcome.CANCELLED : Outcome.NO_ROUTE_FROM_IT);
+					&& CostArithmetic.add(reached, bound) >= duration(best)) continue;
+				finish(leg1, costs.get(via), via, layer, null);
 			}
+			return true;
 		}
-		long nanos = System.nanoTime() - started;
-		return best == null ? new Via(failure, null, nanos) : new Via(Outcome.FOUND, best, nanos);
+
+		/** Leg 1, the transport, then the fastest route on from where it lands, kept if it is the best. */
+		private void finish(AStarRoute leg1, int viaCost, Transport via, BankVisitState layer,
+			TeleportCapability castWith)
+		{
+			AStarForwardSearch.Result leg2 = AStarForwardSearch.search(target.overlay(), target.heuristic(),
+				via.getDestination(), cancelled, true, 1, restrictions, AStarForwardSearch.NO_PROGRESS, goal,
+				StartOverlay.none(target.overlay().routingStatic()), layer);
+			if (!leg2.reached())
+			{
+				fail(Outcome.NO_ROUTE_FROM_IT);
+				return;
+			}
+			AStarRoute route = join(leg1, viaCost, via, layer, castWith, leg2.route());
+			if (best == null || duration(route) < duration(best)) best = route;
+		}
+
+		/** Keeps the failure that got furthest; see {@link Outcome}. A cancelled search says so. */
+		private void fail(Outcome outcome)
+		{
+			Outcome actual = cancelled.getAsBoolean() ? Outcome.CANCELLED : outcome;
+			if (actual.ordinal() > failure.ordinal()) failure = actual;
+		}
 	}
 
-	/** Leg 1, the transport, then the fastest route on from where it lands; null when there is none. */
-	private static AStarRoute finish(PreparedTarget target, AStarRoute leg1, int viaCost, Transport via,
-		BankVisitState layer, TeleportCapability castWith, SearchRestrictions restrictions, GoalTest goal,
-		BooleanSupplier cancelled)
+	private static int duration(AStarRoute route)
 	{
-		AStarForwardSearch.Result leg2 = AStarForwardSearch.search(target.overlay(), target.heuristic(),
-			via.getDestination(), cancelled, true, 1, restrictions, AStarForwardSearch.NO_PROGRESS, goal,
-			StartOverlay.none(target.overlay().routingStatic()), layer);
-		return leg2.reached() ? join(leg1, viaCost, via, layer, castWith, leg2.route()) : null;
+		return route.cost(route.size() - 1);
 	}
 
-	private static AStarRoute better(AStarRoute best, AStarRoute candidate)
+	private static int last(AStarRoute route)
 	{
-		return best == null || candidate.cost(candidate.size() - 1) < best.cost(best.size() - 1) ? candidate : best;
-	}
-
-	/** The more telling of two failures: getting further along beats failing sooner. */
-	private static Outcome worse(Outcome a, Outcome b)
-	{
-		return a.ordinal() >= b.ordinal() ? a : b;
+		return route.steps().get(route.size() - 1).getPackedPosition();
 	}
 
 	/**
@@ -239,7 +281,7 @@ public final class ViaRoutes
 		return row == via || row != null && row.getOrigin() == via.getOrigin()
 			&& row.getDestination() == via.getDestination() && row.getType() == via.getType()
 			&& row.getDuration() == via.getDuration()
-			&& java.util.Objects.equals(row.getDisplayInfo(), via.getDisplayInfo())
-			&& java.util.Objects.equals(row.getObjectInfo(), via.getObjectInfo());
+			&& Objects.equals(row.getDisplayInfo(), via.getDisplayInfo())
+			&& Objects.equals(row.getObjectInfo(), via.getObjectInfo());
 	}
 }

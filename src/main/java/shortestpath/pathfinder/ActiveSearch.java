@@ -1,6 +1,8 @@
 package shortestpath.pathfinder;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
+import shortestpath.transport.Transport;
 
 /**
  * The plugin-facing handle for an active route search.
@@ -65,12 +67,6 @@ public interface ActiveSearch extends Runnable
 		return List.of();
 	}
 
-	/** Whether {@link #getAlternatives()} is final for this search. */
-	default boolean isAlternativesLoaded()
-	{
-		return false;
-	}
-
 	/** Which route {@link #getPath()} shows: 0 the search's own, then the alternatives in order. */
 	default int getSelectedRoute()
 	{
@@ -92,14 +88,14 @@ public interface ActiveSearch extends Runnable
 	 * The fastest route taking one of {@code vias} for this completed search, searched on the
 	 * calling thread and shown when found; backends without it find none.
 	 */
-	default ViaRoute findVia(Collection<shortestpath.transport.Transport> vias)
+	default ViaRoute findVia(Collection<Transport> vias)
 	{
-		return new ViaRoute(shortestpath.pathfinder.astar.ViaRoutes.Outcome.NO_ROUTE_FROM_IT, null, -1);
+		return ViaRoute.failed(ViaRoute.Outcome.NO_ROUTE_FROM_IT);
 	}
 
 	/** As {@link #findVia} without showing the route; {@code stop} abandons the search. */
-	default ViaRoute previewVia(Collection<shortestpath.transport.Transport> vias,
-		java.util.function.BooleanSupplier stop)
+	default ViaRoute previewVia(Collection<Transport> vias,
+		BooleanSupplier stop)
 	{
 		return findVia(vias);
 	}

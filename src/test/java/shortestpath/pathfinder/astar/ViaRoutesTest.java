@@ -21,6 +21,7 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import shortestpath.pathfinder.ViaRoute;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -47,7 +48,7 @@ public class ViaRoutesTest
 		Transport slower = local(SLOWER, TARGET, 113);
 		ViaRoutes.Via via = via(slower, teleport(FAST), local(FAST, TARGET, 98), teleport(SLOWER), slower);
 
-		assertEquals(ViaRoutes.Outcome.FOUND, via.outcome());
+		assertEquals(ViaRoute.Outcome.FOUND, via.outcome());
 		assertEquals(115, via.duration());
 		assertEquals(List.of(START, SLOWER, TARGET), tiles(via.route()));
 		assertSame(slower, via.route().steps().get(2).getTransport());
@@ -89,7 +90,7 @@ public class ViaRoutesTest
 	{
 		ViaRoutes.Via via = via(local(SLOWER, TARGET, 1), teleport(FAST), local(FAST, TARGET, 98));
 
-		assertEquals(ViaRoutes.Outcome.UNUSABLE, via.outcome());
+		assertEquals(ViaRoute.Outcome.UNUSABLE, via.outcome());
 		assertNull(via.route());
 	}
 
@@ -97,7 +98,7 @@ public class ViaRoutesTest
 	public void aTransportNothingReachesHasNoRouteToIt()
 	{
 		Transport stranded = local(NOWHERE, TARGET, 1);
-		assertEquals(ViaRoutes.Outcome.NO_ROUTE_TO_IT,
+		assertEquals(ViaRoute.Outcome.NO_ROUTE_TO_IT,
 			via(stranded, teleport(FAST), local(FAST, TARGET, 98), stranded).outcome());
 	}
 
@@ -106,7 +107,7 @@ public class ViaRoutesTest
 	{
 		// No teleports: one cast from anywhere would leave NOWHERE.
 		Transport away = local(START, NOWHERE, 1);
-		assertEquals(ViaRoutes.Outcome.NO_ROUTE_FROM_IT,
+		assertEquals(ViaRoute.Outcome.NO_ROUTE_FROM_IT,
 			via(away, local(START, FAST, 2), local(FAST, TARGET, 98), away).outcome());
 	}
 
@@ -164,8 +165,8 @@ public class ViaRoutesTest
 				: toIt + chosen.getDuration() + fromIt;
 
 			ViaRoutes.Via via = via(tiles, start, target, chosen, transports.toArray(new Transport[0]));
-			assertEquals("graph " + graph, expected != CostArithmetic.INF, via.outcome() == ViaRoutes.Outcome.FOUND);
-			if (via.outcome() != ViaRoutes.Outcome.FOUND) continue;
+			assertEquals("graph " + graph, expected != CostArithmetic.INF, via.outcome() == ViaRoute.Outcome.FOUND);
+			if (via.outcome() != ViaRoute.Outcome.FOUND) continue;
 			found++;
 			assertEquals("graph " + graph, expected, via.duration());
 			assertTrue("graph " + graph + " takes it",

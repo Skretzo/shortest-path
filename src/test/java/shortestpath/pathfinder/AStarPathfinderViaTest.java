@@ -32,7 +32,6 @@ public class AStarPathfinderViaTest
 		PathfinderResult firstResult = search.getResult();
 		search.findVia(List.of(global(NEAR, 5)));
 
-		assertTrue(search.isAlternativesLoaded());
 		assertEquals(1, search.getAlternatives().size());
 		search.selectRoute(0);
 		assertSame(first, search.getPath());
@@ -82,7 +81,7 @@ public class AStarPathfinderViaTest
 	public void theHotkeyMessageSaysWhatIsShowing() throws Exception
 	{
 		AStarPathfinder search = search(global(TARGET, 2), global(NEAR, 5), local(NEAR, TARGET, 3));
-		assertEquals("No alternative routes for this path.", RouteChoices.describeSelected(search));
+		assertEquals("Only one route. Use Why not on the world map to compare another.", RouteChoices.describeSelected(search));
 		search.findVia(List.of(global(NEAR, 5)));
 		search.selectRoute(0);
 		assertEquals("Route 1 of 2: fastest, 2 ticks.", RouteChoices.describeSelected(search));
@@ -91,7 +90,7 @@ public class AStarPathfinderViaTest
 
 		AStarPathfinder alone = search(global(TARGET, 2));
 
-		assertEquals("No alternative routes for this path.", RouteChoices.describeSelected(alone));
+		assertEquals("Only one route. Use Why not on the world map to compare another.", RouteChoices.describeSelected(alone));
 		assertFalse(alone.getAlternatives().iterator().hasNext());
 	}
 
@@ -104,7 +103,7 @@ public class AStarPathfinderViaTest
 		assertTrue("a normal search generates no alternatives", search.getAlternatives().isEmpty());
 
 		ViaRoute preview = search.previewVia(List.of(via), () -> false);
-		assertEquals(shortestpath.pathfinder.astar.ViaRoutes.Outcome.FOUND, preview.getOutcome());
+		assertEquals(ViaRoute.Outcome.FOUND, preview.getOutcome());
 		assertSame(first, search.getPath());
 		assertTrue(search.getAlternatives().isEmpty());
 		assertEquals(-1, preview.getRouteNumber());

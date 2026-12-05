@@ -8,7 +8,7 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.AlternativeRoute;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
-import shortestpath.WorldPointUtil;
+import shortestpath.transport.Journeys;
 import shortestpath.transport.Transport;
 
 /** How a search's routes read to the player. */
@@ -48,22 +48,11 @@ public final class RouteChoices
 		{
 			AlternativeRoute alternative = alternatives.get(i);
 			String extra = (alternative.getExtraCost() < 0 ? "" : "+") + alternative.getExtraCost() + " ticks";
-			String title = alternative.getVia() == null ? extra : "Via " + label(alternative.getVia()) + ", " + extra;
+			String title = "Via " + label(alternative.getVia()) + ", " + extra;
 			choices.add(new Choice(i + 1, title, alternative.getPathCost() + " ticks",
 				journeys(alternative.getPathSteps()), selected == i + 1));
 		}
 		return choices;
-	}
-
-	/** A teleport or a jump over eight tiles; doors and stairs are not route choices. */
-	public static boolean isJourney(Transport transport)
-	{
-		int origin = transport.getOrigin();
-		if (origin == Transport.UNDEFINED_ORIGIN || origin == Transport.LOCATION_PERMUTATION) return true;
-		int destination = transport.getDestination();
-		return Math.max(Math.abs(WorldPointUtil.unpackWorldX(origin) - WorldPointUtil.unpackWorldX(destination)),
-			Math.abs(WorldPointUtil.unpackWorldY(origin) - WorldPointUtil.unpackWorldY(destination)))
-			> 8;
 	}
 
 	static String journeys(List<PathStep> path)
@@ -78,7 +67,7 @@ public final class RouteChoices
 				parts.add("Bank");
 			}
 			Transport transport = step.getTransport();
-			if (transport != null && isJourney(transport))
+			if (transport != null && Journeys.isJourney(transport))
 			{
 				parts.add(label(transport));
 			}
@@ -105,8 +94,7 @@ public final class RouteChoices
 		List<AlternativeRoute> alternatives = search.getAlternatives();
 		if (alternatives.isEmpty())
 		{
-			return search.isAlternativesLoaded() ? "No alternative routes for this path."
-				: "Still looking for alternative routes.";
+			return "Only one route. Use Why not on the world map to compare another.";
 		}
 		int selected = search.getSelectedRoute();
 		String route = "Route " + (selected + 1) + " of " + (alternatives.size() + 1) + ": ";
