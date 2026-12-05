@@ -272,8 +272,8 @@
 3054 3382 0	3065 9951 0	Climb-down Staircase 24249						1	
 3065 9951 0	3053 3382 0	Leave Old passageway 31892						1	
 3053 3382 0	3065 9951 0	Climb-down Staircase 24249						1	
-3065 9952 0	3053 3382 0	Leave Old passageway 31892						1	
-3014 9952 0	3038 3382 0	Leave Old passageway 31892						1	
+3065 9952 0	3053 3382 0	Leave Old passageway 31892							
+3014 9952 0	3038 3382 0	Leave Old passageway 31892							
 3038 3382 0	3014 9951 0	Climb-down Staircase 24248						1	
 3014 9951 0	3038 3382 0	Leave Old passageway 31892						1	
 3037 3382 0	3014 9951 0	Climb-down Staircase 24248						1	
@@ -469,11 +469,11 @@
 # Skavid Caves Island									
 2500 2988 0	2576 3029 0	Enter Cave entrance 2811						2	
 2576 3029 0	2500 2988 0	Climb-down Ladder 2812						2	
-2499 2988 0	2576 3029 0	Enter Cave entrance 2811						2	
+2499 2988 0	2576 3029 0	Enter Cave entrance 2811							
 2575 3028 0	2500 2988 0	Climb-down Ladder 2812						2	
-2501 2989 0	2576 3029 0	Enter Cave entrance 2811						2	
+2501 2989 0	2576 3029 0	Enter Cave entrance 2811							
 2575 3030 0	2500 2988 0	Climb-down Ladder 2812						2	
-2498 2989 0	2576 3029 0	Enter Cave entrance 2811						2	
+2498 2989 0	2576 3029 0	Enter Cave entrance 2811							
 2574 3029 0	2500 2988 0	Climb-down Ladder 2812						2	
 									
 # Yanille									
@@ -1199,11 +1199,11 @@
 3304 3124 0	3013 3180 0	Talk-to Shantay 4642						4	Shantay Pass arrest
 3322 3138 0	3322 3138 1	Climb-up Ladder 21781						2	
 3322 3138 1	3322 3138 0	Climb-down Ladder 21782						2	
-3312 3184 0	3314 3185 1	Climb-up Staircase 16671						1	
-3314 3185 1	3313 3184 0	Climb-down Staircase 16673						1	
-3313 3184 0	3314 3185 1	Climb-up Staircase 16671						1	
-3314 3185 0	3314 3185 1	Climb-up Staircase 16671						1	
-3314 3186 0	3314 3185 1	Climb-up Staircase 16671						1	
+3312 3184 0	3314 3185 1	Climb-up Staircase 16671							
+3314 3185 1	3313 3184 0	Climb-down Staircase 16673							
+3313 3184 0	3314 3185 1	Climb-up Staircase 16671							
+3314 3185 0	3314 3185 1	Climb-up Staircase 16671							
+3314 3186 0	3314 3185 1	Climb-up Staircase 16671							
 3285 3165 0	3285 3165 1	Climb-up Ladder 16683						2	
 3285 3165 1	3285 3165 0	Climb-down Ladder 16679						2	
 3284 3166 0	3284 3166 1	Climb-up Ladder 16683						2	
@@ -1376,15 +1376,15 @@
 2917 3437 0	2919 3438 0	Climb-over Stile 993						6	
 2918 3437 0	2916 3438 0	Climb-over Stile 993						6	
 2917 3439 0	2919 3438 0	Climb-over Stile 993						6	
-2898 3427 0	2898 3427 1	Climb-up Staircase 16671						1	
-2898 3427 1	2897 3428 0	Climb-down Staircase 16673						1	
-2897 3428 0	2898 3427 1	Climb-up Staircase 16671						1	
-2897 3429 0	2898 3427 1	Climb-up Staircase 16671						1	
-2898 3430 0	2898 3427 1	Climb-up Staircase 16671						1	
-2899 3430 0	2898 3427 1	Climb-up Staircase 16671						1	
-2899 3427 0	2898 3427 1	Climb-up Staircase 16671						1	
-2900 3428 0	2898 3427 1	Climb-up Staircase 16671						1	
-2900 3429 0	2898 3427 1	Climb-up Staircase 16671						1	
+2898 3427 0	2898 3427 1	Climb-up Staircase 16671							
+2898 3427 1	2897 3428 0	Climb-down Staircase 16673							
+2897 3428 0	2898 3427 1	Climb-up Staircase 16671							
+2897 3429 0	2898 3427 1	Climb-up Staircase 16671							
+2898 3430 0	2898 3427 1	Climb-up Staircase 16671							
+2899 3430 0	2898 3427 1	Climb-up Staircase 16671							
+2899 3427 0	2898 3427 1	Climb-up Staircase 16671							
+2900 3428 0	2898 3427 1	Climb-up Staircase 16671							
+2900 3429 0	2898 3427 1	Climb-up Staircase 16671							
 2900 3473 0	2901 3473 0	Open Door 2861						1	
 2901 3473 0	2900 3473 0	Open Door 2861						1	
 2906 3468 0	2906 3472 1	Walk-up Staircase 24672							
@@ -1512,8 +1512,8 @@
 2518 9994 0	2510 3644 0	Climb Iron ladder 4384						2	
 2515 10005 0	2515 10008 0	Climb Iron ladder 4384						2	
 2515 10008 0	2515 10005 0	Climb Iron ladder 4383						2	
-2516 10002 0	2516 10003 0	Open Strange wall 4384						2	
-2513 10003 0	2513 10002 0	Open Strange wall 4384						2	
+2516 10002 0	2516 10003 0	Open Strange wall 4384							
+2513 10003 0	2513 10002 0	Open Strange wall 4384							
 									
 # Dwarf Cannon Quest area									
 2569 3441 0	2569 3441 1	Climb-up Ladder 16683						2	
@@ -1542,15 +1542,15 @@
 2554 3474 0	2555 3474 0	Open Gate 15605							
 									
 # Tourist Information Center									
-2518 3431 0	2518 3431 1	Climb-up Staircase 16671						1	
-2518 3431 1	2519 3430 0	Climb-down Staircase 16673						1	
-2519 3430 0	2518 3431 1	Climb-up Staircase 16671						1	
-2519 3429 0	2518 3431 1	Climb-up Staircase 16671						1	
-2518 3428 0	2518 3431 1	Climb-up Staircase 16671						1	
-2517 3428 0	2518 3431 1	Climb-up Staircase 16671						1	
-2517 3431 0	2518 3431 1	Climb-up Staircase 16671						1	
-2516 3430 0	2518 3431 1	Climb-up Staircase 16671						1	
-2516 3429 0	2518 3431 1	Climb-up Staircase 16671						1	
+2518 3431 0	2518 3431 1	Climb-up Staircase 16671							
+2518 3431 1	2519 3430 0	Climb-down Staircase 16673							
+2519 3430 0	2518 3431 1	Climb-up Staircase 16671							
+2519 3429 0	2518 3431 1	Climb-up Staircase 16671							
+2518 3428 0	2518 3431 1	Climb-up Staircase 16671							
+2517 3428 0	2518 3431 1	Climb-up Staircase 16671							
+2517 3431 0	2518 3431 1	Climb-up Staircase 16671							
+2516 3430 0	2518 3431 1	Climb-up Staircase 16671							
+2516 3429 0	2518 3431 1	Climb-up Staircase 16671							
 2517 3426 1	2516 3423 0	Climb-down Staircase 16667						1	
 2516 3423 0	2517 3426 1	Climb-up Staircase 16668						1	
 									
@@ -2182,7 +2182,7 @@
 3601 3214 0	3601 3216 1	Climb-up Ladder 17974						2	
 3598 3215 0	3598 3220 0	Climb-into Trapdoor tunnel 18083						1	
 3598 3220 0	3598 3215 0	Climb-into Tunnel 18085						1	
-3597 3219 0	3598 3215 0	Climb-into Tunnel 18085						1	
+3597 3219 0	3598 3215 0	Climb-into Tunnel 18085							
 3594 3223 0	3595 3223 1	Climb-up Shelf 18086							
 3595 3223 1	3594 3223 0	Climb-down Shelf 18087							
 3596 3223 1	3597 3223 1	Crawl-under Wall 18088							
@@ -4255,7 +4255,7 @@
 3432 9897 0	3431 9897 0	Open Gate 3445							
 3360 9904 0	3440 9899 0	Climb-up Ladder 12764						2	
 3440 9899 0	3360 9904 0	Climb-down Trapdoor 12762						1	
-3440 9887 0	3423 3485 0	Pass-through Holy barrier 3443						1	
+3440 9887 0	3423 3485 0	Pass-through Holy barrier 3443							
 3423 3485 0	3440 9887 0	Climb-down Trapdoor 3433						1	
 3422 3484 0	3440 9887 0	Climb-down Trapdoor 3433						1	
 3408 3489 0	3409 3489 0	Open Large door 3489						1	
@@ -4765,8 +4765,8 @@
 2827 3646 0	2823 10050 0	Open Secret Door 3762						1	
 2823 10050 0	2827 3646 0	Open Exit 3761						1	
 2828 3646 0	2823 10050 0	Open Secret Door 3762						1	
-2824 10050 0	2827 3646 0	Open Exit 3761						1	
-2825 10050 0	2827 3646 0	Open Exit 3761						1	
+2824 10050 0	2827 3646 0	Open Exit 3761							
+2825 10050 0	2827 3646 0	Open Exit 3761							
 2852 10105 0	2852 10109 1	Climb-up Stone Staircase 3788							
 2852 10109 1	2852 10105 0	Climb-down Stone Staircase 3789							
 2853 10105 0	2852 10109 1	Climb-up Stone Staircase 3788							
