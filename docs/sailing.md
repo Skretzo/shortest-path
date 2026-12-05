@@ -170,12 +170,56 @@ A route that ends at sea ends on its last drawn tile. It counts as arrived once
 the boat is within its hull's reach of the target
 (`AStarPathfinder.sailingArrivedTarget`).
 
-## Known gaps
+## What is simplified, and how it could be improved
 
-- Flood times ignore turning. Stored legs include it.
-- Avoiding the Wilderness and league region gates are not applied to stored
-  legs or floods.
-- The boarding and docking times and the docking box are estimates.
-- Fit is judged per tile: the boat fits there facing *some* heading. A flood
-  path can squeeze through a gap a turning boat could not. Stored legs are
-  exact.
+An earlier design (#937) searched the sea tile by tile and heading by heading,
+inside the A* search itself, for every route. This version moves the hard
+work offline into stored legs, and uses a cheap flood for the rest. On the
+sailing benchmark it finds the same 253 of 299 routes, with costs within 0.3%
+on average and 2 ticks at worst. It adds about 9k tokens instead of about 25k.
+
+The model is deliberately rough in the places below. Each one is a known
+trade-off, not a bug, and each says what a better version would do.
+
+- **Flood trips ignore turning.** Trips to or from open water price a boat as
+  a point that turns for free, so their times can be a few ticks short, and
+  the drawn line is straightened afterwards rather than steered.
+  *Improvement:* add a cost per corner of the drawn line. Or, for the one
+  trip a route actually uses, run a heading-aware search after the route is
+  found. The offline leg search (`SteeredSearch`, in the test sources) already
+  does this.
+- **Fit is judged per tile.** A tile counts as water for a boat kind if the
+  hull fits there facing *some* heading. So a flood can squeeze through a gap
+  that a turning boat could not. Stored legs check the real hull, so this only
+  affects flood trips. *Improvement:* the same heading-aware search as above,
+  or keep a fit flag per heading.
+- **Only the nearest moorings are tried.** A target at sea, or a boat at sea,
+  is joined to its 4 nearest usable moorings (plus a 25% margin), not to all of
+  them. A faster route through a more distant harbour could be missed.
+  *Improvement:* raise `NEAREST_MOORINGS`, or keep flooding until the time
+  passes the best route found so far.
+- **Legs are sailed at one speed.** Stored legs are worked out at the fastest
+  hull speed, and a slower boat follows the same line, scaled by its speed. At
+  some speeds the in-between headings point a degree or two differently, so a
+  slow boat's best line may differ slightly. *Improvement:* store legs per hull
+  speed. There are only four, at the cost of a bigger data file.
+- **Boats don't move during a route.** After a route sails a boat from A to
+  B, the model still has that boat at A. Speed is always the base speed: no
+  boosts, wind or acceleration. *Improvement:* carry each boat's position in
+  the search state. This would make the search state much bigger, so it's only
+  worth it if multi-leg sailing routes matter.
+- **Timings and docking range are estimates.** Boarding takes 12 ticks and
+  docking 8, and every mooring docks within a 17 × 17 box. *Improvement:*
+  measure them in game, and read each mooring's real docking area from its dock
+  buoys.
+- **Area gates are not applied at sea.** Avoiding the Wilderness and league
+  region restrictions don't affect stored legs or floods. *Improvement:* record
+  which gated areas each leg crosses, as legs already record restricted sea
+  areas, and skip the ones the settings rule out. Check flood steps the same
+  way.
+- **No teleporting from the boat.** A route that starts aboard must dock
+  before it can teleport. *Improvement:* if the game allows it, offer the
+  start's teleports from the boat too.
+- **Moorings are hand-maintained.** `moorings.tsv` is built from the wiki and
+  another plugin's data, and Wyrmscraig Cavern is missing. *Improvement:* read
+  the moorings, and their requirements, from the game cache in the tooling.
