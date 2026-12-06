@@ -1,30 +1,19 @@
 package shortestpath.overlay;
 
 import com.google.inject.Inject;
-import java.awt.Dimension;
-import java.awt.Graphics2D;
+import java.awt.*;
+import java.util.*;
 import java.util.List;
-import java.util.Objects;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
-import net.runelite.api.Client;
-import net.runelite.api.NPC;
-import net.runelite.api.ObjectComposition;
-import net.runelite.api.Tile;
-import net.runelite.api.TileObject;
-import net.runelite.api.WorldView;
+import java.util.stream.*;
+import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.outline.ModelOutlineRenderer;
-import shortestpath.PrimitiveIntList;
-import shortestpath.WorldPointUtil;
-import shortestpath.pathfinder.ActiveSearch;
-import shortestpath.pathfinder.PathStep;
+import shortestpath.*;
+import shortestpath.pathfinder.*;
 import shortestpath.presentation.PathAnnotator;
-import shortestpath.scheduler.PathRenderState;
-import shortestpath.scheduler.PathScheduler;
-import shortestpath.settings.ConfigKey;
-import shortestpath.settings.Settings;
+import shortestpath.scheduler.*;
+import shortestpath.settings.*;
 import shortestpath.transport.Transport;
 
 /**
