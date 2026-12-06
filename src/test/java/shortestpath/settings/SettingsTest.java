@@ -59,6 +59,13 @@ public class SettingsTest
 	}
 
 	@Test
+	public void mixedTeleportModeLabelOverrides()
+	{
+		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and Bank (perm)"));
+		assertEquals(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+	}
+
+	@Test
 	public void overridesAreKeptVerbatimForTheEcho()
 	{
 		Map<String, Object> payload = Map.of("notAKey", 1, "useBoats", false);
