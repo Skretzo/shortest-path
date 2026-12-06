@@ -326,6 +326,48 @@ public class PathfinderTest
 		assertMorUlRekDoorAvailability(true);
 	}
 
+	@Test
+	public void abyssRiftExitsToKourendFollowTheAltarVarbits()
+	{
+		// 0 = locked, 1 = runes crafted at the Kourend altar, 2 = dark essence used on the rift.
+		int soulRift = WorldPointUtil.packWorldPoint(3050, 4829, 0);
+		int bloodRift = WorldPointUtil.packWorldPoint(3027, 4834, 0);
+		int soulAltar = WorldPointUtil.packWorldPoint(1816, 3856, 0);
+		int bloodAltarKourend = WorldPointUtil.packWorldPoint(1719, 3829, 0);
+		int bloodAltarTrue = WorldPointUtil.packWorldPoint(3229, 4834, 0);
+		for (int state : new int[]{0, 1, 2})
+		{
+			setupInventory();
+			setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(
+				VarbitID.ZEAH_SOUL_ALTAR_UNLOCKED, state, VarbitID.ZEAH_BLOOD_ALTAR_UNLOCKED, state));
+			PrimitiveIntHashMap<Transport[]> carried = pathfinderConfig.getTransportsPacked(BankVisitState.CARRIED);
+			assertEquals("soul rift at " + state, state == 2, hasTransportTo(carried, soulRift, soulAltar));
+			assertEquals("Kourend blood altar at " + state, state == 2, hasTransportTo(carried, bloodRift, bloodAltarKourend));
+			assertTrue("true blood altar at " + state, hasTransportTo(carried, bloodRift, bloodAltarTrue));
+		}
+	}
+
+	@Test
+	public void abyssRiftSidesUnlockIndependently()
+	{
+		int soulRift = WorldPointUtil.packWorldPoint(3050, 4829, 0);
+		int bloodRift = WorldPointUtil.packWorldPoint(3027, 4834, 0);
+		int soulAltar = WorldPointUtil.packWorldPoint(1816, 3856, 0);
+		int bloodAltarKourend = WorldPointUtil.packWorldPoint(1719, 3829, 0);
+		int bloodAltarTrue = WorldPointUtil.packWorldPoint(3229, 4834, 0);
+		for (int[] states : new int[][]{{2, 0}, {0, 2}})
+		{
+			setupInventory();
+			setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(
+				VarbitID.ZEAH_SOUL_ALTAR_UNLOCKED, states[0], VarbitID.ZEAH_BLOOD_ALTAR_UNLOCKED, states[1]));
+			PrimitiveIntHashMap<Transport[]> carried = pathfinderConfig.getTransportsPacked(BankVisitState.CARRIED);
+			assertEquals("soul rift with soul " + states[0], states[0] == 2, hasTransportTo(carried, soulRift, soulAltar));
+			assertEquals("Kourend blood altar with blood " + states[1], states[1] == 2,
+				hasTransportTo(carried, bloodRift, bloodAltarKourend));
+			assertTrue("true blood altar", hasTransportTo(carried, bloodRift, bloodAltarTrue));
+		}
+	}
+
 	private void assertMorUlRekDoorAvailability(boolean entryAllowed)
 	{
 		int entries = 0;
