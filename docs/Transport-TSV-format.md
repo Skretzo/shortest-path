@@ -79,7 +79,7 @@ Other columns (for example, `menuOption menuTarget objectID`) may appear and are
     - In an OR group the unlock is a relief alternative, e.g. `AXE=1|UNLOCK_CANOE_AXE=1` accepts a carried axe or an axe stored at a canoe station.
     - As an ANDed requirement it is a gate, e.g. `13393=1&UNLOCK_XERICS_HONOUR=1` requires carrying Xeric's talisman *and* having earned Xeric's Honour; the gate applies even when item evaluation is skipped (teleportation-item modes).
     - Names are case-insensitive (the cell is uppercased before parsing), but unlike unknown item names, an unknown `UNLOCK_*` name is a loud parse error that fails the row — it never silently drops the requirement. Unlock tokens must be exactly `=1`; any other form (`=0`, `=2`, `=01`, `=+1`, a missing or extra `=`) skips the row with a warning.
-    - Current names: `UNLOCK_CANOE_AXE` (axe stored at a canoe station), `UNLOCK_DRAGONTOOTH` (Dragontooth Island free passage), `UNLOCK_XERICS_HONOUR` (Xeric's Honour), `UNLOCK_KARAMJA_ELITE` (free hardwood grove entry from Karamja elite diary completion), `UNLOCK_MOR_UL_REK` (permanent inner-city access after showing a fire cape), `UNLOCK_BALLOON_LOG_BASKET` (logs stored in the shared balloon-station basket — relief for the destination log, e.g. `1511=1|UNLOCK_BALLOON_LOG_BASKET=1`, not a standalone gate).
+    - Current names: `UNLOCK_CANOE_AXE` (axe stored at a canoe station), `UNLOCK_DRAGONTOOTH` (Dragontooth Island free passage), `UNLOCK_XERICS_HONOUR` (Xeric's Honour), `UNLOCK_KARAMJA_ELITE` (free hardwood grove entry from Karamja elite diary completion), `UNLOCK_BALLOON_LOG_BASKET` (logs stored in the shared balloon-station basket — relief for the destination log, e.g. `1511=1|UNLOCK_BALLOON_LOG_BASKET=1`, not a standalone gate).
 - `teleportation_items.tsv` and `teleportation_tablets.tsv` only: every numeric item id feeds `teleport_restrictions.tsv`, the generated family map behind the config panel's restriction checklist. After adding or removing an id, run `python3 scripts/generate_teleport_restrictions.py` and commit the regenerated file — `TransportDataLintTest` fails the build when the two drift apart.
 
 ### Quests
@@ -121,6 +121,7 @@ Notes: display labels sometimes include an index or letter prefix used by in-gam
   - bitmask: `4560&2`
   - with at-sign: `892@30`. This varbit represents a real-time countdown in minutes (wall-clock minutes, not in-game minutes) (e.g., the Lumbridge Home Teleport timer).
 - Meaning: conditions read from client state. Each clause is parsed against supported operators and must be of the form `ID<op>VALUE` with numeric `ID` and `VALUE`.
+- All clauses must hold. For an alternative requirement, add a second row for the same transport: each Mor Ul Rek hot vent door has a row with the fire capes in Items and a row with `5646>0` (inner-city access, set once a fire cape has been shown to a TzHaar-Ket guard).
 
 ### VarPlayers
 

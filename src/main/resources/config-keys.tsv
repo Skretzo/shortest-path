@@ -29,7 +29,6 @@ RESPAWN_PRIFDDINAS	respawnPrifddinas	boolean		false	ROUTE_INVALIDATING
 UNLOCK_CANOE_AXE	unlockCanoeAxe	boolean		false	ROUTE_INVALIDATING
 UNLOCK_XERICS_HONOUR	unlockXericsHonour	boolean		false	ROUTE_INVALIDATING
 UNLOCK_DRAGONTOOTH_PASSAGE	unlockDragontoothPassage	boolean		false	ROUTE_INVALIDATING
-UNLOCK_MOR_UL_REK	unlockMorUlRek	boolean		false	ROUTE_INVALIDATING
 INCLUDE_BANK_PATH	includeBankPath	boolean		false	ROUTE_INVALIDATING
 CURRENCY_THRESHOLD	currencyThreshold	int		100000	ROUTE_INVALIDATING
 CANCEL_INSTEAD	cancelInstead	boolean		false	DISPLAY_ONLY

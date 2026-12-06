@@ -236,20 +236,6 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "unlockMorUlRek",
-		name = "Mor Ul Rek Inner City Unlocked",
-		description = "Enable after showing a fire cape to a TzHaar-Ket guard to permanently unlock the inner city.<br>" +
-			"The plugin cannot currently detect this unlock automatically.<br>" +
-			"Once enabled, you do not need to carry a fire cape to use the hot vent doors",
-		position = 25,
-		section = sectionSettings
-	)
-	default boolean unlockMorUlRek()
-	{
-		return false;
-	}
-
-	@ConfigItem(
 		keyName = "respawnPrifddinas",
 		name = "Prifddinas Respawn Point",
 		description = "Enable if your respawn point is Prifddinas.<br>" +
