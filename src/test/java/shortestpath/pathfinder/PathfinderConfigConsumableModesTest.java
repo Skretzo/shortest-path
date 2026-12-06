@@ -29,9 +29,11 @@ import static org.mockito.Mockito.when;
 /**
  * Adversarial coverage for the consumable gate the teleportation-item modes
  * apply inside {@code hasRequiredItems}: consumable item teleports must stay
- * unusable under every {@code *_NON_CONSUMABLE} mode — whether carried,
- * banked, or owned under an all-items mode — while the ownership modes keep
- * evaluating the item pool and non-consumable items survive. The necklace of
+ * unusable under every mode that rejects consumables (the {@code *_NON_CONSUMABLE}
+ * modes except {@code INVENTORY_ALL_AND_BANK_NON_CONSUMABLE}, which uses
+ * carried consumables) — whether carried, banked, or owned under an all-items
+ * mode — while the ownership modes keep evaluating the item pool and
+ * non-consumable items survive. The necklace of
  * passage rows are consumable ({@code Consumable=T}); the eternal amulet of
  * glory rows are not.
  */

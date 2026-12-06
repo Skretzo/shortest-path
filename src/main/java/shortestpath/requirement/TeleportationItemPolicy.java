@@ -45,7 +45,8 @@ public final class TeleportationItemPolicy
 		 * pool evaluation — neither a rejection nor a bypass. Callers fall
 		 * through to the pool check; they must never treat this verdict as
 		 * {@code true}, or the inventory modes would resurrect transports the
-		 * pools would reject.
+		 * pools would reject. See {@link #EVALUATE_CARRIED_ITEMS} for the
+		 * variant that skips the bank-path pool.
 		 */
 		EVALUATE_ITEMS,
 
