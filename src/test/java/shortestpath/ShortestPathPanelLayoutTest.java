@@ -1467,14 +1467,17 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 		flushEdt();
+		// The row is open before the record lands, so its existing checkboxes have to resync.
+		JPanel row = restrictionRowByName("Ardougne Cloaks");
+		assertNotNull(row);
+		expandRow(row);
+		flushEdt();
 
 		int farmDest = WorldPointUtil.packWorldPoint(2665, 3374, 0);
 		config.setBlockedTeleportItemsValue("13121@" + farmDest);
 		settings.onConfigChanged(event("blockedTeleportItems"));
 		flushEdt();
 
-		JPanel row = restrictionRowByName("Ardougne Cloaks");
-		assertNotNull(row);
 		JCheckBox farm = optionBox(row, "Ardougne Farm");
 		JCheckBox monastery = optionBox(row, "Kandarin Monastery");
 		assertNotNull("Ardougne Farm option checkbox", farm);

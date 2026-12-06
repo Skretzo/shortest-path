@@ -182,6 +182,9 @@ public class BoatHullTest
 		// no goal tiles: a walking search is skipped outright, but a sailing search still runs — its
 		// hull covering the target doesn't need a walkable goal tile
 		config.set("unreachableTargetDistanceThreshold", 0);
+		// Without a goal the sailing search can only exhaust the sea. A zero cutoff ends it at the first
+		// node batch that gets no closer to the target, which is all this needs to see it ran.
+		config.set("calculationCutoff", 0);
 		pathfinderConfig.refresh();
 		int start = WorldPointUtil.packWorldPoint(2705, 3044, 0);
 		int target = WorldPointUtil.packWorldPoint(2705, 3050, 0);

@@ -23,6 +23,7 @@ public class TestPathfinderConfig extends PathfinderConfig
 	private final QuestState questState;
 	private final boolean bypassVarbitChecks;
 	private final boolean bypassVarPlayerChecks;
+	private final RefreshScopedClient reads;
 
 	public TestPathfinderConfig(Client client, ShortestPathConfig config)
 	{
@@ -32,15 +33,33 @@ public class TestPathfinderConfig extends PathfinderConfig
 	public TestPathfinderConfig(Client client, ShortestPathConfig config, QuestState questState,
 		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
 	{
-		super(client, config,
+		this(RefreshScopedClient.wrap(client), config, questState, bypassVarbitChecks, bypassVarPlayerChecks);
+	}
+
+	private TestPathfinderConfig(RefreshScopedClient reads, ShortestPathConfig config, QuestState questState,
+		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
+	{
+		super(reads.client(), config,
 			TestWorldData.map(),
 			TestWorldData.transports(),
 			TestWorldData.destinations(),
 			TestWorldData.filteredDestinations(),
 			TestWorldData.bankRequirements());
+		this.reads = reads;
 		this.questState = questState;
 		this.bypassVarbitChecks = bypassVarbitChecks;
 		this.bypassVarPlayerChecks = bypassVarPlayerChecks;
+	}
+
+	/**
+	 * Refreshes with the client's repeated player-state reads answered from a per-refresh cache;
+	 * see {@link RefreshScopedClient}. A refresh reads the same few dozen values thousands of times,
+	 * and through a Mockito mock those repeats cost far more than the refresh itself.
+	 */
+	@Override
+	public void refresh()
+	{
+		reads.during(super::refresh);
 	}
 
 	@Override

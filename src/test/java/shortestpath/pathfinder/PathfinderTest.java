@@ -1855,41 +1855,43 @@ public class PathfinderTest
 	{
 		// Same setup as the briefcase test but on a normal world: the enabled
 		// toggle must not leak seasonal transports into non-seasonal worlds.
-		config.set("useSeasonalTransports", true);
-		config.set("includeBankPath", true);
-		setupInventory();
-		setupEquipment();
-		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK,
-			new Item(30361, 1));
-
-		int civitasEastApproach = WorldPointUtil.packWorldPoint(1735, 3093, 0);
-		int catherbyBriefcase = WorldPointUtil.packWorldPoint(2807, 3442, 0);
-
-		Pathfinder pathfinder = runPathfinder(civitasEastApproach, catherbyBriefcase);
-
-		assertFalse("Seasonal transports must not be used on a non-seasonal world",
-			usedTransportType(pathfinder, TransportType.SEASONAL_TRANSPORTS));
+		assertSeasonalTransportsWithheldOn(EnumSet.noneOf(WorldType.class),
+			"Seasonal transports must not be usable on a non-seasonal world");
 	}
 
 	@Test
 	public void testSeasonalTransportsNotUsableOnDeadmanWorld()
 	{
 		// Deadman worlds are permanent-mode worlds, not seasonal worlds.
-		when(client.getWorldType()).thenReturn(EnumSet.of(WorldType.DEADMAN));
+		assertSeasonalTransportsWithheldOn(EnumSet.of(WorldType.DEADMAN),
+			"Seasonal transports must not be usable on a Deadman world");
+	}
+
+	/**
+	 * With the briefcase test's setup, the world type alone must decide whether seasonal
+	 * transports exist. Both searches only use what the two bank states' availability holds, so
+	 * checking that covers every seasonal transport rather than the one route a search would take.
+	 * The seasonal world is the control that shows the check can fail.
+	 */
+	private void assertSeasonalTransportsWithheldOn(EnumSet<WorldType> worldType, String message)
+	{
+		when(client.getVarbitValue(10662)).thenReturn(21);
+		when(client.getVarbitValue(10663)).thenReturn(2);
+		when(client.getVarbitValue(10664)).thenReturn(4);
 		config.set("useSeasonalTransports", true);
 		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
+		when(client.getWorldType()).thenReturn(EnumSet.of(WorldType.SEASONAL));
 		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK,
 			new Item(30361, 1));
+		assertTrue("control: a seasonal world offers seasonal transports",
+			searchCanUse(TransportType.SEASONAL_TRANSPORTS));
 
-		int civitasEastApproach = WorldPointUtil.packWorldPoint(1735, 3093, 0);
-		int catherbyBriefcase = WorldPointUtil.packWorldPoint(2807, 3442, 0);
+		when(client.getWorldType()).thenReturn(worldType);
+		pathfinderConfig.refresh();
 
-		Pathfinder pathfinder = runPathfinder(civitasEastApproach, catherbyBriefcase);
-
-		assertFalse("Seasonal transports must not be used on a Deadman world",
-			usedTransportType(pathfinder, TransportType.SEASONAL_TRANSPORTS));
+		assertFalse(message, searchCanUse(TransportType.SEASONAL_TRANSPORTS));
 	}
 
 	@Test
@@ -3518,6 +3520,36 @@ public class PathfinderTest
 		pathfinderConfig.setItemStateService(itemState);
 		itemState.noteBankContainer(bank);
 		pathfinderConfig.refresh();
+	}
+
+	/**
+	 * Whether a search could use any transport of the type: everything either backend reads is
+	 * the two bank states' availability, the local transports plus the teleports usable anywhere.
+	 */
+	private boolean searchCanUse(TransportType type)
+	{
+		for (BankVisitState state : BankVisitState.values())
+		{
+			PrimitiveIntHashMap<Transport[]> local = pathfinderConfig.getTransportsPacked(state);
+			for (int origin : local.keys())
+			{
+				for (Transport transport : local.get(origin))
+				{
+					if (transport.getType() == type)
+					{
+						return true;
+					}
+				}
+			}
+			for (Transport transport : pathfinderConfig.getUsableTeleports(state))
+			{
+				if (transport.getType() == type)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	/**

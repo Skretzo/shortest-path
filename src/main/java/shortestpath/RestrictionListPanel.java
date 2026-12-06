@@ -470,7 +470,7 @@ class RestrictionListPanel extends JPanel
 		private final JLabel iconLabel;
 		private final JLabel nameLabel;
 		private final JCheckBox allow;
-		private final JSpinner thresholdSpinner;
+		private JSpinner thresholdSpinner;
 		// canonical packedDest -> option checkbox, in the options map's
 		// first-seen order — kept so syncFromModel can mirror external edits.
 		private final Map<Integer, JCheckBox> optionBoxes = new LinkedHashMap<>();
@@ -506,8 +506,11 @@ class RestrictionListPanel extends JPanel
 			// The wrap makes long family names break onto a second line at
 			// row width instead of clipping; Title Case matches the config
 			// names (the raw name stays the search identity below).
-			nameLabel = new JLabel(ShortestPathPanel.html(
-				ShortestPathPanel.titleCase(family.name())));
+			// The colour goes on before the text: an HTML label renders its text again on
+			// every foreground change, so colouring it afterwards would render it twice.
+			nameLabel = new JLabel();
+			nameLabel.setForeground(nameColor(!isBlocked()));
+			nameLabel.setText(ShortestPathPanel.html(ShortestPathPanel.titleCase(family.name())));
 			// Clicking the label expands the row; the uncheck tooltip belongs
 			// on the checkbox alone. The label tooltip carries the full family
 			// name for names that clip at row width.
@@ -559,6 +562,19 @@ class RestrictionListPanel extends JPanel
 			// background behind a thin orange border, like the cards.
 			ShortestPathPanel.styleExpandable(header, detail);
 
+			add(detail);
+
+			syncFromModel();
+		}
+
+		/**
+		 * The detail well (threshold spinner and option checkboxes), built the first time the
+		 * row opens: most rows stay shut, and their spinners and option boxes were most of the
+		 * panel's construction time.
+		 */
+		@Override
+		void buildDetail()
+		{
 			JPanel thresholdRow = new JPanel(new BorderLayout());
 			thresholdRow.setOpaque(false);
 			JLabel thresholdLabel = new JLabel(ShortestPathPanel.html("Min. Tiles Saved"));
@@ -600,9 +616,7 @@ class RestrictionListPanel extends JPanel
 			{
 				buildOptionsBlock();
 			}
-			add(detail);
-
-			syncFromModel();
+			applyAllowedState(allow.isSelected());
 		}
 
 		/**
@@ -702,7 +716,10 @@ class RestrictionListPanel extends JPanel
 		{
 			boolean blockedNow = isBlocked();
 			allow.setSelected(!blockedNow);
-			thresholdSpinner.setValue(currentThreshold());
+			if (thresholdSpinner != null)
+			{
+				thresholdSpinner.setValue(currentThreshold());
+			}
 			for (Map.Entry<Integer, JCheckBox> entry : optionBoxes.entrySet())
 			{
 				entry.getValue().setSelected(
@@ -711,9 +728,14 @@ class RestrictionListPanel extends JPanel
 			applyAllowedState(!blockedNow);
 		}
 
+		private Color nameColor(boolean allowed)
+		{
+			return allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR;
+		}
+
 		private void applyAllowedState(boolean allowed)
 		{
-			nameLabel.setForeground(allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
+			nameLabel.setForeground(nameColor(allowed));
 			iconLabel.setEnabled(allowed);
 			expander.setEnabled(allowed);
 			ShortestPathPanel.applyRowDisabledState(detail, allowed);

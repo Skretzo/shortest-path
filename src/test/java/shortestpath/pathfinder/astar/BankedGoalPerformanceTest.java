@@ -12,9 +12,16 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
 import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 
-/** Repeatable query timings on a 4,096-tile world; correctness, not wall-clock time, is asserted. */
+/**
+ * Bank-dependent queries on a 4,096-tile world; correctness, not wall-clock time, is asserted. Each
+ * scenario runs twice, so the cached-session scenario also answers from its reused lookup. Set
+ * {@value #TIMINGS_VARIABLE} to time the queries instead: 200 repetitions after 200 warm-ups, with
+ * the medians printed.
+ */
 public class BankedGoalPerformanceTest
 {
+	private static final String TIMINGS_VARIABLE = "BANKED_GOAL_TIMINGS";
+
 	@Test
 	public void measureBankDependentQueries() throws Exception
 	{
@@ -33,6 +40,9 @@ public class BankedGoalPerformanceTest
 		SyntheticCollisionMap collision = new SyntheticCollisionMap(tiles,
 			SyntheticCollisionMap.symmetricAdjacency(edges), 1);
 		int start = tile(0, 0), bank = tile(1, 1), destination = tile(63, 63);
+		boolean timed = System.getenv(TIMINGS_VARIABLE) != null;
+		int warmups = timed ? 200 : 0;
+		int measured = timed ? 200 : 2;
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(), Set.of(bank), new int[0], start).routingStatic;
 		for (String scenario : new String[] {"bank-unreachable", "bank-reachable", "carried", "cached-carried"})
 		{
@@ -41,9 +51,9 @@ public class BankedGoalPerformanceTest
 			PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
 				TransportAvailabilityFixture.of(), true, accessible ? Set.of(bank) : Set.of(), 5, java.util.Set.of(), 0, true, ignored -> 0);
 			AStarRoutingSession cached = new AStarRoutingSession();
-			long[][] measurements = new long[6][200];
+			long[][] measurements = new long[6][measured];
 			AStarForwardSearch.Result result = null;
-			for (int repetition = -200; repetition < 200; repetition++)
+			for (int repetition = -warmups; repetition < measured; repetition++)
 			{
 				long started = System.nanoTime();
 				AStarRoutingSession session = scenario.equals("cached-carried") ? cached : new AStarRoutingSession();
@@ -69,11 +79,12 @@ public class BankedGoalPerformanceTest
 					measurements[5][repetition] = result.counters().get(UNIQUE_STATES_REACHED);
 				}
 			}
+			if (!timed) continue;
 			for (long[] values : measurements) Arrays.sort(values);
-			System.out.println(scenario + " median_ns: preparation=" + measurements[0][100]
-				+ " reverse=" + measurements[3][100] + " forward=" + measurements[1][100]
-				+ " total=" + measurements[2][100] + " statesPopped=" + measurements[4][100]
-				+ " uniqueStatesReached=" + measurements[5][100]
+			System.out.println(scenario + " median_ns: preparation=" + measurements[0][measured / 2]
+				+ " reverse=" + measurements[3][measured / 2] + " forward=" + measurements[1][measured / 2]
+				+ " total=" + measurements[2][measured / 2] + " statesPopped=" + measurements[4][measured / 2]
+				+ " uniqueStatesReached=" + measurements[5][measured / 2]
 				+ " heuristicUnreachable=" + result.counters().get(HEURISTIC_UNREACHABLE));
 		}
 	}
