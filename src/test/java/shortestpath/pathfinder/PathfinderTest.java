@@ -1851,6 +1851,22 @@ public class PathfinderTest
 	}
 
 	@Test
+	public void teleportationItemsSwitchTurnsEveryItemOffWhateverTheMode()
+	{
+		// The panel's switch withholds every teleport item even under ALL, which needs no
+		// items at all; the mode it follows when on stays as configured.
+		setupInventory();
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		assertTrue("control: ALL offers teleport items", searchCanUse(TransportType.TELEPORTATION_ITEM));
+
+		config.set("teleportationItemsEnabled", false);
+		pathfinderConfig.refresh();
+
+		assertFalse("the switch withholds every teleport item", searchCanUse(TransportType.TELEPORTATION_ITEM));
+		assertEquals(TeleportationItem.ALL, config.useTeleportationItems());
+	}
+
+	@Test
 	public void testSeasonalTransportsNotUsableOnNormalWorld()
 	{
 		// Same setup as the briefcase test but on a normal world: the enabled

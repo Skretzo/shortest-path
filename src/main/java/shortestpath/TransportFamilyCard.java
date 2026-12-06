@@ -1,7 +1,6 @@
 package shortestpath;
 
 import java.awt.*;
-import java.awt.event.ItemEvent;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.ColorScheme;
@@ -11,9 +10,8 @@ import lombok.*;
 /**
  * One transport-family card in the sidebar panel: a 16px icon slot, the family
  * name, a chevron expander (only rendered once detail content exists) and the
- * family's master control on the right edge. Boolean masters render a checkbox;
- * enum-valued masters (teleportation items) render an enum combo. Detail rows
- * live in an indented well that is dimmed and disabled while the master is off.
+ * family's master checkbox on the right edge. Detail rows live in an indented
+ * well that is dimmed and disabled while the master is off.
  */
 class TransportFamilyCard extends ExpandableSurface
 {
@@ -22,11 +20,6 @@ class TransportFamilyCard extends ExpandableSurface
 
 	private final ShortestPathPanel panel;
 	@Getter(AccessLevel.PACKAGE) private final String keyName;
-	// True when the family's on/off state is owned by a control elsewhere
-	// (the teleport-items mode combo lives in the plugin configuration):
-	// no master control renders, and isMasterOn() reads the configured
-	// value directly.
-	private final boolean masterless;
 	// True when the card drops the collapsible chrome entirely — no
 	// expander, no framed well, detail always expanded. A card that is a
 	// section's only row (the house card) uses this so it reads like a
@@ -38,30 +31,18 @@ class TransportFamilyCard extends ExpandableSurface
 	private final JLabel iconLabel;
 	@Getter private final JLabel nameLabel;
 	private final JPanel headerControls;
-	@Getter(AccessLevel.PACKAGE) private final JComponent masterControl;
+	@Getter(AccessLevel.PACKAGE) private final JCheckBox masterControl;
 	// Held while a config sync mirrors values into the controls, so the
 	// programmatic selection changes do not write back to config.
 	private final PanelRows.SyncGuard syncing = new PanelRows.SyncGuard();
 
-	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, Integer iconItemId)
-	{
-		this(panel, keyName, title, description, iconItemId, false);
-	}
-
 	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, Integer iconItemId,
-		boolean masterless)
-	{
-		this(panel, keyName, title, description, iconItemId, masterless, false);
-	}
-
-	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, Integer iconItemId,
-		boolean masterless, boolean flat)
+		boolean flat)
 	{
 		// Indented under the icon column so detail rows line up with the name.
 		super(new EmptyBorder(4, DETAIL_INDENT, 4, 0));
 		this.panel = panel;
 		this.keyName = keyName;
-		this.masterless = masterless;
 		this.flat = flat;
 
 		setBackground(ColorScheme.DARKER_GRAY_COLOR);
@@ -91,11 +72,16 @@ class TransportFamilyCard extends ExpandableSurface
 		headerControls.setOpaque(false);
 		headerControls.setLayout(new BoxLayout(headerControls, BoxLayout.X_AXIS));
 
-		masterControl = masterless ? null : createMasterControl(description);
-		if (masterControl != null)
+		masterControl = new JCheckBox();
+		masterControl.setSelected(Boolean.TRUE.equals(panel.settings.configured(keyName)));
+		masterControl.setToolTipText(ShortestPathPanel.html(description));
+		masterControl.addActionListener(e ->
 		{
-			headerControls.add(masterControl);
-		}
+			PanelRows.guardedWrite(syncing,
+				() -> panel.settings.write(keyName, masterControl.isSelected()));
+			applyEnabled(masterControl.isSelected());
+		});
+		headerControls.add(masterControl);
 		header.add(headerControls, BorderLayout.EAST);
 		add(header);
 
@@ -145,23 +131,7 @@ class TransportFamilyCard extends ExpandableSurface
 
 	boolean isMasterOn()
 	{
-		if (masterless)
-		{
-			// No master control to ask — the configured value itself says
-			// whether the family routes (enums: anything but NONE).
-			Object value = panel.settings.configured(keyName);
-			if (value instanceof Enum)
-			{
-				return !"NONE".equals(((Enum<?>) value).name());
-			}
-			return Boolean.TRUE.equals(value);
-		}
-		if (masterControl instanceof JCheckBox)
-		{
-			return ((JCheckBox) masterControl).isSelected();
-		}
-		Object selected = ((JComboBox<?>) masterControl).getSelectedItem();
-		return !(selected instanceof Enum) || !"NONE".equals(((Enum<?>) selected).name());
+		return masterControl.isSelected();
 	}
 
 	/**
@@ -183,58 +153,9 @@ class TransportFamilyCard extends ExpandableSurface
 	 */
 	void syncFromConfig()
 	{
-		Object value = panel.settings.configured(keyName);
-		PanelRows.resync(syncing, () ->
-		{
-			if (masterControl instanceof JCheckBox)
-			{
-				((JCheckBox) masterControl).setSelected(Boolean.TRUE.equals(value));
-			}
-			else if (masterControl instanceof JComboBox && value instanceof Enum)
-			{
-				((JComboBox<?>) masterControl).setSelectedItem(value);
-			}
-		}, () ->
-		{
-			// Masterless cards hold no control to mirror into — only the
-			// dim state follows the configured value.
-			applyEnabled(isMasterOn());
-		});
-	}
-
-	private JComponent createMasterControl(String description)
-	{
-		Object value = panel.settings.configured(keyName);
-		if (value instanceof Enum)
-		{
-			@SuppressWarnings("unchecked")
-			Class<? extends Enum> type = (Class<? extends Enum>) ((Enum<?>) value).getClass();
-			JComboBox<Enum<?>> combo = new JComboBox<Enum<?>>(type.getEnumConstants()); // NOPMD: UseDiamondOperator
-			combo.setSelectedItem(value);
-			PanelComboStyle.apply(combo);
-			combo.setToolTipText(ShortestPathPanel.html(description));
-			combo.addItemListener(e ->
-			{
-				if (e.getStateChange() == ItemEvent.SELECTED)
-				{
-					PanelRows.guardedWrite(syncing,
-						() -> panel.settings.write(keyName, combo.getSelectedItem()));
-					applyEnabled(isMasterOn());
-				}
-			});
-			return combo;
-		}
-
-		JCheckBox checkBox = new JCheckBox();
-		checkBox.setSelected(Boolean.TRUE.equals(value));
-		checkBox.setToolTipText(ShortestPathPanel.html(description));
-		checkBox.addActionListener(e ->
-		{
-			PanelRows.guardedWrite(syncing,
-				() -> panel.settings.write(keyName, checkBox.isSelected()));
-			applyEnabled(checkBox.isSelected());
-		});
-		return checkBox;
+		PanelRows.resync(syncing,
+			() -> masterControl.setSelected(Boolean.TRUE.equals(panel.settings.configured(keyName))),
+			() -> applyEnabled(isMasterOn()));
 	}
 
 }

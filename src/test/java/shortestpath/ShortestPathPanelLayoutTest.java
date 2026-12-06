@@ -151,9 +151,10 @@ public class ShortestPathPanelLayoutTest
 				Set<BalloonRoute> routes = (Set<BalloonRoute>) value;
 				config.setBalloonLogBasketRoutesValue(routes);
 			}
-			else if ("restrictionsOwnedOnly".equals(i.getArgument(1)))
+			else if ("restrictionsOwnedOnly".equals(i.getArgument(1))
+				|| "teleportationItemsEnabled".equals(i.getArgument(1)))
 			{
-				config.set("restrictionsOwnedOnly", i.getArgument(2));
+				config.set(i.getArgument(1), i.getArgument(2));
 			}
 			else if ("pohNexusPortals".equals(i.getArgument(1)))
 			{
@@ -572,15 +573,7 @@ public class ShortestPathPanelLayoutTest
 			cards++;
 			TransportFamilyCard card = (TransportFamilyCard) row.component;
 			JComponent master = card.getMasterControl();
-			if (master == null)
-			{
-				// The teleport-items card is masterless — its mode combo
-				// lives in the plugin configuration; every other card
-				// carries a master.
-				assertEquals("only the teleport-items card is masterless",
-					"useTeleportationItems", card.getKeyName());
-				continue;
-			}
+			assertNotNull(row.display + " has a master checkbox", master);
 
 			card.setSize(new Dimension(PluginPanel.PANEL_WIDTH,
 				card.getPreferredSize().height));
@@ -644,21 +637,26 @@ public class ShortestPathPanelLayoutTest
 
 
 	@Test
-	public void teleportationItemsCardIsMasterless()
+	public void teleportationItemsCheckboxSwitchesItemsOffAndKeepsTheMode() throws Exception
 	{
-		newPanel();
-		TransportFamilyCard card = transportCardByKey("useTeleportationItems");
+		newPanel(ItemStateTestServices.forTesting(),
+			saved -> saved.setUseTeleportationItemsValue(TeleportationItem.ALL));
+		flushEdt();
+		TransportFamilyCard card = transportCardByKey("teleportationItemsEnabled");
 		assertNotNull("teleport-items transports card", card);
+		assertTrue("the switch starts on", card.getMasterControl().isSelected());
 
-		assertNull("the card carries no master control — the mode combo "
-				+ "lives in General", card.getMasterControl());
-		assertTrue("mode != NONE counts the card as on", card.isMasterOn());
+		click(card.getMasterControl());
+		flushEdt();
+		assertEquals("unchecking writes the switch off", Boolean.FALSE,
+			settings.configured("teleportationItemsEnabled"));
+		assertEquals("the mode in the plugin settings is untouched", TeleportationItem.ALL,
+			settings.configured("useTeleportationItems"));
+		assertTrue("the restriction list says items are off",
+			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
 		card.setDetailOpen(true);
-		assertTrue("masterless card still expands its detail",
-			card.isDetailOpen());
-		assertTrue("the detail keeps its threshold rows",
-			card.getComponentCount() > 1);
+		assertTrue("the card still expands its cost rows", card.isDetailOpen());
 	}
 
 
@@ -978,7 +976,7 @@ public class ShortestPathPanelLayoutTest
 		flushEdt();
 
 		assertTrue("bank-snapshot-only families stay listed under the Owned filter",
-			restrictions.matchingLabels("").contains("Ardougne Cloaks"));
+			shownFamilies(restrictions).contains("Ardougne Cloaks"));
 
 		restrictions.setOwnedOnly(false);
 		flushEdt();
@@ -1036,7 +1034,7 @@ public class ShortestPathPanelLayoutTest
 		restrictions.refreshOwnedItems();
 		flushEdt();
 		assertTrue("acquiring a family rebuilds the list", changes.get() > 0);
-		assertTrue(restrictions.matchingLabels("").contains("Ardougne Cloaks"));
+		assertTrue(shownFamilies(restrictions).contains("Ardougne Cloaks"));
 		changes.set(0);
 
 		// Move the cloak into equipment, change its tier, and acquire unrelated gear.
@@ -1064,7 +1062,7 @@ public class ShortestPathPanelLayoutTest
 		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, true));
 		flushEdt();
 		assertTrue("reopening applies the pending family loss", changes.get() > 0);
-		assertTrue(restrictions.matchingLabels("").isEmpty());
+		assertTrue(shownFamilies(restrictions).isEmpty());
 	}
 
 	@Test
@@ -1116,7 +1114,7 @@ public class ShortestPathPanelLayoutTest
 
 		verify(client).getItemContainer(InventoryID.INV);
 		assertTrue("with nothing owned anywhere the owned list is empty",
-			restrictions.matchingLabels("").isEmpty());
+			shownFamilies(restrictions).isEmpty());
 	}
 
 	// ---- Teleport-restriction option checkboxes ---------------------------
@@ -1126,6 +1124,20 @@ public class ShortestPathPanelLayoutTest
 	 * direct child of the list panel found by an exact-label match so
 	 * lookalike names ("Slayer ring" vs "Slayer ring (1-8)") stay distinct.
 	 */
+	/** The family names the restriction list shows right now, as their rows display them. */
+	private static List<String> shownFamilies(RestrictionListPanel list)
+	{
+		List<String> names = new ArrayList<>();
+		for (Component child : list.getComponents())
+		{
+			if (child instanceof SearchExpandable)
+			{
+				names.add(stripHtml(((SearchExpandable) child).getNameLabel().getText()));
+			}
+		}
+		return names;
+	}
+
 	private JPanel restrictionRowByName(String familyName)
 	{
 		for (Component child : panel.restrictionListPanel().getComponents())
@@ -1426,9 +1438,9 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		flushEdt();
 
+		panel.restrictionListPanel().applyFilter("farm");
 		assertTrue("an option-label query surfaces the family",
-			panel.restrictionListPanel().matchingLabels("farm")
-				.contains("Ardougne Cloaks"));
+			shownFamilies(panel.restrictionListPanel()).contains("Ardougne Cloaks"));
 	}
 
 	/**
@@ -1445,9 +1457,10 @@ public class ShortestPathPanelLayoutTest
 
 		JPanel row = restrictionRowByName("Fairy Staves");
 		assertNotNull("the injected staff requirement is a checklist row", row);
+		panel.restrictionListPanel().applyFilter("dramen");
 		assertTrue("a staff-name search surfaces the row",
-			panel.restrictionListPanel().matchingLabels("dramen")
-				.contains("Fairy Staves"));
+			shownFamilies(panel.restrictionListPanel()).contains("Fairy Staves"));
+		panel.restrictionListPanel().applyFilter("");
 
 		click(masterBox(row));
 		flushEdt();
@@ -1623,15 +1636,6 @@ public class ShortestPathPanelLayoutTest
 		}
 		assertFalse("the panel builds combos", combos.isEmpty());
 		assertTrue("the POH tier combo surfaces", combos.size() >= 1);
-
-		// A card bound to an enum-valued key exercises the master-combo
-		// branch — no shipped card is enum-mastered today (the teleport
-		// items card is masterless), so the path is proven on a live one.
-		TransportFamilyCard card = new TransportFamilyCard(panel,
-			"useTeleportationItems", "Teleportation Items", "", null);
-		assertTrue("an enum-valued master renders a combo",
-			card.getMasterControl() instanceof JComboBox);
-		combos.add((JComboBox<?>) card.getMasterControl());
 
 		Class<?> rendererClass = combos.get(0).getRenderer().getClass();
 		for (JComboBox<?> combo : combos)
@@ -1955,8 +1959,6 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull(ancient);
 		assertFalse("groups start collapsed", ancient.isDetailOpen());
 
-		assertFalse("a member-label query matches the group's row",
-			poh.matchingRows("kharyrll").isEmpty());
 		poh.applyQuery("kharyrll");
 		assertTrue("the matched group row stays visible",
 			SwingUtilities.isDescendingFrom(ancient, contentOf(poh)));
@@ -2182,11 +2184,9 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		// The caption's search text folds into the card row's match text,
 		// so a "portal nexus" query keeps the card (and its well) surfaced.
-		List<ShortestPathPanel.SearchRow> matches =
-			pohCategory().matchingRows("portal nexus");
-		assertEquals("the query matches only the POH card row",
-			1, matches.size());
-		assertSame("the match is the usePoh card",
-			pohCard(), matches.get(0).component);
+		pohCategory().applyQuery("portal nexus");
+		Component[] shown = contentOf(pohCategory()).getComponents();
+		assertEquals("the query shows only the POH card row", 1, shown.length);
+		assertSame("the row shown is the usePoh card", pohCard(), shown[0]);
 	}
 }

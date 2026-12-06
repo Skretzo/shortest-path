@@ -404,7 +404,9 @@ public class PathfinderConfig
 
 	private void refreshTransportTypes()
 	{
-		teleportationItemSetting = settings.get(ConfigKey.USE_TELEPORTATION_ITEMS);
+		// The panel's on/off switch turns every teleport item off without touching the mode it follows when on
+		teleportationItemSetting = settings.bool(ConfigKey.TELEPORTATION_ITEMS_ENABLED)
+			? settings.get(ConfigKey.USE_TELEPORTATION_ITEMS) : TeleportationItem.NONE;
 		enabledTypes.clear();
 		for (TransportType type : TransportType.values())
 		{

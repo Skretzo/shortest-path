@@ -1,7 +1,6 @@
 package shortestpath;
 
 import java.awt.*;
-import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
@@ -26,24 +25,14 @@ import shortestpath.ShortestPathPanel.SearchRow;
  */
 class CategoryPanel extends JPanel
 {
-	private static final ImageIcon BACK_ICON;
-
-	static
-	{
-		BufferedImage chevron = ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/expand.png");
-		chevron = ImageUtil.luminanceOffset(chevron, -121);
-		BACK_ICON = new ImageIcon(ImageUtil.rotateImage(chevron, Math.PI));
-	}
+	private static final ImageIcon BACK_ICON = new ImageIcon(ImageUtil.rotateImage(ShortestPathPanel.CHEVRON, Math.PI));
 
 	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String categoryName;
-	// Lowercased name + aliases: a query contained here shows the whole
-	// section (the names double as search aliases, e.g. "routing" finds
-	// the renamed "General" section).
 	/**
-	 * The section's own match text (lowercased name + aliases). Rows
-	 * that self-filter — the restriction checklist's items-disabled
-	 * hint — match on this text rather than a second hardcoded copy,
-	 * so renaming the section or its alias cannot desync them.
+	 * The section's own match text (its lowercased name): a query contained
+	 * here shows the whole section. Rows that self-filter — the restriction
+	 * checklist's items-disabled hint — match on this text rather than a
+	 * second hardcoded copy, so renaming the section cannot desync them.
 	 */
 	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String matchText;
 	private final JPanel header;
@@ -51,10 +40,10 @@ class CategoryPanel extends JPanel
 	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true)
 	private final List<SearchRow> rows = new ArrayList<>();
 
-	CategoryPanel(String name, String alias, Runnable onBack)
+	CategoryPanel(String name, Runnable onBack)
 	{
 		this.categoryName = name;
-		this.matchText = ShortestPathPanel.searchable(name, alias);
+		this.matchText = ShortestPathPanel.searchable(name);
 
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -86,14 +75,7 @@ class CategoryPanel extends JPanel
 		content.setBorder(new CompoundBorder(
 			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
 			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
-
-		FixedWidthPanel view = new FixedWidthPanel();
-		view.setLayout(new BorderLayout());
-		view.add(content, BorderLayout.NORTH);
-
-		JScrollPane scrollPane = new JScrollPane(view);
-		scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		add(scrollPane, BorderLayout.CENTER);
+		add(ShortestPathPanel.scrollView(content), BorderLayout.CENTER);
 	}
 
 	/**
@@ -109,11 +91,6 @@ class CategoryPanel extends JPanel
 	/**
 	 * Appends a searchable row to the section's content column.
 	 */
-	void addRow(JComponent component, String displayText, String searchText)
-	{
-		addRow(new SearchRow(component, displayText, searchText));
-	}
-
 	void addRow(SearchRow row)
 	{
 		rows.add(row);
@@ -121,39 +98,8 @@ class CategoryPanel extends JPanel
 	}
 
 	/**
-	 * The rows matching {@code query} (already lowercased): every row when
-	 * the query is empty or hits the section's own name/alias, otherwise
-	 * rows whose search text contains it. The restriction checklist matches
-	 * by its own family/member labels rather than its row text.
-	 */
-	List<SearchRow> matchingRows(String query)
-	{
-		if (query.isEmpty() || matchText.contains(query))
-		{
-			return new ArrayList<>(rows);
-		}
-		List<SearchRow> matches = new ArrayList<>();
-		for (SearchRow row : rows)
-		{
-			if (row.component instanceof RestrictionListPanel)
-			{
-				if (!((RestrictionListPanel) row.component).matchingLabels(query).isEmpty())
-				{
-					matches.add(row);
-				}
-				continue;
-			}
-			if (row.text.contains(query))
-			{
-				matches.add(row);
-			}
-		}
-		return matches;
-	}
-
-	/**
 	 * Rebuilds the visible rows for {@code query}: all rows on an empty
-	 * query or a name/alias hit, otherwise only the matching rows — with
+	 * query or a name hit, otherwise only the matching rows — with
 	 * the same per-row semantics the old section filter applied (detail-
 	 * label hits force the card open; the restriction checklist filters
 	 * itself). An empty query also collapses search-forced expansions.

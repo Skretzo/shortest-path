@@ -94,16 +94,10 @@ final class PanelRows
 	 * through the panel's shared registration seam — the panel retains
 	 * the unlisten handle so one teardown drops the whole listener graph.
 	 */
-	static void listen(ShortestPathPanel panel, String keyName, SyncGuard guard,
-		Runnable reapply, Runnable postResync)
-	{
-		panel.registerConfigListener(keyName, () -> resync(guard, reapply, postResync));
-	}
-
 	/**
-	 * The full ceremony over a fresh guard: mint the guard, install the
-	 * control's listener, register the resync — in that order, so the
-	 * guard always predates the listener that consults it.
+	 * The full ceremony for a control bound to one key: mint the guard,
+	 * install the control's listener, register the resync — in that order,
+	 * so the guard always predates the listener that consults it.
 	 *
 	 * @param installListener attaches the control's own listener. Each
 	 *     control type takes a different listener (Action/Change/Item),
@@ -111,25 +105,12 @@ final class PanelRows
 	 *     through {@link #guardedWrite}.
 	 * @param reapply mirrors the stored value into the control; runs
 	 *     under the held guard.
-	 * @param postResync nullable hook run after the guard releases.
 	 */
-	static <C extends JComponent> C controlRow(ShortestPathPanel panel, String keyName, C control,
-		BiConsumer<C, SyncGuard> installListener, Runnable reapply, Runnable postResync)
+	static <C extends JComponent> void controlRow(ShortestPathPanel panel, String keyName, C control,
+		BiConsumer<C, SyncGuard> installListener, Runnable reapply)
 	{
-		return controlRow(panel, keyName, control, new SyncGuard(), installListener, reapply, postResync);
-	}
-
-	/**
-	 * The same ceremony over a caller-supplied guard — the shape sites
-	 * take when several controls mirror one stored value and must share
-	 * the guard across the group rather than each minting their own.
-	 */
-	static <C extends JComponent> C controlRow(ShortestPathPanel panel, String keyName, C control,
-		SyncGuard guard, BiConsumer<C, SyncGuard> installListener,
-		Runnable reapply, Runnable postResync)
-	{
+		SyncGuard guard = new SyncGuard();
 		installListener.accept(control, guard);
-		listen(panel, keyName, guard, reapply, postResync);
-		return control;
+		panel.registerConfigListener(keyName, () -> resync(guard, reapply, null));
 	}
 }

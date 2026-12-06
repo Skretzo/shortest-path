@@ -39,7 +39,6 @@ class RestrictionListPanel extends JPanel
 {
 	private static final int ICON_LABEL_GAP = 4;
 	private static final int DETAIL_INDENT = ShortestPathPanel.CARD_ICON_SIZE + ICON_LABEL_GAP;
-	private static final int SPINNER_FIELD_WIDTH = 6;
 	private static final int EXPANDER_WIDTH = 18;
 
 	private final ShortestPathPanel panel;
@@ -89,9 +88,7 @@ class RestrictionListPanel extends JPanel
 		setLayout(new DynamicGridLayout(0, 1, 0, 3));
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		TeleportRestriction.parseBlocked(blockedCsv(), blocked, thresholds, optionBlocks);
-		itemsDisabled = TeleportationItem.NONE.equals(
-			settings.configured("useTeleportationItems"));
+		loadModel();
 
 		// checklistFamilies adds the code-defined fairy-staff family to the
 		// generated map — the injected ring requirement is restrictable like
@@ -118,6 +115,7 @@ class RestrictionListPanel extends JPanel
 		// External edits to either key rebuild the checklist state in place.
 		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
 		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
+		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
 
 		addHierarchyListener(event ->
 		{
@@ -161,9 +159,7 @@ class RestrictionListPanel extends JPanel
 				{
 					row.clearSearchExpanded();
 				}
-				boolean matches = query.isEmpty() || row.searchText.contains(query);
-				boolean ownedOk = !ownedOnly || row.isOwned();
-				if (matches && ownedOk)
+				if (shows(row, query))
 				{
 					add(row);
 					anyShown = true;
@@ -201,6 +197,12 @@ class RestrictionListPanel extends JPanel
 	 * family headed by {@code rep}, or {@code null} when it resolves to no
 	 * option group.
 	 */
+	/** A row the list shows for {@code query}: it matches, and it is owned when the Owned filter is on. */
+	private boolean shows(RestrictionRow row, String query)
+	{
+		return (query.isEmpty() || row.searchText.contains(query)) && (!ownedOnly || row.isOwned());
+	}
+
 	private static Set<Integer> optionGroup(int rep, int canonicalDest)
 	{
 		Map<Integer, Set<Integer>> repIndex =
@@ -273,32 +275,6 @@ class RestrictionListPanel extends JPanel
 			count += dests.size();
 		}
 		return count;
-	}
-
-	/**
-	 * The display names of the families a query would surface: every family
-	 * whose {@code searchText} (name + member labels) contains the query and
-	 * that passes the current owned-only filter. An empty query lists every
-	 * visible family; teleportation-items-disabled lists nothing because the
-	 * hint replaces the rows entirely.
-	 */
-	List<String> matchingLabels(String query)
-	{
-		List<String> labels = new ArrayList<>();
-		if (itemsDisabled)
-		{
-			return labels;
-		}
-		for (RestrictionRow row : rows)
-		{
-			boolean matches = query.isEmpty() || row.searchText.contains(query);
-			boolean ownedOk = !ownedOnly || row.isOwned();
-			if (matches && ownedOk)
-			{
-				labels.add(ShortestPathPanel.titleCase(row.family.name()));
-			}
-		}
-		return labels;
 	}
 
 	/**
@@ -380,12 +356,8 @@ class RestrictionListPanel extends JPanel
 	 */
 	private void syncFromConfig()
 	{
-		blocked.clear();
-		thresholds.clear();
-		optionBlocks.clear();
-		TeleportRestriction.parseBlocked(blockedCsv(), blocked, thresholds, optionBlocks);
-		itemsDisabled = TeleportationItem.NONE.equals(
-			settings.configured("useTeleportationItems"));
+		clearModel();
+		loadModel();
 		syncing = true;
 		try
 		{
@@ -402,10 +374,11 @@ class RestrictionListPanel extends JPanel
 		updateOwnedRefresh();
 	}
 
-	private String blockedCsv()
+	/** Whether teleport items are off: the panel's switch is off, or the mode in the plugin settings is None. */
+	static boolean teleportItemsOff(Settings settings)
 	{
-		Object csv = settings.configured("blockedTeleportItems");
-		return csv instanceof String ? (String) csv : "";
+		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
+			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 
 	private void writeCsv()
@@ -437,11 +410,23 @@ class RestrictionListPanel extends JPanel
 			"No");
 		if (result == JOptionPane.YES_OPTION)
 		{
-			blocked.clear();
-			thresholds.clear();
-			optionBlocks.clear();
+			clearModel();
 			writeCsv();
 		}
+	}
+
+	private void clearModel()
+	{
+		blocked.clear();
+		thresholds.clear();
+		optionBlocks.clear();
+	}
+
+	private void loadModel()
+	{
+		Object csv = settings.configured("blockedTeleportItems");
+		TeleportRestriction.parseBlocked(csv instanceof String ? (String) csv : "", blocked, thresholds, optionBlocks);
+		itemsDisabled = teleportItemsOff(settings);
 	}
 
 	private static JComponent hintLabel(String text)
@@ -587,7 +572,7 @@ class RestrictionListPanel extends JPanel
 			thresholdSpinner = new JSpinner(new SpinnerNumberModel(
 				Integer.valueOf(currentThreshold()), Integer.valueOf(0), null, Integer.valueOf(1)));
 			((JSpinner.DefaultEditor) thresholdSpinner.getEditor()).getTextField()
-				.setColumns(SPINNER_FIELD_WIDTH);
+				.setColumns(ShortestPathPanel.SPINNER_FIELD_WIDTH);
 			thresholdSpinner.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
 			thresholdSpinner.addChangeListener(e ->
 			{
@@ -682,14 +667,7 @@ class RestrictionListPanel extends JPanel
 		 */
 		boolean isBlocked()
 		{
-			for (int id : family.memberItemIds())
-			{
-				if (blocked.contains(id))
-				{
-					return true;
-				}
-			}
-			return false;
+			return !Collections.disjoint(family.memberItemIds(), blocked);
 		}
 
 		boolean isOwned()
