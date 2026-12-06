@@ -254,6 +254,7 @@ public final class TransportEligibility
 	 * Teleportation item transports are first bypassed or blocked by the
 	 * teleportation-item setting; everything else defers to
 	 * {@link TransportItems#isSatisfiedBy} at the configured currency threshold.
+	 * The mixed mode evaluates consumables against the carried pool in both layers.
 	 * Fairy rings reaching this point already carry the injected staff
 	 * requirement — see {@link #wrapFairyRingStaff}.
 	 */

@@ -106,6 +106,9 @@ public class RefreshCoordinator
 		}
 	}
 
+	/**
+	 * Stops tracking a closed item panel. A re-plan already queued for the next tick still runs.
+	 */
 	public void widgetClosed(int groupId)
 	{
 		openItemPanels.remove(groupId);
@@ -242,8 +245,10 @@ public class RefreshCoordinator
 	 * A {@code LOGGING_IN} → {@code LOADING} → {@code LOGGED_IN} login
 	 * transition warms the backend and queues a config refresh for the next
 	 * client tick, once the fresh profile's state is readable — the statics
-	 * build needs resources that only exist after login. Other transitions
-	 * only update the transition memory.
+	 * build needs resources that only exist after login. Reaching the login
+	 * screen, hopping or losing the connection also forgets the open item
+	 * panels and any queued item re-plan, since panels can vanish without a
+	 * closed event. Other transitions only update the transition memory.
 	 */
 	public void gameStateChanged(GameState state, int tick)
 	{

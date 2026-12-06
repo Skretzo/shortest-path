@@ -148,11 +148,12 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `drawCollisionMap`, `drawMap`, `drawMinimap`, `drawTiles`, `drawTransports`,
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
   `includeBankPath`, `postTransports`, `respawnPrifddinas`, `showBankPickupInfo`,
-  `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`,
+  `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
   `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockMorUlRek`, `unlockXericsHonour`, `usePoh`,
-  `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`, and each transport
-  type's `use...` key: `useAgilityShortcuts`, `useBoats`, `useCanoes`, `useCharterShips`,
-  `useFairyRings`, `useGnomeGliders`, `useGrappleShortcuts`, `useHotAirBalloons`,
+  `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
+  `useTeleportationTablets`, and each transport type's `use...` key: `useAgilityShortcuts`,
+  `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`,
+  `useGrappleShortcuts`, `useHotAirBalloons`,
   `useMagicCarpets`, `useMagicMushtrees`, `useMinecarts`, `useQuetzals`, `useSeasonalTransports`,
   `useShips`, `useSpiritTrees`, `useTeleportationLevers`, `useTeleportationMinigames`,
   `useTeleportationPortals`, `useTeleportationSpells`, `useTeleportationSpellsHome`,
@@ -167,14 +168,13 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `useTeleportationItems`: `None`, `Inventory`, `Inventory (perm)`, `Inventory and Bank`,
     `Inventory and Bank (perm)`, `Inventory (all) and Bank (perm)`, `Unlocked`,
     `Unlocked (perm)`, `All`, `All (perm)`
+    - `Inventory (all) and Bank (perm)` uses all carried items, including tablets, and only
+      permanent items from the bank. The `(perm)` options skip consumables such as tablets.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
-
-`Inventory (all) and Bank (perm)` uses all carried teleport items and only permanent
-teleport items from the bank.
 
 ```java
 Map<String, Object> configOverride = new HashMap<>();
