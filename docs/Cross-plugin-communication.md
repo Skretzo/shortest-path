@@ -152,7 +152,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockMorUlRek`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
   `useTeleportationTablets`, and each transport type's `use...` key: `useAgilityShortcuts`,
-  `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`, `useGrappleShortcuts`, `useHotAirBalloons`,
+  `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`,
+  `useGrappleShortcuts`, `useHotAirBalloons`,
   `useMagicCarpets`, `useMagicMushtrees`, `useMinecarts`, `useQuetzals`, `useSeasonalTransports`,
   `useShips`, `useSpiritTrees`, `useTeleportationLevers`, `useTeleportationMinigames`,
   `useTeleportationPortals`, `useTeleportationSpells`, `useTeleportationSpellsHome`,
@@ -168,7 +169,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     `Inventory and Bank (perm)`, `Inventory (all) and Bank (perm)`, `Unlocked`,
     `Unlocked (perm)`, `All`, `All (perm)`
     - `Inventory (all) and Bank (perm)` uses all carried items, including tablets, and only
-      permanent items from the bank. The `(perm)` options skip consumables such as tablets.  - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
+      permanent items from the bank. The `(perm)` options skip consumables such as tablets.
+  - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
 
