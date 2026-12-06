@@ -544,7 +544,8 @@ public class RefreshCoordinatorTest
 		return TestItemChange.of("container:" + InventoryID.INV, Set.of(Effect.ELIGIBILITY_STALE));
 	}
 
-	private void tick(int tick)
+	/** One off-route tick with the player standing at the bank. */
+	private void tick()
 	{
 		coordinator.offRouteTick(AT_BANK, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
 	}
@@ -557,8 +558,8 @@ public class RefreshCoordinatorTest
 		coordinator.widgetLoaded(InterfaceID.BANK_DEPOSITBOX);
 		coordinator.itemsChanged(inventoryChanged());
 		coordinator.itemsChanged(inventoryChanged());
-		tick(20);
-		tick(21);
+		tick();
+		tick();
 
 		verify(scheduler).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -570,7 +571,7 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
-		tick(20);
+		tick();
 
 		verify(scheduler).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -583,7 +584,7 @@ public class RefreshCoordinatorTest
 		coordinator.widgetLoaded(InterfaceID.SHOPMAIN);
 		coordinator.itemsChanged(inventoryChanged());
 		coordinator.widgetClosed(InterfaceID.SHOPMAIN);
-		tick(20);
+		tick();
 
 		verify(scheduler).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -594,9 +595,9 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
-		tick(20);
+		tick();
 		coordinator.itemsChanged(TestItemChange.of("container:" + InventoryID.BANK, Set.of(Effect.ELIGIBILITY_STALE)));
-		tick(21);
+		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -607,10 +608,10 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
-		tick(20);
+		tick();
 		coordinator.widgetClosed(InterfaceID.BANKMAIN);
 		coordinator.itemsChanged(TestItemChange.of("container:" + InventoryID.BANK, Set.of(Effect.ELIGIBILITY_STALE)));
-		tick(21);
+		tick();
 
 		verify(scheduler, times(1)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -622,7 +623,7 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.itemsChanged(inventoryChanged());
-		tick(20);
+		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 	}
@@ -635,9 +636,59 @@ public class RefreshCoordinatorTest
 
 		coordinator.widgetLoaded(InterfaceID.SHOPMAIN);
 		coordinator.itemsChanged(inventoryChanged());
-		tick(20);
+		tick();
 
 		verify(scheduler).restart("items changed", 50, Targets.at(Set.of(TARGET)));
+	}
+
+	@Test
+	public void openingAPanelWithNoRouteLeavesNoReplanForTheNextRoute()
+	{
+		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
+		standingOnTheRoute();
+		tick();
+
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
+	}
+
+	@Test
+	public void itemChangesInAPanelWithNoRouteLeaveNoReplanForTheNextRoute()
+	{
+		// The panel is already tracked when the route starts, so only the search check stops the flag
+		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
+		coordinator.itemsChanged(inventoryChanged());
+		standingOnTheRoute();
+		tick();
+
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
+	}
+
+	@Test
+	public void anItemReplanOutranksCancellingAnOffRouteRoute()
+	{
+		runningSearch(50, Targets.at(Set.of(TARGET)));
+		when(scheduler.isNearPath(AT_BANK)).thenReturn(false);
+		config.set("cancelInstead", true);
+
+		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
+		tick();
+
+		verify(scheduler).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
+		verify(scheduler, never()).setTarget(anyInt());
+	}
+
+	@Test
+	public void anItemReplanOffRouteIsTheOnlyRestart()
+	{
+		runningSearch(50, Targets.at(Set.of(TARGET)));
+		when(scheduler.isNearPath(AT_BANK)).thenReturn(false);
+		config.set("cancelInstead", false);
+
+		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
+		tick();
+
+		verify(scheduler).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
+		verify(scheduler, times(1)).restart(anyString(), anyInt(), any(Targets.class));
 	}
 
 	private void assertStateForgetsOpenPanels(GameState state)
@@ -647,7 +698,7 @@ public class RefreshCoordinatorTest
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
 		coordinator.gameStateChanged(state, 10);
 		coordinator.itemsChanged(inventoryChanged());
-		tick(20);
+		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 	}
@@ -676,11 +727,11 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
-		tick(20);
+		tick();
 		coordinator.gameStateChanged(GameState.LOADING, 21);
 		coordinator.gameStateChanged(GameState.LOGGED_IN, 22);
 		coordinator.itemsChanged(inventoryChanged());
-		tick(23);
+		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -694,12 +745,12 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(panel);
-		tick(20);
+		tick();
 		coordinator.itemsChanged(inventoryChanged());
-		tick(21);
+		tick();
 		coordinator.widgetClosed(panel);
 		coordinator.itemsChanged(inventoryChanged());
-		tick(22);
+		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
 	}
@@ -747,7 +798,7 @@ public class RefreshCoordinatorTest
 
 		coordinator.widgetLoaded(InterfaceID.TOPLEVEL);
 		coordinator.itemsChanged(inventoryChanged());
-		tick(20);
+		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 	}
@@ -772,6 +823,20 @@ public class RefreshCoordinatorTest
 		verify(scheduler, never()).isNearPath(IN_THE_HOUSE);
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 		verify(scheduler, never()).setTarget(anyInt());
+	}
+
+	@Test
+	public void reachingATargetInsideTheHouseClearsTheRouteOnTheRealTile()
+	{
+		// The arrival check runs before the house counts as its landing tile, so a target inside it can be reached
+		runningSearch(50, Targets.at(Set.of(IN_THE_HOUSE)));
+		config.set("finishDistance", 10);
+
+		coordinator.offRouteTick(IN_THE_HOUSE, false, WorldPointUtil.UNDEFINED, WorldPointUtil.UNDEFINED);
+
+		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
+		verify(scheduler, never()).isNearPath(anyInt());
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 	}
 
 	@Test
