@@ -305,26 +305,24 @@ public class PathfinderTest
 	}
 
 	@Test
-	public void testMorUlRekDoorsWithPermanentUnlockAndNoCape()
+	public void testMorUlRekDoorsFollowTheAccessVarbitWithNoCape()
 	{
+		// 0 = no access, 1 = a fire cape was shown, 2 = a fire cape was sacrificed for the Inferno.
 		setupInventory();
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE);
-		assertMorUlRekDoorAvailability(false);
-
-		config.set("unlockMorUlRek", true);
-		pathfinderConfig.refresh();
-		assertMorUlRekDoorAvailability(true);
-
-		config.set("unlockMorUlRek", false);
-		pathfinderConfig.refresh();
-		assertMorUlRekDoorAvailability(false);
+		for (int access : new int[]{0, 1, 2})
+		{
+			setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE,
+				Map.of(VarbitID.INFERNO_SACRIFICED_FIRECAPE, access));
+			assertMorUlRekDoorAvailability(access > 0);
+		}
 	}
 
 	@Test
 	public void testMorUlRekDoorsWithCapeForFirstEntry()
 	{
 		setupInventory(new Item(6570, 1));
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE,
+			Map.of(VarbitID.INFERNO_SACRIFICED_FIRECAPE, 0));
 		assertMorUlRekDoorAvailability(true);
 	}
 
@@ -340,7 +338,7 @@ public class PathfinderTest
 				{
 					continue;
 				}
-				boolean entry = transport.getItemRequirements() != null;
+				boolean entry = transport.getItemRequirements() != null || !transport.getVarRequirements().isEmpty();
 				if (entry)
 				{
 					entries++;
@@ -354,7 +352,8 @@ public class PathfinderTest
 						transport.getOrigin(), transport.getDestination()));
 			}
 		}
-		assertEquals(5, entries);
+		// Each door has a carried-cape entry and a varbit entry, and a free exit.
+		assertEquals(10, entries);
 		assertEquals(5, exits);
 	}
 
@@ -363,7 +362,7 @@ public class PathfinderTest
 	{
 		// An unlock* config key must retrigger pathfinding like other transport options.
 		Settings settings = Settings.wrap(config);
-		for (String key : new String[]{"unlockCanoeAxe", "unlockXericsHonour", "unlockDragontoothPassage", "unlockMorUlRek"})
+		for (String key : new String[]{"unlockCanoeAxe", "unlockXericsHonour", "unlockDragontoothPassage"})
 		{
 			ConfigChanged event = new ConfigChanged();
 			event.setGroup("shortestpath");

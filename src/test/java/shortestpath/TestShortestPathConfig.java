@@ -161,7 +161,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 			"usePoh", "usePohFairyRing", "usePohSpiritTree",
 			"useTeleportationPortalsPoh", "usePohMountedItems", "usePohObelisk",
 			"unlockCanoeAxe", "unlockXericsHonour", "unlockDragontoothPassage",
-			"unlockMorUlRek", "unlockBalloonLogBasket"})
+			"unlockBalloonLogBasket"})
 		{
 			set(key, false);
 		}
@@ -477,10 +477,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public int tileCounterStep()
 	{
 		return ((Number) def("tileCounterStep")).intValue();
-	}
-	public boolean unlockMorUlRek()
-	{
-		return Boolean.TRUE.equals(def("unlockMorUlRek"));
 	}
 	public String unreachableText()
 	{

@@ -32,11 +32,6 @@ public enum Unlock
 	KARAMJA_ELITE,
 
 	/**
-	 * Permanent access to Mor Ul Rek's inner city after showing a fire cape.
-	 */
-	MOR_UL_REK,
-
-	/**
 	 * Routing through the Lunar spell Spellbook Swap, declared by the
 	 * {@code useSpellbookSwap} config key (on by default). Unlike the other
 	 * unlocks this is a routing preference, not account state: the generated

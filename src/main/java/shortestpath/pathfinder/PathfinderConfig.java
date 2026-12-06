@@ -492,10 +492,6 @@ public class PathfinderConfig
 		{
 			declaredUnlocks.add(Unlock.KARAMJA_ELITE);
 		}
-		if (settings.bool(ConfigKey.UNLOCK_MOR_UL_REK))
-		{
-			declaredUnlocks.add(Unlock.MOR_UL_REK);
-		}
 		if (settings.bool(ConfigKey.USE_SPELLBOOK_SWAP))
 		{
 			declaredUnlocks.add(Unlock.SPELLBOOK_SWAP);

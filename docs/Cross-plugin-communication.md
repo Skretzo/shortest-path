@@ -149,7 +149,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
   `includeBankPath`, `postTransports`, `respawnPrifddinas`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
-  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockMorUlRek`, `unlockXericsHonour`, `usePoh`,
+  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
   `useTeleportationTablets`, and each transport type's `use...` key: `useAgilityShortcuts`,
   `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`,
