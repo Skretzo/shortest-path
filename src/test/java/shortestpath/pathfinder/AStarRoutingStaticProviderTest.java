@@ -154,19 +154,17 @@ public class AStarRoutingStaticProviderTest
 	}
 
 	@Test
-	public void theBundledLayerLoadsAgainstTheBundledMapAndIsLoadedOnce() throws Exception
+	public void theBundledLayerLoadsAgainstTheBundledMapAndIsLoadedOnce()
 	{
-		AtomicInteger suppliedMaps = new AtomicInteger();
-		AStarRoutingStaticProvider provider = new AStarRoutingStaticProvider(() ->
-		{
-			suppliedMaps.incrementAndGet();
-			return new CollisionMap(SplitFlagMap.fromResources());
-		});
+		// The shared test provider is the production one over the bundled map, so it answers this
+		// without a second full-world build in the fork. Every build makes a new instance, so getting
+		// the same one back again means the provider did not build twice.
+		AStarRoutingStaticProvider provider = TestWorldData.routingStaticProvider();
 
 		RoutingStatic first = provider.get();
 
 		assertTrue(first.searchTileCount() > 0);
 		assertSame(first, provider.get());
-		assertEquals(1, suppliedMaps.get());
+		assertSame(first, TestWorldData.routingStatic());
 	}
 }
