@@ -361,8 +361,8 @@ public class PathTileOverlay extends Overlay
 	}
 
 	// The path as one line through the tile centres with round ends and a dark edge, broken where a tile is off the
-	// scene or on another plane, and left out where the player stands so the player is drawn on top of it. One
-	// Path2D, so the see-through edge is not darker where the pieces overlap. Then the counters and transport info.
+	// scene or on another plane. One Path2D, so the see-through edge is not darker where the pieces overlap. Then
+	// the counters and transport info.
 	private void drawOutlinedLine(Graphics2D graphics, List<PathStep> path, Color color, ActiveSearch search)
 	{
 		Point[] points = new Point[path.size()];
@@ -379,14 +379,6 @@ public class PathTileOverlay extends Overlay
 
 		// A copy, so the clip and pens set here end with the line
 		Graphics2D g = (Graphics2D) graphics.create();
-		Player player = client.getLocalPlayer();
-		Shape hull = player == null ? null : player.getConvexHull();
-		if (hull != null)
-		{
-			Area uncovered = new Area(new Rectangle(client.getCanvasWidth(), client.getCanvasHeight()));
-			uncovered.subtract(new Area(hull));
-			g.clip(uncovered);
-		}
 		g.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.setColor(new Color(0, 0, 0, 140));
 		g.draw(line);
