@@ -403,6 +403,151 @@ public class PathfinderTest
 		}
 	}
 
+	private static final String GHOMMALS_TROLLHEIM = "Ghommal's hilt: Trollheim";
+	private static final String GHOMMALS_MOR_UL_REK = "Ghommal's hilt: Mor Ul Rek";
+
+	private boolean hiltTeleportUsable(int itemId, int trollheimUses, int morUlRekUses, String destination)
+	{
+		return hiltTeleportUsable(itemId, trollheimUses, morUlRekUses, 1, destination);
+	}
+
+	// innerCityAccess is varbit 5646: 0 no access, 1 fire cape shown, 2 fire cape sacrificed for the Inferno.
+	private boolean hiltTeleportUsable(int itemId, int trollheimUses, int morUlRekUses, int innerCityAccess,
+		String destination)
+	{
+		setupInventory(new Item(itemId, 1));
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY, Map.of(
+			VarbitID.CA_TELEPORT_COUNT_TROLLHEIM, trollheimUses,
+			VarbitID.CA_TELEPORT_COUNT_MORULREK, morUlRekUses,
+			VarbitID.INFERNO_SACRIFICED_FIRECAPE, innerCityAccess));
+		// Match the landing tile as well, so every tier row of both destinations is pinned to it.
+		int landing = GHOMMALS_TROLLHEIM.equals(destination)
+			? WorldPointUtil.packWorldPoint(2899, 3710, 0)
+			: WorldPointUtil.packWorldPoint(2554, 5130, 0);
+		return hasUsableTeleport(destination, landing);
+	}
+
+	@Test
+	public void ghommalsHiltMorUlRekIsRefusedToTheLowTierHilts()
+	{
+		// Hilts 1 to 3 only reach Trollheim, even with inner-city access.
+		for (int hilt : new int[]{ItemID.CA_OFFHAND_EASY, ItemID.CA_OFFHAND_MEDIUM, ItemID.CA_OFFHAND_HARD})
+		{
+			for (int access : new int[]{1, 2})
+			{
+				String context = "item " + hilt + " with access " + access;
+				assertTrue(context, hiltTeleportUsable(hilt, 0, 0, access, GHOMMALS_TROLLHEIM));
+				// The inventory and access varbit are still set from the call above; match on the name alone.
+				assertFalse(context, hasUsableTeleport(GHOMMALS_MOR_UL_REK));
+			}
+		}
+	}
+
+	@Test
+	public void ghommalsHiltTrollheimStopsAtTheDailyLimitOfLowTiers()
+	{
+		assertTrue(hiltTeleportUsable(ItemID.CA_OFFHAND_EASY, 2, 0, GHOMMALS_TROLLHEIM));
+		assertFalse(hiltTeleportUsable(ItemID.CA_OFFHAND_EASY, 3, 0, GHOMMALS_TROLLHEIM));
+		assertTrue(hiltTeleportUsable(ItemID.CA_OFFHAND_MEDIUM, 4, 0, GHOMMALS_TROLLHEIM));
+		assertFalse(hiltTeleportUsable(ItemID.CA_OFFHAND_MEDIUM, 5, 0, GHOMMALS_TROLLHEIM));
+	}
+
+	@Test
+	public void ghommalsHiltTrollheimIsUnlimitedFromTheThirdTier()
+	{
+		for (int hilt : new int[]{ItemID.CA_OFFHAND_HARD, ItemID.CA_OFFHAND_ELITE, ItemID.CA_OFFHAND_MASTER,
+			ItemID.CA_OFFHAND_GRANDMASTER, ItemID.INFERNAL_DEFENDER_GHOMMAL_5, ItemID.INFERNAL_DEFENDER_GHOMMAL_5_TROUVER,
+			ItemID.INFERNAL_DEFENDER_GHOMMAL_6, ItemID.INFERNAL_DEFENDER_GHOMMAL_6_TROUVER})
+		{
+			assertTrue("item " + hilt, hiltTeleportUsable(hilt, 5, 0, GHOMMALS_TROLLHEIM));
+		}
+	}
+
+	@Test
+	public void ghommalsHiltBeatsTheTrollheimTabletToTheGodWarsHole()
+	{
+		setupInventory(new Item(ItemID.CA_OFFHAND_HARD, 1), new Item(ItemID.NZONE_TELETAB_TROLLHEIM, 1));
+		config.set("useTeleportationTablets", true);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY, Map.of());
+
+		Pathfinder route = runScenario(
+			WorldPointUtil.packWorldPoint(3222, 3218, 0),
+			WorldPointUtil.packWorldPoint(2916, 3746, 0));
+
+		assertTrue(route.getResult() != null && route.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(route, TransportType.TELEPORTATION_ITEM, GHOMMALS_TROLLHEIM));
+		assertFalse(usedTransportWithDisplayInfo(route, TransportType.TELEPORTATION_TABLET, "Trollheim tablet"));
+	}
+
+	@Test
+	public void ghommalsHiltMorUlRekStopsAtTheDailyLimitOfLowTiers()
+	{
+		for (int access : new int[]{1, 2})
+		{
+			assertTrue("access " + access, hiltTeleportUsable(ItemID.CA_OFFHAND_ELITE, 0, 2, access, GHOMMALS_MOR_UL_REK));
+			assertFalse("access " + access, hiltTeleportUsable(ItemID.CA_OFFHAND_ELITE, 0, 3, access, GHOMMALS_MOR_UL_REK));
+			for (int hilt : new int[]{ItemID.CA_OFFHAND_MASTER, ItemID.INFERNAL_DEFENDER_GHOMMAL_5,
+				ItemID.INFERNAL_DEFENDER_GHOMMAL_5_TROUVER})
+			{
+				String context = "item " + hilt + " with access " + access;
+				assertTrue(context, hiltTeleportUsable(hilt, 0, 4, access, GHOMMALS_MOR_UL_REK));
+				assertFalse(context, hiltTeleportUsable(hilt, 0, 5, access, GHOMMALS_MOR_UL_REK));
+			}
+		}
+	}
+
+	@Test
+	public void ghommalsHiltMorUlRekIsUnlimitedAtTheSixthTier()
+	{
+		for (int hilt : new int[]{ItemID.CA_OFFHAND_GRANDMASTER, ItemID.INFERNAL_DEFENDER_GHOMMAL_6,
+			ItemID.INFERNAL_DEFENDER_GHOMMAL_6_TROUVER})
+		{
+			for (int access : new int[]{1, 2})
+			{
+				assertTrue("item " + hilt + " with access " + access,
+					hiltTeleportUsable(hilt, 0, 5, access, GHOMMALS_MOR_UL_REK));
+			}
+		}
+	}
+
+	@Test
+	public void ghommalsHiltMorUlRekNeedsInnerCityAccess()
+	{
+		// One id per Mor Ul Rek row, so every row's access term is evaluated.
+		for (int hilt : new int[]{ItemID.CA_OFFHAND_ELITE, ItemID.CA_OFFHAND_MASTER,
+			ItemID.INFERNAL_DEFENDER_GHOMMAL_5, ItemID.CA_OFFHAND_GRANDMASTER})
+		{
+			for (int access : new int[]{0, 1, 2})
+			{
+				String context = "item " + hilt + " with access " + access;
+				assertEquals(context, access > 0, hiltTeleportUsable(hilt, 0, 0, access, GHOMMALS_MOR_UL_REK));
+				assertTrue(context, hiltTeleportUsable(hilt, 0, 0, access, GHOMMALS_TROLLHEIM));
+			}
+		}
+	}
+
+	@Test
+	public void ghommalsHiltKeepsTheInnerCityAccessGateInTheModesThatSkipItems()
+	{
+		for (TeleportationItem mode : new TeleportationItem[]{TeleportationItem.ALL, TeleportationItem.UNLOCKED})
+		{
+			for (int uses : new int[]{0, 9})
+			{
+				for (int access : new int[]{0, 1, 2})
+				{
+					String context = mode + " with " + uses + " uses and access " + access;
+					setupInventory();
+					setupConfig(QuestState.FINISHED, 99, mode, Map.of(
+						VarbitID.CA_TELEPORT_COUNT_TROLLHEIM, uses,
+						VarbitID.CA_TELEPORT_COUNT_MORULREK, uses,
+						VarbitID.INFERNO_SACRIFICED_FIRECAPE, access));
+					assertTrue("Trollheim under " + context, hasUsableTeleport(GHOMMALS_TROLLHEIM));
+					assertEquals("Mor Ul Rek under " + context, access > 0, hasUsableTeleport(GHOMMALS_MOR_UL_REK));
+				}
+			}
+		}
+	}
+
 	private static final String XERICS_HONOUR = "Xeric's talisman: 5. Xeric's Honour";
 	private static final String XERICS_LOOKOUT = "Xeric's talisman: 1. Xeric's Lookout";
 
@@ -3714,6 +3859,18 @@ public class PathfinderTest
 	private boolean hasUsableTeleport(String displayInfo)
 	{
 		return hasUsableTeleport(displayInfo, BankVisitState.CARRIED);
+	}
+
+	private boolean hasUsableTeleport(String displayInfo, int packedDestination)
+	{
+		for (Transport transport : pathfinderConfig.getUsableTeleports(BankVisitState.CARRIED))
+		{
+			if (displayInfo.equals(transport.getDisplayInfo()) && transport.getDestination() == packedDestination)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean hasUsableTeleport(String displayInfo, BankVisitState bankVisited)
