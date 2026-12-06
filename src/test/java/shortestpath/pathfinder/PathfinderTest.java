@@ -413,7 +413,23 @@ public class PathfinderTest
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY, Map.of(
 			VarbitID.CA_TELEPORT_COUNT_TROLLHEIM, trollheimUses,
 			VarbitID.CA_TELEPORT_COUNT_MORULREK, morUlRekUses));
-		return hasUsableTeleport(destination);
+		// Match the landing tile as well, so every tier row of both destinations is pinned to it.
+		int landing = GHOMMALS_TROLLHEIM.equals(destination)
+			? WorldPointUtil.packWorldPoint(2899, 3710, 0)
+			: WorldPointUtil.packWorldPoint(2554, 5130, 0);
+		return hasUsableTeleport(destination, landing);
+	}
+
+	@Test
+	public void ghommalsHiltMorUlRekIsRefusedToTheLowTierHilts()
+	{
+		// Hilts 1 to 3 only reach Trollheim, even with the inner city unlocked.
+		for (int hilt : new int[]{ItemID.CA_OFFHAND_EASY, ItemID.CA_OFFHAND_MEDIUM, ItemID.CA_OFFHAND_HARD})
+		{
+			assertTrue("item " + hilt, hiltTeleportUsable(hilt, 0, 0, GHOMMALS_TROLLHEIM));
+			// The inventory and unlock are still set from the call above; match on the name alone.
+			assertFalse("item " + hilt, hasUsableTeleport(GHOMMALS_MOR_UL_REK));
+		}
 	}
 
 	@Test
@@ -3823,6 +3839,18 @@ public class PathfinderTest
 	private boolean hasUsableTeleport(String displayInfo)
 	{
 		return hasUsableTeleport(displayInfo, BankVisitState.CARRIED);
+	}
+
+	private boolean hasUsableTeleport(String displayInfo, int packedDestination)
+	{
+		for (Transport transport : pathfinderConfig.getUsableTeleports(BankVisitState.CARRIED))
+		{
+			if (displayInfo.equals(transport.getDisplayInfo()) && transport.getDestination() == packedDestination)
+			{
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean hasUsableTeleport(String displayInfo, BankVisitState bankVisited)
