@@ -10,6 +10,7 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -95,6 +96,49 @@ public class PathfinderConfigConsumableModesTest
 			assertTrue(mode + " surfaces a carried consumable",
 				teleportUsable(NECKLACE_OF_PASSAGE, false));
 		}
+	}
+
+	@Test
+	public void mixedModeUsesCarriedConsumablesAndOnlyPermanentBankItems()
+	{
+		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		setupBank(new Item(AMULET_OF_ETERNAL_GLORY, 1), new Item(ItemID.RING_OF_DUELING_8, 1));
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, false);
+
+		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
+		assertFalse(teleportUsable("Ring of dueling: Castle Wars", true));
+		assertFalse(teleportUsable(ETERNAL_GLORY, false));
+		assertTrue(teleportUsable(ETERNAL_GLORY, true));
+	}
+
+	@Test
+	public void mixedModeKeepsCarriedPermanentItemsUsableBeforeAndAfterBanking()
+	{
+		setupInventory(new Item(AMULET_OF_ETERNAL_GLORY, 1));
+		setupBank();
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+
+		assertTrue(teleportUsable(ETERNAL_GLORY, false));
+		assertTrue(teleportUsable(ETERNAL_GLORY, true));
+	}
+
+	@Test
+	public void mixedModeNeverUsesBankedConsumablesEvenWhenCarriedStockIsShort()
+	{
+		setupInventory();
+		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertFalse("a banked consumable stays unusable after visiting the bank",
+			teleportUsable(NECKLACE_OF_PASSAGE, true));
+
+		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertTrue("the carried copy still serves the consumable after banking",
+			teleportUsable(NECKLACE_OF_PASSAGE, true));
 	}
 
 	@Test
