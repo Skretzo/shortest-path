@@ -6,7 +6,7 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.Function;
+import java.util.function.*;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.event.*;
@@ -48,7 +48,7 @@ public class ShortestPathPanel extends PluginPanel
 {
 	static final int SECTION_TOGGLE_WIDTH = 18;
 	static final int CARD_ICON_SIZE = 16;
-	private static final int SPINNER_FIELD_WIDTH = 6;
+	static final int SPINNER_FIELD_WIDTH = 6;
 	static final int SUB_LIST_INDENT = 16;
 	/** The {@link CardLayout} name of the landing tile grid. */
 	private static final String HOME_VIEW = "home";
@@ -91,16 +91,10 @@ public class ShortestPathPanel extends PluginPanel
 		"Teleportation items are disabled. Turn on Teleportation Items under Transports, "
 			+ "with a mode other than None in the plugin configuration, to restrict individual items.";
 
-	static final ImageIcon SECTION_EXPAND_ICON;
-	static final ImageIcon SECTION_RETRACT_ICON;
-
-	static
-	{
-		BufferedImage chevron = ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/expand.png");
-		chevron = ImageUtil.luminanceOffset(chevron, -121);
-		SECTION_EXPAND_ICON = new ImageIcon(chevron);
-		SECTION_RETRACT_ICON = new ImageIcon(ImageUtil.rotateImage(chevron, Math.PI / 2));
-	}
+	static final BufferedImage CHEVRON = ImageUtil.luminanceOffset(
+		ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/expand.png"), -121);
+	static final ImageIcon SECTION_EXPAND_ICON = new ImageIcon(CHEVRON);
+	static final ImageIcon SECTION_RETRACT_ICON = new ImageIcon(ImageUtil.rotateImage(CHEVRON, Math.PI / 2));
 
 	final Settings settings;
 	// Held for the restrictions category (per-item sprites, owned-items
@@ -232,50 +226,33 @@ public class ShortestPathPanel extends PluginPanel
 
 	private void buildTransportsCategory()
 	{
-		CategoryPanel transports = new CategoryPanel("Transports", "", this::showHome);
+		CategoryPanel transports = new CategoryPanel("Transports", this::showHome);
 		categories.add(transports);
 
-		addFamilyCard(transports, "useAgilityShortcuts", ItemID.AGILITY_JUMP,
-			familyThresholdRows("useAgilityShortcuts"));
-		addFamilyCard(transports, "useGrappleShortcuts", ItemID.XBOWS_GRAPPLE_TIP_BOLT_MITHRIL_ROPE,
-			familyThresholdRows("useGrappleShortcuts"));
-		addFamilyCard(transports, "useBoats", ItemID.AHOY_TOY_BOAT,
-			familyThresholdRows("useBoats"));
-		addFamilyCard(transports, "useCanoes", ItemID.CANOEING_PADDLE,
-			familyThresholdRows("useCanoes"));
-		addFamilyCard(transports, "useCharterShips", ItemID.SHILOSHIPTICKET,
-			familyThresholdRows("useCharterShips"));
-		addFamilyCard(transports, "useShips", ItemID.GRANDTREE_WARSHIP,
-			familyThresholdRows("useShips"));
-		addFamilyCard(transports, "useFairyRings", ItemID.DRAMEN_STAFF,
-			familyThresholdRows("useFairyRings"));
-		addFamilyCard(transports, "useGnomeGliders", ItemID.ALUFT_GNOME_GOGGLES,
-			familyThresholdRows("useGnomeGliders"));
+		addFamilyCard(transports, "useAgilityShortcuts", ItemID.AGILITY_JUMP);
+		addFamilyCard(transports, "useGrappleShortcuts", ItemID.XBOWS_GRAPPLE_TIP_BOLT_MITHRIL_ROPE);
+		addFamilyCard(transports, "useBoats", ItemID.AHOY_TOY_BOAT);
+		addFamilyCard(transports, "useCanoes", ItemID.CANOEING_PADDLE);
+		addFamilyCard(transports, "useCharterShips", ItemID.SHILOSHIPTICKET);
+		addFamilyCard(transports, "useShips", ItemID.GRANDTREE_WARSHIP);
+		addFamilyCard(transports, "useFairyRings", ItemID.DRAMEN_STAFF);
+		addFamilyCard(transports, "useGnomeGliders", ItemID.ALUFT_GNOME_GOGGLES);
 		// The balloon card's detail well also carries the per-route basket
 		// group — the basket set is account state (which baskets are
 		// stocked), not routing state, so the group stays editable while
 		// the balloon family itself is switched off.
-		List<SearchRow> balloonDetail = new ArrayList<>(
-			List.of(familyThresholdRows("useHotAirBalloons")));
 		SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
 			BalloonRoute.class, "Log Basket Routes", List.of(BalloonRoute.values()));
 		basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
-		balloonDetail.add(basketRoutes);
-		addFamilyCard(transports, "useHotAirBalloons", ItemID.ZEP_TOY_BALLOON_RED,
-			balloonDetail.toArray(new SearchRow[0]));
+		addFamilyCard(transports, "useHotAirBalloons", ItemID.ZEP_TOY_BALLOON_RED, basketRoutes);
 		// The spriteless MAGIC_CARPET placeholder renders empty — an
 		// opulent-rug sprite is the closest real item to a flying carpet.
-		addFamilyCard(transports, "useMagicCarpets", ItemID.POH_RUG_3,
-			familyThresholdRows("useMagicCarpets"));
-		addFamilyCard(transports, "useMagicMushtrees", ItemID.EVENT_MUSHTREE_DUMMY,
-			familyThresholdRows("useMagicMushtrees"));
-		addFamilyCard(transports, "useMinecarts", ItemID.DWARF_MINECART_TICKET_KELDA_ICE,
-			familyThresholdRows("useMinecarts"));
+		addFamilyCard(transports, "useMagicCarpets", ItemID.POH_RUG_3);
+		addFamilyCard(transports, "useMagicMushtrees", ItemID.EVENT_MUSHTREE_DUMMY);
+		addFamilyCard(transports, "useMinecarts", ItemID.DWARF_MINECART_TICKET_KELDA_ICE);
 
-		addFamilyCard(transports, "useQuetzals", ItemID.HG_QUETZALWHISTLE_BASIC,
-			spinnerRow("costQuetzals"), spinnerRow("costQuetzalWhistle"));
-		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING,
-			familyThresholdRows("useSpiritTrees"));
+		addFamilyCard(transports, "useQuetzals", ItemID.HG_QUETZALWHISTLE_BASIC, spinnerRow("costQuetzalWhistle"));
+		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING);
 
 		// The checkbox switches every teleport item off; which items count when it
 		// is on stays with the mode in the plugin settings.
@@ -284,35 +261,25 @@ public class ShortestPathPanel extends PluginPanel
 			spinnerRow("costNonConsumableTeleportationItems"),
 			spinnerRow("costTeleportationBoxes"));
 
-		addFamilyCard(transports, "useTeleportationLevers", ItemID.POH_LEVER_OAK,
-			familyThresholdRows("useTeleportationLevers"));
-		addFamilyCard(transports, "useTeleportationPortals", ItemID.DT2_ANIMA_PORTAL,
-			familyThresholdRows("useTeleportationPortals"));
-		List<SearchRow> spellDetail = new ArrayList<>(
-			List.of(familyThresholdRows("useTeleportationSpells")));
-		spellDetail.add(checkRow("useSpellbookSwap"));
-		addFamilyCard(transports, "useTeleportationSpells", ItemID.LAWRUNE,
-			spellDetail.toArray(new SearchRow[0]));
-		addFamilyCard(transports, "useTeleportationSpellsHome", ItemID.POH_TABLET_TELEPORTTOHOUSE,
-			familyThresholdRows("useTeleportationSpellsHome"));
+		addFamilyCard(transports, "useTeleportationLevers", ItemID.POH_LEVER_OAK);
+		addFamilyCard(transports, "useTeleportationPortals", ItemID.DT2_ANIMA_PORTAL);
+		addFamilyCard(transports, "useTeleportationSpells", ItemID.LAWRUNE, checkRow("useSpellbookSwap"));
+		addFamilyCard(transports, "useTeleportationSpellsHome", ItemID.POH_TABLET_TELEPORTTOHOUSE);
 		// The MINIGAME_TELEPORT spell-icon item has no inventory sprite —
 		// the spellbook icon's flag motif maps to a real banner item.
-		addFamilyCard(transports, "useTeleportationMinigames", ItemID.CASTLEWARS_SARADOMIN_BANNER,
-			familyThresholdRows("useTeleportationMinigames"));
-		addFamilyCard(transports, "useWildernessObelisks", ItemID.POH_SUPERIOR_GARDEN_WILDERNESS_OBELISK,
-			familyThresholdRows("useWildernessObelisks"));
-		addFamilyCard(transports, "useSeasonalTransports", ItemID.LEAGUE_TWISTED_HOME_TELEPORT,
-			familyThresholdRows("useSeasonalTransports"));
+		addFamilyCard(transports, "useTeleportationMinigames", ItemID.CASTLEWARS_SARADOMIN_BANNER);
+		addFamilyCard(transports, "useWildernessObelisks", ItemID.POH_SUPERIOR_GARDEN_WILDERNESS_OBELISK);
+		addFamilyCard(transports, "useSeasonalTransports", ItemID.LEAGUE_TWISTED_HOME_TELEPORT);
 	}
 
 	private void buildRestrictionsCategory()
 	{
-		CategoryPanel restrictionsCategory = new CategoryPanel("Teleport Restrictions", "", this::showHome);
+		CategoryPanel restrictionsCategory = new CategoryPanel("Teleport Restrictions", this::showHome);
 		categories.add(restrictionsCategory);
 		restrictionListPanel = new RestrictionListPanel(this, settings, client,
 			clientThread, itemState, restrictionsCategory.matchText());
-		restrictionsCategory.addRow(restrictionListPanel,
-			"Teleport Restrictions", searchable("teleport restrictions"));
+		restrictionsCategory.addRow(new SearchRow(restrictionListPanel,
+			"Teleport Restrictions", searchable("teleport restrictions")));
 
 		JCheckBox owned = new JCheckBox("Owned");
 		owned.setOpaque(false);
@@ -342,7 +309,7 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private void buildPohCategory()
 	{
-		CategoryPanel poh = new CategoryPanel("Player-Owned House", "", this::showHome);
+		CategoryPanel poh = new CategoryPanel("Player-Owned House", this::showHome);
 		categories.add(poh);
 
 		List<SearchRow> detail = new ArrayList<>();
@@ -358,8 +325,7 @@ public class ShortestPathPanel extends PluginPanel
 		detail.add(enumSetGroupRow("pohMountedItems", PohMountedItem.class,
 			"All items", List.of(PohMountedItem.values())));
 
-		addFlatFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE,
-			detail.toArray(new SearchRow[0]));
+		addFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE, true, detail.toArray(new SearchRow[0]));
 	}
 
 	// ---- Navigation ---------------------------------------------------------
@@ -376,7 +342,7 @@ public class ShortestPathPanel extends PluginPanel
 		grid.setOpaque(false);
 		for (CategoryPanel category : categories)
 		{
-			Tile tile = new Tile(category, () -> showSection(category));
+			Tile tile = new Tile(category.categoryName(), () -> showSection(category), category);
 			if ("Transports".equals(category.categoryName()))
 			{
 				// The Transports tile wears the world map's transport
@@ -395,7 +361,7 @@ public class ShortestPathPanel extends PluginPanel
 		// The fourth tile deep-links the plugin's stock config page;
 		// its white cog item sprite matches the other tiles' item-icon
 		// imagery.
-		Tile settingsTile = new Tile("Settings", this::openConfigurationPanel);
+		Tile settingsTile = new Tile("Settings", this::openConfigurationPanel, null);
 		loadItemIcon(ItemID.WHITECOG, settingsTile.iconLabel, TILE_ICON_SIZE);
 		tiles.add(settingsTile);
 		grid.add(settingsTile);
@@ -406,7 +372,12 @@ public class ShortestPathPanel extends PluginPanel
 		content.setBorder(new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8));
 		content.add(grid);
 		content.add(linkRow());
+		return scrollView(content);
+	}
 
+	/** {@code content} pinned to the top of a fixed-width view that only scrolls vertically. */
+	static JScrollPane scrollView(JComponent content)
+	{
 		FixedWidthPanel view = new FixedWidthPanel();
 		view.setLayout(new BorderLayout());
 		view.add(content, BorderLayout.NORTH);
@@ -535,17 +506,11 @@ public class ShortestPathPanel extends PluginPanel
 
 	private static JButton linkButton(ImageIcon icon, String tooltip, String url)
 	{
-		JButton button = footerButton(icon, tooltip);
+		JButton button = new JButton(icon);
 		// The URL doubles as the action command so headless checks can
 		// read the target without firing a real browser open.
 		button.setActionCommand(url);
 		button.addActionListener(e -> LinkBrowser.browse(url));
-		return button;
-	}
-
-	private static JButton footerButton(ImageIcon icon, String tooltip)
-	{
-		JButton button = new JButton(icon);
 		button.setToolTipText(tooltip);
 		button.setPreferredSize(new Dimension(FOOTER_BUTTON_EDGE, FOOTER_BUTTON_EDGE));
 		button.setMargin(new Insets(0, 0, 0, 0));
@@ -589,64 +554,45 @@ public class ShortestPathPanel extends PluginPanel
 	/**
 	 * Creates a transport-family card bound to {@code useKey} and appends it to
 	 * the category as a searchable row. The card title is the config item name
-	 * minus its leading "Use " (the checkbox carries the on/off meaning).
+	 * minus its leading "Use " (the checkbox carries the on/off meaning). Its
+	 * detail starts with the family's {@code cost*} threshold, the key named
+	 * like {@code useKey} with the other prefix, when there is one.
 	 */
-	private TransportFamilyCard addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
-		SearchRow... detailRows)
+	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, SearchRow... extraRows)
 	{
-		return addFamilyCard(category, useKey, iconItemId, false, detailRows);
+		addFamilyCard(category, useKey, iconItemId, false, extraRows);
 	}
 
 	/**
-	 * A family card without the collapsible chrome — used where a card is
-	 * a section's only row (the house section), so its detail sits always
+	 * {@code flat} drops the collapsible chrome — used where a card is a
+	 * section's only row (the house section), so its detail sits always
 	 * expanded beneath the master row rather than behind a lone boxed
 	 * expander.
 	 */
-	private TransportFamilyCard addFlatFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
-		SearchRow... detailRows)
+	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, boolean flat,
+		SearchRow... extraRows)
 	{
-		return addFamilyCard(category, useKey, iconItemId, true, detailRows);
-	}
-
-	private TransportFamilyCard addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
-		boolean flat, SearchRow... detailRows)
-	{
-		ConfigItems.Meta item = settings.item(useKey);
-		String name = item == null ? useKey : item.name();
+		String name = configName(useKey);
 		String title = name.startsWith("Use ") ? name.substring("Use ".length()) : name;
-		String description = item == null ? "" : item.description();
-
-		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description, iconItemId, flat);
+		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description(useKey), iconItemId, flat);
 		transportCards.add(card);
 
-		List<String> searchParts = new ArrayList<>();
-		searchParts.add(name);
-		for (SearchRow row : detailRows)
+		List<SearchRow> rows = new ArrayList<>();
+		String costKey = "cost" + useKey.substring("use".length());
+		if (settings.item(costKey) != null)
+		{
+			rows.add(spinnerRow(costKey));
+		}
+		rows.addAll(List.of(extraRows));
+		StringBuilder search = new StringBuilder(name);
+		for (SearchRow row : rows)
 		{
 			card.addDetailRow(row.component);
-			searchParts.add(row.text);
+			search.append(' ').append(row.text);
 		}
-		category.addRow(new SearchRow(card, title, searchable(searchParts.toArray(new String[0]))));
-		return card;
+		category.addRow(new SearchRow(card, title, searchable(search.toString())));
 	}
 
-	/**
-	 * The {@code cost*} key matching a {@code use*} family — the pair is named
-	 * identically apart from the prefix, so this resolves e.g.
-	 * useAgilityShortcuts → costAgilityShortcuts.
-	 */
-	private SearchRow[] familyThresholdRows(String useKey)
-	{
-		String costKey = "cost" + useKey.substring("use".length());
-		return settings.item(costKey) != null ? new SearchRow[]{spinnerRow(costKey)} : new SearchRow[0];
-	}
-
-	/**
-	 * The row tail every label + control row shares: an html-wrapped label
-	 * in CENTER and the control in EAST of a transparent BorderLayout row —
-	 * {@code control} == null renders a label-only degrade row.
-	 */
 	private SearchRow labeledRow(String name, String description, JComponent control)
 	{
 		JPanel row = new JPanel(new BorderLayout());
@@ -662,41 +608,32 @@ public class ShortestPathPanel extends PluginPanel
 		return new SearchRow(row, name, searchable(name));
 	}
 
-	private SearchRow checkRow(String keyName)
+	/**
+	 * A labelled control bound to a config key: the key's name and description
+	 * label it, {@code installListener} writes the key (held off while a sync
+	 * mirrors a value in), and {@code reapply} re-reads the key into the control
+	 * whenever it changes.
+	 */
+	private <C extends JComponent> SearchRow configRow(String keyName, C control,
+		BiConsumer<C, PanelRows.SyncGuard> installListener, Runnable reapply)
 	{
-		return checkRow(keyName, null);
+		control.setToolTipText(html(description(keyName)));
+		PanelRows.controlRow(this, keyName, control, installListener, reapply);
+		return labeledRow(configName(keyName), description(keyName), control);
 	}
 
-	private SearchRow checkRow(String keyName, Runnable onChange)
+	private SearchRow checkRow(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		String name = configName(keyName);
-		String description = item == null ? "" : item.description();
-
 		JCheckBox checkBox = new JCheckBox();
-		checkBox.setSelected(Boolean.TRUE.equals(settings.configured(keyName)));
-		checkBox.setToolTipText(html(description));
-		PanelRows.controlRow(this, keyName, checkBox,
-			(control, guard) -> control.addActionListener(e ->
-			{
-				// write()'s synchronous listener delivery runs onChange —
-				// calling it here too would invoke it twice per click.
-				PanelRows.guardedWrite(guard,
-					() -> settings.write(keyName, control.isSelected()));
-			}),
-			() -> checkBox.setSelected(Boolean.TRUE.equals(settings.configured(keyName))),
-			onChange);
-		return labeledRow(name, description, checkBox);
+		Runnable reapply = () -> checkBox.setSelected(Boolean.TRUE.equals(settings.configured(keyName)));
+		reapply.run();
+		return configRow(keyName, checkBox, (control, guard) -> control.addActionListener(e ->
+			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.isSelected()))), reapply);
 	}
 
 	private SearchRow spinnerRow(String keyName)
 	{
 		ConfigItems.Meta item = settings.item(keyName);
-		String name = configName(keyName);
-		String description = item == null ? "" : item.description();
-
-		Object value = settings.configured(keyName);
-		int current = value instanceof Number ? ((Number) value).intValue() : 0;
 		// The declared range is honoured verbatim: keys like
 		// recalculateDistance/finishDistance take a negative min whose
 		// -1 sentinel means "never", so no floor is applied.
@@ -704,68 +641,47 @@ public class ShortestPathPanel extends PluginPanel
 		Integer max = item == null || item.max() == null || item.max() == Integer.MAX_VALUE ? null : item.max();
 		// A persisted value can land outside the model's bounds (hand-edited
 		// settings, or keys without a @Range bound the stock panel leaves
-		// unclamped) — SpinnerNumberModel throws on that, so clamp to the
-		// nearest bound instead of letting panel construction fail.
-		current = Math.max(min, Math.min(max == null ? Integer.MAX_VALUE : max.intValue(), current));
-
+		// unclamped) — SpinnerNumberModel throws on that, so values clamp to
+		// the nearest bound, at construction and on every external write.
+		IntUnaryOperator clamp = value -> Math.max(min, Math.min(max == null ? Integer.MAX_VALUE : max, value));
+		Object value = settings.configured(keyName);
 		JSpinner spinner = new JSpinner(new SpinnerNumberModel(
-			Integer.valueOf(current), Integer.valueOf(min), max, Integer.valueOf(1)));
+			Integer.valueOf(clamp.applyAsInt(value instanceof Number ? ((Number) value).intValue() : 0)),
+			Integer.valueOf(min), max, Integer.valueOf(1)));
 		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(SPINNER_FIELD_WIDTH);
-		spinner.setToolTipText(html(description));
-		PanelRows.controlRow(this, keyName, spinner,
-			(control, guard) -> control.addChangeListener(e ->
-				PanelRows.guardedWrite(guard,
-					() -> settings.write(keyName, control.getValue()))),
-			() ->
+		return configRow(keyName, spinner, (control, guard) -> control.addChangeListener(e ->
+			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getValue()))), () ->
+		{
+			Object updated = settings.configured(keyName);
+			if (updated instanceof Number)
 			{
-				Object updated = settings.configured(keyName);
-				if (updated instanceof Number)
-				{
-					// Same clamp as construction: an out-of-range external
-					// write degrades to the nearest bound rather than
-					// throwing inside the listener chain.
-					int updatedInt = ((Number) updated).intValue();
-					spinner.setValue(Math.max(min,
-						Math.min(max == null ? Integer.MAX_VALUE : max.intValue(), updatedInt)));
-				}
-			},
-			null);
-		return labeledRow(name, description, spinner);
+				spinner.setValue(clamp.applyAsInt(((Number) updated).intValue()));
+			}
+		});
 	}
 
 	private SearchRow comboRow(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		String name = configName(keyName);
-		String description = item == null ? "" : item.description();
-
 		Object value = settings.configured(keyName);
 		if (!(value instanceof Enum))
 		{
 			// A null or corrupt persisted value gives no enum type to derive
-			// the constants from — render a label-only row (mirroring the
-			// TransportFamilyCard degrade path) rather than throwing during
-			// panel construction.
-			return labeledRow(name, description, null);
+			// the constants from — render a label-only row rather than
+			// throwing during panel construction.
+			return labeledRow(configName(keyName), description(keyName), null);
 		}
 		@SuppressWarnings("unchecked")
 		Class<? extends Enum> type = (Class<? extends Enum>) ((Enum<?>) value).getClass();
 		JComboBox<Enum<?>> combo = new JComboBox<Enum<?>>(type.getEnumConstants()); // NOPMD: UseDiamondOperator
 		combo.setSelectedItem(value);
 		PanelComboStyle.apply(combo);
-		combo.setToolTipText(html(description));
-		PanelRows.controlRow(this, keyName, combo,
-			(control, guard) -> control.addItemListener(e ->
+		return configRow(keyName, combo, (control, guard) -> control.addItemListener(e ->
+		{
+			if (e.getStateChange() == ItemEvent.SELECTED)
 			{
-				if (e.getStateChange() == ItemEvent.SELECTED)
-				{
-					PanelRows.guardedWrite(guard,
-						() -> settings.write(keyName, control.getSelectedItem()));
-				}
-			}),
-			() -> combo.setSelectedItem(settings.configured(keyName)),
-			null);
-		return labeledRow(name, description, combo);
+				PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getSelectedItem()));
+			}
+		}), () -> combo.setSelectedItem(settings.configured(keyName)));
 	}
 
 	/**
@@ -822,21 +738,14 @@ public class ShortestPathPanel extends PluginPanel
 	private <E extends Enum<E>> SearchRow enumSetGroupRow(
 		String keyName, Class<E> type, String groupLabel, List<E> members)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		String name = configName(keyName);
-		String description = item == null ? "" : item.description();
-
 		CollapsibleEnumGroup<E> group = new CollapsibleEnumGroup<>(
-			this, keyName, type, groupLabel, members, description);
-		List<String> searchParts = new ArrayList<>();
-		searchParts.add(name);
-		searchParts.add(groupLabel);
+			this, keyName, type, groupLabel, members, description(keyName));
+		StringBuilder search = new StringBuilder(configName(keyName)).append(' ').append(groupLabel);
 		for (E member : members)
 		{
-			searchParts.add(member.toString());
+			search.append(' ').append(member);
 		}
-		return new SearchRow(group, groupLabel,
-			searchable(searchParts.toArray(new String[0])));
+		return new SearchRow(group, groupLabel, searchable(search.toString()));
 	}
 
 	// ---- Config access ------------------------------------------------------
@@ -869,6 +778,12 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		ConfigItems.Meta item = settings.item(keyName);
 		return item == null ? keyName : item.name();
+	}
+
+	private String description(String keyName)
+	{
+		ConfigItems.Meta item = settings.item(keyName);
+		return item == null ? "" : item.description();
 	}
 
 	@SuppressWarnings("unchecked")
@@ -1013,21 +928,11 @@ public class ShortestPathPanel extends PluginPanel
 		return sb.toString();
 	}
 
-	static String escapeHtml(String text)
-	{
-		return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-			.replace("\"", "&quot;");
-	}
-
 	/**
 	 * Dims a whole row subtree (labels grey out via their disabled rendering)
 	 * and disables every interactive descendant. Kept package-visible as the
 	 * seam the teleport-restriction rows reuse for their blocked state.
 	 */
-	static void applyRowDisabledState(JComponent root, boolean enabled)
-	{
-		applyEnabledDeep(root, enabled);
-	}
 
 	/**
 	 * Client-property marker keeping a detail-row subtree editable no
@@ -1047,7 +952,7 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	static final String HOME_TILE = "shortestpath.homeTile";
 
-	private static void applyEnabledDeep(Component component, boolean enabled)
+	static void applyRowDisabledState(Component component, boolean enabled)
 	{
 		if (component instanceof JComponent
 			&& Boolean.TRUE.equals(((JComponent) component).getClientProperty(ALWAYS_ENABLED)))
@@ -1063,7 +968,7 @@ public class ShortestPathPanel extends PluginPanel
 		{
 			for (Component child : ((Container) component).getComponents())
 			{
-				applyEnabledDeep(child, enabled);
+				applyRowDisabledState(child, enabled);
 			}
 		}
 	}
@@ -1097,17 +1002,7 @@ public class ShortestPathPanel extends PluginPanel
 		private final JLabel iconLabel;
 		private final JLabel statusLabel;
 
-		Tile(CategoryPanel category, Runnable onClick)
-		{
-			this(category.categoryName(), onClick, category);
-		}
-
-		Tile(String name, Runnable onClick)
-		{
-			this(name, onClick, null);
-		}
-
-		private Tile(String name, Runnable onClick, CategoryPanel category)
+		Tile(String name, Runnable onClick, CategoryPanel category)
 		{
 			this.category = category;
 			setLayout(new BorderLayout());
