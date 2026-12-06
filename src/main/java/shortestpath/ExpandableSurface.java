@@ -28,6 +28,7 @@ abstract class ExpandableSurface extends JPanel implements SearchExpandable
 	JButton expander;
 	private boolean detailOpen;
 	private boolean searchExpanded;
+	private boolean detailBuilt;
 
 	ExpandableSurface(Border detailBorder)
 	{
@@ -107,8 +108,21 @@ abstract class ExpandableSurface extends JPanel implements SearchExpandable
 		}
 	}
 
+	/**
+	 * Fills {@link #detail} the first time it opens. Surfaces whose detail is cheap build it up
+	 * front and leave this empty; a costly detail that usually stays shut is built here instead.
+	 */
+	void buildDetail()
+	{
+	}
+
 	private void setDetailOpenInternal(boolean open)
 	{
+		if (open && !detailBuilt)
+		{
+			detailBuilt = true;
+			buildDetail();
+		}
 		detailOpen = open;
 		if (expander != null)
 		{

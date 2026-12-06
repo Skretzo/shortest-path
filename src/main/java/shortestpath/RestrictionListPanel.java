@@ -470,7 +470,7 @@ class RestrictionListPanel extends JPanel
 		private final JLabel iconLabel;
 		private final JLabel nameLabel;
 		private final JCheckBox allow;
-		private final JSpinner thresholdSpinner;
+		private JSpinner thresholdSpinner;
 		// canonical packedDest -> option checkbox, in the options map's
 		// first-seen order — kept so syncFromModel can mirror external edits.
 		private final Map<Integer, JCheckBox> optionBoxes = new LinkedHashMap<>();
@@ -559,6 +559,19 @@ class RestrictionListPanel extends JPanel
 			// background behind a thin orange border, like the cards.
 			ShortestPathPanel.styleExpandable(header, detail);
 
+			add(detail);
+
+			syncFromModel();
+		}
+
+		/**
+		 * The detail well (threshold spinner and option checkboxes), built the first time the
+		 * row opens: most rows stay shut, and their spinners and option boxes were most of the
+		 * panel's construction time.
+		 */
+		@Override
+		void buildDetail()
+		{
 			JPanel thresholdRow = new JPanel(new BorderLayout());
 			thresholdRow.setOpaque(false);
 			JLabel thresholdLabel = new JLabel(ShortestPathPanel.html("Min. Tiles Saved"));
@@ -600,9 +613,7 @@ class RestrictionListPanel extends JPanel
 			{
 				buildOptionsBlock();
 			}
-			add(detail);
-
-			syncFromModel();
+			applyAllowedState(allow.isSelected());
 		}
 
 		/**
@@ -702,7 +713,10 @@ class RestrictionListPanel extends JPanel
 		{
 			boolean blockedNow = isBlocked();
 			allow.setSelected(!blockedNow);
-			thresholdSpinner.setValue(currentThreshold());
+			if (thresholdSpinner != null)
+			{
+				thresholdSpinner.setValue(currentThreshold());
+			}
 			for (Map.Entry<Integer, JCheckBox> entry : optionBoxes.entrySet())
 			{
 				entry.getValue().setSelected(
