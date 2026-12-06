@@ -498,7 +498,7 @@ public final class Requirements
 	{
 		TransportType type = transport.getType();
 		if (TransportType.SPIRIT_TREE.equals(type) || TransportType.SEASONAL_TRANSPORTS.equals(type)
-			|| TransportType.TELEPORTATION_ITEM.equals(type))
+			|| type != null && type.isItemTeleport())
 		{
 			if (!checkPlantedSpiritTrees(transport))
 			{

@@ -68,7 +68,7 @@ public class InventoryHighlightOverlay extends AbstractHighlightOverlay
 		for (Transport transport : transports)
 		{
 			TransportType type = transport.getType();
-			if (!TransportType.TELEPORTATION_ITEM.equals(type)
+			if (!(type != null && type.isItemTeleport())
 				&& !TransportType.TELEPORTATION_BOX.equals(type)
 				&& !TransportType.FAIRY_RING.equals(type)
 				&& !TransportType.QUETZAL_WHISTLE.equals(type))

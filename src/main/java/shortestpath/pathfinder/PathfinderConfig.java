@@ -404,17 +404,21 @@ public class PathfinderConfig
 
 	private void refreshTransportTypes()
 	{
-		// The panel's on/off switch turns every teleport item off without touching the mode it follows when on
-		teleportationItemSetting = settings.bool(ConfigKey.TELEPORTATION_ITEMS_ENABLED)
+		// Teleport items and teleport tablets each have a panel switch and both follow the one item mode,
+		// which reads as None once both switches are off, so neither type nor the bank path it implies applies
+		boolean itemsOn = settings.bool(ConfigKey.TELEPORTATION_ITEMS_ENABLED);
+		boolean tabletsOn = settings.bool(ConfigKey.USE_TELEPORTATION_TABLETS);
+		teleportationItemSetting = itemsOn || tabletsOn
 			? settings.get(ConfigKey.USE_TELEPORTATION_ITEMS) : TeleportationItem.NONE;
 		enabledTypes.clear();
 		for (TransportType type : TransportType.values())
 		{
 			boolean enabled;
-			if (type == TransportType.TELEPORTATION_ITEM || type == TransportType.TELEPORTATION_BOX)
+			if (type.isItemTeleport() || type == TransportType.TELEPORTATION_BOX)
 			{
-				// Controlled by the teleportation item mode rather than an on/off key
-				enabled = teleportationItemSetting != TeleportationItem.NONE;
+				// Controlled by the teleportation item mode and the family's own switch
+				enabled = teleportationItemSetting != TeleportationItem.NONE
+					&& (type == TransportType.TELEPORTATION_TABLET ? tabletsOn : itemsOn);
 			}
 			else if (type == TransportType.TELEPORTATION_PORTAL_POH)
 			{
@@ -678,7 +682,7 @@ public class PathfinderConfig
 		{
 			return thresholdOverride;
 		}
-		if (transport.isConsumable() && TransportType.TELEPORTATION_ITEM.equals(transport.getType()))
+		if (transport.isConsumable() && transport.getType() != null && transport.getType().isItemTeleport())
 		{
 			return costConsumableTeleportationItems;
 		}

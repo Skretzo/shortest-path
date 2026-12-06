@@ -88,7 +88,7 @@ public class ShortestPathPanel extends PluginPanel
 	static final String OWNED_EMPTY_LINE_2 =
 		"Bank items are remembered from the last time you opened it on this account.";
 	static final String RESTRICTIONS_DISABLED_HINT =
-		"Teleportation items are disabled. Turn on Teleportation Items under Transports, "
+		"Teleportation items are disabled. Turn on Teleportation Items or Teleportation Tablets under Transports, "
 			+ "with a mode other than None in the plugin configuration, to restrict individual items.";
 
 	static final BufferedImage CHEVRON = ImageUtil.luminanceOffset(
@@ -260,6 +260,7 @@ public class ShortestPathPanel extends PluginPanel
 			spinnerRow("costConsumableTeleportationItems"),
 			spinnerRow("costNonConsumableTeleportationItems"),
 			spinnerRow("costTeleportationBoxes"));
+		addFamilyCard(transports, "useTeleportationTablets", ItemID.POH_TABLET_VARROCKTELEPORT);
 
 		addFamilyCard(transports, "useTeleportationLevers", ItemID.POH_LEVER_OAK);
 		addFamilyCard(transports, "useTeleportationPortals", ItemID.DT2_ANIMA_PORTAL);

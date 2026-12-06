@@ -40,6 +40,7 @@ public enum TransportType
 	SPIRIT_TREE,
 	TELEPORTATION_BOX,
 	TELEPORTATION_ITEM,
+	TELEPORTATION_TABLET,
 	TELEPORTATION_LEVER,
 	TELEPORTATION_MINIGAME,
 	TELEPORTATION_PORTAL,
@@ -213,6 +214,15 @@ public enum TransportType
 	public boolean hasRadiusThreshold()
 	{
 		return radiusThreshold != null;
+	}
+
+	/**
+	 * Whether this type's transports are teleport items the player carries or banks: teleport
+	 * items and teleport tablets, which share the item mode, consumable cost and item highlighting.
+	 */
+	public boolean isItemTeleport()
+	{
+		return this == TELEPORTATION_ITEM || this == TELEPORTATION_TABLET;
 	}
 
 	public boolean hasEnabledKey()

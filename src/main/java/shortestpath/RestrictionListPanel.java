@@ -116,6 +116,7 @@ class RestrictionListPanel extends JPanel
 		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
 		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
 		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
+		panel.registerConfigListener("useTeleportationTablets", this::syncFromConfig);
 
 		addHierarchyListener(event ->
 		{
@@ -374,10 +375,11 @@ class RestrictionListPanel extends JPanel
 		updateOwnedRefresh();
 	}
 
-	/** Whether teleport items are off: the panel's switch is off, or the mode in the plugin settings is None. */
+	/** Whether teleport items are off: both panel switches (items, tablets) are off, or the mode is None. */
 	static boolean teleportItemsOff(Settings settings)
 	{
 		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
+			&& !Boolean.TRUE.equals(settings.configured("useTeleportationTablets"))
 			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 

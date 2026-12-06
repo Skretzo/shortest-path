@@ -152,7 +152,8 @@ public class ShortestPathPanelLayoutTest
 				config.setBalloonLogBasketRoutesValue(routes);
 			}
 			else if ("restrictionsOwnedOnly".equals(i.getArgument(1))
-				|| "teleportationItemsEnabled".equals(i.getArgument(1)))
+				|| "teleportationItemsEnabled".equals(i.getArgument(1))
+				|| "useTeleportationTablets".equals(i.getArgument(1)))
 			{
 				config.set(i.getArgument(1), i.getArgument(2));
 			}
@@ -583,7 +584,7 @@ public class ShortestPathPanelLayoutTest
 			assertTrue(row.display + " master control is not under the scrollbar",
 				bounds.getMaxX() <= PluginPanel.PANEL_WIDTH);
 		}
-		assertEquals("all transport cards checked", 22, cards);
+		assertEquals("all transport cards checked", 23, cards);
 	}
 
 	private TransportFamilyCard transportCardByKey(String keyName)
@@ -652,7 +653,12 @@ public class ShortestPathPanelLayoutTest
 			settings.configured("teleportationItemsEnabled"));
 		assertEquals("the mode in the plugin settings is untouched", TeleportationItem.ALL,
 			settings.configured("useTeleportationItems"));
-		assertTrue("the restriction list says items are off",
+		assertFalse("tablets still on keep the restriction list",
+			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
+
+		click(transportCardByKey("useTeleportationTablets").getMasterControl());
+		flushEdt();
+		assertTrue("with tablets off too the restriction list says items are off",
 			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
 		card.setDetailOpen(true);

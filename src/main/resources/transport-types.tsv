@@ -18,6 +18,7 @@ SEASONAL_TRANSPORTS	/transports/seasonal_transports.tsv	useSeasonalTransports	co
 SPIRIT_TREE	/transports/spirit_trees.tsv	useSpiritTrees	costSpiritTrees	5			
 TELEPORTATION_BOX	/transports/teleportation_boxes.tsv		costTeleportationBoxes				
 TELEPORTATION_ITEM	/transports/teleportation_items.tsv		costNonConsumableTeleportationItems		true		
+TELEPORTATION_TABLET	/transports/teleportation_tablets.tsv		costNonConsumableTeleportationItems		true		
 TELEPORTATION_LEVER	/transports/teleportation_levers.tsv	useTeleportationLevers	costTeleportationLevers				
 TELEPORTATION_MINIGAME	/transports/teleportation_minigames.tsv	useTeleportationMinigames	costTeleportationMinigames		true		
 TELEPORTATION_PORTAL	/transports/teleportation_portals.tsv	useTeleportationPortals	costTeleportationPortals				

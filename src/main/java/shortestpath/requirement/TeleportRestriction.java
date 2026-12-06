@@ -48,7 +48,7 @@ public final class TeleportRestriction
 	 */
 	public static boolean isItemTeleportType(TransportType type)
 	{
-		return TransportType.TELEPORTATION_ITEM.equals(type)
+		return type != null && type.isItemTeleport()
 			|| TransportType.SEASONAL_TRANSPORTS.equals(type)
 			|| TransportType.QUETZAL_WHISTLE.equals(type);
 	}

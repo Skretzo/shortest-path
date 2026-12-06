@@ -109,6 +109,7 @@ public class TransportTypeTsvTest
 	{
 		assertTrue(TransportType.QUETZAL_WHISTLE.isTeleport());
 		assertTrue(TransportType.TELEPORTATION_ITEM.isTeleport());
+		assertTrue(TransportType.TELEPORTATION_TABLET.isTeleport());
 		assertTrue(TransportType.TELEPORTATION_MINIGAME.isTeleport());
 		assertTrue(TransportType.TELEPORTATION_SPELL.isTeleport());
 		assertTrue(TransportType.TELEPORTATION_SPELL_HOME.isTeleport());
@@ -121,6 +122,7 @@ public class TransportTypeTsvTest
 			assertTrue(type.name() + " is an unlisted teleport",
 				type == TransportType.QUETZAL_WHISTLE
 					|| type == TransportType.TELEPORTATION_ITEM
+					|| type == TransportType.TELEPORTATION_TABLET
 					|| type == TransportType.TELEPORTATION_MINIGAME
 					|| type == TransportType.TELEPORTATION_SPELL
 					|| type == TransportType.TELEPORTATION_SPELL_HOME);
