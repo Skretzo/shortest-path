@@ -78,6 +78,12 @@ jacoco {
     toolVersion = "0.8.11"
 }
 
+// Coverage instrumentation slows every test, so the agent is attached only when the build
+// includes the coverage report (CI runs `test jacocoTestReport`); a plain `test` runs without it.
+gradle.taskGraph.whenReady { graph ->
+    test.jacoco.enabled = graph.hasTask(jacocoTestReport)
+}
+
 tasks.named('jacocoTestReport', JacocoReport) {
     dependsOn tasks.named('test')
     reports {
