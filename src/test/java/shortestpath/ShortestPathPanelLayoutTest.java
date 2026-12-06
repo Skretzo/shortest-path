@@ -976,7 +976,7 @@ public class ShortestPathPanelLayoutTest
 		flushEdt();
 
 		assertTrue("bank-snapshot-only families stay listed under the Owned filter",
-			restrictions.matchingLabels("").contains("Ardougne Cloaks"));
+			shownFamilies(restrictions).contains("Ardougne Cloaks"));
 
 		restrictions.setOwnedOnly(false);
 		flushEdt();
@@ -1034,7 +1034,7 @@ public class ShortestPathPanelLayoutTest
 		restrictions.refreshOwnedItems();
 		flushEdt();
 		assertTrue("acquiring a family rebuilds the list", changes.get() > 0);
-		assertTrue(restrictions.matchingLabels("").contains("Ardougne Cloaks"));
+		assertTrue(shownFamilies(restrictions).contains("Ardougne Cloaks"));
 		changes.set(0);
 
 		// Move the cloak into equipment, change its tier, and acquire unrelated gear.
@@ -1062,7 +1062,7 @@ public class ShortestPathPanelLayoutTest
 		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, true));
 		flushEdt();
 		assertTrue("reopening applies the pending family loss", changes.get() > 0);
-		assertTrue(restrictions.matchingLabels("").isEmpty());
+		assertTrue(shownFamilies(restrictions).isEmpty());
 	}
 
 	@Test
@@ -1114,7 +1114,7 @@ public class ShortestPathPanelLayoutTest
 
 		verify(client).getItemContainer(InventoryID.INV);
 		assertTrue("with nothing owned anywhere the owned list is empty",
-			restrictions.matchingLabels("").isEmpty());
+			shownFamilies(restrictions).isEmpty());
 	}
 
 	// ---- Teleport-restriction option checkboxes ---------------------------
@@ -1124,6 +1124,20 @@ public class ShortestPathPanelLayoutTest
 	 * direct child of the list panel found by an exact-label match so
 	 * lookalike names ("Slayer ring" vs "Slayer ring (1-8)") stay distinct.
 	 */
+	/** The family names the restriction list shows right now, as their rows display them. */
+	private static List<String> shownFamilies(RestrictionListPanel list)
+	{
+		List<String> names = new ArrayList<>();
+		for (Component child : list.getComponents())
+		{
+			if (child instanceof SearchExpandable)
+			{
+				names.add(stripHtml(((SearchExpandable) child).getNameLabel().getText()));
+			}
+		}
+		return names;
+	}
+
 	private JPanel restrictionRowByName(String familyName)
 	{
 		for (Component child : panel.restrictionListPanel().getComponents())
@@ -1424,9 +1438,9 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		flushEdt();
 
+		panel.restrictionListPanel().applyFilter("farm");
 		assertTrue("an option-label query surfaces the family",
-			panel.restrictionListPanel().matchingLabels("farm")
-				.contains("Ardougne Cloaks"));
+			shownFamilies(panel.restrictionListPanel()).contains("Ardougne Cloaks"));
 	}
 
 	/**
@@ -1443,9 +1457,10 @@ public class ShortestPathPanelLayoutTest
 
 		JPanel row = restrictionRowByName("Fairy Staves");
 		assertNotNull("the injected staff requirement is a checklist row", row);
+		panel.restrictionListPanel().applyFilter("dramen");
 		assertTrue("a staff-name search surfaces the row",
-			panel.restrictionListPanel().matchingLabels("dramen")
-				.contains("Fairy Staves"));
+			shownFamilies(panel.restrictionListPanel()).contains("Fairy Staves"));
+		panel.restrictionListPanel().applyFilter("");
 
 		click(masterBox(row));
 		flushEdt();
@@ -1944,8 +1959,6 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull(ancient);
 		assertFalse("groups start collapsed", ancient.isDetailOpen());
 
-		assertFalse("a member-label query matches the group's row",
-			poh.matchingRows("kharyrll").isEmpty());
 		poh.applyQuery("kharyrll");
 		assertTrue("the matched group row stays visible",
 			SwingUtilities.isDescendingFrom(ancient, contentOf(poh)));
@@ -2171,11 +2184,9 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		// The caption's search text folds into the card row's match text,
 		// so a "portal nexus" query keeps the card (and its well) surfaced.
-		List<ShortestPathPanel.SearchRow> matches =
-			pohCategory().matchingRows("portal nexus");
-		assertEquals("the query matches only the POH card row",
-			1, matches.size());
-		assertSame("the match is the usePoh card",
-			pohCard(), matches.get(0).component);
+		pohCategory().applyQuery("portal nexus");
+		Component[] shown = contentOf(pohCategory()).getComponents();
+		assertEquals("the query shows only the POH card row", 1, shown.length);
+		assertSame("the row shown is the usePoh card", pohCard(), shown[0]);
 	}
 }

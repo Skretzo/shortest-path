@@ -278,30 +278,6 @@ class RestrictionListPanel extends JPanel
 	}
 
 	/**
-	 * The display names of the families a query would surface: every family
-	 * whose {@code searchText} (name + member labels) contains the query and
-	 * that passes the current owned-only filter. An empty query lists every
-	 * visible family; teleportation-items-disabled lists nothing because the
-	 * hint replaces the rows entirely.
-	 */
-	List<String> matchingLabels(String query)
-	{
-		List<String> labels = new ArrayList<>();
-		if (itemsDisabled)
-		{
-			return labels;
-		}
-		for (RestrictionRow row : rows)
-		{
-			if (shows(row, query))
-			{
-				labels.add(ShortestPathPanel.titleCase(row.family.name()));
-			}
-		}
-		return labels;
-	}
-
-	/**
 	 * Display-only filter: with {@code ownedOnly} set, families with no member
 	 * id found in inventory, equipment or bank drop out of the list. Routing
 	 * semantics are untouched — the config CSV is never written here.

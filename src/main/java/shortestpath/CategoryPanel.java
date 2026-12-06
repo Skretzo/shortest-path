@@ -98,37 +98,6 @@ class CategoryPanel extends JPanel
 	}
 
 	/**
-	 * The rows matching {@code query} (already lowercased): every row when
-	 * the query is empty or hits the section's own name, otherwise
-	 * rows whose search text contains it. The restriction checklist matches
-	 * by its own family/member labels rather than its row text.
-	 */
-	List<SearchRow> matchingRows(String query)
-	{
-		if (query.isEmpty() || matchText.contains(query))
-		{
-			return new ArrayList<>(rows);
-		}
-		List<SearchRow> matches = new ArrayList<>();
-		for (SearchRow row : rows)
-		{
-			if (row.component instanceof RestrictionListPanel)
-			{
-				if (!((RestrictionListPanel) row.component).matchingLabels(query).isEmpty())
-				{
-					matches.add(row);
-				}
-				continue;
-			}
-			if (row.text.contains(query))
-			{
-				matches.add(row);
-			}
-		}
-		return matches;
-	}
-
-	/**
 	 * Rebuilds the visible rows for {@code query}: all rows on an empty
 	 * query or a name hit, otherwise only the matching rows — with
 	 * the same per-row semantics the old section filter applied (detail-
