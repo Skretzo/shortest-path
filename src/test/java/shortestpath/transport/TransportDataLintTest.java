@@ -292,11 +292,7 @@ public class TransportDataLintTest
 
 		// Collect the raw numeric item ids referenced by the source TSV's Items
 		// cells (UNLOCK_* tokens are unlock requirements, not item ids)
-		String itemsTsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TeleportRestriction.class.getResourceAsStream("/transports/teleportation_items.tsv"))),
-			StandardCharsets.UTF_8);
-		List<TransportRecord> records = new TsvParser().parse(itemsTsv);
+		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
 
 		Set<Integer> tsvItemIds = new HashSet<>();
 		for (TransportRecord record : records)
@@ -415,11 +411,7 @@ public class TransportDataLintTest
 			}
 		}
 
-		String itemsTsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TeleportRestriction.class.getResourceAsStream("/transports/teleportation_items.tsv"))),
-			StandardCharsets.UTF_8);
-		List<TransportRecord> records = new TsvParser().parse(itemsTsv);
+		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
 
 		List<String> violations = new ArrayList<>();
 		// family name -> destination cell -> option label its rows carry
@@ -555,11 +547,7 @@ public class TransportDataLintTest
 	@Test
 	public void testScrollBookOverlayMatchesTsv() throws IOException
 	{
-		String itemsTsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TeleportRestriction.class.getResourceAsStream("/transports/teleportation_items.tsv"))),
-			StandardCharsets.UTF_8);
-		List<TransportRecord> records = new TsvParser().parse(itemsTsv);
+		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
 
 		Set<String> tsvDisplayInfo = new HashSet<>();
 		for (TransportRecord record : records)

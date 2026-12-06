@@ -58,7 +58,8 @@ The data lives in `src/main/resources/`:
   ROUTING_COMPONENTS_REGEN=1 ./gradlew test --tests '*RoutingComponentsFreshnessTest' --rerun
   ```
 - `transports/teleport_restrictions.tsv` — **generated** from
-  `transports/teleportation_items.tsv`. Adding or removing an item id in
+  `transports/teleportation_items.tsv` and
+  `transports/teleportation_tablets.tsv`. Adding or removing an item id in
   an `Items` cell there means the map is stale — regenerate it and
   commit the result:
 
@@ -78,7 +79,8 @@ Typical fix:
    ./gradlew test                    # full pathfinder test suite
    ```
 
-   If you changed an `Items` cell in `teleportation_items.tsv`, also run
+   If you changed an `Items` cell in `teleportation_items.tsv` or
+   `teleportation_tablets.tsv`, also run
    `python3 scripts/generate_teleport_restrictions.py` and commit the
    regenerated `teleport_restrictions.tsv` — the test suite checks the
    two stay in sync and fails with a pointer to the script if they
@@ -172,7 +174,8 @@ this checklist:
    script). If it can't cite one, it must not write the value.
 4. Run `python3 scripts/check_tsv.py`, `bash scripts/tsv-lint.sh`, and
    `./gradlew test` before the PR. Tabs, not spaces — TSV means tabs.
-   Touching an `Items` cell in `teleportation_items.tsv` also means
+   Touching an `Items` cell in `teleportation_items.tsv` or
+   `teleportation_tablets.tsv` also means
    running `python3 scripts/generate_teleport_restrictions.py` and
    committing the regenerated file.
 5. Describe the expected in-game behavior in the PR description so a

@@ -65,6 +65,7 @@ public class ResourceLoaderFidelityTest
 		"/transports/spirit_trees.tsv",
 		"/transports/teleportation_boxes.tsv",
 		"/transports/teleportation_items.tsv",
+		"/transports/teleportation_tablets.tsv",
 		"/transports/teleportation_levers.tsv",
 		"/transports/teleportation_minigames.tsv",
 		"/transports/teleportation_portals.tsv",

@@ -1867,6 +1867,34 @@ public class PathfinderTest
 	}
 
 	@Test
+	public void teleportTabletsSwitchIndependentlyOfOtherTeleportItems()
+	{
+		// Tablets have their own switch: either family works with the other off, and both follow
+		// the one item mode, so a None mode withholds both.
+		setupInventory();
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		assertTrue(searchCanUse(TransportType.TELEPORTATION_TABLET));
+		assertTrue(searchCanUse(TransportType.TELEPORTATION_ITEM));
+
+		config.set("teleportationItemsEnabled", false);
+		pathfinderConfig.refresh();
+		assertTrue("tablets stay usable with other items off", searchCanUse(TransportType.TELEPORTATION_TABLET));
+		assertFalse(searchCanUse(TransportType.TELEPORTATION_ITEM));
+
+		config.set("teleportationItemsEnabled", true);
+		config.set("useTeleportationTablets", false);
+		pathfinderConfig.refresh();
+		assertFalse("the tablets switch withholds every tablet", searchCanUse(TransportType.TELEPORTATION_TABLET));
+		assertTrue(searchCanUse(TransportType.TELEPORTATION_ITEM));
+
+		config.set("useTeleportationTablets", true);
+		config.set("useTeleportationItems", TeleportationItem.NONE);
+		pathfinderConfig.refresh();
+		assertFalse(searchCanUse(TransportType.TELEPORTATION_TABLET));
+		assertFalse(searchCanUse(TransportType.TELEPORTATION_ITEM));
+	}
+
+	@Test
 	public void testSeasonalTransportsNotUsableOnNormalWorld()
 	{
 		// Same setup as the briefcase test but on a normal world: the enabled
@@ -2361,14 +2389,14 @@ public class PathfinderTest
 
 		Pathfinder withGlory = runScenario(WorldPointUtil.packWorldPoint(3200, 3200, 0), grandExchange);
 		assertTrue(withGlory.getResult().isReached());
-		assertTrue(usedTransportWithDisplayInfo(withGlory, TransportType.TELEPORTATION_ITEM, "Teleport to House tablet"));
+		assertTrue(usedTransportWithDisplayInfo(withGlory, TransportType.TELEPORTATION_TABLET, "Teleport to House tablet"));
 		assertTrue(usedTransportWithDisplayInfo(withGlory, TransportType.TELEPORTATION_BOX, "Edgeville"));
 
 		config.set("pohMountedItems", Set.of(PohMountedItem.DIGSITE_PENDANT));
 		pathfinderConfig.refresh();
 		Pathfinder withoutGlory = runScenario(WorldPointUtil.packWorldPoint(3200, 3200, 0), grandExchange);
 		assertTrue(withoutGlory.getResult().isReached());
-		assertTrue(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_ITEM, "Teleport to House tablet"));
+		assertTrue(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_TABLET, "Teleport to House tablet"));
 		assertFalse(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_BOX, "Edgeville"));
 		assertTrue(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_BOX, "Digsite"));
 	}
@@ -2402,7 +2430,7 @@ public class PathfinderTest
 		assertEquals("the tablet + portal chain should win over the ~24-tick home teleport",
 			46, pathfinder.getResult().getPathCost());
 		assertTrue("cheapest route should use the Teleport to House tablet",
-			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Teleport to House"));
+			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_TABLET, "Teleport to House"));
 		assertTrue("cheapest route should exit the POH through the Lumbridge Portal",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_PORTAL_POH, "Lumbridge Portal"));
 		assertFalse("a queued Lumbridge Home Teleport must not shadow the cheaper tablet+portal chain",
@@ -2440,7 +2468,7 @@ public class PathfinderTest
 		assertEquals("the tablet + portal chain should win over the ~24-tick home teleport",
 			46, pathfinder.getResult().getPathCost());
 		assertTrue("cheapest route should use the Teleport to House tablet",
-			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Teleport to House"));
+			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_TABLET, "Teleport to House"));
 		assertTrue("cheapest route should exit the POH through the Lumbridge Portal",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_PORTAL_POH, "Lumbridge Portal"));
 		assertFalse("a queued Lumbridge Home Teleport must not shadow the cheaper tablet+portal chain",
