@@ -506,8 +506,11 @@ class RestrictionListPanel extends JPanel
 			// The wrap makes long family names break onto a second line at
 			// row width instead of clipping; Title Case matches the config
 			// names (the raw name stays the search identity below).
-			nameLabel = new JLabel(ShortestPathPanel.html(
-				ShortestPathPanel.titleCase(family.name())));
+			// The colour goes on before the text: an HTML label renders its text again on
+			// every foreground change, so colouring it afterwards would render it twice.
+			nameLabel = new JLabel();
+			nameLabel.setForeground(nameColor(!isBlocked()));
+			nameLabel.setText(ShortestPathPanel.html(ShortestPathPanel.titleCase(family.name())));
 			// Clicking the label expands the row; the uncheck tooltip belongs
 			// on the checkbox alone. The label tooltip carries the full family
 			// name for names that clip at row width.
@@ -725,9 +728,14 @@ class RestrictionListPanel extends JPanel
 			applyAllowedState(!blockedNow);
 		}
 
+		private Color nameColor(boolean allowed)
+		{
+			return allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR;
+		}
+
 		private void applyAllowedState(boolean allowed)
 		{
-			nameLabel.setForeground(allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR);
+			nameLabel.setForeground(nameColor(allowed));
 			iconLabel.setEnabled(allowed);
 			expander.setEnabled(allowed);
 			ShortestPathPanel.applyRowDisabledState(detail, allowed);
