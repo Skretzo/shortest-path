@@ -151,9 +151,10 @@ public class ShortestPathPanelLayoutTest
 				Set<BalloonRoute> routes = (Set<BalloonRoute>) value;
 				config.setBalloonLogBasketRoutesValue(routes);
 			}
-			else if ("restrictionsOwnedOnly".equals(i.getArgument(1)))
+			else if ("restrictionsOwnedOnly".equals(i.getArgument(1))
+				|| "teleportationItemsEnabled".equals(i.getArgument(1)))
 			{
-				config.set("restrictionsOwnedOnly", i.getArgument(2));
+				config.set(i.getArgument(1), i.getArgument(2));
 			}
 			else if ("pohNexusPortals".equals(i.getArgument(1)))
 			{
@@ -572,15 +573,7 @@ public class ShortestPathPanelLayoutTest
 			cards++;
 			TransportFamilyCard card = (TransportFamilyCard) row.component;
 			JComponent master = card.getMasterControl();
-			if (master == null)
-			{
-				// The teleport-items card is masterless — its mode combo
-				// lives in the plugin configuration; every other card
-				// carries a master.
-				assertEquals("only the teleport-items card is masterless",
-					"useTeleportationItems", card.getKeyName());
-				continue;
-			}
+			assertNotNull(row.display + " has a master checkbox", master);
 
 			card.setSize(new Dimension(PluginPanel.PANEL_WIDTH,
 				card.getPreferredSize().height));
@@ -644,21 +637,26 @@ public class ShortestPathPanelLayoutTest
 
 
 	@Test
-	public void teleportationItemsCardIsMasterless()
+	public void teleportationItemsCheckboxSwitchesItemsOffAndKeepsTheMode() throws Exception
 	{
-		newPanel();
-		TransportFamilyCard card = transportCardByKey("useTeleportationItems");
+		newPanel(ItemStateTestServices.forTesting(),
+			saved -> saved.setUseTeleportationItemsValue(TeleportationItem.ALL));
+		flushEdt();
+		TransportFamilyCard card = transportCardByKey("teleportationItemsEnabled");
 		assertNotNull("teleport-items transports card", card);
+		assertTrue("the switch starts on", card.getMasterControl().isSelected());
 
-		assertNull("the card carries no master control — the mode combo "
-				+ "lives in General", card.getMasterControl());
-		assertTrue("mode != NONE counts the card as on", card.isMasterOn());
+		click(card.getMasterControl());
+		flushEdt();
+		assertEquals("unchecking writes the switch off", Boolean.FALSE,
+			settings.configured("teleportationItemsEnabled"));
+		assertEquals("the mode in the plugin settings is untouched", TeleportationItem.ALL,
+			settings.configured("useTeleportationItems"));
+		assertTrue("the restriction list says items are off",
+			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
 		card.setDetailOpen(true);
-		assertTrue("masterless card still expands its detail",
-			card.isDetailOpen());
-		assertTrue("the detail keeps its threshold rows",
-			card.getComponentCount() > 1);
+		assertTrue("the card still expands its cost rows", card.isDetailOpen());
 	}
 
 
@@ -1623,15 +1621,6 @@ public class ShortestPathPanelLayoutTest
 		}
 		assertFalse("the panel builds combos", combos.isEmpty());
 		assertTrue("the POH tier combo surfaces", combos.size() >= 1);
-
-		// A card bound to an enum-valued key exercises the master-combo
-		// branch — no shipped card is enum-mastered today (the teleport
-		// items card is masterless), so the path is proven on a live one.
-		TransportFamilyCard card = new TransportFamilyCard(panel,
-			"useTeleportationItems", "Teleportation Items", "", null);
-		assertTrue("an enum-valued master renders a combo",
-			card.getMasterControl() instanceof JComboBox);
-		combos.add((JComboBox<?>) card.getMasterControl());
 
 		Class<?> rendererClass = combos.get(0).getRenderer().getClass();
 		for (JComboBox<?> combo : combos)

@@ -88,8 +88,8 @@ public class ShortestPathPanel extends PluginPanel
 	static final String OWNED_EMPTY_LINE_2 =
 		"Bank items are remembered from the last time you opened it on this account.";
 	static final String RESTRICTIONS_DISABLED_HINT =
-		"Teleportation items are disabled. Enable \"Use Teleportation Items\" "
-			+ "in the plugin configuration to restrict individual items.";
+		"Teleportation items are disabled. Turn on Teleportation Items under Transports, "
+			+ "with a mode other than None in the plugin configuration, to restrict individual items.";
 
 	static final ImageIcon SECTION_EXPAND_ICON;
 	static final ImageIcon SECTION_RETRACT_ICON;
@@ -224,6 +224,7 @@ public class ShortestPathPanel extends PluginPanel
 			registerConfigListener(card.getKeyName(), this::refreshTiles);
 		}
 		registerConfigListener("blockedTeleportItems", this::refreshTiles);
+		registerConfigListener("useTeleportationItems", this::refreshTiles);
 		showHome();
 	}
 
@@ -276,10 +277,9 @@ public class ShortestPathPanel extends PluginPanel
 		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING,
 			familyThresholdRows("useSpiritTrees"));
 
-		// Masterless: the mode combo lives in General — this card groups the
-		// teleport-item cost thresholds and still counts in "n/N on" while
-		// the mode is anything but NONE.
-		addFamilyCard(transports, "useTeleportationItems", ItemID.RING_OF_DUELING_8, true,
+		// The checkbox switches every teleport item off; which items count when it
+		// is on stays with the mode in the plugin settings.
+		addFamilyCard(transports, "teleportationItemsEnabled", ItemID.RING_OF_DUELING_8,
 			spinnerRow("costConsumableTeleportationItems"),
 			spinnerRow("costNonConsumableTeleportationItems"),
 			spinnerRow("costTeleportationBoxes"));
@@ -489,8 +489,7 @@ public class ShortestPathPanel extends PluginPanel
 				}
 				return on + "/" + total + " on";
 			case "Teleport Restrictions":
-				if (TeleportationItem.NONE.equals(
-					settings.configured("useTeleportationItems")))
+				if (RestrictionListPanel.teleportItemsOff(settings))
 				{
 					return "Items disabled";
 				}
@@ -607,29 +606,18 @@ public class ShortestPathPanel extends PluginPanel
 	private TransportFamilyCard addFlatFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
 		SearchRow... detailRows)
 	{
-		return addFamilyCard(category, useKey, iconItemId, false, true, detailRows);
-	}
-
-	/**
-	 * {@code masterless} cards render no master control — their on/off state
-	 * is owned elsewhere (the teleport-items mode combo lives in General) and
-	 * {@link TransportFamilyCard#isMasterOn()} reads it straight from config.
-	 */
-	private TransportFamilyCard addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
-		boolean masterless, SearchRow... detailRows)
-	{
-		return addFamilyCard(category, useKey, iconItemId, masterless, false, detailRows);
+		return addFamilyCard(category, useKey, iconItemId, true, detailRows);
 	}
 
 	private TransportFamilyCard addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId,
-		boolean masterless, boolean flat, SearchRow... detailRows)
+		boolean flat, SearchRow... detailRows)
 	{
 		ConfigItems.Meta item = settings.item(useKey);
 		String name = item == null ? useKey : item.name();
 		String title = name.startsWith("Use ") ? name.substring("Use ".length()) : name;
 		String description = item == null ? "" : item.description();
 
-		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description, iconItemId, masterless, flat);
+		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description, iconItemId, flat);
 		transportCards.add(card);
 
 		List<String> searchParts = new ArrayList<>();

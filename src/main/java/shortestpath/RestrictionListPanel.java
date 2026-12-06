@@ -90,8 +90,7 @@ class RestrictionListPanel extends JPanel
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
 		TeleportRestriction.parseBlocked(blockedCsv(), blocked, thresholds, optionBlocks);
-		itemsDisabled = TeleportationItem.NONE.equals(
-			settings.configured("useTeleportationItems"));
+		itemsDisabled = teleportItemsOff(settings);
 
 		// checklistFamilies adds the code-defined fairy-staff family to the
 		// generated map — the injected ring requirement is restrictable like
@@ -118,6 +117,7 @@ class RestrictionListPanel extends JPanel
 		// External edits to either key rebuild the checklist state in place.
 		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
 		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
+		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
 
 		addHierarchyListener(event ->
 		{
@@ -384,8 +384,7 @@ class RestrictionListPanel extends JPanel
 		thresholds.clear();
 		optionBlocks.clear();
 		TeleportRestriction.parseBlocked(blockedCsv(), blocked, thresholds, optionBlocks);
-		itemsDisabled = TeleportationItem.NONE.equals(
-			settings.configured("useTeleportationItems"));
+		itemsDisabled = teleportItemsOff(settings);
 		syncing = true;
 		try
 		{
@@ -400,6 +399,13 @@ class RestrictionListPanel extends JPanel
 		}
 		applyFilter(lastQuery);
 		updateOwnedRefresh();
+	}
+
+	/** Whether teleport items are off: the panel's switch is off, or the mode in the plugin settings is None. */
+	static boolean teleportItemsOff(Settings settings)
+	{
+		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
+			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 
 	private String blockedCsv()

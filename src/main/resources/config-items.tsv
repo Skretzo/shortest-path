@@ -14,6 +14,7 @@ useMinecarts	Use Minecarts	Whether to include minecarts in the path<br>(e.g. the
 useQuetzals	Use Quetzals	Whether to include quetzals in the path		
 useSpiritTrees	Use Spirit Trees	Whether to include spirit trees in the path		
 useTeleportationItems	Use Teleportation Items	Whether to include teleportation items from the player's inventory and equipment.<br>Options labelled (perm) only use permanent non-charge items.<br>The All options do not check skill, quest or item requirements.		
+teleportationItemsEnabled	Use Teleportation Items	Whether to include teleportation items in the path.<br>Which items count is set by Use Teleportation Items in the plugin settings.		
 useTeleportationLevers	Use Teleportation Levers	Whether to include teleportation levers in the path<br>(e.g. the lever from Edgeville to Wilderness)		
 useTeleportationPortals	Use Teleportation Portals	Whether to include teleportation portals in the path<br>(e.g. the portal from Ferox Enclave to Castle Wars)		
 useTeleportationSpells	Use Teleportation Spells	Whether to include teleportation spells in the path		
