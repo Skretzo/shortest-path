@@ -7077,7 +7077,7 @@
 2580 7830 0	2581 7844 0	Climb-through Trapdoor 61848				15585=1		1	
 2581 7844 0	2580 7830 0	Climb-through Trapdoor 61851				15585=1		1	
 ## Sangvesti locked doors									
-## Each door is passable once its unlock varbit is 1, or while carrying the key that unlocks it									
+## Each door is passable once its unlock varbit is 1, or while carrying the key that unlocks it. Doors without a key are also open once the quest is complete.									
 ## Blacksmith (Jovkai key)									
 2580 7812 0	2580 7811 0	Open Jovkai door 61821		33780=1				1	
 2580 7812 0	2580 7811 0	Open Jovkai door 61821				15569=1		1	
@@ -7125,27 +7125,37 @@
 2580 7831 0	2580 7832 0	Open Gate 61854				15576=1		1	
 ## Basic house 1									
 2593 7806 0	2593 7807 0	Open Jovkai door 61822				15570=1		1	
+2593 7806 0	2593 7807 0	Open Jovkai door 61822			The Blood Moon Rises			1	
 2593 7807 0	2593 7806 0	Open Jovkai door 61822				15570=1		1	
+2593 7807 0	2593 7806 0	Open Jovkai door 61822			The Blood Moon Rises			1	
 ## Pub back door									
 2594 7834 0	2594 7835 0	Open Door 61826				15572=1		1	
 2594 7835 0	2594 7834 0	Open Door 61826				15572=1		1	
 ## Myrmel manor front door									
 2615 7838 0	2614 7838 0	Open Myrmel door 61827				15573=1		1	
+2615 7838 0	2614 7838 0	Open Myrmel door 61827			The Blood Moon Rises			1	
 2614 7838 0	2615 7838 0	Open Myrmel door 61827				15573=1		1	
+2614 7838 0	2615 7838 0	Open Myrmel door 61827			The Blood Moon Rises			1	
 ## Myrmel manor back door									
 2630 7841 0	2630 7842 0	Open Door 61828				15574=1		1	
 2630 7842 0	2630 7841 0	Open Door 61828				15574=1		1	
 ## Shadum manor									
 2602 7858 0	2602 7857 0	Open Shadum door 61830				15577=1		1	
+2602 7858 0	2602 7857 0	Open Shadum door 61830			The Blood Moon Rises			1	
 2602 7857 0	2602 7858 0	Open Shadum door 61830				15577=1		1	
+2602 7857 0	2602 7858 0	Open Shadum door 61830			The Blood Moon Rises			1	
 2603 7858 0	2603 7857 0	Open Shadum door 61831				15577=1		1	
+2603 7858 0	2603 7857 0	Open Shadum door 61831			The Blood Moon Rises			1	
 2603 7857 0	2603 7858 0	Open Shadum door 61831				15577=1		1	
+2603 7857 0	2603 7858 0	Open Shadum door 61831			The Blood Moon Rises			1	
 ## Fancy house 1 back door									
 2619 7816 0	2619 7817 0	Open Door 61833				15579=1		1	
 2619 7817 0	2619 7816 0	Open Door 61833				15579=1		1	
 ## Fancy house 2 front door									
 2603 7817 0	2604 7817 0	Open Vitur door 61836				15581=1		1	
+2603 7817 0	2604 7817 0	Open Vitur door 61836			The Blood Moon Rises			1	
 2604 7817 0	2603 7817 0	Open Vitur door 61836				15581=1		1	
+2604 7817 0	2603 7817 0	Open Vitur door 61836			The Blood Moon Rises			1	
 ## Fancy house 2 back door									
 2601 7815 0	2601 7814 0	Open Door 61837				15582=1		1	
 2601 7814 0	2601 7815 0	Open Door 61837				15582=1		1	
