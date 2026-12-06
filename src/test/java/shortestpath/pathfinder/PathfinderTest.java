@@ -437,6 +437,22 @@ public class PathfinderTest
 	}
 
 	@Test
+	public void ghommalsHiltBeatsTheTrollheimTabletToTheGodWarsHole()
+	{
+		setupInventory(new Item(ItemID.CA_OFFHAND_HARD, 1), new Item(ItemID.NZONE_TELETAB_TROLLHEIM, 1));
+		config.set("useTeleportationTablets", true);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY, Map.of());
+
+		Pathfinder route = runScenario(
+			WorldPointUtil.packWorldPoint(3222, 3218, 0),
+			WorldPointUtil.packWorldPoint(2916, 3746, 0));
+
+		assertTrue(route.getResult() != null && route.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(route, TransportType.TELEPORTATION_ITEM, GHOMMALS_TROLLHEIM));
+		assertFalse(usedTransportWithDisplayInfo(route, TransportType.TELEPORTATION_TABLET, "Trollheim tablet"));
+	}
+
+	@Test
 	public void ghommalsHiltMorUlRekStopsAtTheDailyLimitOfLowTiers()
 	{
 		assertTrue(hiltTeleportUsable(ItemID.CA_OFFHAND_ELITE, 0, 2, GHOMMALS_MOR_UL_REK));
