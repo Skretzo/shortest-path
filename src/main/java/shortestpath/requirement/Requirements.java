@@ -322,27 +322,14 @@ public final class Requirements
 
 
 	// Respawn rows are gated on the respawn point in config: not every respawn
-	// is exposed to the client (Prifddinas and Ferox Enclave are not)
+	// is exposed to the client (Prifddinas and Ferox Enclave are not), so only
+	// the rows whose display info ends with that point's name are usable
 	private RejectionReason respawn(Transport transport)
 	{
-		if (!checkRespawnGate(transport))
-		{
-			return RejectionReason.RESPAWN_DECLARED;
-		}
-		return RejectionReason.NONE;
-	}
-
-	/**
-	 * Gates respawn-destination transports on the respawn point in config: only the
-	 * rows whose display info ends with that point's name are usable.
-	 */
-	private boolean checkRespawnGate(Transport transport)
-	{
-		if (!transport.hasDisplayInfo("Respawn") && !transport.hasDisplayInfo("Ring of returning:"))
-		{
-			return true;
-		}
-		return transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint());
+		return (transport.hasDisplayInfo("Respawn") || transport.hasDisplayInfo("Ring of returning:"))
+			&& !transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint())
+			? RejectionReason.RESPAWN_DECLARED
+			: RejectionReason.NONE;
 	}
 
 	// Pure-unlock requirements are gated on the declared unlock set here,
@@ -369,7 +356,7 @@ public final class Requirements
 		Set<Unlock> unlocks = context.getUnlocks();
 		// The POH Honour teleportation box has no Items column to carry the
 		// unlock term, so it is gated here by its display info, the same
-		// singleton pattern as checkRespawnGate.
+		// singleton pattern as the respawn gate.
 		if (TransportType.TELEPORTATION_BOX.equals(transport.getType())
 			&& transport.hasDisplayInfo("Honour")
 			&& !unlocks.contains(Unlock.XERICS_HONOUR))
