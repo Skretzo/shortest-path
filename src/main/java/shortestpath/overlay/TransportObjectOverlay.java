@@ -140,8 +140,9 @@ public class TransportObjectOverlay extends AbstractHighlightOverlay
 			LocalPoint at = candidate.getLocalLocation();
 			int distance = Math.max(Math.abs(at.getSceneX() - ox), Math.abs(at.getSceneY() - oy));
 			// The data names an NPC by its base id (charter crews) or by the form it is in (Holgart)
-			if (distance < best && (candidate.getId() == id
-				|| candidate.getComposition() != null && candidate.getComposition().getId() == id))
+			if (distance < best && candidate.getWorldLocation().getPlane() == view.getPlane()
+				&& (candidate.getId() == id
+					|| candidate.getComposition() != null && candidate.getComposition().getId() == id))
 			{
 				npc = candidate;
 				best = distance;
