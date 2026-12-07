@@ -172,7 +172,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
       permanent items from the bank. The `(perm)` options skip consumables such as tablets.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
-  - `pathStyle`: `Tiles`, `Lines`
+  - `pathStyle`: `Tiles`, `Lines`, `Arrow line`, `Outlined line`, `Turn markers`, `Tracer`,
+    `Sprite markers`
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
