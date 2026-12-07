@@ -64,6 +64,7 @@ final class RecordingGraphics2D extends Graphics2D
 {
 	private final Graphics2D delegate;
 	private final List<String> transcript;
+	private boolean disposed;
 
 	RecordingGraphics2D(Graphics2D delegate, List<String> transcript)
 	{
@@ -216,9 +217,16 @@ final class RecordingGraphics2D extends Graphics2D
 		return new RecordingGraphics2D((Graphics2D) delegate.create(), transcript);
 	}
 
+	// Graphics.finalize() calls dispose() again on the finalizer thread once a disposed copy is
+	// collected, which would put a stray "dispose" into whatever transcript is being recorded.
 	@Override
 	public void dispose()
 	{
+		if (disposed)
+		{
+			return;
+		}
+		disposed = true;
 		rec("dispose");
 		delegate.dispose();
 	}
