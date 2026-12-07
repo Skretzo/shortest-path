@@ -102,4 +102,33 @@ public class TransportObjectOverlayTest
 		assertNull(TransportObjectOverlay.optionToPick("Climb-up Ladder 16683", null, false));
 		assertNull(TransportObjectOverlay.optionToPick(null, new String[]{"Climb-up"}, false));
 	}
+
+	@Test
+	public void longestOptionWinsWhenOneStartsAnother()
+	{
+		String[] actions = {"Climb", "Climb over", null, null, null};
+		assertEquals("Climb over", TransportObjectOverlay.optionToPick("Climb over Broken cart 28931", actions, true));
+		assertEquals("Climb over", TransportObjectOverlay.optionToPick("Climb over Broken cart 28931", actions, false));
+		// The same holds when the longer option is listed first
+		assertEquals("Climb over", TransportObjectOverlay.optionToPick("Climb over Broken cart 28931",
+			new String[]{"Climb over", "Climb", null, null, null}, true));
+	}
+
+	@Test
+	public void optionMatchesIgnoringCaseAndKeepsTheActionsCasing()
+	{
+		String[] actions = {"Climb", "Climb-up", "Climb-down", null, null};
+		assertEquals("Climb-down", TransportObjectOverlay.optionToPick("climb-down Staircase 16672", actions, false));
+		assertEquals("Climb-down", TransportObjectOverlay.optionToPick("CLIMB-DOWN Staircase 16672", actions, false));
+		assertNull(TransportObjectOverlay.optionToPick("climb Staircase 16672", actions, false));
+		assertEquals("Climb", TransportObjectOverlay.optionToPick("climb Staircase 16672", actions, true));
+	}
+
+	@Test
+	public void emptyActionsAreNotTheLeftClickOption()
+	{
+		assertNull(TransportObjectOverlay.optionToPick("Open Door 1", new String[]{"", "Open", null, null, null}, false));
+		assertEquals("Open", TransportObjectOverlay.optionToPick("Open Door 1", new String[]{"", "Open", null, null, null}, true));
+		assertNull(TransportObjectOverlay.optionToPick(" Door 1", new String[]{"", "Open", null, null, null}, true));
+	}
 }
