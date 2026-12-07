@@ -1,5 +1,6 @@
 package shortestpath.requirement;
 
+import java.io.IOException;
 import java.util.*;
 import javax.inject.*;
 import net.runelite.client.config.ConfigManager;
@@ -28,31 +29,9 @@ public class RespawnService
 	// A varbit can arrive a tick or two after a login or hop, so a varbit
 	// point reads as left only once its varbit has stayed 0 this long
 	private static final int SETTLE_TICKS = 3;
-	private static final Map<Integer, RespawnPoint> VARBITS = new HashMap<>();
+	private final Map<Integer, RespawnPoint> varbits = new HashMap<>();
 	// confirmation line -> {respawn point, the end of the line that must precede it}
-	private static final Map<String, String[]> LINES = new HashMap<>();
-
-	static
-	{
-		try
-		{
-			Util.each("/respawn-signals.tsv", (line, cols) ->
-			{
-				if (cols[2].contains("|"))
-				{
-					LINES.put(cols[2], new String[]{cols[0], cols[1]});
-				}
-				else
-				{
-					VARBITS.put(Integer.parseInt(cols[2]), RespawnPoint.valueOf(cols[0]));
-				}
-			});
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load respawn-signals.tsv", e);
-		}
-	}
+	private final Map<String, String[]> lines = new HashMap<>();
 
 	private final ConfigManager configManager;
 	private final Settings settings;
@@ -60,8 +39,19 @@ public class RespawnService
 	private String lastLine = "";
 
 	@Inject
-	RespawnService(ConfigManager configManager, Settings settings)
+	RespawnService(ConfigManager configManager, Settings settings) throws IOException
 	{
+		Util.each("/respawn-signals.tsv", (line, cols) ->
+		{
+			if (cols[2].contains("|"))
+			{
+				lines.put(cols[2], new String[]{cols[0], cols[1]});
+			}
+			else
+			{
+				varbits.put(Integer.parseInt(cols[2]), RespawnPoint.valueOf(cols[0]));
+			}
+		});
 		this.configManager = configManager;
 		this.settings = settings;
 		// A detected or chosen point becomes the account's
@@ -93,14 +83,14 @@ public class RespawnService
 	public void onGameTick(PlayerStateSource source)
 	{
 		RespawnPoint live = null;
-		for (int varbit : VARBITS.keySet())
+		for (int varbit : varbits.keySet())
 		{
 			if (source.varbit(varbit) == 1)
 			{
-				live = VARBITS.get(varbit);
+				live = varbits.get(varbit);
 			}
 		}
-		if (live == null && VARBITS.containsValue(current()))
+		if (live == null && varbits.containsValue(current()))
 		{
 			live = ++unsetTicks < SETTLE_TICKS ? null : RespawnPoint.LUMBRIDGE;
 		}
@@ -118,7 +108,7 @@ public class RespawnService
 	public void onDialogue(String message)
 	{
 		String line = Text.removeTags(message);
-		String[] signal = LINES.get(line);
+		String[] signal = lines.get(line);
 		if (signal != null && lastLine.endsWith(signal[1]))
 		{
 			set(RespawnPoint.valueOf(signal[0]));

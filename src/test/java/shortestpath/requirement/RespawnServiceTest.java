@@ -37,7 +37,7 @@ public class RespawnServiceTest
 	private PlayerStateSource source;
 
 	@Before
-	public void setUp()
+	public void setUp() throws Exception
 	{
 		source = mock(PlayerStateSource.class);
 		when(source.varbit(anyInt())).thenAnswer(i -> varbits.getOrDefault(i.<Integer>getArgument(0), 0));
