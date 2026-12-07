@@ -44,8 +44,8 @@ showBankPickupInfo	Show Transport Hint At Pickup	When standing at a bank on the 
 highlightBankPickupItems	Highlight Bank Pickup Items	Highlight items in the bank that need to be picked up for the current path		
 highlightSpellbookSpells	Highlight Spellbook Spells	Highlight spells in the spellbook that need to be cast for the current path step		
 highlightInventoryItems	Highlight Inventory Items	Highlight items in the inventory and equipment that need to be used for the current path step		
-highlightTransportObjects	Highlight Transport Objects	Outline the object or NPC to click for the next transport
-showLeftClickOption	Show Left-Click Option	Also show the option above the highlighted transport object when a left click picks it
+highlightTransportObjects	Highlight Transport Objects	Outline the object or NPC to click for the next transport		
+showLeftClickOption	Show Left-Click Option	Also show the option above the highlighted transport object when a left click picks it		
 collisionAwareBlockedTargets	Collision-Aware Blocked Targets	When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>connected to it through the collision map (the same side of walls), instead of every<br>walkable tile within the unreachable target distance		
 useSailingMoves	Sail On Boats	While on a boat, find a path that sails the boat's 16 headings at its base speed<br>with its whole hull clear, and draw it in blue, instead of a walking path		
 usePoh	Enable POH Teleports	Master toggle for all Player-Owned House (POH) teleports.<br>When disabled, all POH transports are excluded regardless of individual settings below.		
