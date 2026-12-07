@@ -170,6 +170,8 @@ public class ConfigChangeTest
 		assertDisplayOnly("highlightBankPickupItems");
 		assertDisplayOnly("highlightSpellbookSpells");
 		assertDisplayOnly("highlightInventoryItems");
+		assertDisplayOnly("highlightTransportObjects");
+		assertDisplayOnly("showLeftClickOption");
 		assertDisplayOnly("drawMap");
 		assertDisplayOnly("drawMinimap");
 		assertDisplayOnly("drawTiles");

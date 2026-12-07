@@ -70,6 +70,8 @@ public class ShortestPathPlugin extends Plugin
 	@Inject
 	private ScrollBookHighlightOverlay scrollBookHighlightOverlay;
 	@Inject
+	private TransportObjectOverlay transportObjectOverlay;
+	@Inject
 	private KeyManager keyManager;
 	@Inject
 	private PohService pohService;
@@ -178,7 +180,8 @@ public class ShortestPathPlugin extends Plugin
 
 		pluginOverlays = new PluginOverlays(pathOverlay, pathMinimapOverlay,
 			pathMapOverlay, pathMapTooltipOverlay, bankItemHighlightOverlay,
-			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay);
+			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay,
+			transportObjectOverlay);
 		pluginOverlays.register(overlayManager);
 
 		keyManager.registerKeyListener(clearPathKeylistener);

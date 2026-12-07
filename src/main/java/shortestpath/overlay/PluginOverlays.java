@@ -3,7 +3,7 @@ package shortestpath.overlay;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 /**
- * The plugin's overlay set as one composite: the shell keeps the eight
+ * The plugin's overlay set as one composite: the shell keeps the nine
  * overlay references injected but delegates every lifecycle call here, so
  * registration and removal each have a single owner. Register
  * order is render order, so the field order below mirrors the order the
@@ -21,6 +21,7 @@ public final class PluginOverlays
 	private final SpellbookHighlightOverlay spellbookHighlightOverlay;
 	private final InventoryHighlightOverlay inventoryHighlightOverlay;
 	private final ScrollBookHighlightOverlay scrollBookHighlightOverlay;
+	private final TransportObjectOverlay transportObjectOverlay;
 
 	public PluginOverlays(
 		PathTileOverlay pathOverlay,
@@ -30,7 +31,8 @@ public final class PluginOverlays
 		BankItemHighlightOverlay bankItemHighlightOverlay,
 		SpellbookHighlightOverlay spellbookHighlightOverlay,
 		InventoryHighlightOverlay inventoryHighlightOverlay,
-		ScrollBookHighlightOverlay scrollBookHighlightOverlay)
+		ScrollBookHighlightOverlay scrollBookHighlightOverlay,
+		TransportObjectOverlay transportObjectOverlay)
 	{
 		this.pathOverlay = pathOverlay;
 		this.pathMinimapOverlay = pathMinimapOverlay;
@@ -40,6 +42,7 @@ public final class PluginOverlays
 		this.spellbookHighlightOverlay = spellbookHighlightOverlay;
 		this.inventoryHighlightOverlay = inventoryHighlightOverlay;
 		this.scrollBookHighlightOverlay = scrollBookHighlightOverlay;
+		this.transportObjectOverlay = transportObjectOverlay;
 	}
 
 	public void register(OverlayManager overlayManager)
@@ -52,6 +55,7 @@ public final class PluginOverlays
 		overlayManager.add(spellbookHighlightOverlay);
 		overlayManager.add(inventoryHighlightOverlay);
 		overlayManager.add(scrollBookHighlightOverlay);
+		overlayManager.add(transportObjectOverlay);
 	}
 
 	public void unregister(OverlayManager overlayManager)
@@ -64,5 +68,6 @@ public final class PluginOverlays
 		overlayManager.remove(spellbookHighlightOverlay);
 		overlayManager.remove(inventoryHighlightOverlay);
 		overlayManager.remove(scrollBookHighlightOverlay);
+		overlayManager.remove(transportObjectOverlay);
 	}
 }

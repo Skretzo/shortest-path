@@ -455,6 +455,30 @@ public interface ShortestPathConfig extends Config
 		return 1;
 	}
 
+	@ConfigItem(
+		keyName = "highlightTransportObjects",
+		name = "Highlight Transport Objects",
+		description = "Outline the object or NPC to click for the next transport",
+		position = 196,
+		section = sectionDisplay
+	)
+	default boolean highlightTransportObjects()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "showLeftClickOption",
+		name = "Show Left-Click Option",
+		description = "Also show the option above the highlighted transport object when a left click picks it",
+		position = 197,
+		section = sectionDisplay
+	)
+	default boolean showLeftClickOption()
+	{
+		return false;
+	}
+
 	@ConfigSection(
 		name = "Colours",
 		description = "Path colours on map, minimap and scene tiles",
