@@ -174,7 +174,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
   - `respawnPoint`: `Lumbridge`, `Falador`, `Camelot`, `Edgeville`, `Prifddinas`, `Ferox Enclave`,
-    `Kourend Castle`, `Civitas illa Fortis`
+    `Kourend Castle`, `Civitas illa Fortis`. The older boolean `respawnPrifddinas` is still
+    accepted: `true` means `Prifddinas` unless `respawnPoint` is also sent.
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
