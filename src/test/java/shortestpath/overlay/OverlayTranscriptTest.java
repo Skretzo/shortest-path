@@ -346,6 +346,13 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void outlinedLine()
+	{
+		override("pathStyle", "Outlined line");
+		checkTileOverlay("outlined-line");
+	}
+
+	@Test
 	public void turnMarkers()
 	{
 		override("pathStyle", "Turn markers");
