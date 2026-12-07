@@ -13,7 +13,8 @@ import shortestpath.Util;
 
 /**
  * respawn-signals.tsv maps each respawn varbit and each dialogue line that
- * confirms a respawn switch to its respawn point.
+ * confirms a respawn switch to its respawn point. Ferox's "Done." also ends
+ * other conversations, so it only counts after the player chose Lumbridge.
  */
 public class RespawnSignalsTest
 {
@@ -21,7 +22,7 @@ public class RespawnSignalsTest
 	{
 		Map<String, RespawnPoint> respawnSignals = new HashMap<>();
 		Util.each("/respawn-signals.tsv", (line, cols) ->
-			assertEquals(line, null, respawnSignals.put(cols[1], RespawnPoint.valueOf(cols[0]))));
+			assertEquals(line, null, respawnSignals.put(cols[2], RespawnPoint.valueOf(cols[0]))));
 		return respawnSignals;
 	}
 
@@ -61,6 +62,20 @@ public class RespawnSignalsTest
 			"Ferox|Fair enough, it has been done.", RespawnPoint.FEROX_ENCLAVE,
 			"Crefydd|Then it shall be so. From now on, you will respawn in Lumbridge.", RespawnPoint.LUMBRIDGE,
 			"Ferox|Done.", RespawnPoint.LUMBRIDGE), lines);
+	}
+
+	@Test
+	public void onlyFeroxDoneNeedsAPrecedingLine() throws IOException
+	{
+		Map<String, String> after = new HashMap<>();
+		Util.each("/respawn-signals.tsv", (line, cols) ->
+		{
+			if (!cols[1].isEmpty())
+			{
+				after.put(cols[2], cols[1]);
+			}
+		});
+		assertEquals(Map.of("Ferox|Done.", "|Yes, switch my respawn to Lumbridge."), after);
 	}
 
 	@Test
