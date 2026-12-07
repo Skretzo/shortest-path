@@ -17,7 +17,6 @@ import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.scheduler.*;
-import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
 import shortestpath.transport.Transport;
 
@@ -113,7 +112,7 @@ public class PluginMessageHandler implements QueryResponder
 			// respawnPoint replaced the respawnPrifddinas toggle
 			if (Boolean.TRUE.equals(overrides.get("respawnPrifddinas")))
 			{
-				overrides.putIfAbsent("respawnPoint", RespawnPoint.PRIFDDINAS);
+				overrides.putIfAbsent("respawnPoint", "Prifddinas");
 			}
 			scheduler.withSchedulerLock(() -> settings.applyOverrides(overrides));
 		}
