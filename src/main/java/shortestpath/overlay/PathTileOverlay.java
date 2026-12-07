@@ -377,7 +377,7 @@ public class PathTileOverlay extends Overlay
 			}
 		}
 
-		// A copy, so the clip and pens set here end with the line
+		// A copy, so the pens set here end with the line
 		Graphics2D g = (Graphics2D) graphics.create();
 		g.setStroke(new BasicStroke(6, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.setColor(new Color(0, 0, 0, 140));
