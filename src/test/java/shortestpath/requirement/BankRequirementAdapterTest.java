@@ -196,7 +196,7 @@ public class BankRequirementAdapterTest
 			Map.of(1, List.of(fortis)),
 			null,
 			Set.of(),
-			false,
+			shortestpath.settings.RespawnPoint.LUMBRIDGE,
 			new shortestpath.leagues.LeagueModeState(),
 			null, Set.of());
 		Requirements requirements = requirements(context);
@@ -217,7 +217,7 @@ public class BankRequirementAdapterTest
 			Map.of(1, List.of(fortis)),
 			null,
 			Set.of(),
-			false,
+			shortestpath.settings.RespawnPoint.LUMBRIDGE,
 			new shortestpath.leagues.LeagueModeState(),
 			null, Set.of());
 		assertFalse(requirements(recaptured).satisfied(fortis));

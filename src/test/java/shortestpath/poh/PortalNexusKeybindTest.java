@@ -109,8 +109,8 @@ public class PortalNexusKeybindTest
 	{
 		keybinds.putFromDialogLine("7: Respawn point");
 
-		assertEquals("7: Respawn Portal (Lumbridge)", keybinds.apply("Respawn Portal (Lumbridge)"));
-		assertEquals("7: Respawn Portal (Falador)", keybinds.apply("Respawn Portal (Falador)"));
+		assertEquals("7: Respawn Portal: Lumbridge", keybinds.apply("Respawn Portal: Lumbridge"));
+		assertEquals("7: Respawn Portal: Falador", keybinds.apply("Respawn Portal: Falador"));
 	}
 
 	@Test

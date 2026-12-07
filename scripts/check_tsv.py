@@ -68,6 +68,7 @@ SKIP_FILES = {
     "config-keys.tsv",
     "item-variations.tsv",
     "poh-name-aliases.tsv",
+    "respawn-signals.tsv",
     "spell-widget-ids.tsv",
     "spirit-tree-patches.tsv",
     "teleport_restrictions.tsv",

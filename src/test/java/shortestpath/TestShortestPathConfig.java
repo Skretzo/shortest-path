@@ -149,7 +149,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public void disableTransportToggles()
 	{
 		for (String key : new String[]{
-			"avoidWilderness", "includeBankPath", "respawnPrifddinas",
+			"avoidWilderness", "includeBankPath",
 			"useAgilityShortcuts", "useGrappleShortcuts", "useBoats", "useCanoes",
 			"useCharterShips", "useShips", "useFairyRings", "useGnomeGliders",
 			"useHotAirBalloons", "useMagicCarpets", "useMagicMushtrees",
@@ -462,9 +462,9 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	{
 		return ((Number) def("recalculateDistance")).intValue();
 	}
-	public boolean respawnPrifddinas()
+	public RespawnPoint respawnPoint()
 	{
-		return Boolean.TRUE.equals(def("respawnPrifddinas"));
+		return (RespawnPoint) def("respawnPoint");
 	}
 	public TileCounter showTileCounter()
 	{

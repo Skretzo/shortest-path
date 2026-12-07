@@ -151,7 +151,7 @@ public class ConfigChangeTest
 	{
 		assertRouteInvalidating("calculationCutoff");
 		assertRouteInvalidating("unreachableTargetDistanceThreshold");
-		assertRouteInvalidating("respawnPrifddinas");
+		assertRouteInvalidating("respawnPoint");
 		assertRouteInvalidating("blockedTeleportItems");
 		assertRouteInvalidating("pohNexusPortals");
 		assertRouteInvalidating("pohMountedItems");

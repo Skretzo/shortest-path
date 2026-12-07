@@ -2,6 +2,7 @@ package shortestpath;
 
 import com.google.inject.*;
 import java.awt.event.KeyEvent;
+import java.util.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
@@ -110,6 +111,14 @@ public class ShortestPathPlugin extends Plugin
 	// Built in startUp — the overlay references it bundles are @Inject
 	// fields, so the composite cannot exist before injection completes.
 	private PluginOverlays pluginOverlays;
+	/**
+	 * Respawn varbit ids and the exact dialogue lines that confirm a respawn
+	 * switch, each mapped to its respawn point (respawn-signals.tsv).
+	 */
+	private final Map<String, RespawnPoint> respawnSignals = new HashMap<>();
+	// The ticks a respawn varbit last turned on and off
+	private int respawnSetTick;
+	private int respawnClearedTick;
 	private final KeyListener clearPathKeylistener = new KeyListener()
 	{
 		@Override
@@ -144,9 +153,11 @@ public class ShortestPathPlugin extends Plugin
 	}
 
 	@Override
-	protected void startUp()
+	protected void startUp() throws Exception
 	{
 		activeConfigProfileId = configManager.getProfile().getId();
+		migrateRespawnPrifddinas();
+		Util.each("/respawn-signals.tsv", (line, cols) -> respawnSignals.put(cols[1], RespawnPoint.valueOf(cols[0])));
 
 		pathfinderConfig = new PathfinderConfig(client, config, settings);
 		pathfinderConfig.setSpiritTreeService(spiritTrees);
@@ -281,6 +292,16 @@ public class ShortestPathPlugin extends Plugin
 		}
 	}
 
+	// The respawn point replaced the Prifddinas respawn toggle; carry it over once per profile
+	private void migrateRespawnPrifddinas()
+	{
+		if (Boolean.parseBoolean(configManager.getConfiguration(CONFIG_GROUP, "respawnPrifddinas")))
+		{
+			settings.write("respawnPoint", RespawnPoint.PRIFDDINAS);
+		}
+		configManager.unsetConfiguration(CONFIG_GROUP, "respawnPrifddinas");
+	}
+
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
@@ -291,6 +312,7 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		activeConfigProfileId = profileId;
+		migrateRespawnPrifddinas();
 		// The new profile may carry a different sidebar-visibility value —
 		// re-resolve the nav button.
 		syncSidebarButton();
@@ -426,6 +448,44 @@ public class ShortestPathPlugin extends Plugin
 			Player player = client.getLocalPlayer();
 			coordinator.spellbookChanged(player == null ? WorldPointUtil.UNDEFINED
 				: WorldPointUtil.fromLocalInstance(client, player));
+		}
+		// A respawn varbit turns on when the respawn moves to its point, including
+		// at login, and off when it moves away or the player hops
+		RespawnPoint respawn = respawnSignals.get(String.valueOf(event.getVarbitId()));
+		if (respawn != null && event.getValue() == 0)
+		{
+			respawnClearedTick = client.getTickCount();
+		}
+		else if (respawn != null)
+		{
+			respawnSetTick = client.getTickCount();
+			settings.write("respawnPoint", respawn);
+		}
+	}
+
+	/**
+	 * Prifddinas and Ferox Enclave have no respawn varbit, so their NPC's
+	 * confirmation sets the respawn point. A switch from a varbit point to
+	 * Lumbridge turns the varbit off on the tick of the NPC's confirmation; a
+	 * hop also turns it off but shows no dialogue, and a switch between two
+	 * varbit points turns another on in the same tick.
+	 */
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		if (event.getType() != ChatMessageType.DIALOG)
+		{
+			return;
+		}
+		int tick = client.getTickCount();
+		RespawnPoint respawn = respawnSignals.get(event.getMessage());
+		if (respawn != null)
+		{
+			settings.write("respawnPoint", respawn);
+		}
+		else if (respawnClearedTick == tick && respawnSetTick != tick)
+		{
+			settings.write("respawnPoint", RespawnPoint.LUMBRIDGE);
 		}
 	}
 

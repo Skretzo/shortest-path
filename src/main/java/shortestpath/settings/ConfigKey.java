@@ -49,7 +49,7 @@ public enum ConfigKey
 	USE_TELEPORTATION_MINIGAMES,
 	USE_WILDERNESS_OBELISKS,
 	USE_SEASONAL_TRANSPORTS,
-	RESPAWN_PRIFDDINAS,
+	RESPAWN_POINT,
 	UNLOCK_CANOE_AXE,
 	UNLOCK_XERICS_HONOUR,
 	UNLOCK_DRAGONTOOTH_PASSAGE,
@@ -267,17 +267,18 @@ public enum ConfigKey
 		private static final Map<String, String[]> BY_NAME = new HashMap<>();
 		/** Persisted key name to enum constant name. */
 		private static final Map<String, String> NAMES = new HashMap<>();
-		private static final Map<String, Class<?>> TYPES = Map.of(
-			"boolean", Boolean.class,
-			"int", Integer.class,
-			"String", String.class,
-			"Color", Color.class,
-			"Set", Set.class,
-			"TeleportationItem", TeleportationItem.class,
-			"PreferredBank", PreferredBank.class,
-			"TileCounter", TileCounter.class,
-			"TileStyle", TileStyle.class,
-			"JewelleryBoxTier", JewelleryBoxTier.class);
+		private static final Map<String, Class<?>> TYPES = Map.ofEntries(
+			Map.entry("boolean", Boolean.class),
+			Map.entry("int", Integer.class),
+			Map.entry("String", String.class),
+			Map.entry("Color", Color.class),
+			Map.entry("Set", Set.class),
+			Map.entry("TeleportationItem", TeleportationItem.class),
+			Map.entry("PreferredBank", PreferredBank.class),
+			Map.entry("RespawnPoint", RespawnPoint.class),
+			Map.entry("TileCounter", TileCounter.class),
+			Map.entry("TileStyle", TileStyle.class),
+			Map.entry("JewelleryBoxTier", JewelleryBoxTier.class));
 		private static final Map<String, Class<? extends Enum>> ELEMENTS = Map.of(
 			"PohNexusPortal", PohNexusPortal.class,
 			"PohMountedItem", PohMountedItem.class,

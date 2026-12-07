@@ -133,7 +133,7 @@ public class ConfigDemotionTest
 		"highlightSpellbookSpells",
 		"includeBankPath",
 		"recalculateDistance",
-		"respawnPrifddinas",
+		"respawnPoint",
 		"showBankPickupInfo",
 		"showTileCounter",
 		"showTransportInfo",

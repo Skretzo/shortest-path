@@ -3,6 +3,7 @@ package shortestpath;
 import java.awt.Color;
 import net.runelite.client.config.*;
 import shortestpath.settings.PreferredBank;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 
 @ConfigGroup(ShortestPathPlugin.CONFIG_GROUP)
@@ -236,17 +237,15 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "respawnPrifddinas",
-		name = "Prifddinas Respawn Point",
-		description = "Enable if your respawn point is Prifddinas.<br>" +
-			"The game does not expose the Prifddinas respawn to the client,<br>" +
-			"so the plugin cannot detect it automatically",
+		keyName = "respawnPoint",
+		name = "Respawn Point",
+		description = "Your respawn point. Updates when you change it in game",
 		position = 26,
 		section = sectionSettings
 	)
-	default boolean respawnPrifddinas()
+	default RespawnPoint respawnPoint()
 	{
-		return false;
+		return RespawnPoint.LUMBRIDGE;
 	}
 
 	@ConfigItem(

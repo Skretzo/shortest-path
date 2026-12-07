@@ -52,6 +52,7 @@ import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
 import shortestpath.poh.PohService;
 import shortestpath.requirement.ClientPlayerStateSource;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
@@ -2954,8 +2955,7 @@ public class PathfinderTest
 	@Test
 	public void testRespawnTeleportPrifddinasGatedOnConfigOption()
 	{
-		// All *_SPAWN varbits at 0 is the signature for both the Lumbridge default and the
-		// Prifddinas respawn - the config option is the only way to tell them apart.
+		// The respawn point defaults to Lumbridge.
 		int prifddinasRespawn = WorldPointUtil.packWorldPoint(3265, 6077, 0);
 		int lumbridgeRespawn = WorldPointUtil.packWorldPoint(3221, 3218, 0);
 		Map<Integer, Integer> varbits = new HashMap<>();
@@ -2965,7 +2965,7 @@ public class PathfinderTest
 		config.set("useTeleportationSpells", true);
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, varbits);
 
-		assertTrue("Lumbridge Respawn Teleport should be usable when no spawn varbit is set",
+		assertTrue("Lumbridge Respawn Teleport should be usable with the default respawn point",
 			hasUsableTeleportTo(lumbridgeRespawn));
 		assertFalse("Prifddinas Respawn Teleport should stay gated without the config option",
 			hasUsableTeleportTo(prifddinasRespawn));
@@ -2979,7 +2979,7 @@ public class PathfinderTest
 		Map<Integer, Integer> varbits = new HashMap<>();
 		varbits.put(4070, 3); // Arceuus spellbook
 
-		config.set("respawnPrifddinas", true);
+		config.set("respawnPoint", RespawnPoint.PRIFDDINAS);
 		setupInventory(new Item(ItemID.LAWRUNE, 1), new Item(ItemID.SOULRUNE, 1));
 		config.set("useTeleportationSpells", true);
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, varbits);
@@ -3002,7 +3002,7 @@ public class PathfinderTest
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE);
 
 		PrimitiveIntHashMap<Transport[]> transports = pathfinderConfig.getTransports();
-		assertTrue("Lumbridge respawn portal should be usable when no spawn varbit is set",
+		assertTrue("Lumbridge respawn portal should be usable with the default respawn point",
 			hasTransportTo(transports, pohOrigin, lumbridgeRespawn));
 		assertFalse("Prifddinas respawn portal should stay gated without the config option",
 			hasTransportTo(transports, pohOrigin, prifddinasRespawn));

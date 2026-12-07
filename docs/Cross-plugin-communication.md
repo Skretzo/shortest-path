@@ -147,7 +147,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
 - `boolean`: `avoidWilderness`, `collisionAwareBlockedTargets`, `drawClickPoints`,
   `drawCollisionMap`, `drawMap`, `drawMinimap`, `drawTiles`, `drawTransports`,
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
-  `includeBankPath`, `postTransports`, `respawnPrifddinas`, `showBankPickupInfo`,
+  `includeBankPath`, `postTransports`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
   `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
@@ -173,6 +173,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
+- `String` naming a respawn point: `respawnPoint`: `LUMBRIDGE`, `FALADOR`, `CAMELOT`, `EDGEVILLE`,
+  `PRIFDDINAS`, `FEROX_ENCLAVE`, `KOUREND_CASTLE`, `CIVITAS_ILLA_FORTIS`
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 

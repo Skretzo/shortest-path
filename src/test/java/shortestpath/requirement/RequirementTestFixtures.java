@@ -13,6 +13,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.Unlock;
 import shortestpath.requirement.model.VarRequirement;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
@@ -228,7 +229,7 @@ final class RequirementTestFixtures
 		private TransportEligibility eligibility = TransportEligibility.forPlayerAndBank(
 			Map.of(), Map.of(), -1, Map.of());
 		private Set<Unlock> unlocks = Set.of();
-		private boolean respawnPrifddinas;
+		private RespawnPoint respawnPoint = RespawnPoint.LUMBRIDGE;
 		private boolean onSailingBoat;
 		private LeagueModeState leagueModeState = new LeagueModeState();
 		private Set<String> availableSpiritTrees = null;
@@ -281,9 +282,9 @@ final class RequirementTestFixtures
 			return this;
 		}
 
-		ContextBuilder respawnPrifddinas(boolean value)
+		ContextBuilder respawnPoint(RespawnPoint value)
 		{
-			respawnPrifddinas = value;
+			respawnPoint = value;
 			return this;
 		}
 
@@ -309,7 +310,7 @@ final class RequirementTestFixtures
 		{
 			return new RequirementContext(evaluationTimeMinutes, boostedSkillLevelsAndMore,
 				currentMaxQuestPoints, SkillLevels.MAX_LEVEL, questStates, varbitValues, varPlayerValues, eligibility,
-				unlocks, respawnPrifddinas, onSailingBoat, leagueModeState, availableSpiritTrees);
+				unlocks, respawnPoint, onSailingBoat, leagueModeState, availableSpiritTrees);
 		}
 	}
 

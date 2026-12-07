@@ -21,6 +21,7 @@ import shortestpath.requirement.model.TransportItems;
 import shortestpath.requirement.model.Unlock;
 import shortestpath.requirement.model.VarCheckType;
 import shortestpath.requirement.model.VarRequirement;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -161,7 +162,7 @@ public class GateChainParityTest
 		List<Transport> transports, Map<Integer, List<DestinationRequirements>> bankRequirements)
 	{
 		return RequirementContext.capture(source, hooks, RequirementTestFixtures.policy(MODE), 0L,
-			transports, bankRequirements, null, Set.of(), false, new LeagueModeState(), null, Set.of());
+			transports, bankRequirements, null, Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
 	}
 
 	// ------------------------------------------------------------------

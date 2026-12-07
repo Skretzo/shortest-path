@@ -196,8 +196,8 @@ public class PathfinderConfig
 		usePohSpiritTree,
 		usePoh,
 		usePohObelisk,
-		includeBankPath,
-		respawnPrifddinas;
+		includeBankPath;
+	private volatile RespawnPoint respawnPoint;
 	private volatile Set<PohNexusPortal> enabledPohNexusPortals = Set.of();
 	private volatile Set<PohMountedItem> enabledPohMountedItems = Set.of();
 	@Getter
@@ -472,7 +472,7 @@ public class PathfinderConfig
 		// otherwise the banked items are gathered but can never be offered.
 		includeBankPath = settings.bool(ConfigKey.INCLUDE_BANK_PATH)
 			|| TeleportationItemPolicy.includesBank(teleportationItemSetting);
-		respawnPrifddinas = settings.bool(ConfigKey.RESPAWN_PRIFDDINAS);
+		respawnPoint = settings.get(ConfigKey.RESPAWN_POINT);
 
 		// Unlocks come from detected account state or config declarations.
 		Set<Unlock> declaredUnlocks = EnumSet.noneOf(Unlock.class);
@@ -804,7 +804,7 @@ public class PathfinderConfig
 		// an immutable snapshot, so no check can observe the game mid-refresh.
 		RequirementContext context = RequirementContext.capture(playerStateSource, requirementHooks,
 			policy, evaluationTimeMinutes, Arrays.asList(allTransports), bankRequirements, itemState.getBank(),
-			unlocks, respawnPrifddinas, leagueModeState, spiritTrees.getAvailableSpiritTrees(),
+			unlocks, respawnPoint, leagueModeState, spiritTrees.getAvailableSpiritTrees(),
 			balloonLogBasketDestinations);
 		eligibility = context.getEligibility();
 		eligibilityStale = false;

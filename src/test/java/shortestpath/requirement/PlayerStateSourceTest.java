@@ -42,6 +42,7 @@ import shortestpath.requirement.model.SkillLevels;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.transport.parser.VarRequirementParser;
@@ -126,7 +127,7 @@ public class PlayerStateSourceTest
 				.skillLevels("60 Herblore").build();
 			RequirementContext context = RequirementContext.capture(source, new TestRequirementHooks(),
 				RequirementTestFixtures.policy(MODE), 0L, List.of(mixology), Map.of(), null,
-				Set.of(), false, new LeagueModeState(), null, Set.of());
+				Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
 			assertEquals(base, context.getBoostedSkillLevelsAndMore().get(Skill.HERBLORE));
 			assertEquals(64, context.getBoostedSkillLevelsAndMore().get(Skill.MAGIC));
 			assertEquals(base >= 60, RequirementTestFixtures.requirements(context,
@@ -164,7 +165,7 @@ public class PlayerStateSourceTest
 		RequirementContext context = RequirementContext.capture(source, hooks,
 			RequirementTestFixtures.policy(MODE), 0L,
 			List.of(gated), Map.of(BANK_TILE, List.of(bankGated)), null,
-			Set.of(), false, new LeagueModeState(), null, Set.of());
+			Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
 
 		// Round-trip: the declared varbit, varplayer and quests landed in the
 		// snapshot the gates read.
@@ -203,13 +204,13 @@ public class PlayerStateSourceTest
 		MapPlayerStateSource ashore = new MapPlayerStateSource();
 		assertFalse(RequirementContext.capture(ashore, new TestRequirementHooks(),
 			RequirementTestFixtures.policy(MODE), 0L, List.of(), Map.of(), null,
-			Set.of(), false, new LeagueModeState(), null, Set.of()).isOnSailingBoat());
+			Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of()).isOnSailingBoat());
 
 		MapPlayerStateSource aboard = new MapPlayerStateSource()
 			.varbit(VarbitID.SAILING_BOARDED_BOAT, 1);
 		assertTrue(RequirementContext.capture(aboard, new TestRequirementHooks(),
 			RequirementTestFixtures.policy(MODE), 0L, List.of(), Map.of(), null,
-			Set.of(), false, new LeagueModeState(), null, Set.of()).isOnSailingBoat());
+			Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of()).isOnSailingBoat());
 	}
 
 	// ------------------------------------------------------------------
@@ -275,7 +276,7 @@ public class PlayerStateSourceTest
 		assertThrows(IllegalStateException.class, () -> RequirementContext.capture(
 			source, new TestRequirementHooks(),
 			RequirementTestFixtures.policy(MODE), 0L, List.of(), Map.of(), null,
-			Set.of(), false, new LeagueModeState(), null, Set.of()));
+			Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of()));
 	}
 
 	@Test
