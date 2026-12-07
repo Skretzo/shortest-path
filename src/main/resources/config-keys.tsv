@@ -47,6 +47,7 @@ SHOW_BANK_PICKUP_INFO	showBankPickupInfo	boolean		false	DISPLAY_ONLY
 HIGHLIGHT_BANK_PICKUP_ITEMS	highlightBankPickupItems	boolean		true	DISPLAY_ONLY
 HIGHLIGHT_SPELLBOOK_SPELLS	highlightSpellbookSpells	boolean		true	DISPLAY_ONLY
 HIGHLIGHT_INVENTORY_ITEMS	highlightInventoryItems	boolean		true	DISPLAY_ONLY
+HIGHLIGHT_TRANSPORT_OBJECTS	highlightTransportObjects	boolean		true	DISPLAY_ONLY
 USE_POH	usePoh	boolean		false	ROUTE_INVALIDATING
 USE_POH_FAIRY_RING	usePohFairyRing	boolean		false	ROUTE_INVALIDATING
 USE_POH_SPIRIT_TREE	usePohSpiritTree	boolean		false	ROUTE_INVALIDATING
