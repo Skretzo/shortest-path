@@ -458,7 +458,7 @@ public interface ShortestPathConfig extends Config
 	@ConfigItem(
 		keyName = "highlightTransportObjects",
 		name = "Highlight Transport Objects",
-		description = "Outline the object to click for the next transport",
+		description = "Outline the object or NPC to click for the next transport",
 		position = 196,
 		section = sectionDisplay
 	)
