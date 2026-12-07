@@ -91,7 +91,7 @@ public final class RequirementContext
 		this.varPlayerValues = Map.copyOf(varPlayerValues);
 		this.eligibility = eligibility;
 		this.unlocks = Set.copyOf(unlocks);
-		this.respawnPoint = respawnPoint;
+		this.respawnPoint = respawnPoint == null ? RespawnPoint.LUMBRIDGE : respawnPoint;
 		this.isOnSailingBoat = isOnSailingBoat;
 		this.leagueModeSnapshot = leagueModeState == null
 			? LeagueModeSnapshot.NON_SEASONAL

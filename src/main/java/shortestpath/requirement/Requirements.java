@@ -342,8 +342,7 @@ public final class Requirements
 		{
 			return true;
 		}
-		return transport.getDisplayInfo().toUpperCase(Locale.ROOT)
-			.endsWith(": " + context.getRespawnPoint().name().replace('_', ' '));
+		return transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint());
 	}
 
 	// Pure-unlock requirements are gated on the declared unlock set here,

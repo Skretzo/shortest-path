@@ -173,8 +173,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
-- `String` naming a respawn point: `respawnPoint`: `LUMBRIDGE`, `FALADOR`, `CAMELOT`, `EDGEVILLE`,
-  `PRIFDDINAS`, `FEROX_ENCLAVE`, `KOUREND_CASTLE`, `CIVITAS_ILLA_FORTIS`
+  - `respawnPoint`: `Lumbridge`, `Falador`, `Camelot`, `Edgeville`, `Prifddinas`, `Ferox Enclave`,
+    `Kourend Castle`, `Civitas illa Fortis`
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
