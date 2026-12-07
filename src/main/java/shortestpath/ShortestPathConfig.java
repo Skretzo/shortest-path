@@ -470,7 +470,7 @@ public interface ShortestPathConfig extends Config
 	@ConfigItem(
 		keyName = "showLeftClickOption",
 		name = "Show Left-Click Option",
-		description = "Also show the option above the transport object when a left click picks it",
+		description = "Also show the option above the highlighted transport object when a left click picks it",
 		position = 197,
 		section = sectionDisplay
 	)

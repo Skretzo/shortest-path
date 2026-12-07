@@ -22,7 +22,8 @@ import shortestpath.transport.TransportType;
 /**
  * Outlines the object or NPC to click for the next transport on the path: the id that ends the
  * transport's "menuOption menuTarget objectID" text, looked up near the transport's origin tile,
- * in the path's colour. When a left click would pick another option, the option to pick is written above it.
+ * in the path's colour. When a left click would pick another option, the option to pick is written above it;
+ * with the show left-click option setting on, the option a left click picks is written above it too.
  */
 public class TransportObjectOverlay extends AbstractHighlightOverlay
 {
