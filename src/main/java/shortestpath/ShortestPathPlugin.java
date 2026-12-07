@@ -26,6 +26,7 @@ import shortestpath.overlay.*;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.poh.PohService;
 import shortestpath.presentation.PathAnnotator;
+import shortestpath.requirement.*;
 import shortestpath.sailing.SailingService;
 import shortestpath.scheduler.*;
 import shortestpath.settings.*;
@@ -79,6 +80,8 @@ public class ShortestPathPlugin extends Plugin
 	private ItemStateService itemState;
 	@Inject
 	private SailingService sailing;
+	@Inject
+	private RespawnService respawn;
 	@Inject
 	private Settings settings;
 	@Inject
@@ -147,6 +150,7 @@ public class ShortestPathPlugin extends Plugin
 	protected void startUp()
 	{
 		activeConfigProfileId = configManager.getProfile().getId();
+		respawn.loadFromProfile();
 
 		pathfinderConfig = new PathfinderConfig(client, config, settings);
 		pathfinderConfig.setSpiritTreeService(spiritTrees);
@@ -291,6 +295,7 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		activeConfigProfileId = profileId;
+		respawn.loadFromProfile();
 		// The new profile may carry a different sidebar-visibility value —
 		// re-resolve the nav button.
 		syncSidebarButton();
@@ -338,6 +343,7 @@ public class ShortestPathPlugin extends Plugin
 		// The last-seen bank snapshot is scoped per account — the new
 		// profile's record replaces the previous account's.
 		itemState.loadFromProfile();
+		respawn.loadFromProfile();
 	}
 
 	@Subscribe
@@ -357,6 +363,7 @@ public class ShortestPathPlugin extends Plugin
 	{
 		pohService.refreshFromDialog();
 		pohService.persistIfDirty();
+		respawn.onGameTick(new ClientPlayerStateSource(client));
 
 		coordinator.gameTick(client.getTickCount());
 
@@ -426,6 +433,16 @@ public class ShortestPathPlugin extends Plugin
 			Player player = client.getLocalPlayer();
 			coordinator.spellbookChanged(player == null ? WorldPointUtil.UNDEFINED
 				: WorldPointUtil.fromLocalInstance(client, player));
+		}
+	}
+
+	@Subscribe
+	public void onChatMessage(ChatMessage event)
+	{
+		// NPC confirmations set the respawn points that have no varbit
+		if (event.getType() == ChatMessageType.DIALOG)
+		{
+			respawn.onDialogue(event.getMessage());
 		}
 	}
 

@@ -25,7 +25,7 @@ USE_SPELLBOOK_SWAP	useSpellbookSwap	boolean		true	ROUTE_INVALIDATING
 USE_TELEPORTATION_MINIGAMES	useTeleportationMinigames	boolean		true	ROUTE_INVALIDATING
 USE_WILDERNESS_OBELISKS	useWildernessObelisks	boolean		true	ROUTE_INVALIDATING
 USE_SEASONAL_TRANSPORTS	useSeasonalTransports	boolean		false	ROUTE_INVALIDATING
-RESPAWN_PRIFDDINAS	respawnPrifddinas	boolean		false	ROUTE_INVALIDATING
+RESPAWN_POINT	respawnPoint	RespawnPoint		LUMBRIDGE	ROUTE_INVALIDATING
 UNLOCK_CANOE_AXE	unlockCanoeAxe	boolean		false	ROUTE_INVALIDATING
 UNLOCK_XERICS_HONOUR	unlockXericsHonour	boolean		false	ROUTE_INVALIDATING
 UNLOCK_DRAGONTOOTH_PASSAGE	unlockDragontoothPassage	boolean		false	ROUTE_INVALIDATING

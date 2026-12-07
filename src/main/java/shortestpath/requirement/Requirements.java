@@ -44,15 +44,6 @@ public final class Requirements
 	private static final Set<Integer> DEADMAN_ONLY_ITEM_IDS = Set.of(
 		ItemID.MAGIC_ROCK_OF_FAIRIES);
 
-	/**
-	 * Respawn landing tiles used by the Respawn Teleport spell and the POH respawn portal.
-	 * Every respawn except Prifddinas exposes an {@code *_SPAWN} varbit; when Prifddinas is
-	 * the active respawn all of them read 0, which is the same signature as the Lumbridge
-	 * default, so both landings are gated on the declared respawn in config instead.
-	 */
-	private static final int LUMBRIDGE_RESPAWN = WorldPointUtil.packWorldPoint(3221, 3218, 0);
-	private static final int PRIFDDINAS_RESPAWN = WorldPointUtil.packWorldPoint(3265, 6077, 0);
-
 	private final RequirementContext context;
 	private final RoutingPolicy policy;
 	private final RequirementHooks hooks;
@@ -330,40 +321,15 @@ public final class Requirements
 
 
 
-	// Respawn rows for Prifddinas (and the colliding Lumbridge default) are
-	// gated on the declared respawn in config, not on varbits
+	// Respawn rows are gated on the respawn point in config: not every respawn
+	// is exposed to the client (Prifddinas and Ferox Enclave are not), so only
+	// the rows whose display info ends with that point's name are usable
 	private RejectionReason respawn(Transport transport)
 	{
-		if (!checkRespawnGate(transport))
-		{
-			return RejectionReason.RESPAWN_DECLARED;
-		}
-		return RejectionReason.NONE;
-	}
-
-	/**
-	 * Gates respawn-destination transports on the declared respawn in config.
-	 * When the active respawn is Prifddinas every {@code *_SPAWN} varbit reads 0,
-	 * which is indistinguishable from the Lumbridge default, so the config option
-	 * resolves the ambiguity in both directions.
-	 */
-	private boolean checkRespawnGate(Transport transport)
-	{
-		if (!transport.hasDisplayInfo("Respawn") && !transport.hasDisplayInfo("Ring of returning:"))
-		{
-			return true;
-		}
-		// Ring of returning lands on different tiles from the spell and POH portal.
-		int destination = transport.getDestination();
-		if (destination == PRIFDDINAS_RESPAWN || transport.hasDisplayInfo("Ring of returning: Prifddinas"))
-		{
-			return context.isRespawnPrifddinas();
-		}
-		if (destination == LUMBRIDGE_RESPAWN || transport.hasDisplayInfo("Ring of returning: Lumbridge"))
-		{
-			return !context.isRespawnPrifddinas();
-		}
-		return true;
+		return (transport.hasDisplayInfo("Respawn") || transport.hasDisplayInfo("Ring of returning:"))
+			&& !transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint())
+			? RejectionReason.RESPAWN_DECLARED
+			: RejectionReason.NONE;
 	}
 
 	// Pure-unlock requirements are gated on the declared unlock set here,
@@ -390,7 +356,7 @@ public final class Requirements
 		Set<Unlock> unlocks = context.getUnlocks();
 		// The POH Honour teleportation box has no Items column to carry the
 		// unlock term, so it is gated here by its display info, the same
-		// singleton pattern as checkRespawnGate.
+		// singleton pattern as the respawn gate.
 		if (TransportType.TELEPORTATION_BOX.equals(transport.getType())
 			&& transport.hasDisplayInfo("Honour")
 			&& !unlocks.contains(Unlock.XERICS_HONOUR))

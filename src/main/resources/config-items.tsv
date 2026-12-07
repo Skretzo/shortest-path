@@ -24,7 +24,7 @@ useSpellbookSwap	Use Spellbook Swap	Whether to cast teleport spells from other s
 useTeleportationMinigames	Use Teleportation To Minigames	Whether to include teleportation to minigames/activities/grouping in the path<br>(e.g. the Nightmare Zone minigame teleport). These teleports share a 20 minute cooldown.		
 useWildernessObelisks	Use Wilderness Obelisks	Whether to include wilderness obelisks in the path		
 useSeasonalTransports	Use Seasonal Transports	Whether to include seasonal transports like League teleports in the path		
-respawnPrifddinas	Prifddinas Respawn Point	Enable if your respawn point is Prifddinas.<br>The game does not expose the Prifddinas respawn to the client,<br>so the plugin cannot detect it automatically		
+respawnPoint	Respawn Point	Your respawn point. Updates when you change it in game		
 unlockCanoeAxe	Axe Stored At A Canoe Station	Enable if you have stored an axe at a canoe station.<br>The game does not expose the stored axe to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		
 unlockXericsHonour	Xeric's Honour Unlocked	Enable if you have used an ancient tablet on your Xeric's talisman.<br>The game does not expose the tablet unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		
 unlockDragontoothPassage	Dragontooth Island Free Passage	Enable if you have permanently unlocked free boat passage to Dragontooth Island<br>(the one-time Ghosts Ahoy reward paid to the ghost captain).<br>The game does not expose the unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		

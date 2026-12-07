@@ -6,6 +6,7 @@ import net.runelite.api.*;
 import net.runelite.api.gameval.*;
 import shortestpath.leagues.*;
 import shortestpath.requirement.model.*;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.transport.Transport;
 
 /**
@@ -53,7 +54,7 @@ public final class RequirementContext
 	@Getter
 	private final Set<Unlock> unlocks;
 	@Getter
-	private final boolean respawnPrifddinas;
+	private final RespawnPoint respawnPoint;
 	@Getter
 	private final boolean isOnSailingBoat;
 	/**
@@ -76,7 +77,7 @@ public final class RequirementContext
 		Map<Integer, Integer> varPlayerValues,
 		TransportEligibility eligibility,
 		Set<Unlock> unlocks,
-		boolean respawnPrifddinas,
+		RespawnPoint respawnPoint,
 		boolean isOnSailingBoat,
 		LeagueModeState leagueModeState,
 		Set<String> availableSpiritTrees)
@@ -90,7 +91,7 @@ public final class RequirementContext
 		this.varPlayerValues = Map.copyOf(varPlayerValues);
 		this.eligibility = eligibility;
 		this.unlocks = Set.copyOf(unlocks);
-		this.respawnPrifddinas = respawnPrifddinas;
+		this.respawnPoint = respawnPoint;
 		this.isOnSailingBoat = isOnSailingBoat;
 		this.leagueModeSnapshot = leagueModeState == null
 			? LeagueModeSnapshot.NON_SEASONAL
@@ -120,7 +121,7 @@ public final class RequirementContext
 		Map<Integer, List<DestinationRequirements>> bankRequirements,
 		ItemContainer bank,
 		Set<Unlock> unlocks,
-		boolean respawnPrifddinas,
+		RespawnPoint respawnPoint,
 		LeagueModeState leagueModeState,
 		Set<String> availableSpiritTrees,
 		Set<Integer> balloonLogBasketDestinations)
@@ -188,7 +189,7 @@ public final class RequirementContext
 
 		return new RequirementContext(evaluationTimeMinutes, boostedSkillLevelsAndMore,
 			currentMaxQuestPoints, music.getRequired(), capturedQuestStates, capturedVarbitValues, capturedVarPlayerValues,
-			eligibilitySnapshot, unlocks, respawnPrifddinas, onSailingBoat,
+			eligibilitySnapshot, unlocks, respawnPoint, onSailingBoat,
 			leagueModeState, availableSpiritTrees);
 	}
 

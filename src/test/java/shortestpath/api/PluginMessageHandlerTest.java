@@ -42,6 +42,8 @@ import shortestpath.pathfinder.Targets;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.scheduler.RefreshCoordinator;
+import shortestpath.settings.ConfigKey;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
 import shortestpath.transport.Transport;
 
@@ -143,6 +145,22 @@ public class PluginMessageHandlerTest
 
 		assertEquals(overrides, settings.getOverrides());
 		verify(coordinator).targetRequest(start, Targets.at(Set.of(target)));
+	}
+
+	@Test
+	public void theOldPrifddinasOverrideStillSetsTheRespawnPoint()
+	{
+		int start = packed(3200, 3200);
+		int target = packed(3300, 3300);
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", start, "target", Set.of(target), "config", Map.of("respawnPrifddinas", true))));
+		assertEquals(RespawnPoint.PRIFDDINAS, settings.get(ConfigKey.RESPAWN_POINT));
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", start, "target", Set.of(target),
+				"config", Map.of("respawnPrifddinas", true, "respawnPoint", "Ferox Enclave"))));
+		assertEquals(RespawnPoint.FEROX_ENCLAVE, settings.get(ConfigKey.RESPAWN_POINT));
 	}
 
 	@Test

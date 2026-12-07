@@ -1,0 +1,11 @@
+#respawnPoint	after	signal
+FALADOR		668
+CAMELOT		3910
+EDGEVILLE		621
+KOUREND_CASTLE		12310
+CIVITAS_ILLA_FORTIS		9805
+PRIFDDINAS		Crefydd|Then it shall be so. From now on, you will respawn in Prifddinas.
+FEROX_ENCLAVE		Ferox|Thank you, you'll respawn in the Enclave from here on out.
+FEROX_ENCLAVE		Ferox|Fair enough, it has been done.
+LUMBRIDGE		Crefydd|Then it shall be so. From now on, you will respawn in Lumbridge.
+LUMBRIDGE	|Yes, switch my respawn to Lumbridge.	Ferox|Done.

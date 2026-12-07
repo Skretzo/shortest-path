@@ -6,6 +6,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -26,13 +27,13 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.requirement.model.Unlock;
+import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import java.util.HashSet;
-import java.util.HashMap;
 import java.util.stream.Collectors;
 import shortestpath.transport.ResourceLoader;
 
@@ -58,7 +59,6 @@ public class RequirementsTest
 	private static final int BRIMHAVEN_PATCH = WorldPointUtil.packWorldPoint(2802, 3203, 0);
 	// Inside the Port Sarim planted spirit-tree patch bounds (3058-3062, 3256-3260).
 	private static final int PORT_SARIM_PATCH = WorldPointUtil.packWorldPoint(3060, 3258, 0);
-	private static final int LUMBRIDGE_RESPAWN = WorldPointUtil.packWorldPoint(3221, 3218, 0);
 	private static final int PRIFDDINAS_RESPAWN = WorldPointUtil.packWorldPoint(3265, 6077, 0);
 
 	private static final int COINS = ItemID.COINS;
@@ -766,23 +766,23 @@ public class RequirementsTest
 	}
 
 	// ------------------------------------------------------------------
-	// Gate 7: respawn — the Lumbridge/Prifddinas landing is gated on the
-	// declared respawn because both read the same all-zero varbit signature.
+	// Gate 7: respawn — respawn landings are gated on the respawn point in
+	// config, since not every respawn is exposed to the client.
 	// ------------------------------------------------------------------
 
 	@Test
 	public void respawnDestinationsFollowTheDeclaredRespawn()
 	{
 		Transport prifRespawn = transport(TransportType.TRANSPORT)
-			.destination(PRIFDDINAS_RESPAWN).displayInfo("Respawn Teleport").build();
+			.displayInfo("Respawn Teleport: Prifddinas").build();
 		Transport lumbridgeRespawn = transport(TransportType.TRANSPORT)
-			.destination(LUMBRIDGE_RESPAWN).displayInfo("Respawn Teleport").build();
+			.displayInfo("Respawn Teleport: Lumbridge").build();
 
 		Requirements prif = requirements(
-			RequirementTestFixtures.context().respawnPrifddinas(true).build(),
+			RequirementTestFixtures.context().respawnPoint(RespawnPoint.PRIFDDINAS).build(),
 			RequirementTestFixtures.policy(TeleportationItem.INVENTORY));
 		Requirements notPrif = requirements(
-			RequirementTestFixtures.context().respawnPrifddinas(false).build(),
+			RequirementTestFixtures.context().build(),
 			RequirementTestFixtures.policy(TeleportationItem.INVENTORY));
 
 		assertEquals(RejectionReason.NONE, prif.check(prifRespawn));
@@ -815,16 +815,15 @@ public class RequirementsTest
 		assertEquals(8, rings.size());
 		String[] names = {"Lumbridge", "Camelot", "Falador", "Edgeville", "Ferox Enclave",
 			"Kourend Castle", "Civitas illa Fortis", "Prifddinas"};
-		int[] flags = {0, 3910, 668, 621, 10528, 12310, 9805, 0};
+		RespawnPoint[] points = {RespawnPoint.LUMBRIDGE, RespawnPoint.CAMELOT, RespawnPoint.FALADOR,
+			RespawnPoint.EDGEVILLE, RespawnPoint.FEROX_ENCLAVE, RespawnPoint.KOUREND_CASTLE,
+			RespawnPoint.CIVITAS_ILLA_FORTIS, RespawnPoint.PRIFDDINAS};
 		for (int active = 0; active < names.length; active++)
 		{
-			Map<Integer, Integer> vars = new HashMap<>();
-			for (int flag : flags) if (flag != 0) vars.put(flag, 0);
-			if (flags[active] != 0) vars.put(flags[active], 1);
 			for (int itemId : new int[]{21129, 21132, 21134, 21136, 21138})
 			{
 				Requirements check = requirements(RequirementTestFixtures.context()
-					.varbitValues(vars).respawnPrifddinas(active == 7)
+					.respawnPoint(points[active])
 					.questStates(Map.of(Quest.SONG_OF_THE_ELVES, QuestState.FINISHED))
 					.eligibility(RequirementTestFixtures.eligibility(TeleportationItem.INVENTORY, Map.of(itemId, 1))).build(),
 					RequirementTestFixtures.policy(TeleportationItem.INVENTORY));
@@ -839,29 +838,57 @@ public class RequirementsTest
 	}
 
 	@Test
+	public void everyRespawnRowNamesExactlyOneRespawnPoint()
+	{
+		Map<RespawnPoint, Integer> rowsPerPoint = new EnumMap<>(RespawnPoint.class);
+		for (Transport transport : ResourceLoader.transports().values().stream().flatMap(Set::stream)
+			.filter(t -> t.hasDisplayInfo("Respawn") || t.hasDisplayInfo("Ring of returning:"))
+			.collect(Collectors.toList()))
+		{
+			List<RespawnPoint> named = new ArrayList<>();
+			for (RespawnPoint point : RespawnPoint.values())
+			{
+				Requirements check = requirements(RequirementTestFixtures.context().respawnPoint(point).build(),
+					RequirementTestFixtures.policy(TeleportationItem.ALL));
+				if (check.check(transport) != RejectionReason.RESPAWN_DECLARED)
+				{
+					named.add(point);
+				}
+			}
+			assertEquals(transport.getDisplayInfo(), 1, named.size());
+			rowsPerPoint.merge(named.get(0), 1, Integer::sum);
+		}
+		// Spell, swapped spell, POH portal and Ring of returning for each point.
+		for (RespawnPoint point : RespawnPoint.values())
+		{
+			assertEquals(point.name(), Integer.valueOf(4), rowsPerPoint.get(point));
+		}
+	}
+
+	@Test
 	public void nonRespawnDisplayInfoSkipsTheGate()
 	{
 		Requirements notPrif = requirements(
-			RequirementTestFixtures.context().respawnPrifddinas(false).build(),
+			RequirementTestFixtures.context().build(),
 			RequirementTestFixtures.policy(TeleportationItem.INVENTORY));
-		// Same Prifddinas tile, no Respawn marker — not a respawn row.
+		// Prifddinas tile, no Respawn marker — not a respawn row.
 		Transport plain = transport(TransportType.TRANSPORT)
 			.destination(PRIFDDINAS_RESPAWN).displayInfo("Teleport").build();
 		assertEquals(RejectionReason.NONE, notPrif.check(plain));
-		// A Respawn-marked row to some other landing is unaffected.
+		// A Respawn-marked row naming no respawn point is never usable.
 		Transport otherLanding = transport(TransportType.TRANSPORT)
 			.destination(VARROCK).displayInfo("Respawn Teleport").build();
-		assertEquals(RejectionReason.NONE, notPrif.check(otherLanding));
+		assertEquals(RejectionReason.RESPAWN_DECLARED, notPrif.check(otherLanding));
 	}
 
 	@Test
 	public void respawnRunsBeforeTheUnlockGate()
 	{
 		Requirements notPrif = requirements(
-			RequirementTestFixtures.context().respawnPrifddinas(false).build(),
+			RequirementTestFixtures.context().build(),
 			RequirementTestFixtures.policy(TeleportationItem.INVENTORY));
 		Transport both = transport(TransportType.TRANSPORT)
-			.destination(PRIFDDINAS_RESPAWN).displayInfo("Respawn Teleport")
+			.displayInfo("Respawn Teleport: Prifddinas")
 			.itemRequirements(items(new ItemRequirement(List.of(unlockBranch(Unlock.XERICS_HONOUR)))))
 			.build();
 		assertEquals(RejectionReason.RESPAWN_DECLARED, notPrif.check(both));

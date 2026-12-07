@@ -108,7 +108,13 @@ public class PluginMessageHandler implements QueryResponder
 		Map<String, Object> payloadOverrides = (objConfigOverride instanceof Map<?, ?>) ? ((Map<String, Object>) objConfigOverride) : null;
 		if (payloadOverrides != null && !payloadOverrides.isEmpty())
 		{
-			scheduler.withSchedulerLock(() -> settings.applyOverrides(payloadOverrides));
+			Map<String, Object> overrides = new HashMap<>(payloadOverrides);
+			// respawnPoint replaced the respawnPrifddinas toggle
+			if (Boolean.TRUE.equals(overrides.get("respawnPrifddinas")))
+			{
+				overrides.putIfAbsent("respawnPoint", "Prifddinas");
+			}
+			scheduler.withSchedulerLock(() -> settings.applyOverrides(overrides));
 		}
 
 		if (objStart == null && objTarget == null)
