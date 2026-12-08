@@ -31,11 +31,9 @@ public class TransportDataLintTest
 	@Test
 	public void ardeaglaisDoorsRequireTheUnlockedCathedral()
 	{
-		CollisionMap map = new CollisionMap(SplitFlagMap.fromResources());
 		Map<Integer, Set<Transport>> transports = ResourceLoader.transports();
 		for (int y : new int[]{2215, 2216})
 		{
-			Assert.assertFalse(map.e(2541, y, 0));
 			for (int x : new int[]{2541, 2542})
 			{
 				int origin = WorldPointUtil.packWorldPoint(x, y, 0);

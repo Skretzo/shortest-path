@@ -118,24 +118,7 @@ public class SplitFlagMap
 			throw new UncheckedIOException(e);
 		}
 
-		// The cache marks both Ardeaglais doors as walkable. Opening them requires solving the lock.
-		byte[] region = compressedRegions.get(packPosition(39, 34));
-		if (region != null)
-		{
-			clearEastEdge(region, 2541, 2215);
-			clearEastEdge(region, 2541, 2216);
-		}
 		return new SplitFlagMap(compressedRegions);
-	}
-
-	private static void clearEastEdge(byte[] region, int x, int y)
-	{
-		int bit = ((y & REGION_MASK) * REGION_SIZE + (x & REGION_MASK)) * FLAG_COUNT + FLAG_EAST;
-		int index = bit / Byte.SIZE;
-		if (index < region.length)
-		{
-			region[index] &= ~(1 << (bit % Byte.SIZE));
-		}
 	}
 
 	public byte getRegionPlaneCounts(int index)
