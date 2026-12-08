@@ -838,3 +838,13 @@
 2760 10551 0	2760 10548 0	Jump Gap 63610	65 Agility		16952>46		4	
 2763 10557 0	2763 10560 0	Jump Gap 63611	65 Agility		16952>46		4	
 2763 10560 0	2763 10557 0	Jump Gap 63611	65 Agility		16952>46		4	
+# Wyrmscraig								
+# shortcut: landing tiles inferred from the cache layout and durations estimated; confirm in game.								
+2550 2209 0	2554 2209 0	Climb Rocks 62266	54 Agility		15720=1		5	
+2554 2209 0	2550 2209 0	Climb Rocks 62267	54 Agility		15720=1		5	
+2584 2279 0	2584 2286 0	Cross Basalt stepping stone 62260	58 Agility				3	
+2584 2286 0	2584 2279 0	Cross Basalt stepping stone 62260	58 Agility				3	
+2565 2217 0	2565 2221 0	Cross Slippery basalt stepping stone 62262	62 Agility				2	
+2565 2221 0	2565 2217 0	Cross Slippery basalt stepping stone 62262	62 Agility				2	
+2614 2246 0	2614 2250 0	Cross Extra slippery basalt stepping stone 62261	72 Agility				2	
+2614 2250 0	2614 2246 0	Cross Extra slippery basalt stepping stone 62261	72 Agility				2	
