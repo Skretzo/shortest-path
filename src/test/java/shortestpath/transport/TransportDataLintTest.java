@@ -29,6 +29,29 @@ import shortestpath.transport.parser.TsvParser;
 public class TransportDataLintTest
 {
 	@Test
+	public void ardeaglaisDoorsRequireTheUnlockedCathedral()
+	{
+		CollisionMap map = new CollisionMap(SplitFlagMap.fromResources());
+		Map<Integer, Set<Transport>> transports = ResourceLoader.transports();
+		for (int y : new int[]{2215, 2216})
+		{
+			Assert.assertFalse(map.e(2541, y, 0));
+			for (int x : new int[]{2541, 2542})
+			{
+				int origin = WorldPointUtil.packWorldPoint(x, y, 0);
+				int destination = WorldPointUtil.packWorldPoint(x == 2541 ? 2542 : 2541, y, 0);
+				Transport door = transports.getOrDefault(origin, Set.of()).stream()
+					.filter(transport -> transport.getDestination() == destination)
+					.findFirst().orElseThrow();
+				Assert.assertEquals(1, door.getVarRequirements().size());
+				var unlock = door.getVarRequirements().iterator().next();
+				Assert.assertFalse(unlock.check(Map.of(15767, 0), 0));
+				Assert.assertTrue(unlock.check(Map.of(15767, 1), 0));
+			}
+		}
+	}
+
+	@Test
 	public void dailyDesertAmuletTeleportsNeedTheirDiaryAndUnusedCharge()
 	{
 		for (int tier : new int[]{2, 3})

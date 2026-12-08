@@ -6842,6 +6842,21 @@
 3122 2490 0	3125 8880 0	Enter Cave entrance 57908						2	
 3125 8880 0	3122 2490 0	Exit Cave exit 57909						2	
 									
+# Wyrmscraig Cavern									
+2530 2205 0	2564 8630 0	Enter Cave 62219				15759>12		3	
+2564 8630 0	2530 2205 0	Exit Cave 62220						3	
+2573 8649 0	2573 8655 0	Investigate Powered golem 16322				15759>14		2	
+2573 8655 0	2573 8649 0	Squeeze-through Crevice 62257						2	
+2575 8657 0	2540 2214 0	Climb-up Staircase 62255		34055=1		15759=15		1	
+2575 8657 0	2540 2214 0	Climb-up Staircase 62255				15759>15		1	
+2541 2214 0	2575 8657 0	Climb-down Staircase 62254				15759>15		1	
+									
+# Ardeaglais cathedral doors									
+2541 2215 0	2542 2215 0	Open Cathedral door 62368				15767=1		1	
+2542 2215 0	2541 2215 0	Open Cathedral door 62368				15767=1		1	
+2541 2216 0	2542 2216 0	Open Cathedral door 62369				15767=1		1	
+2542 2216 0	2541 2216 0	Open Cathedral door 62369				15767=1		1	
+									
 # Deepfin Point Dungeon									
 1942 2805 0	1957 9190 0	Enter Cave 60166						2	
 1957 9190 0	1942 2805 0	Exit Cave 60167						2	
