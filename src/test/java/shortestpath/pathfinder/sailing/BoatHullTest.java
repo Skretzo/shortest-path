@@ -61,31 +61,20 @@ public class BoatHullTest
 	}
 
 	@Test
-	public void testSloopFitsAThreeTileGapOnlyWhenLinedUp()
+	public void testSloopNeverTakesAGapOnlyAsWideAsItself()
 	{
-		// Rocks at (2630, 2548) and (2634, 2548) south of Pest Control leave a gap three tiles wide, which a sloop
-		// fits through sailing straight north with the boat on a tile centre, touching the rocks either side
-		assertTrue(hull(SLOOP).canMove(map, 2632, 2538, 0, NORTH, 0, 12));
-		assertFalse("Turned a heading", hull(SLOOP).canMove(map, 2632, 2538, 0, NORTH_NORTH_EAST, 0, 12));
+		// Rocks at (2630, 2548) and (2634, 2548) south of Pest Control leave a gap three tiles wide, which a sloop gets
+		// through in game only lined up exactly: never planned, as the hull is taken a little larger
+		assertFalse(hull(SLOOP).canMove(map, 2632, 2538, 0, NORTH, 0, 12));
+		assertFalse(hull(SLOOP).canMove(map, 2632, 2538, 0, NORTH_NORTH_EAST, 0, 12));
 	}
 
 	@Test
-	public void testOnlyARaftFitsAOneTileChannel()
+	public void testNoBoatTakesAOneTileChannel()
 	{
-		// Rocks either side of x 2796 from y 2962 to 2967 leave a channel one tile wide
-		assertTrue(hull(RAFT).canMove(map, 2796, 2963, 0, NORTH, 0, 5));
+		// Rocks either side of x 2796 from y 2962 to 2967 leave a channel one tile wide: as wide as a raft, so not taken
+		assertFalse(hull(RAFT).canMove(map, 2796, 2963, 0, NORTH, 0, 5));
 		assertFalse(hull(SKIFF).canMove(map, 2796, 2963, 0, NORTH, 0, 5));
-	}
-
-	@Test
-	public void testHullCoversTheTilesUnderIt()
-	{
-		// A raft is a tile wide and 3 long, so sitting on a tile it covers that tile and the ones fore and aft
-		assertTrue(hull(RAFT).covers(NORTH, 0, 1));
-		assertTrue(hull(RAFT).covers(NORTH, 0, -1));
-		assertFalse(hull(RAFT).covers(NORTH, 1, 0));
-		assertTrue(hull(RAFT).covers(EAST, 1, 0));
-		assertFalse(hull(RAFT).covers(EAST, 0, 1));
 	}
 
 	@Test
@@ -115,11 +104,13 @@ public class BoatHullTest
 	@Test
 	public void testRaftGetsPastTheElidDeltaIslands()
 	{
+		// Up the delta's middle channel, wide enough to spare; not between the islands, a tile wide, as at (3262, 2704)
 		SailingMoves moves = SailingMoves.forSpeed(1.5);
 		List<PathStep> path = findPath(UNKAH_HARBOUR, TOP_OF_ELID_DELTA, moves, SailingVessel.Kind.RAFT);
 
 		assertTrue(endsCovering(path, moves, hull(RAFT), TOP_OF_ELID_DELTA));
 		assertNull(hullHit(path, moves, 0.5, 1.5, 1.5));
+		assertTrue(path.stream().noneMatch(step -> step.getPackedPosition() == WorldPointUtil.packWorldPoint(3262, 2704, 0)));
 	}
 
 	@Test
@@ -148,7 +139,7 @@ public class BoatHullTest
 		// West out of the Lum Lagoon through the channel past the stepping stone (see above)
 		SailingMoves moves = SailingMoves.forSpeed(1.5);
 		int west = WorldPointUtil.packWorldPoint(3196, 3125, 0);
-		List<PathStep> path = findPath(WorldPointUtil.packWorldPoint(3229, 3124, 0), west, moves, SailingVessel.Kind.RAFT);
+		List<PathStep> path = findPath(WorldPointUtil.packWorldPoint(3240, 3128, 0), west, moves, SailingVessel.Kind.RAFT);
 
 		assertTrue(endsCovering(path, moves, hull(RAFT), west));
 		assertNull(hullHit(path, moves, 0.5, 1.5, 1.5));

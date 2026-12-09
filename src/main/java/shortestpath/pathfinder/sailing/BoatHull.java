@@ -12,9 +12,9 @@ import shortestpath.pathfinder.*;
  * A boat is a rectangle in its own frame (the game's bounds for its world entity: the raft is 1 by 3 tiles, the skiff
  * 2 by 5 and the sloop 3 by 10, reaching further toward its bow), turned to face its heading, at its tile's centre. Holding a heading for a move sweeps the rectangle from where the move starts to where it ends, over the convex hull
  * of the two (the game's rounding can take a move slightly off the boat's axis); the move is only taken if no blocked
- * tile overlaps it. A tile blocks a boat if it's blocked or has a wall on any
- * side. Touching a blocked tile's edge is fine, so a 3-wide sloop lined up exactly fits a 3-wide gap, as players have
- * seen in game.
+ * tile overlaps it. A tile blocks a boat if it's blocked or has a wall on any side. The boat must also have room to
+ * spare: the hull must fit widened by {@link #MARGIN} to one side or the other, so a gap only as wide as the boat,
+ * which the game lets through only when the boat is lined up exactly, is never sailed.
  * <p>
  * An instance belongs to one search: it caches the shapes it sweeps and the blocked tiles it has looked at.
  */
@@ -24,6 +24,8 @@ public final class BoatHull
 	// The game's angles: 2048 per turn, 128 per heading
 	private static final int ANGLES_PER_HEADING = 2048 / HEADINGS;
 	private static final double EPSILON = 1e-6;
+	/** How much room to one side the hull must also have, in local units: a quarter of a tile. */
+	static final int MARGIN = Perspective.LOCAL_TILE_SIZE / 4;
 	private static final int REGION_SHIFT = Integer.numberOfTrailingZeros(REGION_SIZE);
 	private static final int REGION_MASK = REGION_SIZE - 1;
 	private static final int PLANES = 4;
@@ -65,7 +67,7 @@ public final class BoatHull
 	 */
 	boolean covers(int heading, int dx, int dy)
 	{
-		int[] shape = shape(heading, 0, 0);
+		int[] shape = shape(heading, 0, 0, 0);
 		int row = dy - shape[0];
 		return row >= 0 && row < rows(shape) && dx >= shape[1 + 2 * row] && dx <= shape[2 + 2 * row];
 	}
@@ -78,15 +80,17 @@ public final class BoatHull
 	 */
 	public boolean canMove(CollisionMap map, int x, int y, int z, int heading, int dx, int dy)
 	{
-		final int[] shape = shape(heading, dx, dy);
-		for (int row = 0; row < rows(shape); row++)
+		for (int side = -1; side <= 1; side += 2)
 		{
-			if (anyBlocked(map, x + shape[1 + 2 * row], x + shape[2 + 2 * row], y + shape[0] + row, z))
+			final int[] shape = shape(heading, dx, dy, side * MARGIN);
+			boolean clear = true;
+			for (int row = 0; row < rows(shape) && clear; row++)
 			{
-				return false;
+				clear = !anyBlocked(map, x + shape[1 + 2 * row], x + shape[2 + 2 * row], y + shape[0] + row, z);
 			}
+			if (clear) return true;
 		}
-		return true;
+		return false;
 	}
 
 	/** Whether the boat can be on tile (x, y, z) facing some heading: its hull then overlaps no tile that blocks it. */
@@ -181,22 +185,22 @@ public final class BoatHull
 	}
 
 	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on
-	private int[] shape(int heading, int dx, int dy)
+	private int[] shape(int heading, int dx, int dy, int shift)
 	{
-		long key = ((long) heading << 40) | ((long) (dx & 0xFFFFF) << 20) | (dy & 0xFFFFF);
+		long key = ((long) (shift + 512) << 50) | ((long) heading << 40) | ((long) (dx & 0xFFFFF) << 20) | (dy & 0xFFFFF);
 		int[] shape = shapes.get(key);
 		if (shape == null)
 		{
-			shape = rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy));
+			shape = rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy, shift));
 			shapes.put(key, shape);
 		}
 		return shape;
 	}
 
 	// The hull's corners where it starts and where it ends, in tiles around the start tile's centre:
-	// {x0, y0, x1, y1, ...}. They're turned in whole local units with the game's sine table, the way the game
+	// {x0, y0, x1, y1, ...}, widened |shift| local units to the side shift points to. They're turned in whole local units with the game's sine table, the way the game
 	// turns models, so they're exact and edges that line up with tile edges do so exactly.
-	private double[] corners(int angle, int dx, int dy)
+	private double[] corners(int angle, int dx, int dy, int shift)
 	{
 		final int cos = Perspective.COSINE[angle];
 		final int sin = Perspective.SINE[angle];
@@ -208,7 +212,7 @@ public final class BoatHull
 			{
 				for (int along = -1; along <= 1; along += 2)
 				{
-					int modelX = boundsX + across * boundsWidth / 2;
+					int modelX = boundsX + across * boundsWidth / 2 + (across == Integer.signum(shift) ? shift : 0);
 					int modelY = boundsY + along * boundsHeight / 2;
 					int x = end * dx * Perspective.LOCAL_TILE_SIZE + ((modelX * cos + modelY * sin) >> 16);
 					int y = end * dy * Perspective.LOCAL_TILE_SIZE + ((modelY * cos - modelX * sin) >> 16);
