@@ -1,6 +1,7 @@
 package shortestpath.pathfinder;
 
 import java.util.*;
+import shortestpath.WorldPointUtil;
 
 /**
  * The plugin-facing handle for an active route search.
@@ -34,11 +35,14 @@ public interface ActiveSearch extends Runnable
 	String backendName();
 
 	/**
-	 * Whether this search sails a boat's headings rather than walking (see
-	 * {@code Pathfinder#isSailing}); the render side reads it for the sailing
-	 * draw and reached verdict instead of casting to {@code Pathfinder}.
+	 * The requested target at sea a boat on {@code boatTile} has arrived at,
+	 * within its hull's reach of it, or {@link WorldPointUtil#UNDEFINED} if
+	 * none, or if the route does not end at sea.
 	 */
-	boolean isSailing();
+	default int sailingArrivedTarget(int boatTile)
+	{
+		return WorldPointUtil.UNDEFINED;
+	}
 
 	/**
 	 * Whether {@link #getPath()} is still the previous route shown while the

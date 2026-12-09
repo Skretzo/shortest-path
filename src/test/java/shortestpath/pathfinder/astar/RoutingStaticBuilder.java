@@ -102,7 +102,17 @@ public final class RoutingStaticBuilder
 	public static Result build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
 		Set<Integer> bankTiles, int[] cuts) throws IOException
 	{
-		return build(collision, rawTransports, bankTiles, cuts, RoutingStaticLoader.SEED_TILE);
+		return build(collision, rawTransports, Set.of(), bankTiles, cuts, RoutingStaticLoader.SEED_TILE);
+	}
+
+	/**
+	 * As {@link #build(CollisionMap, Map, Set, int[])}, with {@code joinedTiles}: tiles a route may get between by
+	 * something other than walking and transports, as the moorings are joined by the sea.
+	 */
+	public static Result build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
+		Set<Integer> joinedTiles, Set<Integer> bankTiles, int[] cuts) throws IOException
+	{
+		return build(collision, rawTransports, joinedTiles, bankTiles, cuts, RoutingStaticLoader.SEED_TILE);
 	}
 
 	/**
@@ -114,6 +124,12 @@ public final class RoutingStaticBuilder
 	static Result build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
 		Set<Integer> bankTiles, int[] cuts, int seedTile) throws IOException
 	{
+		return build(collision, rawTransports, Set.of(), bankTiles, cuts, seedTile);
+	}
+
+	static Result build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
+		Set<Integer> joinedTiles, Set<Integer> bankTiles, int[] cuts, int seedTile) throws IOException
+	{
 		long started = System.nanoTime();
 		WalkableTiles walkable = enumerateWalkableTiles(collision);
 		CutSet cutSet = validateCuts(cuts, walkable);
@@ -121,7 +137,8 @@ public final class RoutingStaticBuilder
 		floodFillComponents(walkable, cutSet.blocked, componentIds);
 		ComponentLayer layer = formLayer(collision.fingerprint(), walkable, componentIds, cutSet.valid);
 
-		RoutingStatic routingStatic = RoutingStaticLoader.build(collision, rawTransports, bankTiles, layer, seedTile);
+		RoutingStatic routingStatic = RoutingStaticLoader.build(collision, rawTransports, joinedTiles, bankTiles, layer,
+			seedTile);
 
 		int[] natural = RoutingStaticLoader.naturalComponents(layer);
 		int naturalComponentCount = 0;
@@ -131,7 +148,7 @@ public final class RoutingStaticBuilder
 		}
 		int reachableNaturalComponentCount = 0;
 		for (boolean reachable : RoutingStaticLoader.structuralReachability(collision, layer, natural,
-			new boolean[natural.length], rawTransports, seedTile))
+			new boolean[natural.length], rawTransports, joinedTiles, seedTile))
 		{
 			if (reachable) reachableNaturalComponentCount++;
 		}
@@ -265,10 +282,23 @@ public final class RoutingStaticBuilder
 	/** Builds the walking graph used for cut generation; see {@link WalkingGraph}. */
 	public static WalkingGraph walkingGraph(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports)
 	{
-		return walkingGraph(collision, rawTransports, RoutingStaticLoader.SEED_TILE);
+		return walkingGraph(collision, rawTransports, Set.of(), RoutingStaticLoader.SEED_TILE);
+	}
+
+	/** As above, with tiles joined to one another as {@link #build(CollisionMap, Map, Set, Set, int[])} takes them. */
+	public static WalkingGraph walkingGraph(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
+		Set<Integer> joinedTiles)
+	{
+		return walkingGraph(collision, rawTransports, joinedTiles, RoutingStaticLoader.SEED_TILE);
 	}
 
 	static WalkingGraph walkingGraph(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports, int seedTile)
+	{
+		return walkingGraph(collision, rawTransports, Set.of(), seedTile);
+	}
+
+	private static WalkingGraph walkingGraph(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
+		Set<Integer> joinedTiles, int seedTile)
 	{
 		WalkableTiles walkable = enumerateWalkableTiles(collision);
 		int[] naturalId = new int[walkable.tiles.length];
@@ -277,7 +307,7 @@ public final class RoutingStaticBuilder
 		ComponentLayer layer = formLayer(0L, walkable, naturalId, List.of());
 		int[] natural = RoutingStaticLoader.naturalComponents(layer);
 		boolean[] reachable = RoutingStaticLoader.structuralReachability(collision, layer, natural,
-			new boolean[natural.length], rawTransports, seedTile);
+			new boolean[natural.length], rawTransports, joinedTiles, seedTile);
 		return new WalkingGraph(walkable, naturalId, naturalComponentCount, reachable);
 	}
 

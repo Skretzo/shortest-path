@@ -10,7 +10,6 @@ import shortestpath.settings.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.items.ItemChange;
 import shortestpath.pathfinder.*;
-import shortestpath.pathfinder.sailing.SailingPathfinder;
 import shortestpath.poh.*;
 import shortestpath.sailing.SailingChange;
 import shortestpath.spirittree.TreeChange;
@@ -135,11 +134,13 @@ public class RefreshCoordinator
 	 * Maps a sailing-state change fact to its follow-up actions: boarding,
 	 * disembarking, or a hull/speed change invalidates the shown route, so
 	 * the declared {@link Effect#ROUTE_INVALIDATING} effect restarts
-	 * pathfinding with the running search's own start and targets. {@code
+	 * pathfinding with the running search's targets, from where the player
+	 * stands now: the old start may be far behind, and a route from there is
+	 * dropped as off route at once. A start the player set is kept. {@code
 	 * null} facts admit nothing and map to no action, and with no search
 	 * running the declare is a no-op.
 	 */
-	public void sailingChanged(SailingChange change)
+	public void sailingChanged(SailingChange change, int playerLocation)
 	{
 		if (change != null
 			&& change.getEffects().contains(Effect.ROUTE_INVALIDATING)
@@ -148,8 +149,16 @@ public class RefreshCoordinator
 			// A boat-state change is not an off-route drift, so the
 			// cancelInstead config does not gate this channel — the restart
 			// mapping mirrors treeSetChanged exactly.
+			// Boarding the boat the route sails, where it boards, or leaving it where the route lands, keeps the route
+			if (!scheduler.isStartPointSet() && scheduler.routeStillFits(playerLocation))
+			{
+				log.debug("Sailing change keeps the route: {}", change.getKey());
+				return;
+			}
 			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			scheduler.restart(sailingRestartReason(change.getKey()), pathfinder.getStart(), pathfinder.getTargets());
+			int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
+				? pathfinder.getStart() : playerLocation;
+			scheduler.restart(sailingRestartReason(change.getKey()), start, pathfinder.getTargets());
 		}
 	}
 
@@ -296,7 +305,7 @@ public class RefreshCoordinator
 	 * the house counts as standing on its landing tile for the off-route decision
 	 * and for every restart start.
 	 */
-	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation, int boatHeading)
+	public void offRouteTick(int currentLocation, boolean inAction, int boatLocation)
 	{
 		boolean itemReplan = itemReplanPending;
 		itemReplanPending = false;
@@ -306,14 +315,14 @@ public class RefreshCoordinator
 			return;
 		}
 
-		// A sailing path arrives once the boat's hull covers a target, which can leave the boat's own
-		// tile farther than the reached distance on long hulls — check the live boat rather than the
+		// A route that ends at sea arrives with the boat within its hull's reach of the target, which on
+		// a long hull is farther than the reached distance — check the live boat rather than the
 		// player's tile, and not the search's verdict: that says a route was found, not that it sailed
 		// there. The reached-distance check below still runs for goal-tile arrivals and disembarking.
-		boolean sailing = pathfinder.isSailing();
-		if (sailing && settings.num(ConfigKey.FINISH_DISTANCE) >= 0
-			&& boatLocation != WorldPointUtil.UNDEFINED && boatHeading != WorldPointUtil.UNDEFINED
-			&& ((SailingPathfinder) pathfinder).arrivedTarget(boatLocation, boatHeading) != WorldPointUtil.UNDEFINED)
+		// Aboard, the boat moves the player along the route whatever animation they are in
+		boolean sailing = boatLocation != WorldPointUtil.UNDEFINED;
+		if (settings.num(ConfigKey.FINISH_DISTANCE) >= 0
+			&& sailing && pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED)
 		{
 			scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			return;

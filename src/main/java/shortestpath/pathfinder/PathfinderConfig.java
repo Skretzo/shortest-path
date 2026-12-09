@@ -10,10 +10,10 @@ import shortestpath.poh.*;
 import shortestpath.*;
 import shortestpath.spirittree.SpiritTreeService;
 import shortestpath.settings.*;
-import shortestpath.items.ItemStateService;
+import shortestpath.items.*;
 import shortestpath.leagues.LeagueModeState;
-import shortestpath.pathfinder.astar.PreparedRoutingAccount;
-import shortestpath.pathfinder.sailing.SailingMoves;
+import shortestpath.pathfinder.astar.*;
+import shortestpath.pathfinder.sailing.*;
 import shortestpath.requirement.*;
 import shortestpath.transport.*;
 import shortestpath.sailing.*;
@@ -241,17 +241,11 @@ public class PathfinderConfig
 	{
 		return sailing.getState().isAboard();
 	}
-	/**
-	 * On a boat with the option on, search with sailing moves (see {@link SailingMoves}) instead of walking.
-	 */
-	@Getter
-	private volatile boolean sailingMoves;
-	/**
-	 * Speed sailing moves are built for: the boat's base speed in tiles per tick, or an estimate when it
-	 * can't be read. Speed boosts are random and temporary, so they are left out.
-	 */
-	@Getter
-	private volatile double sailingSpeed = SailingMoves.ESTIMATED_SPEED;
+	/** Whether routes sail the player's boats: "Sail on boats" on, logged in. */
+	private volatile boolean sailingBoats;
+	private volatile int boatRecoveryThreshold;
+	/** Sailing the player's boats between moorings, as transports ({@link SailingTransports}). */
+	private volatile SailingTransports sailingTransports = SailingTransports.NONE;
 
 	public PathfinderConfig(Client client, ShortestPathConfig config)
 	{
@@ -379,9 +373,58 @@ public class PathfinderConfig
 			preferred.addAll(PreferredBanks.near(start, otherBankCost));
 		}
 		return PreparedRoutingAccount.compile(
-			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED), includeBankPath || targetsNeedBank,
-			accessibleBankTiles, bankVisitCost, preferred, otherBankCost, allowTransports,
-			this::getAdditionalTransportCost);
+			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED),
+			includeBankPath || targetsNeedBank, accessibleBankTiles, bankVisitCost, preferred,
+			otherBankCost, allowTransports, this::getAdditionalTransportCost);
+	}
+
+	/**
+	 * This query's sailing capability: the account's boats ({@link #sailingFleet}) and the moorings whose
+	 * requirements it meets. {@link PreparedSailingCapability#NONE} unless a boat can be sailed. Client thread
+	 * only, like {@link #prepareAStarRoutingAccount}: requirements read this refresh's account state.
+	 */
+	public PreparedSailingCapability prepareSailingCapability()
+	{
+		SailingFleet fleet = sailingFleet();
+		if (fleet.aboard() == null && fleet.boats().isEmpty())
+		{
+			return PreparedSailingCapability.NONE;
+		}
+		TransportEligibility items = getEligibility();
+		return new PreparedSailingCapability(fleet, usableMoorings(), sailingTransports, items::usable);
+	}
+
+	// The requirements of the banks and the moorings, whose quests and vars no transport may declare
+	private List<DestinationRequirements> destinationRequirements()
+	{
+		List<DestinationRequirements> requirements = new ArrayList<>();
+		for (List<DestinationRequirements> atBank : bankRequirements.values()) requirements.addAll(atBank);
+		for (SailingMooring mooring : SailingMoorings.all()) requirements.add(mooring.requirements());
+		return requirements;
+	}
+
+	// The moorings whose requirements the account meets
+	private List<SailingMooring> usableMoorings()
+	{
+		List<SailingMooring> usable = new ArrayList<>();
+		for (SailingMooring mooring : SailingMoorings.all())
+		{
+			if (requirements.satisfied(mooring.requirements())) usable.add(mooring);
+		}
+		return usable;
+	}
+
+	/**
+	 * The player's boats as far as the game shows them, with "Sail on boats" on ({@link SailingFleet#of}).
+	 * An account model that knows its boats overrides this.
+	 */
+	protected SailingFleet sailingFleet()
+	{
+		if (!sailingBoats)
+		{
+			return SailingFleet.NONE;
+		}
+		return SailingFleet.of(sailing.getState(), boatRecoveryThreshold);
 	}
 
 	public boolean hasDestination(String destinationType)
@@ -467,6 +510,7 @@ public class PathfinderConfig
 		pohJewelleryBoxTier = settings.get(ConfigKey.POH_JEWELLERY_BOX_TIER);
 
 		currencyThreshold = settings.num(ConfigKey.CURRENCY_THRESHOLD);
+		boatRecoveryThreshold = Math.max(0, settings.num(ConfigKey.BOAT_RECOVERY_THRESHOLD));
 		// Banked teleport items are only usable from the bankVisited path state, so a
 		// mode that collects bank contents must also enable bank-path traversal —
 		// otherwise the banked items are gathered but can never be offered.
@@ -546,19 +590,11 @@ public class PathfinderConfig
 		// boat-state reads and republishes its snapshot here unconditionally, so a
 		// stale read (e.g. after logging out aboard a boat) can never keep the
 		// search sailing when there is no boat
-		sailingMoves = false;
-		sailingSpeed = SailingMoves.ESTIMATED_SPEED;
+		sailingBoats = false;
 		sailing.refresh(playerStateSource);
 		if (GameState.LOGGED_IN.equals(playerStateSource.gameState()))
 		{
-			SailingState sailingState = sailing.getState();
-			sailingMoves = sailingState.isAboard() && settings.bool(ConfigKey.USE_SAILING_MOVES);
-			// The game stores the base speed in 1/128ths of a tile per tick; a read above any real
-			// boat's speed is a stale or mis-scaled varbit rather than a fast boat — the moves it
-			// would build are so long nothing can sail them — so estimate instead
-			double speed = sailingState.getBaseSpeed() / 128.0;
-			sailingSpeed = sailingState.getBaseSpeed() > 0 && speed <= SailingMoves.MAX_SPEED
-				? speed : SailingMoves.ESTIMATED_SPEED;
+			sailingBoats = settings.bool(ConfigKey.USE_SAILING_MOVES);
 			refreshTransports(evaluationTimeMinutes);
 		}
 
@@ -803,7 +839,7 @@ public class PathfinderConfig
 		// All player state the checks below read is captured once per refresh in
 		// an immutable snapshot, so no check can observe the game mid-refresh.
 		RequirementContext context = RequirementContext.capture(playerStateSource, requirementHooks,
-			policy, evaluationTimeMinutes, Arrays.asList(allTransports), bankRequirements, itemState.getBank(),
+			policy, evaluationTimeMinutes, Arrays.asList(allTransports), destinationRequirements(), itemState.getBank(),
 			unlocks, respawnPoint, leagueModeState, spiritTrees.getAvailableSpiritTrees(),
 			balloonLogBasketDestinations);
 		eligibility = context.getEligibility();
@@ -812,8 +848,18 @@ public class PathfinderConfig
 		varbitValues = context.getVarbitValues();
 		varPlayerValues = context.getVarPlayerValues();
 		requirements = new Requirements(context, policy, requirementHooks);
+		SailingFleet fleet = sailingFleet();
+		// Without boats, the stored legs aren't loaded and the moorings aren't checked
+		sailingTransports = fleet.boats().isEmpty() ? SailingTransports.NONE
+			: SailingTransports.of(fleet, usableMoorings(), SeaFlags.of(getMap()).legs());
 		TransportAvailability.Builder withoutBank = new TransportAvailability.Builder(allTransports.length);
 		TransportAvailability.Builder withBank = new TransportAvailability.Builder(allTransports.length);
+		// Sailing between moorings: a shipwright's fee is coins, had or not like any transport's items
+		for (Transport transport : sailingTransports.all())
+		{
+			if (eligibility.usable(transport, BankVisitState.CARRIED)) withoutBank.add(transport);
+			if (eligibility.usable(transport, BankVisitState.BANKED)) withBank.add(transport);
+		}
 		for (Transport transport : allTransports)
 		{
 			// Fairy rings carry the staff rule as an injected item requirement
@@ -898,12 +944,12 @@ public class PathfinderConfig
 	}
 
 	/**
-	 * Whether any loaded transport lands on the given tile, regardless of whether the
-	 * transport is currently usable by this account.
+	 * Whether any loaded transport lands on the given tile, or docking a boat does (a mooring's
+	 * land tile, which is walkable as any transport's is), regardless of whether this account can use it.
 	 */
 	public boolean isTransportDestination(int packedPosition)
 	{
-		return transportDestinations.contains(packedPosition);
+		return transportDestinations.contains(packedPosition) || SailingMoorings.atLand(packedPosition) != null;
 	}
 
 	/**

@@ -381,12 +381,9 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		LocalPoint boatPoint = WorldPointUtil.boatLocation(client, localPlayer);
-		WorldEntity boatEntity = WorldPointUtil.boat(client, localPlayer);
 		coordinator.offRouteTick(WorldPointUtil.fromLocalInstance(client, localPlayer),
 			localPlayer.getAnimation() != -1 || client.getVarbitValue(VarbitID.BUSY) != 0,
-			boatPoint == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, boatPoint),
-			boatEntity == null ? WorldPointUtil.UNDEFINED
-				: Math.floorMod((boatEntity.getTargetOrientation() + 64) / 128, 16));
+			boatPoint == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, boatPoint));
 	}
 
 	@Subscribe

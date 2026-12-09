@@ -1,5 +1,7 @@
 package shortestpath.sailing;
 
+import java.util.EnumSet;
+import java.util.List;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -29,6 +31,7 @@ import net.runelite.api.WorldEntityConfig;
 import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.gameval.VarbitID;
+import net.runelite.api.gameval.DBTableID;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.ClientPlayerStateSource;
 import shortestpath.scheduler.RefreshCoordinator;
@@ -77,6 +80,114 @@ public class SailingServiceTest
 	}
 
 	@Test
+	public void eachSlotsVarbitsAreSlotOnesAStrideOn()
+	{
+		int[][] slots = {
+			{VarbitID.SAILING_BOAT_2_OWNED, VarbitID.SAILING_BOAT_2_TYPE, VarbitID.SAILING_BOAT_2_PORT, VarbitID.SAILING_BOAT_2_KEEL, VarbitID.SAILING_BOAT_2_HULL, VarbitID.SAILING_BOAT_2_SAIL, VarbitID.SAILING_BOAT_2_STEERING, VarbitID.SAILING_BOAT_2_BRAZIER, VarbitID.SAILING_BOAT_2_HOTSPOT_5, VarbitID.SAILING_BOAT_2_HOTSPOT_9},
+			{VarbitID.SAILING_BOAT_3_OWNED, VarbitID.SAILING_BOAT_3_TYPE, VarbitID.SAILING_BOAT_3_PORT, VarbitID.SAILING_BOAT_3_KEEL, VarbitID.SAILING_BOAT_3_HULL, VarbitID.SAILING_BOAT_3_SAIL, VarbitID.SAILING_BOAT_3_STEERING, VarbitID.SAILING_BOAT_3_BRAZIER, VarbitID.SAILING_BOAT_3_HOTSPOT_5, VarbitID.SAILING_BOAT_3_HOTSPOT_9},
+			{VarbitID.SAILING_BOAT_4_OWNED, VarbitID.SAILING_BOAT_4_TYPE, VarbitID.SAILING_BOAT_4_PORT, VarbitID.SAILING_BOAT_4_KEEL, VarbitID.SAILING_BOAT_4_HULL, VarbitID.SAILING_BOAT_4_SAIL, VarbitID.SAILING_BOAT_4_STEERING, VarbitID.SAILING_BOAT_4_BRAZIER, VarbitID.SAILING_BOAT_4_HOTSPOT_5, VarbitID.SAILING_BOAT_4_HOTSPOT_9},
+			{VarbitID.SAILING_BOAT_5_OWNED, VarbitID.SAILING_BOAT_5_TYPE, VarbitID.SAILING_BOAT_5_PORT, VarbitID.SAILING_BOAT_5_KEEL, VarbitID.SAILING_BOAT_5_HULL, VarbitID.SAILING_BOAT_5_SAIL, VarbitID.SAILING_BOAT_5_STEERING, VarbitID.SAILING_BOAT_5_BRAZIER, VarbitID.SAILING_BOAT_5_HOTSPOT_5, VarbitID.SAILING_BOAT_5_HOTSPOT_9}};
+		assertEquals(slots.length + 1, SailingService.SLOTS);
+		for (int slot = 0; slot < slots.length; slot++)
+		{
+			for (int i = 0; i < slots[slot].length; i++)
+				assertEquals("slot " + (slot + 2) + " varbit " + i, slots[slot][i],
+					SailingService.SLOT_1_VARBITS[i] + (slot + 1) * SailingService.SLOT_STRIDE);
+		}
+	}
+
+	@Test
+	public void eachOwnedBoatIsReadFromItsSlot()
+	{
+		stubVarbits(0, 0, 0, 0);
+		// Slot 1: a skiff at dock 21 with an adamant keel, a mithril helm, wooden sails, the eternal brazier, an
+		// inoculation station and a camphor hull
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT)).thenReturn(21);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_KEEL)).thenReturn(4);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_STEERING)).thenReturn(3);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_BRAZIER)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_HOTSPOT_5)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_HULL)).thenReturn(4);
+		// Slot 3: a raft at dock 0 with oak sails and a rune helm; slot 2 is not owned
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_3_OWNED)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_3_SAIL)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_3_STEERING)).thenReturn(5);
+		SailingService service = SailingTestServices.forTesting();
+
+		service.refresh(source());
+
+		assertEquals(List.of(
+			new SailingBoat(1, 1, 21, EnumSet.of(SeaArea.CRYSTALLINE, SeaArea.NORTHERN, SeaArea.FETID), 320),
+			new SailingBoat(3, 0, 0, EnumSet.of(SeaArea.TEMPOR_TANTRUM, SeaArea.KELP), 192)),
+			service.getState().getBoats());
+		assertEquals("not aboard", 0, service.getState().getBoardedSlot());
+	}
+
+	@Test
+	public void recoveryFeeIncludesHullAndCapsizedOrBottledSurcharge()
+	{
+		when(client.getDBTableField(DBTableID.SailingBoat.Row.SAILING_BOAT_SKIFF,
+			DBTableID.SailingBoat.COL_RETRIEVAL_COST, 0)).thenReturn(new Object[]{3750});
+		when(client.getDBTableField(DBTableID.SailingBoat.Row.SAILING_BOAT_SKIFF,
+			DBTableID.SailingBoat.COL_HULL_OPTION, 0)).thenReturn(new Object[]{100, 100, 100, 100, 102});
+		when(client.getDBTableField(100, DBTableID.SailingBoatHull.COL_FACILITY_STATS, 0))
+			.thenReturn(new Object[]{101});
+		when(client.getDBTableField(101, DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0))
+			.thenReturn(new Object[]{10});
+		when(client.getDBTableField(102, DBTableID.SailingBoatHull.COL_FACILITY_STATS, 0))
+			.thenReturn(new Object[]{103});
+		when(client.getDBTableField(103, DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0))
+			.thenReturn(new Object[]{50});
+
+		assertEquals(4125, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 6));
+		assertEquals(4125, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 253));
+		assertEquals(6000, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 254));
+		assertEquals(7875, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 255));
+		assertEquals(5625, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 4, 6));
+		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 3, 0, 6));
+		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 99, 6));
+		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 0, 0, 6));
+	}
+
+	@Test
+	public void theBoardedBoatEntersTheAreasItsPartsResist()
+	{
+		stubVarbits(1, 192, 384, 96);
+		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_FETIDWATER_RESISTANT)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_STORMRESISTANCE)).thenReturn(2);
+		SailingService service = SailingTestServices.forTesting();
+
+		service.refresh(source());
+
+		assertEquals(EnumSet.of(SeaArea.FETID, SeaArea.TEMPOR_TANTRUM), service.getState().getSeaAreas());
+	}
+
+	@Test
+	public void aBoatWithoutPartsEntersNoRestrictedArea()
+	{
+		stubVarbits(1, 192, 384, 96);
+		SailingService service = SailingTestServices.forTesting();
+
+		service.refresh(source());
+
+		assertEquals(SeaArea.NONE, service.getState().getSeaAreas());
+	}
+
+	@Test
+	public void theResistancesAreOnlyReadAboard()
+	{
+		stubVarbits(0, 192, 384, 96);
+		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_ICYSEAS_RESISTANT)).thenReturn(1);
+		SailingService service = SailingTestServices.forTesting();
+
+		service.refresh(source());
+
+		assertEquals(SeaArea.NONE, service.getState().getSeaAreas());
+	}
+
+	@Test
 	public void detachedInstanceCapturesVarbitsButNoEntityState()
 	{
 		stubVarbits(1, 192, 384, 96);
@@ -87,22 +198,18 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertTrue(state.isAboard());
 		assertEquals(192, state.getBaseSpeed());
-		assertEquals(384, state.getSpeedCap());
-		assertEquals(96, state.getAcceleration());
 		// No client on the service means no entity side at all, even though the
 		// handed source is client-backed.
 		assertFalse(state.hasBoat());
 		assertFalse(state.hasBounds());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
-		assertEquals(-1, state.getHullConfigId());
-		assertEquals(-1, state.getHeading());
 		assertEquals(0, state.getPivotX());
 		assertEquals(0, state.getPivotY());
 		verify(client, never()).getLocalPlayer();
 	}
 
 	@Test
-	public void entityCaptureResolvesBoatBoundsPointPivotAndHeading()
+	public void entityCaptureResolvesBoatBoundsPointAndPivot()
 	{
 		stubVarbits(1, 192, 384, 96);
 
@@ -127,7 +234,6 @@ public class SailingServiceTest
 		when(bounds.getBoundsHeight()).thenReturn(2);
 		when(bounds.getId()).thenReturn(42);
 		when(boat.getConfig()).thenReturn(bounds);
-		when(boat.getTargetOrientation()).thenReturn(7);
 
 		// 80/40 sub-tile units inside a tile put the pivots at +16/-24 from its centre.
 		LocalPoint boatLp = new LocalPoint(10 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW);
@@ -147,19 +253,15 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertTrue(state.isAboard());
 		assertEquals(192, state.getBaseSpeed());
-		assertEquals(384, state.getSpeedCap());
-		assertEquals(96, state.getAcceleration());
 		assertTrue(state.hasBoat());
 		assertTrue(state.hasBounds());
 		assertEquals(1, state.getBoundsX());
 		assertEquals(2, state.getBoundsY());
 		assertEquals(3, state.getBoundsWidth());
 		assertEquals(2, state.getBoundsHeight());
-		assertEquals(42, state.getHullConfigId());
 		assertEquals(WorldPointUtil.packWorldPoint(3010, 3120, 0), state.getBoatPoint());
 		assertEquals(16, state.getPivotX());
 		assertEquals(-24, state.getPivotY());
-		assertEquals(7, state.getHeading());
 	}
 
 	@Test
@@ -181,7 +283,6 @@ public class SailingServiceTest
 		assertFalse("a top-level world view means no boat in the scene", state.hasBoat());
 		assertFalse(state.hasBounds());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
-		assertEquals(-1, state.getHeading());
 	}
 
 	@Test
@@ -238,8 +339,6 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertFalse(state.isAboard());
 		assertEquals(0, state.getBaseSpeed());
-		assertEquals(0, state.getSpeedCap());
-		assertEquals(0, state.getAcceleration());
 		verify(client, never()).getVarbitValue(anyInt());
 		// The entity side feeds nothing logged out, so it stays unopened —
 		// the world-view graph is the piece a hop can leave half-built.
@@ -277,7 +376,7 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.FAIRY2_QUEENCURE_QUEST);
 
-		verify(coordinator, never()).sailingChanged(any());
+		verify(coordinator, never()).sailingChanged(any(), anyInt());
 	}
 
 	@Test
@@ -291,7 +390,25 @@ public class SailingServiceTest
 		// The re-capture produces an identical snapshot, so the event mints no fact.
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_SPEEDCAP);
 
-		verify(coordinator, never()).sailingChanged(any());
+		verify(coordinator, never()).sailingChanged(any(), anyInt());
+	}
+
+	@Test
+	public void boardingAnotherPersonalBoatInvalidatesTheRoute()
+	{
+		stubVarbits(1, 192, 384, 96);
+		when(client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED)).thenReturn(1);
+		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+		SailingService service = SailingTestServices.forTesting(client, coordinator);
+		service.refresh(source());
+
+		when(client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED)).thenReturn(2);
+		service.onVarbitChanged(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
+
+		assertEquals(2, service.getState().getBoardedSlot());
+		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
+		verify(coordinator).sailingChanged(captor.capture(), anyInt());
+		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
 	}
 
 	@Test
@@ -308,10 +425,27 @@ public class SailingServiceTest
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
 		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture());
+		verify(coordinator).sailingChanged(captor.capture(), anyInt());
 		SailingChange change = captor.getValue();
 		assertEquals("varbit:" + VarbitID.SAILING_BOARDED_BOAT, change.getKey());
 		assertTrue(change.getEffects().contains(Effect.ROUTE_INVALIDATING));
+	}
+
+	@Test
+	public void fittingAPartDeclaresARouteInvalidatingFact()
+	{
+		stubVarbits(1, 192, 384, 96);
+		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+		SailingService service = SailingTestServices.forTesting(client, coordinator);
+		service.refresh(source());
+
+		// The route keeps out of water the boat's parts don't let it into, so a new part is material.
+		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT)).thenReturn(1);
+		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT);
+
+		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
+		verify(coordinator).sailingChanged(captor.capture(), anyInt());
+		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
 	}
 
 	@Test
@@ -327,7 +461,7 @@ public class SailingServiceTest
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
 		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture());
+		verify(coordinator).sailingChanged(captor.capture(), anyInt());
 		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
 	}
 
@@ -347,7 +481,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION)).thenReturn(64);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION);
 
-		verify(coordinator, never()).sailingChanged(any());
+		verify(coordinator, never()).sailingChanged(any(), anyInt());
 	}
 
 	@Test
@@ -376,7 +510,6 @@ public class SailingServiceTest
 		when(bounds.getBoundsHeight()).thenReturn(2);
 		when(bounds.getId()).thenReturn(42);
 		when(boat.getConfig()).thenReturn(bounds);
-		when(boat.getTargetOrientation()).thenReturn(7);
 
 		when(boat.getTargetLocation()).thenReturn(new LocalPoint(10 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW));
 
@@ -395,7 +528,7 @@ public class SailingServiceTest
 		when(boat.getTargetLocation()).thenReturn(new LocalPoint(11 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW));
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
-		verify(coordinator, never()).sailingChanged(any());
+		verify(coordinator, never()).sailingChanged(any(), anyInt());
 	}
 
 	@Test
@@ -406,6 +539,6 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
-		verify(coordinator, never()).sailingChanged(any());
+		verify(coordinator, never()).sailingChanged(any(), anyInt());
 	}
 }

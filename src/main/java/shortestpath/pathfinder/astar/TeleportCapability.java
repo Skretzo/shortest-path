@@ -11,6 +11,7 @@ import lombok.experimental.Accessors;
  * wilderness band, plus the player-owned house:
  *
  * <pre>
+ * NONE     aboard a boat, until it docks: nothing
  * OVER_30  level 31+     cast level 31  GLOBAL_TELEPORTS_OVER_30
  * OVER_20  levels 21-30  cast level 30  GLOBAL_TELEPORTS_OVER_20
  * OVER_0   levels 1-20   cast level 20  GLOBAL_TELEPORTS_OVER_0
@@ -29,7 +30,7 @@ import lombok.experimental.Accessors;
  */
 public enum TeleportCapability
 {
-	OVER_30(31), OVER_20(30), OVER_0(20), POH(0), ALL(0);
+	NONE(0), OVER_30(31), OVER_20(30), OVER_0(20), POH(0), ALL(0);
 
 	@Getter @Accessors(fluent = true) private final int castLevel;
 
@@ -41,7 +42,7 @@ public enum TeleportCapability
 	/** Whether {@code transport} can be cast as a global teleport in this band. */
 	public boolean canCast(Transport transport)
 	{
-		return transport.isUsableAtWildernessLevel(castLevel)
+		return this != NONE && transport.isUsableAtWildernessLevel(castLevel)
 			&& !(this == POH && transport.getType() == TransportType.TELEPORTATION_MINIGAME);
 	}
 

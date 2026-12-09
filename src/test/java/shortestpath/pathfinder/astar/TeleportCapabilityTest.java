@@ -85,7 +85,7 @@ public class TeleportCapabilityTest
 	@Test
 	public void eachCapabilityCastsWhatTheOneBeforeItCan()
 	{
-		TeleportCapability[] order = {TeleportCapability.OVER_30, TeleportCapability.OVER_20,
+		TeleportCapability[] order = {TeleportCapability.NONE, TeleportCapability.OVER_30, TeleportCapability.OVER_20,
 			TeleportCapability.OVER_0, TeleportCapability.POH, TeleportCapability.ALL};
 		assertEquals(order.length, TeleportCapability.values().length);
 		for (int i = 0; i < order.length; i++)
