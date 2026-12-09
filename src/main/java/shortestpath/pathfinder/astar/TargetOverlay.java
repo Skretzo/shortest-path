@@ -21,6 +21,8 @@ public final class TargetOverlay
 	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final CollisionMap collision;
 	private final int[] packed;
 	private final byte[] terminalLayers;
+	// What reaching each target already costs: 0 for a destination, the rest of the route from it otherwise
+	private final int[] seedCosts;
 	private final int[] nodes;
 	private final int[][] components;
 	private final int[][] attachmentSites;
@@ -45,8 +47,36 @@ public final class TargetOverlay
 
 	TargetOverlay(SiteGraph graph, CollisionMap collision, long[] targets)
 	{
+		this(graph, collision, targets, new int[targets.length]);
+	}
+
+	/** Each canonical target's seed: the least of {@code seedCosts} given for its tile. */
+	static int[] canonicalSeedCosts(long[] targets, int[] packedTargets, int[] seedCosts)
+	{
+		if (packedTargets.length != seedCosts.length)
+			throw new IllegalArgumentException("one seed cost is required per target");
+		long[] tiles = new long[targets.length];
+		for (int i = 0; i < targets.length; i++) tiles[i] = targets[i] >>> 2;
+		int[] costs = new int[targets.length];
+		Arrays.fill(costs, CostArithmetic.INF);
+		for (int i = 0; i < packedTargets.length; i++)
+		{
+			int index = Arrays.binarySearch(tiles, Integer.toUnsignedLong(packedTargets[i]));
+			CostArithmetic.validate(seedCosts[i]);
+			costs[index] = Math.min(costs[index], seedCosts[i]);
+		}
+		return costs;
+	}
+
+	/**
+	 * An overlay whose targets may also be places a route goes on from at a known least cost, {@code seedCosts} by
+	 * canonical target ({@link #canonicalSeedCosts}): a heuristic towards one then bounds reaching it and carrying on.
+	 */
+	TargetOverlay(SiteGraph graph, CollisionMap collision, long[] targets, int[] seedCosts)
+	{
 		if (graph == null || collision == null)
 			throw new NullPointerException();
+		this.seedCosts = seedCosts;
 		this.graph = graph;
 		this.stat = graph.routingStatic();
 		this.account = graph.preparedAccount();
@@ -128,6 +158,20 @@ public final class TargetOverlay
 	public boolean isTarget(int tile)
 	{
 		return targetIndex(tile) >= 0;
+	}
+	/** What reaching target {@code target} already costs towards the end of a route; 0 for a destination. */
+	public int seedCost(int target)
+	{
+		return seedCosts[target];
+	}
+
+	/**
+	 * Whether a route may end at target {@code target}, rather than the estimate only being pointed at it, as at a
+	 * mooring a boat is boarded at for a target at sea: a destination leaves nothing to go, so its seed is 0.
+	 */
+	public boolean isDestination(int target)
+	{
+		return seedCosts[target] == 0;
 	}
 	public int targetLayers(int target)
 	{

@@ -1,21 +1,24 @@
 package shortestpath.overlay;
 
-import shortestpath.settings.ConfigKey;
+import shortestpath.settings.*;
 import com.google.inject.Inject;
 
 import java.awt.*;
 
 import net.runelite.api.*;
 import net.runelite.api.Point;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.scheduler.*;
-import shortestpath.settings.Settings;
 import shortestpath.widgets.WidgetGeometry;
 
 public class PathMinimapOverlay extends Overlay
 {
+	// Tiles from the player beyond which nothing shows on the minimap, however far it is zoomed out
+	private static final int OFF_MINIMAP = 64;
+
 	private final Client client;
 	private final Settings settings;
 	private final PathRenderState renderState;
@@ -38,14 +41,8 @@ public class PathMinimapOverlay extends Overlay
 
 	public static void renderMinimapRect(Client client, Graphics2D graphics, Point center, Color color)
 	{
-		renderMinimapRect(client, graphics, center, color, 1.0);
-	}
-
-	// The scale overloads draw a sailing path's half-size dots
-	public static void renderMinimapRect(Client client, Graphics2D graphics, Point center, Color color, double scale)
-	{
 		double angle = client.getCameraYawTarget() * Perspective.UNIT14;
-		double tileSize = client.getMinimapZoom() * scale;
+		double tileSize = client.getMinimapZoom();
 		int x = (int) Math.round(center.getX() - tileSize / 2);
 		int y = (int) Math.round(center.getY() - tileSize / 2);
 		int width = (int) Math.round(tileSize);
@@ -77,20 +74,39 @@ public class PathMinimapOverlay extends Overlay
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
 		java.util.List<PathStep> pathPoints = search.getPath();
-		// On a boat the path sails the boat's headings, with a point a few tiles apart at the end of each move: half-size
-		// blue dots
-		boolean sailing = renderState.isSailing();
-		Color pathColor = sailing && !renderState.isPathUnreachable()
-			? PathRenderState.SAILING_PATH_COLOUR : renderState.getPathColor();
-		for (PathStep point : pathPoints)
+		Color walkingColor = renderState.getPathColor();
+		Color sailingColor = renderState.getSailingPathColor();
+		int plane = client.getTopLevelWorldView().getPlane();
+		Player player = client.getLocalPlayer();
+		WorldPoint here = player == null ? null : player.getWorldLocation();
+		for (int i = 0; i < pathPoints.size(); i++)
 		{
-			int pathPoint = point.getPackedPosition();
-			if (WorldPointUtil.unpackWorldPlane(pathPoint) != client.getTopLevelWorldView().getPlane())
+			int pathPoint = pathPoints.get(i).getPackedPosition();
+			if (WorldPointUtil.unpackWorldPlane(pathPoint) != plane)
 			{
 				continue;
 			}
-
-			drawOnMinimap(graphics, pathPoint, pathColor, sailing ? 0.5 : 1.0);
+			if (!PathStep.sailedInto(pathPoints, i))
+			{
+				drawOnMinimap(graphics, pathPoint, pathPoints.get(i).isSailing() ? sailingColor : walkingColor);
+				continue;
+			}
+			// A sailing leg has a point a few tiles apart at the end of each move: every tile between, as a walk is drawn
+			int from = pathPoints.get(i - 1).getPackedPosition();
+			int fx = WorldPointUtil.unpackWorldX(from), fy = WorldPointUtil.unpackWorldY(from);
+			int dx = WorldPointUtil.unpackWorldX(pathPoint) - fx, dy = WorldPointUtil.unpackWorldY(pathPoint) - fy;
+			// Far off the minimap, a move's tiles would only be projected to be thrown away
+			if (here != null && (here.getX() < Math.min(fx, fx + dx) - OFF_MINIMAP || here.getX() > Math.max(fx, fx + dx) + OFF_MINIMAP
+				|| here.getY() < Math.min(fy, fy + dy) - OFF_MINIMAP || here.getY() > Math.max(fy, fy + dy) + OFF_MINIMAP))
+			{
+				continue;
+			}
+			int steps = Math.max(Math.abs(dx), Math.abs(dy));
+			for (int s = 1; s <= steps; s++)
+			{
+				drawOnMinimap(graphics, WorldPointUtil.packWorldPoint(fx + Math.round(dx * s / (float) steps),
+					fy + Math.round(dy * s / (float) steps), plane), sailingColor);
+			}
 		}
 		OverlayDrawing.forEachUnreachedTarget(search, pathPoints,
 			target -> drawOnMinimap(graphics, target, settings.get(ConfigKey.COLOUR_PATH_CALCULATING)));
@@ -100,15 +116,10 @@ public class PathMinimapOverlay extends Overlay
 
 	private void drawOnMinimap(Graphics2D graphics, int location, Color color)
 	{
-		drawOnMinimap(graphics, location, color, 1.0);
-	}
-
-	private void drawOnMinimap(Graphics2D graphics, int location, Color color, double scale)
-	{
 		ProjectedTiles.eachProjectedTile(client, location, null,
 			lp -> Perspective.localToMinimap(client, lp), posOnMinimap ->
 			{
-				renderMinimapRect(client, graphics, posOnMinimap, color, scale);
+				renderMinimapRect(client, graphics, posOnMinimap, color);
 				return false;
 			});
 	}

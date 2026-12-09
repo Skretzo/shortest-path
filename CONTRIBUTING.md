@@ -48,7 +48,11 @@ The data lives in `src/main/resources/`:
 - `transports/` — doors, ladders, boats, teleports, shortcuts: anything
   that moves you between tiles
 - `destinations/` — the named places you can path to
-- `collision-map.zip` — **generated**, don't edit it by hand
+- `collision-map.zip` — **generated**, don't edit it by hand; see
+  [docs/collision-map.md](docs/collision-map.md) for what is in it
+- `sailing/moorings.tsv` — the moorings a boat can board or dock at; after
+  changing it, regenerate the sailing data (see
+  [docs/collision-map.md](docs/collision-map.md#regenerating))
 - `routing-components.bin` — **generated** from `collision-map.zip` and
   `src/test/resources/routing-cuts.bin`. If the map or the cuts change, the
   freshness test fails until you regenerate it (the `ExtractCollisionMap`

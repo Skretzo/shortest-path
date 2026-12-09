@@ -47,7 +47,7 @@ public final class SearchRestrictions
 	}
 
 	/** Whether any gate is active; when false, relaxing an edge never asks for a tile's status. */
-	boolean anyGate()
+	public boolean anyGate()
 	{
 		return avoidWilderness || blockedRegion != null;
 	}

@@ -1,0 +1,28 @@
+package shortestpath.sailing;
+
+import java.util.*;
+
+/**
+ * The restricted sea areas: water a boat enters only with a part fitted. Everywhere else at sea is open water. Each
+ * area is a family of sailing water textures in the game cache, which the collision map's {@code sea} layer
+ * records per tile (written by the collision map dumper). Seas have no entry level: only the boat's parts decide where
+ * it may go.
+ */
+public enum SeaArea
+{
+	/** Tempor Tantrum's stormy seas: oak and linen sails or better. */
+	TEMPOR_TANTRUM,
+	/** Fetid water: an inoculation station. */
+	FETID,
+	/** Crystal-flecked water: an adamant keel or better. */
+	CRYSTALLINE,
+	/** Tangled kelp: an adamant helm or better. */
+	KELP,
+	/** The northern icy waters: an eternal brazier. */
+	NORTHERN;
+
+	/** No restricted area: open water only. */
+	public static final Set<SeaArea> NONE = Collections.unmodifiableSet(EnumSet.noneOf(SeaArea.class));
+	/** Every restricted area. */
+	public static final Set<SeaArea> ALL = Collections.unmodifiableSet(EnumSet.allOf(SeaArea.class));
+}

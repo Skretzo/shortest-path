@@ -78,6 +78,20 @@ public class Transport
 	 */
 	@Getter
 	private String displayInfo = null;
+	/** What a sailing transport sails, or {@code null} for any other. */
+	@Getter
+	private Sailing sailing;
+
+	/**
+	 * What a sailing transport sails: the kind of boat, as the game's boat type numbers it (raft 0, skiff 1, sloop 2), and
+	 * the tiles to draw the trip by, worked out on first ask.
+	 */
+	@lombok.Value
+	public static class Sailing
+	{
+		int boatType;
+		java.util.function.Supplier<int[]> tiles;
+	}
 	/**
 	 * If this is an item transport, this tracks if it is consumable (as opposed to
 	 * having infinite uses)
@@ -212,6 +226,7 @@ public class Transport
 		this.objectInfo = t.objectInfo;
 		this.varRequirements = t.varRequirements;
 		this.regionOverride = t.regionOverride;
+		this.sailing = t.sailing;
 	}
 
 	private Transport()
@@ -334,6 +349,7 @@ public class Transport
 		private TransportItems itemRequirements;
 		private TransportType type;
 		private int duration;
+		private Sailing sailing;
 		private String displayInfo = null;
 		private boolean isConsumable = false;
 		private int maxWildernessLevel = -1;
@@ -395,6 +411,12 @@ public class Transport
 		public TransportBuilder quests(String value)
 		{
 			this.quests.addAll(questParser.parse(value));
+			return this;
+		}
+
+		public TransportBuilder sailing(Sailing sailing)
+		{
+			this.sailing = sailing;
 			return this;
 		}
 
@@ -543,6 +565,7 @@ public class Transport
 			transport.objectInfo = this.objectInfo;
 			transport.varRequirements = compact(this.varRequirements);
 			transport.regionOverride = this.regionOverride;
+			transport.sailing = this.sailing;
 
 			// Post-build validation/refinement
 			if (transport.type != null && transport.type.isTeleport())

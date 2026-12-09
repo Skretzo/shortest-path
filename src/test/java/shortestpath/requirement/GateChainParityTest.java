@@ -162,7 +162,7 @@ public class GateChainParityTest
 		List<Transport> transports, Map<Integer, List<DestinationRequirements>> bankRequirements)
 	{
 		return RequirementContext.capture(source, hooks, RequirementTestFixtures.policy(MODE), 0L,
-			transports, bankRequirements, null, Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
+			transports, bankRequirements.values().stream().flatMap(java.util.List::stream).collect(java.util.stream.Collectors.toList()), null, Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
 	}
 
 	// ------------------------------------------------------------------

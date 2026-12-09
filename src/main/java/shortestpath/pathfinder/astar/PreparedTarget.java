@@ -36,9 +36,9 @@ public final class PreparedTarget
 		return prepare(new TargetOverlay(graph, collision, packedTargets, terminalLayers));
 	}
 
-	static PreparedTarget prepare(SiteGraph graph, CollisionMap collision, long[] targets)
+	static PreparedTarget prepare(SiteGraph graph, CollisionMap collision, long[] targets, int[] seeds)
 	{
-		return prepare(new TargetOverlay(graph, collision, targets));
+		return prepare(new TargetOverlay(graph, collision, targets, seeds));
 	}
 
 	private static PreparedTarget prepare(TargetOverlay overlay)
@@ -68,8 +68,16 @@ public final class PreparedTarget
 	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
 		SearchRestrictions restrictions, Runnable progressed, GoalTest goal, StartOverlay startOverlay)
 	{
+		return search(start, cancelled, heuristicWeight, restrictions, progressed, goal, startOverlay, QueryTransports.NONE);
+	}
+
+	/** As above, also taking this query's own transports, {@code extra}. */
+	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
+		SearchRestrictions restrictions, Runnable progressed, GoalTest goal, StartOverlay startOverlay,
+		QueryTransports extra)
+	{
 		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
-			restrictions, progressed, goal, startOverlay);
+			restrictions, progressed, goal, startOverlay, extra);
 	}
 
 	/** The target tiles, in unsigned order. */

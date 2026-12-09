@@ -88,7 +88,7 @@ public class RoutingStaticLoaderTest
 	private static RoutingStatic viaLayer(CollisionMap world, Map<Integer, Set<Transport>> transports,
 		Set<Integer> banks, int[] cuts, int seed) throws IOException
 	{
-		return RoutingStaticLoader.build(world, transports, banks, layerOf(world, cuts), seed);
+		return RoutingStaticLoader.build(world, transports, Set.of(), banks, layerOf(world, cuts), seed);
 	}
 
 	@Test
@@ -239,7 +239,7 @@ public class RoutingStaticLoaderTest
 			layer.crossings);
 		try
 		{
-			RoutingStaticLoader.build(shrunk, transports, Set.of(), restamped, A1);
+			RoutingStaticLoader.build(shrunk, transports, Set.of(), Set.of(), restamped, A1);
 			fail("a walkable tile of the layer is blocked in the map");
 		}
 		catch (IOException expected)
@@ -265,7 +265,7 @@ public class RoutingStaticLoaderTest
 		ComponentLayer layer = new ComponentLayer(chainWorld().fingerprint(), starts, lengths, ids, new int[0]);
 		try
 		{
-			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), layer, 0);
+			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), Set.of(), layer, 0);
 			fail("the run lengths add up to more search tiles than the loader can hold");
 		}
 		catch (IOException expected)
@@ -283,7 +283,7 @@ public class RoutingStaticLoaderTest
 			new int[] {A, C});
 		try
 		{
-			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), layer, A);
+			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), Set.of(), layer, A);
 			fail("the crossing is not a walking edge of the collision map");
 		}
 		catch (IOException expected)
@@ -299,7 +299,7 @@ public class RoutingStaticLoaderTest
 			new int[] {1}, new int[] {A, C});
 		try
 		{
-			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), layer, A);
+			RoutingStaticLoader.build(chainWorld(), Map.of(), Set.of(), Set.of(), layer, A);
 			fail("the crossing endpoint is not covered");
 		}
 		catch (IOException expected)
@@ -312,7 +312,7 @@ public class RoutingStaticLoaderTest
 	{
 		try
 		{
-			RoutingStaticLoader.build(loaded, Map.of(), Set.of(), layer, A);
+			RoutingStaticLoader.build(loaded, Map.of(), Set.of(), Set.of(), layer, A);
 			fail("the layer was generated for different collision data");
 		}
 		catch (IOException expected)

@@ -93,6 +93,13 @@ jobs:
           zip -r collision-map.zip .
           mv collision-map.zip ../src/main/resources/collision-map.zip
 
+      # The sailing layer (sea flags and stored legs, see docs/collision-map.md) is made from the collision map's
+      # regions and sea layer and written into the zip.
+      - name: Generate sailing data
+        run: |
+          cd tooling
+          ./gradlew sailingData -PshortestPathDir=..
+
       # The exact pathfinder's routing cuts and the routing component layer are derived from
       # the collision map, so both are regenerated with it and committed in the same commit.
       - name: Restore KaHIP
@@ -141,6 +148,7 @@ jobs:
           unzip -t src/main/resources/collision-map.zip > /dev/null
           test -s src/test/resources/routing-cuts.bin
           test -s src/main/resources/routing-components.bin
+          unzip -l src/main/resources/collision-map.zip | grep -q ' sailing/index$'
           ls -lh src/main/resources/collision-map.zip src/test/resources/routing-cuts.bin src/main/resources/routing-components.bin
 
       - name: Build and test plugin with new data

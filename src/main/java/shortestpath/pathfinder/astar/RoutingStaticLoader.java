@@ -55,15 +55,18 @@ public final class RoutingStaticLoader
 	 *                      packed origin tile or {@link WorldPointUtil#UNDEFINED} for origin-less
 	 *                      (global) transports/teleports. Must include every transport type,
 	 *                      seasonal included.
+	 * @param joinedTiles   tiles a route may get between by something other than walking and transports, as the
+	 *                      moorings are joined by the sea. Each is a site, and each joins every other, as every known
+	 *                      transport does, whatever an account can take.
 	 * @param bankTiles     the whole bank destination set, with no account filtering.
 	 * @throws IOException when the layer is missing, malformed, or does not fit the collision map.
 	 */
 	public static RoutingStatic build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
-		Set<Integer> bankTiles) throws IOException
+		Set<Integer> joinedTiles, Set<Integer> bankTiles) throws IOException
 	{
 		try (InputStream stream = bundledLayer())
 		{
-			return build(collision, rawTransports, bankTiles, stream);
+			return build(collision, rawTransports, joinedTiles, bankTiles, stream);
 		}
 	}
 
@@ -78,14 +81,14 @@ public final class RoutingStaticLoader
 	 * resource). The stream is not closed. The seam for loading something other than the bundled layer.
 	 */
 	public static RoutingStatic build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
-		Set<Integer> bankTiles, InputStream layer) throws IOException
+		Set<Integer> joinedTiles, Set<Integer> bankTiles, InputStream layer) throws IOException
 	{
-		return build(collision, rawTransports, bankTiles, ComponentLayer.read(layer), SEED_TILE);
+		return build(collision, rawTransports, joinedTiles, bankTiles, ComponentLayer.read(layer), SEED_TILE);
 	}
 
 	/** As above, from a given layer and structural reachability seed tile. */
 	static RoutingStatic build(CollisionMap collision, Map<Integer, Set<Transport>> rawTransports,
-		Set<Integer> bankTiles, ComponentLayer layer, int seedTile) throws IOException
+		Set<Integer> joinedTiles, Set<Integer> bankTiles, ComponentLayer layer, int seedTile) throws IOException
 	{
 		// The one check that ties the layer to the exact collision data it was generated from. The
 		// per-crossing and per-tile checks below only catch some of the ways a layer goes stale.
@@ -108,7 +111,8 @@ public final class RoutingStaticLoader
 		}
 		int[] natural = naturalComponents(layer);
 		boolean[] candidate = new boolean[natural.length];
-		boolean[] reachable = structuralReachability(collision, layer, natural, candidate, rawTransports, seedTile);
+		boolean[] reachable = structuralReachability(collision, layer, natural, candidate, rawTransports, joinedTiles,
+			seedTile);
 		for (int tile : layer.crossings) candidate[natural[layer.component(tile)]] = true;
 
 		// Routing components are ranked among the candidates; ranking by reachability would renumber tiles.
@@ -164,8 +168,8 @@ public final class RoutingStaticLoader
 			}
 		}
 
-		SitesAndAttachments sites = buildSites(rawTransports, bankTiles, layer.crossings, tiles, components, collision,
-			routingComponentCount);
+		SitesAndAttachments sites = buildSites(rawTransports, joinedTiles, bankTiles, layer.crossings, tiles, components,
+			collision, routingComponentCount);
 		int crossingCount = layer.crossings.length / 2;
 		int[] crossingFrom = new int[crossingCount];
 		int[] crossingTo = new int[crossingCount];
@@ -229,13 +233,21 @@ public final class RoutingStaticLoader
 
 	/**
 	 * Which natural components are structurally reachable. Every component a transport endpoint or
-	 * the seed attaches to is also marked in {@code candidate}.
+	 * the seed attaches to is also marked in {@code candidate}, as is every component a joined tile attaches to.
 	 */
 	static boolean[] structuralReachability(CollisionMap collision, ComponentLayer layer, int[] natural,
-		boolean[] candidate, Map<Integer, Set<Transport>> rawTransports, int seedTile)
+		boolean[] candidate, Map<Integer, Set<Transport>> rawTransports, Set<Integer> joinedTiles, int seedTile)
 	{
 		Map<Integer, List<Integer>> edges = new HashMap<>();
 		Map<Integer, Integer> isolatedEndpoints = new HashMap<>();
+		// The joined tiles' components all reach one another
+		Set<Integer> joined = new HashSet<>();
+		for (int tile : joinedTiles)
+		{
+			for (int component : naturalAttachments(tile, layer, natural, collision)) joined.add(component);
+		}
+		for (int component : joined) candidate[component] = true;
+		addAttachmentClique(edges, joined.stream().mapToInt(Integer::intValue).sorted().toArray());
 		Set<Integer> globalDestinations = new HashSet<>();
 		for (Set<Transport> set : rawTransports.values())
 		{
@@ -359,8 +371,9 @@ public final class RoutingStaticLoader
 		final int[] reachableBankTiles;
 	}
 
-	private static SitesAndAttachments buildSites(Map<Integer, Set<Transport>> rawTransports, Set<Integer> bankTiles,
-		int[] crossings, int[] tiles, TileComponents components, CollisionMap collision, int routingComponentCount)
+	private static SitesAndAttachments buildSites(Map<Integer, Set<Transport>> rawTransports, Set<Integer> joinedTiles,
+		Set<Integer> bankTiles, int[] crossings, int[] tiles, TileComponents components, CollisionMap collision,
+		int routingComponentCount)
 	{
 		HashSet<Integer> siteSet = new HashSet<>();
 		for (Set<Transport> set : rawTransports.values())
@@ -371,6 +384,7 @@ public final class RoutingStaticLoader
 				siteSet.add(transport.getDestination());
 			}
 		}
+		siteSet.addAll(joinedTiles);
 		for (int tile : crossings) siteSet.add(tile);
 		List<Integer> reachableBanks = new ArrayList<>();
 		for (int bank : bankTiles)
