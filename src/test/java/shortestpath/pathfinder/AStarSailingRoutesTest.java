@@ -67,7 +67,7 @@ public class AStarSailingRoutesTest
 	private static final int PAST_THE_ELID_DELTA = point(3273, 2738);
 	// A sea-charting spot: document the water depth in the south of the Pearl Bank
 	private static final int SOUTH_OF_THE_PEARL_BANK = point(3276, 2130);
-	private static final SailingFleet ABOARD_IN_THE_BAY = SailingFleet.aboard(
+	private static final SailingFleet ABOARD_IN_THE_BAY = new SailingFleet(List.of(),
 		new SailingFleet.Aboard(PORT_SARIM_BAY, SailingVessel.of(SailingVessel.Kind.RAFT, 256)));
 
 	private static final SailingFleet RAFT_EVERYWHERE = everywhere(SailingVessel.of(SailingVessel.Kind.RAFT, 256));
@@ -421,7 +421,7 @@ public class AStarSailingRoutesTest
 	// Aboard a boat with every part, as the plugin takes the boat the player is on to be: only its hull limits it
 	private static SailingFleet aboard(int tile, SailingVessel.Kind kind)
 	{
-		return SailingFleet.aboard(new SailingFleet.Aboard(tile, SailingVessel.of(kind, 256).fullyFitted()));
+		return new SailingFleet(List.of(), new SailingFleet.Aboard(tile, SailingVessel.of(kind, 256).withAreas(SeaArea.ALL)));
 	}
 
 	@Test
@@ -498,7 +498,7 @@ public class AStarSailingRoutesTest
 		// drawing sails it rather than joining the graph's nodes in straight lines across land
 		SailingMooring vatrachos = SailingMoorings.all().stream().filter(m -> m.name().equals("Vatrachos Island")).findFirst().orElseThrow();
 		SailingMooring minotaurs = SailingMoorings.all().stream().filter(m -> m.name().equals("Minotaurs' Rest")).findFirst().orElseThrow();
-		AStarPathfinder search = search(everywhere(SailingVessel.of(SailingVessel.Kind.SLOOP, 384).fullyFitted()), 99,
+		AStarPathfinder search = search(everywhere(SailingVessel.of(SailingVessel.Kind.SLOOP, 384).withAreas(SeaArea.ALL)), 99,
 			vatrachos.landTile(), minotaurs.landTile());
 		assertTrue(search.getResult().isReached());
 		List<PathStep> path = search.getPath();

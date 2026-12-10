@@ -42,7 +42,7 @@ public class SailingDataTest
 		assertTrue(flags.contains(lagoon));
 		for (SailingVessel.Kind kind : new SailingVessel.Kind[] {SailingVessel.Kind.RAFT, SailingVessel.Kind.SLOOP})
 		{
-			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).fullyFitted();
+			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).withAreas(SeaArea.ALL);
 			boolean any = false;
 			for (int tile : Tiles.within(lagoon, 3)) any |= flags.water(vessel, tile);
 			assertEquals(kind.toString(), kind == SailingVessel.Kind.RAFT, any);
@@ -102,7 +102,7 @@ public class SailingDataTest
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
 			BoatHull hull = BoatHull.of(SailingVessel.of(kind, BoatSpeed.FASTEST));
-			for (SailingVessel vessel : List.of(SailingVessel.of(kind, BoatSpeed.FASTEST), SailingVessel.of(kind, BoatSpeed.FASTEST).fullyFitted()))
+			for (SailingVessel vessel : List.of(SailingVessel.of(kind, BoatSpeed.FASTEST), SailingVessel.of(kind, BoatSpeed.FASTEST).withAreas(SeaArea.ALL)))
 			{
 				for (int i = 0; i < moorings.size(); i += 2)
 				{
@@ -164,11 +164,11 @@ public class SailingDataTest
 		SailingLegs legs = SeaFlags.of(MAP).legs();
 		SeaFlags flags = SeaFlags.of(MAP);
 		List<SailingMooring> moorings = SailingMoorings.all();
-		SailingVessel fastest = SailingVessel.of(SailingVessel.Kind.RAFT, BoatSpeed.FASTEST).fullyFitted();
+		SailingVessel fastest = SailingVessel.of(SailingVessel.Kind.RAFT, BoatSpeed.FASTEST).withAreas(SeaArea.ALL);
 		int checked = 0;
 		for (int speed : new int[] {192, 256})
 		{
-			SailingVessel vessel = SailingVessel.of(SailingVessel.Kind.RAFT, speed).fullyFitted();
+			SailingVessel vessel = SailingVessel.of(SailingVessel.Kind.RAFT, speed).withAreas(SeaArea.ALL);
 			for (int i = 0; i < moorings.size(); i += 9)
 			{
 				for (int j = 4; j < moorings.size(); j += 11)
@@ -202,7 +202,7 @@ public class SailingDataTest
 		int sailed = 0;
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
-			for (SailingVessel vessel : List.of(SailingVessel.of(kind, 192), SailingVessel.of(kind, 384).fullyFitted()))
+			for (SailingVessel vessel : List.of(SailingVessel.of(kind, 192), SailingVessel.of(kind, 384).withAreas(SeaArea.ALL)))
 			{
 				Map<Long, Integer> edges = durations(SailingTransports.of(new SailingFleet(List.of(SailingFleet.Boat.everywhere(vessel)), null), moorings, legs, transport -> false));
 				for (int i = 0; i < moorings.size(); i += 7)
@@ -275,7 +275,7 @@ public class SailingDataTest
 		{
 			for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 			{
-				SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).fullyFitted();
+				SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).withAreas(SeaArea.ALL);
 				if (!mooring.fits(vessel)) continue;
 				BoatHull hull = BoatHull.of(vessel);
 				for (int tile : flags.castOff(mooring, vessel))
@@ -308,7 +308,7 @@ public class SailingDataTest
 		int checked = 0, tighter = 0;
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
-			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.FASTEST).fullyFitted();
+			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.FASTEST).withAreas(SeaArea.ALL);
 			// Each mooring arrived at in turn, so the cells' distances to it are worked out once
 			for (SailingMooring to : SailingMoorings.all())
 			{

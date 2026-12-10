@@ -65,12 +65,6 @@ public final class SailingFleet
 			return new Boat(vessel, EVERYWHERE, UNAVAILABLE, 0);
 		}
 
-		/** Whether the boat can be boarded at {@code mooring}: it fits there and is moored there or can be brought. */
-		public boolean canBoard(SailingMooring mooring)
-		{
-			return mooring.fits(vessel) && boardingCost(mooring) != UNAVAILABLE;
-		}
-
 		/** Whether the boat is moored at {@code mooring}. */
 		public boolean mooredAt(SailingMooring mooring)
 		{
@@ -103,12 +97,6 @@ public final class SailingFleet
 	{
 		this.boats = List.copyOf(boats);
 		this.aboard = aboard;
-	}
-
-	/** Aboard {@code aboard}, with no other boats. */
-	public static SailingFleet aboard(Aboard aboard)
-	{
-		return new SailingFleet(List.of(), aboard);
 	}
 
 	/** This fleet with the player on foot: no boat aboard. */

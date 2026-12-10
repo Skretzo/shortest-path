@@ -135,12 +135,6 @@ public final class SailingVessel
 		return new SailingVessel(kind, speed, areas, moves);
 	}
 
-	/** This boat with every part its kind can take. */
-	public SailingVessel fullyFitted()
-	{
-		return withAreas(SeaArea.ALL);
-	}
-
 	/** Whether the boat may sail into {@code area}; {@code null} is open water. */
 	public boolean canEnter(SeaArea area)
 	{
