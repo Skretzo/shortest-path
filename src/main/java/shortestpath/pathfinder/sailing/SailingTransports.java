@@ -4,11 +4,9 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import net.runelite.api.gameval.ItemID;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
-import shortestpath.requirement.model.*;
 import shortestpath.sailing.SailingBoat;
 import shortestpath.transport.*;
 
@@ -28,15 +26,16 @@ public final class SailingTransports
 	/** Each way of casting Summon Boat (as itself, or through Spellbook Swap), and each of Teleport to Boat. */
 	static final List<Transport> SUMMONS = named("Summon Boat"), TELEPORTS = named("Teleport to Boat");
 	/**
-	 * A boarding's {@code coins} when the boat is summoned to the mooring by {@code SUMMONS.get(0)}; by the i-th, i
-	 * less. The boarding needs the cast's items and takes its duration first.
+	 * What boarding a boat needs first, as a way of boarding it: nothing where it is moored, else a shipwright's
+	 * {@link #recovery} or one of {@link #SUMMONS}. Its items and ticks are the boarding's, and its display info, with
+	 * the boat's kind for "Boat", says how.
 	 */
-	static final int SUMMONED = -2;
+	static final Transport MOORED = new Transport.TransportBuilder().build();
 
 	private final List<Transport> all;
-	private final Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings;
+	private final Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings;
 
-	private SailingTransports(List<Transport> all, Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings)
+	private SailingTransports(List<Transport> all, Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings)
 	{
 		this.all = all;
 		this.boardings = boardings;
@@ -51,9 +50,9 @@ public final class SailingTransports
 		Predicate<Transport> allowed)
 	{
 		if (fleet.boats().isEmpty() || !stored.present()) return NONE;
-		List<Integer> summons = new ArrayList<>();
-		for (int i = 0; i < SUMMONS.size(); i++) if (allowed.test(SUMMONS.get(i))) summons.add(SUMMONED - i);
-		Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings = new LinkedHashMap<>();
+		List<Transport> summons = SUMMONS.stream().filter(allowed).collect(Collectors.toList());
+		Map<Integer, Transport> recoveries = new HashMap<>();
+		Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings = new LinkedHashMap<>();
 		List<Transport> all = new ArrayList<>();
 		for (SailingFleet.Boat boat : fleet.boats())
 		{
@@ -62,17 +61,25 @@ public final class SailingTransports
 				if (boat.teleportFocus() >= SailingBoat.GREATER_FOCUS && boat.mooredAt(mooring))
 					toBoat(mooring.landTile()).stream().filter(allowed).forEach(all::add);
 				if (!mooring.fits(boat.vessel()) || !stored.hasLegs(boat.vessel(), mooring)) continue;
-				Set<Integer> ways = new TreeSet<>();
+				Set<Transport> ways = new LinkedHashSet<>();
 				int coins = boat.boardingCost(mooring);
-				if (coins != SailingFleet.UNAVAILABLE) ways.add(coins);
+				if (coins == 0) ways.add(MOORED);
+				if (coins > 0) ways.add(recoveries.computeIfAbsent(coins, SailingTransports::recovery));
 				if (coins != 0 && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.addAll(summons);
 				if (!ways.isEmpty()) boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>())
-					.computeIfAbsent(mooring, k -> new TreeSet<>()).addAll(ways);
+					.computeIfAbsent(mooring, k -> new LinkedHashSet<>()).addAll(ways);
 			}
 		}
-		boardings.forEach((vessel, from) -> from.forEach((mooring, ways) -> ways.forEach(coins ->
-			all.addAll(legs(vessel, mooring, moorings, stored, mooring.landTile(), SailingMooring.BOARD_TICKS, coins)))));
+		boardings.forEach((vessel, from) -> from.forEach((mooring, ways) -> ways.forEach(way ->
+			all.addAll(legs(vessel, mooring, moorings, stored, mooring.landTile(), SailingMooring.BOARD_TICKS, way)))));
 		return new SailingTransports(all, boardings);
+	}
+
+	// A shipwright bringing the boat to their mooring, for coins
+	private static Transport recovery(int coins)
+	{
+		return new Transport.TransportBuilder().itemRequirements("COINS=" + coins).duration(SailingMooring.RECOVER_TICKS)
+			.displayInfo(String.format("Recover Boat (%,d gp)", coins)).build();
 	}
 
 	// The boat spells whose display info ends with name
@@ -95,10 +102,10 @@ public final class SailingTransports
 
 	/**
 	 * Sailing {@code vessel}'s stored legs from {@code from} to every other of {@code moorings} it fits, as transports from
-	 * {@code origin} that take {@code before} ticks first and need {@code coins}.
+	 * {@code origin} that take {@code before} ticks first, boarded by {@code way}.
 	 */
 	static List<Transport> legs(SailingVessel vessel, SailingMooring from, Collection<SailingMooring> moorings,
-		SailingLegs stored, int origin, int before, int coins)
+		SailingLegs stored, int origin, int before, Transport way)
 	{
 		List<Transport> legs = new ArrayList<>();
 		for (SailingMooring to : moorings)
@@ -106,34 +113,24 @@ public final class SailingTransports
 			SailingLegs.Leg leg = to == from || !to.fits(vessel) ? null : stored.leg(vessel, from, to);
 			if (leg == null) continue;
 			legs.add(transport(origin, to.landTile(), before + SailingLegs.ticks(leg, vessel) + SailingMooring.DISEMBARK_TICKS,
-				to.name(), vessel, () -> SailingLegs.tiles(leg), coins));
+				to.name(), vessel, () -> SailingLegs.tiles(leg), way));
 		}
 		return legs;
 	}
 
 	/**
 	 * A sailing transport taking {@code ticks}, sailing {@code vessel} along {@code tiles} (null if nothing is drawn), shown
-	 * as sailing it to {@code to}, or not at all if null, as from the boat the player is aboard. A boat a shipwright must
-	 * first bring ({@code coins} above 0) needs the coins and {@link SailingMooring#RECOVER_TICKS} more, and one
-	 * {@link #SUMMONED} the cast's runes and ticks, and each says so.
+	 * as sailing it to {@code to}, or not at all if null, as from the boat the player is aboard, boarded by {@code way}
+	 * ({@link #MOORED}): with its items and ticks first, and saying so.
 	 */
 	static Transport transport(int origin, int destination, int ticks, String to, SailingVessel vessel,
-		Supplier<int[]> tiles, int coins)
+		Supplier<int[]> tiles, Transport way)
 	{
-		Transport summon = coins <= SUMMONED ? SUMMONS.get(SUMMONED - coins) : null;
-		String info = to == null ? null : coins > 0
-			? String.format("Recover %s (%,d gp), then sail to %s", name(vessel), coins, to)
-			: summon != null ? summon.getDisplayInfo().replace("Summon Boat", "Summon " + name(vessel)) + ", then sail to " + to
-			: "Sail " + name(vessel) + " to " + to;
-		Transport.TransportBuilder builder = new Transport.TransportBuilder().origin(origin).destination(destination)
-			.type(TransportType.SAILING)
-			.duration(ticks + (coins > 0 ? SailingMooring.RECOVER_TICKS : summon != null ? summon.getDuration() : 0))
-			.sailing(new Transport.Sailing(vessel.kind().gameType(), tiles))
-			.displayInfo(info);
-		if (coins > 0)
-			builder.itemRequirements(new TransportItems(List.of(new ItemRequirement(new int[] {ItemID.COINS}, null, null, coins))));
-		if (summon != null) builder.itemRequirements(summon.getItemRequirements());
-		return builder.build();
+		String info = to == null ? null : way == MOORED ? "Sail " + name(vessel) + " to " + to
+			: way.getDisplayInfo().replace("Boat", name(vessel)) + ", then sail to " + to;
+		return new Transport.TransportBuilder().origin(origin).destination(destination).type(TransportType.SAILING)
+			.duration(ticks + way.getDuration()).itemRequirements(way.getItemRequirements())
+			.sailing(new Transport.Sailing(vessel.kind().gameType(), tiles)).displayInfo(info).build();
 	}
 
 	public Collection<Transport> all()
@@ -142,10 +139,9 @@ public final class SailingTransports
 	}
 
 	/**
-	 * For each different boat, the moorings it can be boarded at, and each way it can be: 0 where one is moored, a
-	 * shipwright's fee, or {@link #SUMMONED}.
+	 * For each different boat, the moorings it can be boarded at, and each way it can be ({@link #MOORED}).
 	 */
-	Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings()
+	Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings()
 	{
 		return boardings;
 	}
