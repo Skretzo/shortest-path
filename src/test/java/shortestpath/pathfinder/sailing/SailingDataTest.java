@@ -231,7 +231,7 @@ public class SailingDataTest
 		// The search keeps its prepared graph across refreshes, so a route may carry a transport an earlier refresh made:
 		// it draws by what it carries, not by looking it up
 		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(SailingVessel.of(SailingVessel.Kind.RAFT, 256),
-			mooring("Port Sarim").dock(), SailingFleet.UNAVAILABLE)), null);
+			mooring("Port Sarim").dock(), SailingFleet.UNAVAILABLE, 0)), null);
 		Collection<Transport> transports = SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs()).all();
 		assertFalse(transports.isEmpty());
 		for (Transport transport : transports)
@@ -247,7 +247,7 @@ public class SailingDataTest
 		SailingMooring sarim = mooring("Port Sarim"), pandemonium = mooring("The Pandemonium");
 		SailingVessel vessel = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
 		// Moored at the Pandemonium, brought to Port Sarim for 500 coins
-		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, pandemonium.dock(), 500)), null);
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, pandemonium.dock(), 500, 0)), null);
 		boolean fromSarim = false, fromPandemonium = false;
 		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs()).all())
 		{

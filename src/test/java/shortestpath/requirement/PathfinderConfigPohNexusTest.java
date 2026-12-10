@@ -64,6 +64,6 @@ public class PathfinderConfigPohNexusTest
 	public void testUnknownPortalRemainsEnabled()
 	{
 		assertTrue(PohService.isNexusPortalEnabled(
-			Set.<PohNexusPortal>of(), "Boat Portal"));
+			Set.<PohNexusPortal>of(), "Gnome Glider Portal"));
 	}
 }

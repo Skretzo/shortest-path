@@ -69,7 +69,7 @@ public class OwnedBoatsTest
 	{
 		SailingVessel vessel = SailingVessel.of(SailingVessel.Kind.RAFT, 128);
 		SailingMooring mooring = mooring("Catherby");
-		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, 4125)),
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, 4125, 0)),
 			new SailingFleet.Aboard(0, vessel));
 		PreparedSailingCapability onFoot = new PreparedSailingCapability(fleet, List.of(mooring), SailingTransports.NONE,
 			(transport, banked) -> true).onFoot();
@@ -261,14 +261,66 @@ public class OwnedBoatsTest
 	{
 		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
 		SailingMooring catherby = mooring("Catherby");
-		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, -1, 500),
-			SailingFleet.Boat.at(skiff, catherby.dock(), 500), SailingFleet.Boat.at(skiff, -1, 100)), null);
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, -1, 500, 0),
+			SailingFleet.Boat.at(skiff, catherby.dock(), 500, 0), SailingFleet.Boat.at(skiff, -1, 100, 0)), null);
 		pathfinderConfig.refresh();
 		// The skiff moored at Catherby is boarded there for free, whatever the others cost to bring
 		boolean freeFromCatherby = false;
 		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs()).all())
 			freeFromCatherby |= transport.getOrigin() == catherby.landTile() && !transport.getDisplayInfo().startsWith("Recover");
 		assertTrue(freeFromCatherby);
+	}
+
+	@Test
+	public void aBoatWithAFocusIsSummonedToOtherMoorings()
+	{
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		SailingMooring catherby = mooring("Catherby"), portSarim = mooring("Port Sarim");
+		List<Transport> summoned = new ArrayList<>(), unsummoned = new ArrayList<>();
+		pathfinderConfig.refresh();
+		SailingLegs legs = SeaFlags.of(pathfinderConfig.getMap()).legs();
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, catherby.dock(), SailingFleet.UNAVAILABLE,
+			shortestpath.sailing.SailingBoat.BASIC_FOCUS)), null);
+		summoned.addAll(SailingTransports.of(fleet, SailingMoorings.all(), legs, transport -> true).all());
+		unsummoned.addAll(SailingTransports.of(fleet, SailingMoorings.all(), legs, transport -> false).all());
+
+		// Summoned to Port Sarim, it needs the spell's runes; at Catherby, where it is moored, it is boarded as it is
+		assertTrue(summoned.stream().anyMatch(transport -> transport.getOrigin() == portSarim.landTile()
+			&& transport.getDisplayInfo().startsWith("Summon skiff, then sail to")
+			&& transport.getItemRequirements() != null));
+		assertTrue(summoned.stream().noneMatch(transport -> transport.getOrigin() == catherby.landTile()
+			&& transport.getDisplayInfo().startsWith("Summon")));
+		// Without the spell, or with a basic focus only, it is boarded only where it is moored, and never teleported to
+		assertTrue(unsummoned.stream().allMatch(transport -> transport.getOrigin() == catherby.landTile()));
+		assertTrue(summoned.stream().noneMatch(transport -> transport.getType() != TransportType.SAILING));
+	}
+
+	@Test
+	public void aBoatWithAGreaterFocusIsTeleportedTo()
+	{
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		SailingMooring catherby = mooring("Catherby");
+		pathfinderConfig.refresh();
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, catherby.dock(), SailingFleet.UNAVAILABLE,
+			shortestpath.sailing.SailingBoat.GREATER_FOCUS)), null);
+		Set<String> teleports = new HashSet<>();
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(),
+			SeaFlags.of(pathfinderConfig.getMap()).legs(), transport -> true).all())
+		{
+			if (transport.getType() == TransportType.SAILING) continue;
+			assertEquals(catherby.landTile(), transport.getDestination());
+			teleports.add(transport.getDisplayInfo());
+		}
+		assertEquals(Set.of("Teleport to Boat", "Boat Portal"), teleports);
+	}
+
+	@Test
+	public void eachBoatsTeleportFocusIsRead()
+	{
+		recoverableSkiff(0);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(2);
+		pathfinderConfig.refresh();
+		assertEquals(2, pathfinderConfig.prepareSailingCapability().fleet().boats().get(0).teleportFocus());
 	}
 
 	@Test

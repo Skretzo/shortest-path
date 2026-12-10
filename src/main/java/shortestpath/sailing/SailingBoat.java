@@ -14,6 +14,8 @@ public final class SailingBoat
 {
 	/** The game's boat types the router sails, as a slot's type varbit and the sailing_boat table number them. */
 	public static final int RAFT = 0, SKIFF = 1, SLOOP = 2;
+	/** A slot's teleport focus varbit: a basic focus lets Summon Boat bring the boat, a greater one also lets the player teleport to it. */
+	public static final int BASIC_FOCUS = 1, GREATER_FOCUS = 2;
 
 	/** The boat's slot, 1 to 5, as the game numbers them. */
 	private final int slot;
@@ -26,13 +28,16 @@ public final class SailingBoat
 	private final int baseSpeed;
 	/** Coins to recover this boat, or -1 when its price is unknown. */
 	private final int recoveryCost;
+	/** The teleport focus fitted: 0 for none, {@link #BASIC_FOCUS} or {@link #GREATER_FOCUS}. */
+	private final int teleportFocus;
 
 	public SailingBoat(int slot, int type, int dock, Set<SeaArea> seaAreas, int baseSpeed)
 	{
-		this(slot, type, dock, seaAreas, baseSpeed, -1);
+		this(slot, type, dock, seaAreas, baseSpeed, -1, 0);
 	}
 
-	public SailingBoat(int slot, int type, int dock, Set<SeaArea> seaAreas, int baseSpeed, int recoveryCost)
+	public SailingBoat(int slot, int type, int dock, Set<SeaArea> seaAreas, int baseSpeed, int recoveryCost,
+		int teleportFocus)
 	{
 		this.slot = slot;
 		this.type = type;
@@ -40,5 +45,6 @@ public final class SailingBoat
 		this.seaAreas = seaAreas.isEmpty() ? SeaArea.NONE : Collections.unmodifiableSet(EnumSet.copyOf(seaAreas));
 		this.baseSpeed = baseSpeed;
 		this.recoveryCost = recoveryCost;
+		this.teleportFocus = teleportFocus;
 	}
 }

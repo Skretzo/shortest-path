@@ -17,6 +17,7 @@ public class PohNexusPortalTest
 		assertSame(PohNexusPortal.APE_ATOLL_DUNGEON, PohNexusPortal.fromDisplayInfo("Ape Atoll Dungeon Portal"));
 		assertSame(PohNexusPortal.ANNAKARL, PohNexusPortal.fromDisplayInfo("Annakarl Portal"));
 		assertSame(PohNexusPortal.ARCEUUS_LIBRARY, PohNexusPortal.fromDisplayInfo("Arceuus Library Portal"));
+		assertSame(PohNexusPortal.BOAT, PohNexusPortal.fromDisplayInfo("Boat Portal"));
 	}
 
 	@Test
@@ -48,7 +49,7 @@ public class PohNexusPortalTest
 	@Test
 	public void testUnknownMapping()
 	{
-		assertNull(PohNexusPortal.fromDisplayInfo("Boat Portal"));
+		assertNull(PohNexusPortal.fromDisplayInfo("Gnome Glider Portal"));
 		assertNull(PohNexusPortal.fromDisplayInfo(null));
 	}
 

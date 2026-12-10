@@ -1815,8 +1815,8 @@ public class ShortestPathPanelLayoutTest
 		}
 		assertEquals("all five buckets are used",
 			PohNexusPortal.PortalGroup.values().length, groups.size());
-		assertEquals("the wiki-verified list still covers 40 portals",
-			40, PohNexusPortal.values().length);
+		assertEquals("the wiki-verified list still covers 41 portals, with the Boat Portal",
+			41, PohNexusPortal.values().length);
 	}
 
 	// ---- POH collapsible groups -----------------------------------------

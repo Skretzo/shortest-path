@@ -35,21 +35,25 @@ public final class SailingFleet
 		private final int dock;
 		/** Coins to have the boat brought to a shipwright's mooring, or {@link #UNAVAILABLE}. */
 		private final int recoveryCost;
+		/** The teleport focus fitted, as {@link SailingBoat#getTeleportFocus}. */
+		private final int teleportFocus;
 
-		private Boat(SailingVessel vessel, int dock, int recoveryCost)
+		private Boat(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
 		{
 			this.vessel = vessel;
 			this.dock = dock;
 			this.recoveryCost = recoveryCost;
+			this.teleportFocus = teleportFocus;
 		}
 
 		/**
 		 * A boat moored at the dock with the game's id {@code dock}, which a shipwright can bring to their own mooring
-		 * for {@code recoveryCost} coins ({@link #UNAVAILABLE} if not).
+		 * for {@code recoveryCost} coins ({@link #UNAVAILABLE} if not), with the teleport focus {@code teleportFocus}
+		 * fitted.
 		 */
-		public static Boat at(SailingVessel vessel, int dock, int recoveryCost)
+		public static Boat at(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
 		{
-			return new Boat(vessel, dock, recoveryCost);
+			return new Boat(vessel, dock, recoveryCost, teleportFocus);
 		}
 
 		/**
@@ -58,7 +62,7 @@ public final class SailingFleet
 		 */
 		public static Boat everywhere(SailingVessel vessel)
 		{
-			return new Boat(vessel, EVERYWHERE, UNAVAILABLE);
+			return new Boat(vessel, EVERYWHERE, UNAVAILABLE, 0);
 		}
 
 		/** Whether the boat can be boarded at {@code mooring}: it fits there and is moored there or can be brought. */
@@ -67,10 +71,16 @@ public final class SailingFleet
 			return mooring.fits(vessel) && boardingCost(mooring) != UNAVAILABLE;
 		}
 
+		/** Whether the boat is moored at {@code mooring}. */
+		public boolean mooredAt(SailingMooring mooring)
+		{
+			return dock != EVERYWHERE && mooring.dock() >= 0 && mooring.dock() == dock;
+		}
+
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
 		public int boardingCost(SailingMooring mooring)
 		{
-			if (dock == EVERYWHERE || mooring.dock() >= 0 && mooring.dock() == dock) return 0;
+			if (dock == EVERYWHERE || mooredAt(mooring)) return 0;
 			return mooring.shipwright() ? recoveryCost : UNAVAILABLE;
 		}
 	}
@@ -124,7 +134,8 @@ public final class SailingFleet
 			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.orEstimate(boat.getBaseSpeed())).withAreas(boat.getSeaAreas());
 			int cost = boat.getRecoveryCost();
 			boolean recoverable = cost > 0 && cost <= recoveryLimit;
-			boats.add(SailingFleet.Boat.at(vessel, boat.getDock(), recoverable ? cost : SailingFleet.UNAVAILABLE));
+			boats.add(SailingFleet.Boat.at(vessel, boat.getDock(), recoverable ? cost : SailingFleet.UNAVAILABLE,
+				boat.getTeleportFocus()));
 		}
 		return new SailingFleet(boats, aboardIn(state));
 	}

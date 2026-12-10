@@ -74,16 +74,16 @@ public class SailingService
 
 	/**
 	 * Boat slot 1's varbits: whether it is owned, its type, the dock it is moored at, then the option fitted in each
-	 * slot of the boat that decides where it may sail (see {@link #boat}). Each later slot's are {@link #SLOT_STRIDE}
+	 * slot of the boat that decides where it may sail (see {@link #boat}), and its teleport focus. Each later slot's are {@link #SLOT_STRIDE}
 	 * on from the slot before's.
 	 */
 	static final int[] SLOT_1_VARBITS = {VarbitID.SAILING_BOAT_1_OWNED, VarbitID.SAILING_BOAT_1_TYPE,
 		VarbitID.SAILING_BOAT_1_PORT, VarbitID.SAILING_BOAT_1_KEEL, VarbitID.SAILING_BOAT_1_HULL,
 		VarbitID.SAILING_BOAT_1_SAIL, VarbitID.SAILING_BOAT_1_STEERING, VarbitID.SAILING_BOAT_1_BRAZIER,
-		VarbitID.SAILING_BOAT_1_HOTSPOT_5, VarbitID.SAILING_BOAT_1_HOTSPOT_9};
+		VarbitID.SAILING_BOAT_1_HOTSPOT_5, VarbitID.SAILING_BOAT_1_HOTSPOT_9, VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS};
 	static final int SLOT_STRIDE = VarbitID.SAILING_BOAT_2_OWNED - VarbitID.SAILING_BOAT_1_OWNED, SLOTS = 5;
 	private static final int OWNED = 0, TYPE = 1, PORT = 2, KEEL = 3, HULL = 4, SAIL = 5, STEERING = 6, BRAZIER = 7,
-		HOTSPOT_5 = 8, HOTSPOT_9 = 9;
+		HOTSPOT_5 = 8, HOTSPOT_9 = 9, TELEPORT_FOCUS = 10;
 	/** The first keel and helm option, in each boat's option list, that resists crystals and kelp: adamant. */
 	private static final int ADAMANT_OPTION = 4;
 	/** A boat's port varbit when it isn't at a dock: it capsized, or it was bottled. */
@@ -128,7 +128,7 @@ public class SailingService
 			areas.add(SeaArea.FETID);
 		int hull = values[HULL];
 		return new SailingBoat(slot, type, values[PORT], areas, BoatSpeed.ofHull(hull),
-			recoveryCost(source, type, hull, values[PORT]));
+			recoveryCost(source, type, hull, values[PORT]), values[TELEPORT_FOCUS]);
 	}
 
 	/** The game's fee for recovering a boat, by script 9090, or -1 when it can't be read. */

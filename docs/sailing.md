@@ -71,6 +71,18 @@ says so: "Recover skiff (4,125 gp), then sail to X", where an ordinary leg says
 "Sail skiff to X", and a trip to a target at sea "Sail skiff to the target". Every sailing transport
 carries its boat and how to draw it (`Transport.getSailing`).
 
+**Boat spells.** A boat's teleport focus (`SAILING_BOAT_n_TELEPORT_FOCUS`)
+opens three more ways, each offered only if the account meets its
+requirements (Standard spellbook, Pandemonium, the Magic level), checked like
+any transport's:
+- *Summon Boat* (a basic focus or better, 56 Magic): the boat can be boarded at
+  any mooring it fits. Its label says "Summon skiff, then sail to X". It needs
+  the spell's runes, and takes 4 ticks more (an estimate).
+- *Teleport to Boat* (a greater focus, 67 Magic): a teleport from anywhere to
+  the land tile of the mooring where the boat is moored.
+- *Boat Portal* (a greater focus): the same, from the house's portal chamber,
+  if "Boat" is ticked in the Portal Nexus list.
+
 These transports are built when the account refreshes. They join the transport
 graph like any teleport or boat ride. So the A* heuristic already sees across
 the sea, and nothing extra is needed for land-to-land routes. The moorings'
