@@ -283,7 +283,7 @@ public final class TransportEligibility
 
 		TransportItems transportItems = transport.getItemRequirements();
 		return transportItems == null
-			|| transportItems.isSatisfiedBy(ownedItems, TransportItems.CURRENCIES, currencyThreshold,
+			|| transportItems.isSatisfiedBy(ownedItems, heldItems.carriedAndBanked(), TransportItems.CURRENCIES, currencyThreshold,
 				unlocksFor(transport));
 	}
 
@@ -295,7 +295,7 @@ public final class TransportEligibility
 	{
 		TransportItems transportItems = transport.getItemRequirements();
 		return transportItems == null
-			|| transportItems.isSatisfiedBy(carriedItems, TransportItems.CURRENCIES, Integer.MAX_VALUE,
+			|| transportItems.isSatisfiedBy(carriedItems, heldItems.carriedAndBanked(), TransportItems.CURRENCIES, Integer.MAX_VALUE,
 				unlocksFor(transport));
 	}
 
@@ -329,7 +329,7 @@ public final class TransportEligibility
 		boolean fullySupplied = true;
 		for (ItemRequirement req : transport.getItemRequirements().getRequirements())
 		{
-			if (playerSatisfies(req, carried, transportUnlocks))
+			if (playerSatisfies(req, carried, bankHas, transportUnlocks))
 			{
 				continue;
 			}
@@ -465,7 +465,7 @@ public final class TransportEligibility
 	 * it can never be covered by items, so it never contributes a pickup.
 	 */
 	private static boolean playerSatisfies(ItemRequirement req, Map<Integer, Integer> playerHas,
-		Set<Unlock> unlocks)
+		Map<Integer, Integer> bankHas, Set<Unlock> unlocks)
 	{
 		for (ItemRequirement.Branch branch : req.getBranches())
 		{
@@ -477,7 +477,7 @@ public final class TransportEligibility
 				}
 				continue;
 			}
-			if (findCovering(branch.getItemIds(), pickupQuantity(branch), Map.of(), playerHas) != -1)
+			if (findCovering(branch.getItemIds(), pickupQuantity(branch), playerHas, branch.isFromBank() ? bankHas : Map.of()) != -1)
 			{
 				return true;
 			}
@@ -584,7 +584,7 @@ public final class TransportEligibility
 		bankPouchRunes.forEach((runeId, amount) -> pouchAndBank.merge(runeId, amount, Integer::sum));
 		for (ItemRequirement req : transport.getItemRequirements().getRequirements())
 		{
-			if (playerSatisfies(req, playerHas, unlocks))
+			if (playerSatisfies(req, playerHas, bankHas, unlocks))
 			{
 				continue;
 			}

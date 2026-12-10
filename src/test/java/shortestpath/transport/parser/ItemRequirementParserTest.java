@@ -35,6 +35,19 @@ public class ItemRequirementParserTest
 	}
 
 	@Test
+	public void bankCoinsAreTakenFromTheBank()
+	{
+		ItemRequirement.Branch branch = new ItemRequirementParser().parse("BANK_COINS=4125")
+			.getRequirements().get(0).getBranches().get(0);
+		Assert.assertTrue(branch.isFromBank());
+		Assert.assertArrayEquals(new int[]{995}, branch.getItemIds());
+		Assert.assertEquals(4125, branch.getQuantity());
+		Assert.assertFalse(new ItemRequirementParser().parse("COINS=1")
+			.getRequirements().get(0).getBranches().get(0).isFromBank());
+		Assert.assertNull("only coins have a bank form", new ItemRequirementParser().parse("BANK_LAW_RUNE=1"));
+	}
+
+	@Test
 	public void zeroQuantityUnlockIsRejected()
 	{
 		assertRejected("UNLOCK_XERICS_HONOUR=0");

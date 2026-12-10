@@ -64,9 +64,9 @@ A boat can be boarded at the mooring where it is moored. It can also be boarded
 at a shipwright's mooring, if the recovery fee is within the
 "Boat Recovery Limit", taking 10 ticks more for the shipwright to bring it
 (`SailingMooring.RECOVER_TICKS`). The fee is an ordinary coins requirement on the
-transport, checked like any other transport's items: within the currency
-threshold, from the coins carried, or after a bank visit from the bank when
-bank visits are on and the teleportation item mode counts the bank. Its label
+transport, `BANK_COINS`, since the shipwright takes coins from the bank as
+well as the inventory: within the currency threshold, from the coins carried
+plus those in the bank, with no bank visit. Its label
 says so: "Recover skiff (4,125 gp), then sail to X", where an ordinary leg says
 "Sail skiff to X", and a trip to a target at sea "Sail skiff to the target". Every sailing transport
 carries its boat and how to draw it (`Transport.getSailing`).

@@ -35,14 +35,30 @@ public final class ItemRequirement
 		 * {@link #itemIds} is always {@code null}.
 		 */
 		private final Unlock unlock;
+		/** Whether the items may be in the bank as well as carried: {@code BANK_COINS}, as a shipwright takes coins from either. */
+		private final boolean fromBank;
 
+		/** An item branch: quantity of any of itemIds, or their staves or offhands. */
 		public Branch(int[] itemIds, int[] staffIds, int[] offhandIds, int quantity)
 		{
-			this(itemIds, staffIds, offhandIds, quantity, null);
+			this(itemIds, staffIds, offhandIds, quantity, null, false);
 		}
 
-		public Branch(int[] itemIds, int[] staffIds, int[] offhandIds, int quantity, Unlock unlock)
+		/** A branch met by declaring {@code unlock}. */
+		public static Branch unlock(Unlock unlock)
 		{
+			return new Branch(null, null, null, 1, unlock, false);
+		}
+
+		/** This branch, with its items taken from the bank as well as the inventory. */
+		public Branch fromBank()
+		{
+			return new Branch(itemIds, staffIds, offhandIds, quantity, unlock, true);
+		}
+
+		private Branch(int[] itemIds, int[] staffIds, int[] offhandIds, int quantity, Unlock unlock, boolean fromBank)
+		{
+			this.fromBank = fromBank;
 			this.itemIds = itemIds == null ? null : itemIds.clone();
 			this.staffIds = staffIds == null ? null : staffIds.clone();
 			this.offhandIds = offhandIds == null ? null : offhandIds.clone();

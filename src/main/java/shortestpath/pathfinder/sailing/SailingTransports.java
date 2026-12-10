@@ -14,7 +14,7 @@ import shortestpath.transport.*;
  * Sailing between moorings as ordinary transports: one from a mooring's land tile to another's for each boat of the
  * fleet that can be boarded there and has a stored leg ({@link SailingLegs}) between them, costing boarding, the leg
  * and docking. Every sailing transport is made by {@link #transport}: it carries its boat and how to draw it
- * ({@link Transport#getSailing}), and a boat a shipwright must bring needs the fee in coins, like any transport's items,
+ * ({@link Transport#getSailing}), and a boat a shipwright must bring needs the fee in coins, carried or in the bank,
  * as one summoned by the Summon Boat spell needs its runes. The boat spells are rows of {@code sailing/boat_spells.tsv},
  * and their Spellbook Swap twins generated from them; the tablets and capes that cast them are rows of
  * {@code boat_tablets.tsv} and {@code boat_items.tsv}. A row with a destination brings any boat, with or without a
@@ -86,7 +86,7 @@ public final class SailingTransports
 	// A shipwright bringing the boat to their mooring, for coins
 	private static Transport recovery(int coins)
 	{
-		return new Transport.TransportBuilder().itemRequirements("COINS=" + coins).duration(SailingMooring.RECOVER_TICKS)
+		return new Transport.TransportBuilder().itemRequirements("BANK_COINS=" + coins).duration(SailingMooring.RECOVER_TICKS)
 			.displayInfo(String.format("Recover Boat (%,d gp)", coins)).build();
 	}
 
