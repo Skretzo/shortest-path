@@ -17,8 +17,8 @@ import shortestpath.transport.*;
  * ({@link Transport#getSailing}), and a boat a shipwright must bring needs the fee in coins, like any transport's items,
  * as one summoned by the Summon Boat spell needs its runes. The boat spells are rows of {@code sailing/boat_spells.tsv},
  * and their Spellbook Swap twins generated from them; the tablets and capes that cast them are rows of
- * {@code boat_tablets.tsv} and {@code boat_items.tsv}. A Summon Boat row with a destination brings any boat, with or
- * without a teleport focus, to the mooring there, as the capes bring one to the Pandemonium.
+ * {@code boat_tablets.tsv} and {@code boat_items.tsv}. A row with a destination brings any boat, with or without a
+ * teleport focus, to the mooring there, as the capes bring one to the Pandemonium.
  */
 public final class SailingTransports
 {
@@ -27,8 +27,8 @@ public final class SailingTransports
 	private static final List<Transport> SPELLS = ResourceLoader.boatSpells();
 	/** Each way of casting Summon Boat (as itself, or through Spellbook Swap), and each of Teleport to Boat. */
 	static final List<Transport> SUMMONS = named("Summon Boat"), TELEPORTS = named("Teleport to Boat");
-	/** The ways of summoning a boat to one mooring, its land tile their destination, that need no focus. */
-	static final List<Transport> SUMMONS_TO = SUMMONS.stream().filter(summon -> summon.getDestination() != Transport.LOCATION_PERMUTATION)
+	/** The ways of bringing a boat to one mooring, its land tile their destination, that need no focus. */
+	static final List<Transport> SUMMONS_TO = SPELLS.stream().filter(spell -> spell.getDestination() != Transport.LOCATION_PERMUTATION)
 		.collect(Collectors.toList());
 	/**
 	 * What boarding a boat needs first, as a way of boarding it: nothing where it is moored, else a shipwright's
@@ -55,8 +55,7 @@ public final class SailingTransports
 		Predicate<Transport> allowed)
 	{
 		if (fleet.boats().isEmpty() || !stored.present()) return NONE;
-		List<Transport> summons = SUMMONS.stream().filter(summon -> !SUMMONS_TO.contains(summon)).filter(allowed)
-			.collect(Collectors.toList());
+		List<Transport> summons = SUMMONS.stream().filter(allowed).collect(Collectors.toList());
 		List<Transport> summonsTo = SUMMONS_TO.stream().filter(allowed).collect(Collectors.toList());
 		Map<Integer, Transport> recoveries = new HashMap<>();
 		Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings = new LinkedHashMap<>();
@@ -91,10 +90,11 @@ public final class SailingTransports
 			.displayInfo(String.format("Recover Boat (%,d gp)", coins)).build();
 	}
 
-	// The boat spells whose display info ends with name
+	// The boat spells, with no destination of their own, whose display info ends with name
 	private static List<Transport> named(String name)
 	{
-		return SPELLS.stream().filter(spell -> spell.getDisplayInfo().endsWith(name)).collect(Collectors.toList());
+		return SPELLS.stream().filter(spell -> spell.getDestination() == Transport.LOCATION_PERMUTATION
+			&& spell.getDisplayInfo().endsWith(name)).collect(Collectors.toList());
 	}
 
 	// Teleporting to a boat moored at landTile: by each Teleport to Boat, and by the house's boat portal

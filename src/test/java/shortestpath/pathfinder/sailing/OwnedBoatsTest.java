@@ -372,7 +372,8 @@ public class OwnedBoatsTest
 			assertEquals(pandemonium.landTile(), transport.getOrigin());
 			ways.add(transport.getDisplayInfo().replaceAll(" to [^,]*$", " to X"));
 		}
-		assertEquals(Set.of("Sailing cape: Summon skiff, then sail to X", "Max cape: Summon skiff, then sail to X"), ways);
+		assertEquals(Set.of("Sailing cape: Teleport boat to the Pandemonium, then sail to X",
+			"Max cape: Features: Teleport skiff (Pandemonium), then sail to X"), ways);
 	}
 
 	// The boat spells offered for a skiff with a greater focus moored at Catherby, cast from spellbook with the runes of
