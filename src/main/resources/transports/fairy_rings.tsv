@@ -111,8 +111,8 @@
 	2900 3111 0					5	D K P
 	3129 3496 0					5	D K R
 	2744 3719 0					5	D K S
-# Grimstone. The game lets a player who has visited Grimstone use it; the client can't see that, so require D L P in the travel log (FAIRYRINGS_LOG_DLP)							
-	2926 10455 0				18313=1	5	D L P
+# Grimstone, once visited (GRIMSTONE_VISITED)							
+	2926 10455 0				19564=1	5	D L P
 	3423 3016 0					5	D L Q
 	2213 3099 0					5	D L R
 	3447 9824 0			In Search of the Myreque		5	D L S

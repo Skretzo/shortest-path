@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -71,8 +72,10 @@ public class TransportCountingTest
 				{
 					continue;
 				}
-				String[] cols = line.split("\t", -1);
-				assertEquals("expected 8 columns: " + line, 8, cols.length);
+				// Trimming drops an empty last column (Varbits)
+				String[] cols = Arrays.copyOf(line.split("\t", -1), 9);
+				assertTrue("expected 8 or 9 columns: " + line, cols[7] != null);
+				if (cols[8] == null) cols[8] = "";
 				if (cols[0].equals(mos) || cols[1].equals(mos))
 				{
 					continue;
@@ -100,6 +103,7 @@ public class TransportCountingTest
 			assertEquals("menu for " + key, full[2], half[2]);
 			assertEquals("skills for " + key, full[5], half[5]);
 			assertEquals("duration for " + key, full[6], half[6]);
+			assertEquals("varbits for " + key, full[8], half[8]);
 
 			Set<String> halfQuests = splitList(half[4]);
 			Set<String> expectedQuests = splitList(full[4]);
