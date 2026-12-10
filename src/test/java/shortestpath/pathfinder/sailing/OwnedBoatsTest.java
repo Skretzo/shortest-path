@@ -317,31 +317,55 @@ public class OwnedBoatsTest
 	@Test
 	public void aLunarCasterSummonsAndTeleportsThroughSpellbookSwap()
 	{
+		Map<String, Integer> standard = boatSpells(0, true), lunar = boatSpells(2, true);
+		String summon = "Summon skiff, then sail to X", swap = "Spellbook Swap (Standard): ";
+		// On the Standard spellbook the spells are cast as they are; on Lunar only through Spellbook Swap
+		assertEquals(Set.of(summon, "Teleport to Boat"), standard.keySet());
+		assertEquals(Set.of(swap + summon, swap + "Teleport to Boat"), lunar.keySet());
+		// The swap is cast first: 4 ticks more
+		assertEquals(standard.get(summon) + 4, (int) lunar.get(swap + summon));
+		assertEquals(standard.get("Teleport to Boat") + 4, (int) lunar.get(swap + "Teleport to Boat"));
+	}
+
+	@Test
+	public void aLunarCasterWithoutSpellbookSwapHasNoBoatSpells()
+	{
+		assertTrue(boatSpells(2, false).isEmpty());
+	}
+
+	// The boat spells offered for a skiff with a greater focus moored at Catherby, cast from spellbook with the runes of
+	// either way carried and useSpellbookSwap as given: each teleport to the boat, and each summoning to Port Sarim to
+	// sail its first stored leg (as "then sail to X"), by label, with its duration
+	private Map<String, Integer> boatSpells(int spellbook, boolean useSpellbookSwap)
+	{
+		config.set("useSpellbookSwap", useSpellbookSwap);
 		pathfinderConfig = new TestPathfinderConfig(client, config, net.runelite.api.QuestState.FINISHED, false, true);
 		recoverableSkiff(0);
 		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(shortestpath.sailing.SailingBoat.GREATER_FOCUS);
-		when(client.getVarbitValue(VarbitID.SPELLBOOK)).thenReturn(2);
+		when(client.getVarbitValue(VarbitID.SPELLBOOK)).thenReturn(spellbook);
 		ItemContainer inventory = mock(ItemContainer.class);
 		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
 			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100)});
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
 		pathfinderConfig.refresh();
 
-		// On the Lunar spellbook, the boat is summoned elsewhere only through Spellbook Swap, with its runes and ticks
-		List<Transport> sailing = sailing(BankVisitState.CARRIED);
-		assertTrue(sailing.stream().anyMatch(transport -> transport.getDisplayInfo() != null
-			&& transport.getDisplayInfo().startsWith("Spellbook Swap (Standard): Summon skiff, then sail to")));
-		assertTrue(sailing.stream().noneMatch(transport -> transport.getDisplayInfo() != null
-			&& transport.getDisplayInfo().startsWith("Summon skiff")));
-		// And teleported to only through it
-		Set<String> teleports = new HashSet<>();
+		Map<String, Integer> spells = new HashMap<>();
+		int portSarim = mooring("Port Sarim").landTile(), catherby = mooring("Catherby").landTile();
+		Integer leg = null;
+		for (Transport transport : sailing(BankVisitState.CARRIED))
+		{
+			if (transport.getOrigin() != portSarim || !transport.getDisplayInfo().contains("Summon")) continue;
+			if (leg == null) leg = transport.getDestination();
+			if (transport.getDestination() == leg)
+				spells.put(transport.getDisplayInfo().replaceAll(" to [^,]*$", " to X"), transport.getDuration());
+		}
 		for (Transport transport : pathfinderConfig.getTransportAvailability(BankVisitState.CARRIED).getUsableTeleports())
-			if (transport.getDisplayInfo() != null && transport.getDisplayInfo().contains("Teleport to Boat"))
-			{
-				assertEquals(mooring("Catherby").landTile(), transport.getDestination());
-				teleports.add(transport.getDisplayInfo());
-			}
-		assertEquals(Set.of("Spellbook Swap (Standard): Teleport to Boat"), teleports);
+		{
+			if (transport.getDisplayInfo() == null || !transport.getDisplayInfo().endsWith("Teleport to Boat")) continue;
+			assertEquals(catherby, transport.getDestination());
+			spells.put(transport.getDisplayInfo(), transport.getDuration());
+		}
+		return spells;
 	}
 
 	@Test
