@@ -18,7 +18,7 @@
 1455 2968 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=1800	Song of the Elves		6	A: Prifddinas	
 1455 2968 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2200	The Red Reef		6	K: Red Rock	
 1455 2968 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=3000	Pandemonium		6	I: The Pandemonium	
-1455 2968 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400	Troubled Tortugans		6	J: The Summer Shore	
+1455 2968 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400			6	J: The Summer Shore	18321>11
 								
 # Brimhaven								
 2760 3238 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2500	Children of the Sun		6	E: Aldarin	
@@ -40,7 +40,7 @@
 2760 3238 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1900	The Red Reef		6	K: Red Rock	
 2760 3238 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2500	Children of the Sun		6	F: Sunset Coast	
 2760 3238 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=400	Pandemonium		6	I: The Pandemonium	
-2760 3238 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1900	Troubled Tortugans		6	J: The Summer Shore	
+2760 3238 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1900			6	J: The Summer Shore	18321>11
 								
 # Catherby								
 2792 3414 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2500	Children of the Sun		6	E: Aldarin	
@@ -62,7 +62,7 @@
 2792 3414 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2000	The Red Reef		6	K: Red Rock	
 2792 3414 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2500	Children of the Sun		6	F: Sunset Coast	
 2792 3414 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1200	Pandemonium		6	I: The Pandemonium	
-2792 3414 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2000	Troubled Tortugans		6	J: The Summer Shore	
+2792 3414 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2000			6	J: The Summer Shore	18321>11
 								
 # Civitas illa Fortis								
 1743 3136 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=600	Children of the Sun		6	E: Aldarin	
@@ -84,7 +84,7 @@
 1743 3136 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2000	The Red Reef		6	K: Red Rock	
 1743 3136 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=500	Children of the Sun		6	F: Sunset Coast	
 1743 3136 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=2800	Pandemonium		6	I: The Pandemonium	
-1743 3136 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2200	Troubled Tortugans		6	J: The Summer Shore	
+1743 3136 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2200			6	J: The Summer Shore	18321>11
 								
 # Corsair Cove								
 2589 2851 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2100	Children of the Sun		6	E: Aldarin	
@@ -106,7 +106,7 @@
 2589 2851 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1500	The Red Reef		6	K: Red Rock	
 2589 2851 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2100	Children of the Sun		6	F: Sunset Coast	
 2589 2851 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=800	Pandemonium		6	I: The Pandemonium	
-2589 2851 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600	Troubled Tortugans		6	J: The Summer Shore	
+2589 2851 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600			6	J: The Summer Shore	18321>11
 								
 # Deepfin Point								
 1943 2757 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1200	Children of the Sun		6	E: Aldarin	
@@ -128,7 +128,7 @@
 1943 2757 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1400	The Red Reef		6	K: Red Rock	
 1943 2757 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1200	Children of the Sun		6	F: Sunset Coast	
 1943 2757 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=2800	Pandemonium		6	I: The Pandemonium	
-1943 2757 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1800	Troubled Tortugans		6	J: The Summer Shore	
+1943 2757 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1800			6	J: The Summer Shore	18321>11
 								
 # Shipyard								
 3001 3032 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=3100	Children of the Sun		6	E: Aldarin	
@@ -150,7 +150,7 @@
 3001 3032 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1600	The Red Reef		6	K: Red Rock	
 3001 3032 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=3100	Children of the Sun		6	F: Sunset Coast	
 3001 3032 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=200	Pandemonium		6	I: The Pandemonium	
-3001 3032 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600	Troubled Tortugans		6	J: The Summer Shore	
+3001 3032 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600			6	J: The Summer Shore	18321>11
 								
 # Land's End								
 1496 3403 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=900	Children of the Sun		6	E: Aldarin	
@@ -170,7 +170,7 @@
 1496 3403 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2200	The Red Reef		6	K: Red Rock	
 1496 3403 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=900	Children of the Sun		6	F: Sunset Coast	
 1496 3403 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=2600	Pandemonium		6	I: The Pandemonium	
-1496 3403 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400	Troubled Tortugans		6	J: The Summer Shore	
+1496 3403 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400			6	J: The Summer Shore	18321>11
 								
 # Mos Le'Harmless								
 3671 2931 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2350	Children of the Sun		6	E: Aldarin	
@@ -191,7 +191,7 @@
 3671 2931 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1000	The Red Reef		6	K: Red Rock	
 3671 2931 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2350	Children of the Sun		6	F: Sunset Coast	
 3671 2931 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=500	Pandemonium		6	I: The Pandemonium	
-3671 2931 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900	Troubled Tortugans		6	J: The Summer Shore	
+3671 2931 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900			6	J: The Summer Shore	18321>11
 								
 # Musa Point								
 2954 3158 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=3000	Children of the Sun		6	E: Aldarin	
@@ -211,7 +211,7 @@
 2954 3158 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=4400	Song of the Elves		6	A: Prifddinas	
 2954 3158 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1700	The Red Reef		6	K: Red Rock	
 2954 3158 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=3000	Children of the Sun		6	F: Sunset Coast	
-2954 3158 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1700	Troubled Tortugans		6	J: The Summer Shore	
+2954 3158 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1700			6	J: The Summer Shore	18321>11
 								
 # Port Khazard								
 2674 3144 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2300	Children of the Sun		6	E: Aldarin	
@@ -233,7 +233,7 @@
 2674 3144 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1800	The Red Reef		6	K: Red Rock	
 2674 3144 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2300	Children of the Sun		6	F: Sunset Coast	
 2674 3144 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=700	Pandemonium		6	I: The Pandemonium	
-2674 3144 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1800	Troubled Tortugans		6	J: The Summer Shore	
+2674 3144 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1800			6	J: The Summer Shore	18321>11
 								
 # Port Phasmatys								
 3702 3503 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=4500	Children of the Sun		6	E: Aldarin	
@@ -254,7 +254,7 @@
 3702 3503 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2200	The Red Reef		6	K: Red Rock	
 3702 3503 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=4500	Children of the Sun		6	F: Sunset Coast	
 3702 3503 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1000	Pandemonium		6	I: The Pandemonium	
-3702 3503 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2000	Troubled Tortugans		6	J: The Summer Shore	
+3702 3503 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2000			6	J: The Summer Shore	18321>11
 								
 # Port Piscarilius								
 1808 3679 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1100	Children of the Sun		6	E: Aldarin	
@@ -274,7 +274,7 @@
 1808 3679 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2400	The Red Reef		6	K: Red Rock	
 1808 3679 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1100	Children of the Sun		6	F: Sunset Coast	
 1808 3679 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=2400	Pandemonium		6	I: The Pandemonium	
-1808 3679 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2600	Troubled Tortugans		6	J: The Summer Shore	
+1808 3679 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2600			6	J: The Summer Shore	18321>11
 								
 # Port Roberts								
 1871 3309 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1400	Children of the Sun		6	E: Aldarin	
@@ -296,7 +296,7 @@
 1871 3309 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2000	The Red Reef		6	K: Red Rock	
 1871 3309 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1400	Children of the Sun		6	F: Sunset Coast	
 1871 3309 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=3600	Pandemonium		6	I: The Pandemonium	
-1871 3309 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2500	Troubled Tortugans		6	J: The Summer Shore	
+1871 3309 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2500			6	J: The Summer Shore	18321>11
 								
 # Port Sarim								
 3038 3192 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=3100	Children of the Sun		6	E: Aldarin	
@@ -314,7 +314,7 @@
 3038 3192 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=4800	Song of the Elves		6	A: Prifddinas	
 3038 3192 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1700	The Red Reef		6	K: Red Rock	
 3038 3192 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=3100	Children of the Sun		6	F: Sunset Coast	
-3038 3192 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1700	Troubled Tortugans		6	J: The Summer Shore	
+3038 3192 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1700			6	J: The Summer Shore	18321>11
 								
 # Port Tyras								
 2142 3122 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=3200	Children of the Sun		6	E: Aldarin	
@@ -336,7 +336,7 @@
 2142 3122 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=3200	The Red Reef		6	K: Red Rock	
 2142 3122 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=3200	Children of the Sun		6	F: Sunset Coast	
 2142 3122 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=3200	Pandemonium		6	I: The Pandemonium	
-2142 3122 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=3200	Troubled Tortugans		6	J: The Summer Shore	
+2142 3122 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=3200			6	J: The Summer Shore	18321>11
 								
 # Prifddinas								
 2157 3330 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1800	Children of the Sun		6	E: Aldarin	
@@ -358,7 +358,7 @@
 2157 3330 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2000	The Red Reef		6	K: Red Rock	
 2157 3330 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1800	Children of the Sun		6	F: Sunset Coast	
 2157 3330 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=3800	Pandemonium		6	I: The Pandemonium	
-2157 3330 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2200	Troubled Tortugans		6	J: The Summer Shore	
+2157 3330 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2200			6	J: The Summer Shore	18321>11
 								
 # Red Rock								
 2805 2502 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2200	Children of the Sun		6	E: Aldarin	
@@ -380,7 +380,7 @@
 2805 2502 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=2000	Song of the Elves		6	A: Prifddinas	
 2805 2502 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2200	Children of the Sun		6	F: Sunset Coast	
 2805 2502 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1600	Pandemonium		6	I: The Pandemonium	
-2805 2502 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000	Troubled Tortugans		6	J: The Summer Shore	
+2805 2502 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000			6	J: The Summer Shore	18321>11
 								
 # Sunset Coast								
 1514 2971 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=2500			6	1: Brimhaven	
@@ -401,7 +401,7 @@
 1514 2971 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=1800	Song of the Elves		6	A: Prifddinas	
 1514 2971 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=2200	The Red Reef		6	K: Red Rock	
 1514 2971 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=3000	Pandemonium		6	I: The Pandemonium	
-1514 2971 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400	Troubled Tortugans		6	J: The Summer Shore	
+1514 2971 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=2400			6	J: The Summer Shore	18321>11
 								
 # The Pandemonium								
 3064 2999 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=3000	Children of the Sun		6	E: Aldarin	
@@ -421,7 +421,7 @@
 3064 2999 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=3800	Song of the Elves		6	A: Prifddinas	
 3064 2999 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1600	The Red Reef		6	K: Red Rock	
 3064 2999 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=3000	Children of the Sun		6	F: Sunset Coast	
-3064 2999 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600	Troubled Tortugans		6	J: The Summer Shore	
+3064 2999 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600			6	J: The Summer Shore	18321>11
 								
 # The Summer Shore								
 3189 2369 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2400	Children of the Sun		6	E: Aldarin	
@@ -463,7 +463,7 @@
 1455 2968 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=900	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 1455 2968 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1100	The Red Reef;Cabin Fever		6	K: Red Rock	
 1455 2968 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1500	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1455 2968 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1455 2968 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Cabin Fever		6	J: The Summer Shore	18321>11
 2760 3238 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1250	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2760 3238 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=240	Cabin Fever		6	2: Catherby	
 2760 3238 0	1743 3136 0	Charter Trader Crewmember 1330	COINS=1200	Children of the Sun;Cabin Fever		6	D: Civitas illa Fortis	
@@ -482,7 +482,7 @@
 2760 3238 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=950	The Red Reef;Cabin Fever		6	K: Red Rock	
 2760 3238 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1250	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2760 3238 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=200	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2760 3238 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=950	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2760 3238 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=950	Cabin Fever		6	J: The Summer Shore	18321>11
 2792 3414 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1250	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2792 3414 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=240	Cabin Fever		6	1: Brimhaven	
 2792 3414 0	1743 3136 0	Charter Trader Crewmember 1330	COINS=1200	Children of the Sun;Cabin Fever		6	D: Civitas illa Fortis	
@@ -501,7 +501,7 @@
 2792 3414 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1000	The Red Reef;Cabin Fever		6	K: Red Rock	
 2792 3414 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1250	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2792 3414 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=600	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2792 3414 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2792 3414 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	J: The Summer Shore	18321>11
 1743 3136 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=300	Children of the Sun;Cabin Fever		6	E: Aldarin	
 1743 3136 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1200	Cabin Fever		6	1: Brimhaven	
 1743 3136 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1200	Cabin Fever		6	2: Catherby	
@@ -520,7 +520,7 @@
 1743 3136 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1000	The Red Reef;Cabin Fever		6	K: Red Rock	
 1743 3136 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=250	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 1743 3136 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1400	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1743 3136 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1100	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1743 3136 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1100	Cabin Fever		6	J: The Summer Shore	18321>11
 2589 2851 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1050	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2589 2851 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=340	Cabin Fever		6	1: Brimhaven	
 2589 2851 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=500	Cabin Fever		6	2: Catherby	
@@ -539,7 +539,7 @@
 2589 2851 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=750	The Red Reef;Cabin Fever		6	K: Red Rock	
 2589 2851 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1050	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2589 2851 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=400	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2589 2851 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2589 2851 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	J: The Summer Shore	18321>11
 1943 2757 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=600	Children of the Sun;Cabin Fever		6	E: Aldarin	
 1943 2757 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	1: Brimhaven	
 1943 2757 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1100	Cabin Fever		6	2: Catherby	
@@ -558,7 +558,7 @@
 1943 2757 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=700	The Red Reef;Cabin Fever		6	K: Red Rock	
 1943 2757 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=600	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 1943 2757 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1400	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1943 2757 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1943 2757 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900	Cabin Fever		6	J: The Summer Shore	18321>11
 3001 3032 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1550	Children of the Sun;Cabin Fever		6	E: Aldarin	
 3001 3032 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=200	Cabin Fever		6	1: Brimhaven	
 3001 3032 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	2: Catherby	
@@ -577,7 +577,7 @@
 3001 3032 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=800	The Red Reef;Cabin Fever		6	K: Red Rock	
 3001 3032 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1550	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 3001 3032 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=100	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-3001 3032 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+3001 3032 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	J: The Summer Shore	18321>11
 1496 3403 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=450	Children of the Sun;Cabin Fever		6	E: Aldarin	
 1496 3403 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1100	Cabin Fever		6	1: Brimhaven	
 1496 3403 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1100	Cabin Fever		6	2: Catherby	
@@ -594,7 +594,7 @@
 1496 3403 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1100	The Red Reef;Cabin Fever		6	K: Red Rock	
 1496 3403 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=450	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 1496 3403 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1300	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1496 3403 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1496 3403 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Cabin Fever		6	J: The Summer Shore	18321>11
 2954 3158 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1500	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2954 3158 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=240	Cabin Fever		6	1: Brimhaven	
 2954 3158 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=240	Cabin Fever		6	2: Catherby	
@@ -611,7 +611,7 @@
 2954 3158 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=2200	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 2954 3158 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=850	The Red Reef;Cabin Fever		6	K: Red Rock	
 2954 3158 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1500	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
-2954 3158 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=850	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2954 3158 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=850	Cabin Fever		6	J: The Summer Shore	18321>11
 2674 3144 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1150	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2674 3144 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=200	Cabin Fever		6	1: Brimhaven	
 2674 3144 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	2: Catherby	
@@ -630,7 +630,7 @@
 2674 3144 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=900	The Red Reef;Cabin Fever		6	K: Red Rock	
 2674 3144 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1150	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2674 3144 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=350	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2674 3144 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2674 3144 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=900	Cabin Fever		6	J: The Summer Shore	18321>11
 3702 3503 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=2250	Children of the Sun;Cabin Fever		6	E: Aldarin	
 3702 3503 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1450	Cabin Fever		6	1: Brimhaven	
 3702 3503 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1750	Cabin Fever		6	2: Catherby	
@@ -649,7 +649,7 @@
 3702 3503 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1100	The Red Reef;Cabin Fever		6	K: Red Rock	
 3702 3503 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=2250	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 3702 3503 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=500	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-3702 3503 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+3702 3503 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	J: The Summer Shore	18321>11
 1808 3679 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=550	Children of the Sun;Cabin Fever		6	E: Aldarin	
 1808 3679 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	1: Brimhaven	
 1808 3679 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	2: Catherby	
@@ -666,7 +666,7 @@
 1808 3679 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1200	The Red Reef;Cabin Fever		6	K: Red Rock	
 1808 3679 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=550	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 1808 3679 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1200	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1808 3679 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1300	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1808 3679 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1300	Cabin Fever		6	J: The Summer Shore	18321>11
 1871 3309 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=700	Children of the Sun;Cabin Fever		6	E: Aldarin	
 1871 3309 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1600	Cabin Fever		6	1: Brimhaven	
 1871 3309 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1700	Cabin Fever		6	2: Catherby	
@@ -685,7 +685,7 @@
 1871 3309 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1000	The Red Reef;Cabin Fever		6	K: Red Rock	
 1871 3309 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=700	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 1871 3309 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1800	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1871 3309 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1250	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1871 3309 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1250	Cabin Fever		6	J: The Summer Shore	18321>11
 3038 3192 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1550	Children of the Sun;Cabin Fever		6	E: Aldarin	
 3038 3192 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	1: Brimhaven	
 3038 3192 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=500	Cabin Fever		6	2: Catherby	
@@ -700,7 +700,7 @@
 3038 3192 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=2400	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 3038 3192 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=850	The Red Reef;Cabin Fever		6	K: Red Rock	
 3038 3192 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1550	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
-3038 3192 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=850	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+3038 3192 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=850	Cabin Fever		6	J: The Summer Shore	18321>11
 2142 3122 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1600	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2142 3122 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1600	Cabin Fever		6	1: Brimhaven	
 2142 3122 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1600	Cabin Fever		6	2: Catherby	
@@ -719,7 +719,7 @@
 2142 3122 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1600	The Red Reef;Cabin Fever		6	K: Red Rock	
 2142 3122 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1600	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2142 3122 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1600	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2142 3122 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2142 3122 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1600	Cabin Fever		6	J: The Summer Shore	18321>11
 2157 3330 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=900	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2157 3330 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1725	Cabin Fever		6	1: Brimhaven	
 2157 3330 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1780	Cabin Fever		6	2: Catherby	
@@ -738,7 +738,7 @@
 2157 3330 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1000	The Red Reef;Cabin Fever		6	K: Red Rock	
 2157 3330 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=900	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2157 3330 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1900	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2157 3330 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1100	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2157 3330 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1100	Cabin Fever		6	J: The Summer Shore	18321>11
 2805 2502 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1100	Children of the Sun;Cabin Fever		6	E: Aldarin	
 2805 2502 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=950	Cabin Fever		6	1: Brimhaven	
 2805 2502 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	2: Catherby	
@@ -757,7 +757,7 @@
 2805 2502 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=1000	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 2805 2502 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1100	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
 2805 2502 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=800	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-2805 2502 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=500	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+2805 2502 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=500	Cabin Fever		6	J: The Summer Shore	18321>11
 1514 2971 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=1250	Cabin Fever		6	1: Brimhaven	
 1514 2971 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1250	Cabin Fever		6	2: Catherby	
 1514 2971 0	1743 3136 0	Charter Trader Crewmember 1330	COINS=250	Children of the Sun;Cabin Fever		6	D: Civitas illa Fortis	
@@ -775,7 +775,7 @@
 1514 2971 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=900	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 1514 2971 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=1100	The Red Reef;Cabin Fever		6	K: Red Rock	
 1514 2971 0	3064 2999 0	Charter Trader Crewmember 1330	COINS=1500	Pandemonium;Cabin Fever		6	I: The Pandemonium	
-1514 2971 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+1514 2971 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=1200	Cabin Fever		6	J: The Summer Shore	18321>11
 3064 2999 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1500	Children of the Sun;Cabin Fever		6	E: Aldarin	
 3064 2999 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=200	Cabin Fever		6	1: Brimhaven	
 3064 2999 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=600	Cabin Fever		6	2: Catherby	
@@ -792,7 +792,7 @@
 3064 2999 0	2157 3330 0	Charter Trader Crewmember 1330	COINS=1900	Song of the Elves;Cabin Fever		6	A: Prifddinas	
 3064 2999 0	2805 2502 0	Charter Trader Crewmember 1330	COINS=800	The Red Reef;Cabin Fever		6	K: Red Rock	
 3064 2999 0	1514 2971 0	Charter Trader Crewmember 1330	COINS=1500	Children of the Sun;Cabin Fever		6	F: Sunset Coast	
-3064 2999 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Troubled Tortugans;Cabin Fever		6	J: The Summer Shore	
+3064 2999 0	3189 2369 0	Charter Trader Crewmember 1330	COINS=800	Cabin Fever		6	J: The Summer Shore	18321>11
 3189 2369 0	1455 2968 0	Charter Trader Crewmember 1330	COINS=1200	Children of the Sun;Cabin Fever		6	E: Aldarin	
 3189 2369 0	2760 3238 0	Charter Trader Crewmember 1330	COINS=950	Cabin Fever		6	1: Brimhaven	
 3189 2369 0	2792 3414 0	Charter Trader Crewmember 1330	COINS=1000	Cabin Fever		6	2: Catherby	
