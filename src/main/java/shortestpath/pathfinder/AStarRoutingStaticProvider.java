@@ -56,7 +56,7 @@ public final class AStarRoutingStaticProvider implements Supplier<RoutingStatic>
 			try (InputStream layer = layerSource.get())
 			{
 				// The moorings are joined by the sea
-				routingStatic = RoutingStaticLoader.build(collision.get(), transports, SailingMoorings.landTiles(),
+				routingStatic = RoutingStaticLoader.build(collision.get(), transports, SailingMoorings.boardingTiles(),
 					banks == null ? Set.of() : banks, layer);
 			}
 			log.debug("Loaded A* routing data in {} ms: {} search tiles, {} sites",

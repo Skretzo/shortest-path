@@ -71,7 +71,7 @@ public final class SailingFleet
 		public int boardingCost(SailingMooring mooring)
 		{
 			if (dock == EVERYWHERE || mooring.dock() >= 0 && mooring.dock() == dock) return 0;
-			return mooring.shipwright() ? recoveryCost : UNAVAILABLE;
+			return mooring.shipwright() != -1 ? recoveryCost : UNAVAILABLE;
 		}
 	}
 

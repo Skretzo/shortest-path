@@ -21,7 +21,7 @@ data it reads is described in [collision-map.md](collision-map.md).
   - its Sailing level and quest requirements;
   - which boat kinds fit;
   - the game's dock id;
-  - whether a shipwright works there.
+  - where a shipwright works there, if one does, and the walk from them to the gangplank.
 
   A boat can cast off or dock anywhere in a 17 × 17 box around the berth
   (`SailingMooring.DOCKING_RANGE`).
@@ -63,7 +63,11 @@ the leg's ticks, plus docking.
 A boat can be boarded at the mooring where it is moored. It can also be boarded
 at a shipwright's mooring, if the recovery fee is within the
 "Boat Recovery Limit", taking 10 ticks more for the shipwright to bring it
-(`SailingMooring.RECOVER_TICKS`). The fee is an ordinary coins requirement on the
+(`SailingMooring.RECOVER_TICKS`). That transport starts where the player talks
+to the shipwright, and its time includes the walk to the gangplank. Once the fee
+is paid, the boat's port varbit moves it to that mooring, and the route is
+recalculated as for any change to the boats: it walks to the gangplank and
+boards the boat moored there. The fee is an ordinary coins requirement on the
 transport, checked like any other transport's items: within the currency
 threshold, from the coins carried, or after a bank visit from the bank when
 bank visits are on and the teleportation item mode counts the bank. Its label

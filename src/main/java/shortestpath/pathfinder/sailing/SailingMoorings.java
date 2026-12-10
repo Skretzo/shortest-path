@@ -15,20 +15,26 @@ public final class SailingMoorings
 	// Loaded with the class, once
 	private static final List<SailingMooring> ALL = load();
 	private static final Map<Integer, SailingMooring> BY_LAND = new HashMap<>();
+	private static final Set<Integer> BOARDING = new HashSet<>();
 
 	static
 	{
-		for (SailingMooring mooring : ALL) BY_LAND.putIfAbsent(mooring.landTile(), mooring);
+		for (SailingMooring mooring : ALL)
+		{
+			BY_LAND.putIfAbsent(mooring.landTile(), mooring);
+			BOARDING.add(mooring.landTile());
+			if (mooring.shipwright() != -1) BOARDING.add(mooring.shipwright());
+		}
 	}
 
 	private SailingMoorings()
 	{
 	}
 
-	/** The land tiles of the moorings, where boats are boarded and left. */
-	public static Set<Integer> landTiles()
+	/** Where boats are boarded and left: the moorings' land tiles, and where shipwrights bring boats from. */
+	public static Set<Integer> boardingTiles()
 	{
-		return BY_LAND.keySet();
+		return BOARDING;
 	}
 
 	/** The mooring whose land tile is {@code landTile}, or {@code null}. */
@@ -70,12 +76,13 @@ public final class SailingMoorings
 			{
 				if (!kind.isBlank()) kinds.add(SailingVessel.Kind.valueOf(kind.trim()));
 			}
-			String dock = row.get("Dock");
+			String dock = row.get("Dock"), shipwright = row.get("Shipwright");
 			moorings.add(new SailingMooring(moorings.size(), row.get("Name"), points.parse(row.get("Land")),
 				points.parse(row.get("Berth")),
 				new DestinationRequirements(skills.parse(row.get("Skills")), quests.parse(row.get("Quests")),
 					varbits.parse(row.get("Varbits")), null), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
-				"yes".equals(row.get("Shipwright"))));
+				shipwright.isEmpty() ? -1 : points.parse(shipwright),
+				shipwright.isEmpty() ? 0 : Integer.parseInt(row.get("ShipwrightWalk"))));
 		}
 		return List.copyOf(moorings);
 	}

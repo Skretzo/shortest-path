@@ -412,6 +412,26 @@ public class SailingServiceTest
 	}
 
 	@Test
+	public void aBoatBroughtToAnotherDockInvalidatesTheRoute()
+	{
+		// A shipwright's recovery or a summon moves the boat: the route recalculates from where the player is
+		stubVarbits(0, 192, 384, 96);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_OWNED)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TYPE)).thenReturn(1);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT)).thenReturn(6);
+		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+		SailingService service = SailingTestServices.forTesting(client, coordinator);
+		service.refresh(source());
+
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT)).thenReturn(0);
+		service.onVarbitChanged(VarbitID.SAILING_BOAT_1_PORT);
+
+		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
+		verify(coordinator).sailingChanged(captor.capture(), anyInt());
+		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+	}
+
+	@Test
 	public void boardingDeclaresARouteInvalidatingFact()
 	{
 		stubVarbits(0, 192, 384, 96);
