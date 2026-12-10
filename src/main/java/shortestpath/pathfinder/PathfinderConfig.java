@@ -851,10 +851,11 @@ public class PathfinderConfig
 		SailingFleet fleet = sailingFleet();
 		// Without boats, the stored legs aren't loaded and the moorings aren't checked
 		sailingTransports = fleet.boats().isEmpty() ? SailingTransports.NONE
-			: SailingTransports.of(fleet, usableMoorings(), SeaFlags.of(getMap()).legs());
+			: SailingTransports.of(fleet, usableMoorings(), SeaFlags.of(getMap()).legs(),
+				transport -> requirements.gates(transport) == RejectionReason.NONE);
 		TransportAvailability.Builder withoutBank = new TransportAvailability.Builder(allTransports.length);
 		TransportAvailability.Builder withBank = new TransportAvailability.Builder(allTransports.length);
-		// Sailing between moorings: a shipwright's fee is coins, had or not like any transport's items
+		// Sailing, and teleporting to a boat: a shipwright's fee and a spell's runes are items like any transport's
 		for (Transport transport : sailingTransports.all())
 		{
 			if (eligibility.usable(transport, BankVisitState.CARRIED)) withoutBank.add(transport);

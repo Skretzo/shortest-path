@@ -56,14 +56,11 @@ public final class ResourceLoader
 	{
 	}
 
-	private static void addTransports(
-		Map<Integer, Set<Transport>> transports, String path, TransportType transportType,
-		int radiusThreshold)
+	private static String contents(String path)
 	{
 		try
 		{
-			String s = Util.resourceString(path);
-			addTransportsFromContents(transports, s, transportType, radiusThreshold);
+			return Util.resourceString(path);
 		}
 		catch (IOException e)
 		{
@@ -190,7 +187,7 @@ public final class ResourceLoader
 		{
 			for (String path : type.getResourcePaths())
 			{
-				addTransports(transports, path, type,
+				addTransportsFromContents(transports, contents(path), type,
 					type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
 			}
 		}
@@ -198,6 +195,18 @@ public final class ResourceLoader
 		internRequirements(transports);
 
 		return transports;
+	}
+
+	/**
+	 * The Sailing boat spells, and their Spellbook Swap twins, with no destination: each goes to its boat's mooring.
+	 */
+	public static List<Transport> boatSpells()
+	{
+		List<Transport> spells = new ArrayList<>();
+		for (String path : List.of("/sailing/boat_spells.tsv", "/sailing/boat_spells_swapped.tsv"))
+			for (TransportRecord record : tsvParser.parse(contents(path)))
+				spells.add(new Transport(record, TransportType.TELEPORTATION_SPELL));
+		return spells;
 	}
 
 	/**

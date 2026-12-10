@@ -190,7 +190,7 @@ public final class SailingQuery
 	// Each target at sea from each mooring this boat can be boarded at and get there from, as the sea's cells show,
 	// offered at the least its trip could take: so a route never sails to a nearer mooring only to board again there. The
 	// search's estimate is hinted at each by that least
-	private void toTargets(SailingVessel vessel, Map<SailingMooring, Integer> boardings)
+	private void toTargets(SailingVessel vessel, Map<SailingMooring, Set<Integer>> boardings)
 	{
 		for (int target : atSea)
 		{
@@ -200,16 +200,19 @@ public final class SailingQuery
 			{
 				int[] castOff = flags.castOff(mooring, vessel);
 				if (!mooring.fits(vessel) || castOff.length == 0) continue;
-				int least = SeaSearch.leastTicks(flags, vessel, castOff, over), coins = boardings.get(mooring);
+				int least = SeaSearch.leastTicks(flags, vessel, castOff, over);
 				if (least == Integer.MAX_VALUE) continue;
-				offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
-					path -> boarding(vessel, mooring, target, path, coins));
+				for (int coins : boardings.get(mooring))
+				{
+					offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
+						path -> boarding(vessel, mooring, target, path, coins));
+				}
 				seaTargets.add(target);
 			}
 		}
 	}
 
-	// Boarding vessel at mooring, for coins, and sailing path to target at sea
+	// Boarding vessel at mooring, for coins or summoned, and sailing path to target at sea
 	private Transport boarding(SailingVessel vessel, SailingMooring mooring, int target, SeaSearch.Path path, int coins)
 	{
 		return SailingTransports.transport(mooring.landTile(), target, SailingMooring.BOARD_TICKS + path.ticks,

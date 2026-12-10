@@ -409,13 +409,13 @@ public class AStarSailingRoutesTest
 	// The boat moored at no known mooring: it can't be boarded anywhere
 	private static SailingFleet nowhere(SailingVessel vessel)
 	{
-		return new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, SailingFleet.UNAVAILABLE)), null);
+		return new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, SailingFleet.UNAVAILABLE, 0)), null);
 	}
 
 	// The boat moored at no known mooring, which a shipwright brings for cost coins
 	private static SailingFleet recoveredFor(SailingVessel vessel, int cost)
 	{
-		return new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, cost)), null);
+		return new SailingFleet(List.of(SailingFleet.Boat.at(vessel, -1, cost, 0)), null);
 	}
 
 	// Aboard a boat with every part, as the plugin takes the boat the player is on to be: only its hull limits it
