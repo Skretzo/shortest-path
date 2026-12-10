@@ -148,6 +148,12 @@ public class Transport
 		copyFrom(builtTransport);
 	}
 
+	/** This transport, going to {@code destination} instead. */
+	public Transport withDestination(int destination)
+	{
+		return new Transport(this, new TransportBuilder().destination(destination).displayInfo(displayInfo).build());
+	}
+
 	Transport(TransportRecord record, TransportType transportType)
 	{
 		TransportBuilder builder = new TransportBuilder();

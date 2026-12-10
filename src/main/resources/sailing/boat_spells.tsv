@@ -1,0 +1,6 @@
+# Destination	Items	Skills	Quests	Duration	Display info	Wilderness level	Varbits
+# The Sailing boat spells. The destination is the boat's mooring, filled in by SailingTransports							
+# Rows feed boat_spells_swapped.tsv: after editing, run python3 scripts/generate_spellbook_swap_spells.py							
+# Standard Spellbook - Varbit 4070=0							
+	EARTH_RUNE=1&&WATER_RUNE=1&&LAW_RUNE=2	56 Magic	Pandemonium	4	Summon Boat	20	4070=0
+	EARTH_RUNE=2&&WATER_RUNE=2&&LAW_RUNE=2	67 Magic	Pandemonium	4	Teleport to Boat	20	4070=0

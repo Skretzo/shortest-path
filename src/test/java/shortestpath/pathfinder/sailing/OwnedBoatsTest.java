@@ -311,7 +311,37 @@ public class OwnedBoatsTest
 			assertEquals(catherby.landTile(), transport.getDestination());
 			teleports.add(transport.getDisplayInfo());
 		}
-		assertEquals(Set.of("Teleport to Boat", "Boat Portal"), teleports);
+		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Boat Portal"), teleports);
+	}
+
+	@Test
+	public void aLunarCasterSummonsAndTeleportsThroughSpellbookSwap()
+	{
+		pathfinderConfig = new TestPathfinderConfig(client, config, net.runelite.api.QuestState.FINISHED, false, true);
+		recoverableSkiff(0);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(shortestpath.sailing.SailingBoat.GREATER_FOCUS);
+		when(client.getVarbitValue(VarbitID.SPELLBOOK)).thenReturn(2);
+		ItemContainer inventory = mock(ItemContainer.class);
+		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
+			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100)});
+		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
+		pathfinderConfig.refresh();
+
+		// On the Lunar spellbook, the boat is summoned elsewhere only through Spellbook Swap, with its runes and ticks
+		List<Transport> sailing = sailing(BankVisitState.CARRIED);
+		assertTrue(sailing.stream().anyMatch(transport -> transport.getDisplayInfo() != null
+			&& transport.getDisplayInfo().startsWith("Spellbook Swap (Standard): Summon skiff, then sail to")));
+		assertTrue(sailing.stream().noneMatch(transport -> transport.getDisplayInfo() != null
+			&& transport.getDisplayInfo().startsWith("Summon skiff")));
+		// And teleported to only through it
+		Set<String> teleports = new HashSet<>();
+		for (Transport transport : pathfinderConfig.getTransportAvailability(BankVisitState.CARRIED).getUsableTeleports())
+			if (transport.getDisplayInfo() != null && transport.getDisplayInfo().contains("Teleport to Boat"))
+			{
+				assertEquals(mooring("Catherby").landTile(), transport.getDestination());
+				teleports.add(transport.getDisplayInfo());
+			}
+		assertEquals(Set.of("Spellbook Swap (Standard): Teleport to Boat"), teleports);
 	}
 
 	@Test

@@ -201,6 +201,27 @@ public final class ResourceLoader
 	}
 
 	/**
+	 * The Sailing boat spells, and their Spellbook Swap twins, with no destination: each goes to its boat's mooring.
+	 */
+	public static List<Transport> boatSpells()
+	{
+		List<Transport> spells = new ArrayList<>();
+		for (String path : List.of("/sailing/boat_spells.tsv", "/sailing/boat_spells_swapped.tsv"))
+		{
+			try
+			{
+				for (TransportRecord record : tsvParser.parse(Util.resourceString(path)))
+					spells.add(new Transport(record, TransportType.TELEPORTATION_SPELL));
+			}
+			catch (IOException e)
+			{
+				throw new RuntimeException(e);
+			}
+		}
+		return spells;
+	}
+
+	/**
 	 * Loads a predefined subset of destination categories from bundled TSV resources.
 	 *
 	 * @return a map from destination category key to a set of packed world point integers.

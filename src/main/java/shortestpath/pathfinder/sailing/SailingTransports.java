@@ -3,6 +3,7 @@ package shortestpath.pathfinder.sailing;
 import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 import net.runelite.api.gameval.ItemID;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.PathStep;
@@ -16,19 +17,21 @@ import shortestpath.transport.*;
  * fleet that can be boarded there and has a stored leg ({@link SailingLegs}) between them, costing boarding, the leg
  * and docking. Every sailing transport is made by {@link #transport}: it carries its boat and how to draw it
  * ({@link Transport#getSailing}), and a boat a shipwright must bring needs the fee in coins, like any transport's items,
- * as one summoned by the Summon Boat spell needs its runes.
+ * as one summoned by the Summon Boat spell needs its runes. The boat spells are rows of {@code sailing/boat_spells.tsv},
+ * and their Spellbook Swap twins generated from them.
  */
 public final class SailingTransports
 {
 	public static final SailingTransports NONE = new SailingTransports(List.of(), Map.of());
 
-	/** A boarding's {@code coins} when the Summon Boat spell brings the boat to the mooring. */
+	private static final List<Transport> SPELLS = ResourceLoader.boatSpells();
+	/** Each way of casting Summon Boat (as itself, or through Spellbook Swap), and each of Teleport to Boat. */
+	static final List<Transport> SUMMONS = named("Summon Boat"), TELEPORTS = named("Teleport to Boat");
+	/**
+	 * A boarding's {@code coins} when the boat is summoned to the mooring by {@code SUMMONS.get(0)}; by the i-th, i
+	 * less. The boarding needs the cast's items and takes its duration first.
+	 */
 	static final int SUMMONED = -2;
-	/** Ticks to cast Summon Boat, before boarding: an estimate. */
-	static final int SUMMON_TICKS = 4;
-	private static final String SUMMON_RUNES = "EARTH_RUNE=1&&WATER_RUNE=1&&LAW_RUNE=2";
-	/** The Summon Boat spell, for its requirements other than runes, which each boarding by it needs. */
-	static final Transport SUMMON_BOAT = spell().skillLevels("56 Magic").displayInfo("Summon Boat").build();
 
 	private final List<Transport> all;
 	private final Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings;
@@ -48,7 +51,8 @@ public final class SailingTransports
 		Predicate<Transport> allowed)
 	{
 		if (fleet.boats().isEmpty() || !stored.present()) return NONE;
-		boolean summon = allowed.test(SUMMON_BOAT);
+		List<Integer> summons = new ArrayList<>();
+		for (int i = 0; i < SUMMONS.size(); i++) if (allowed.test(SUMMONS.get(i))) summons.add(SUMMONED - i);
 		Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings = new LinkedHashMap<>();
 		List<Transport> all = new ArrayList<>();
 		for (SailingFleet.Boat boat : fleet.boats())
@@ -61,7 +65,7 @@ public final class SailingTransports
 				Set<Integer> ways = new TreeSet<>();
 				int coins = boat.boardingCost(mooring);
 				if (coins != SailingFleet.UNAVAILABLE) ways.add(coins);
-				if (coins != 0 && summon && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.add(SUMMONED);
+				if (coins != 0 && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.addAll(summons);
 				if (!ways.isEmpty()) boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>())
 					.merge(mooring, ways, (a, b) -> { a.addAll(b); return a; });
 			}
@@ -71,23 +75,22 @@ public final class SailingTransports
 		return new SailingTransports(all, boardings);
 	}
 
-	// A Standard spellbook spell needing Pandemonium
-	private static Transport.TransportBuilder spell()
+	// The boat spells whose display info ends with name
+	private static List<Transport> named(String name)
 	{
-		return new Transport.TransportBuilder().type(TransportType.TELEPORTATION_SPELL).quests("Pandemonium")
-			.varbits("4070=0").duration(4).maxWildernessLevel(20);
+		return SPELLS.stream().filter(spell -> spell.getDisplayInfo().endsWith(name)).collect(Collectors.toList());
 	}
 
-	// Teleporting to a boat moored at landTile: by the Teleport to Boat spell, and by the house's boat portal
+	// Teleporting to a boat moored at landTile: by each Teleport to Boat, and by the house's boat portal
 	private static List<Transport> toBoat(int landTile)
 	{
-		return List.of(
-			spell().destination(landTile).skillLevels("67 Magic").itemRequirements("EARTH_RUNE=2&&WATER_RUNE=2&&LAW_RUNE=2")
-				.displayInfo("Teleport to Boat").build(),
-			new Transport.TransportBuilder().type(TransportType.TELEPORTATION_PORTAL_POH)
-				.origin(WorldPointUtil.packWorldPoint(PohService.POH_LANDING_X, PohService.POH_LANDING_Y, 0))
-				.destination(landTile).quests("Pandemonium").objectInfo("Enter Boat Portal 60799").duration(1)
-				.displayInfo("Boat Portal").build());
+		List<Transport> teleports = new ArrayList<>();
+		for (Transport spell : TELEPORTS) teleports.add(spell.withDestination(landTile));
+		teleports.add(new Transport.TransportBuilder().type(TransportType.TELEPORTATION_PORTAL_POH)
+			.origin(WorldPointUtil.packWorldPoint(PohService.POH_LANDING_X, PohService.POH_LANDING_Y, 0))
+			.destination(landTile).quests("Pandemonium").objectInfo("Enter Boat Portal 60799").duration(1)
+			.displayInfo("Boat Portal").build());
+		return teleports;
 	}
 
 	/**
@@ -112,22 +115,24 @@ public final class SailingTransports
 	 * A sailing transport taking {@code ticks}, sailing {@code vessel} along {@code tiles} (null if nothing is drawn), shown
 	 * as sailing it to {@code to}, or not at all if null, as from the boat the player is aboard. A boat a shipwright must
 	 * first bring ({@code coins} above 0) needs the coins and {@link SailingMooring#RECOVER_TICKS} more, and one
-	 * {@link #SUMMONED} the spell's runes and {@link #SUMMON_TICKS} more, and each says so.
+	 * {@link #SUMMONED} the cast's runes and ticks, and each says so.
 	 */
 	static Transport transport(int origin, int destination, int ticks, String to, SailingVessel vessel,
 		Supplier<int[]> tiles, int coins)
 	{
+		Transport summon = coins <= SUMMONED ? SUMMONS.get(SUMMONED - coins) : null;
 		String info = to == null ? null : coins > 0
 			? String.format("Recover %s (%,d gp), then sail to %s", name(vessel), coins, to)
-			: (coins == SUMMONED ? "Summon " + name(vessel) + ", then sail to " : "Sail " + name(vessel) + " to ") + to;
+			: summon != null ? summon.getDisplayInfo().replace("Summon Boat", "Summon " + name(vessel)) + ", then sail to " + to
+			: "Sail " + name(vessel) + " to " + to;
 		Transport.TransportBuilder builder = new Transport.TransportBuilder().origin(origin).destination(destination)
 			.type(TransportType.SAILING)
-			.duration(ticks + (coins > 0 ? SailingMooring.RECOVER_TICKS : coins == SUMMONED ? SUMMON_TICKS : 0))
+			.duration(ticks + (coins > 0 ? SailingMooring.RECOVER_TICKS : summon != null ? summon.getDuration() : 0))
 			.sailing(new Transport.Sailing(vessel.kind().gameType(), tiles))
 			.displayInfo(info);
 		if (coins > 0)
 			builder.itemRequirements(new TransportItems(List.of(new ItemRequirement(new int[] {ItemID.COINS}, null, null, coins))));
-		if (coins == SUMMONED) builder.itemRequirements(SUMMON_RUNES);
+		if (summon != null) builder.itemRequirements(summon.getItemRequirements());
 		return builder.build();
 	}
 
