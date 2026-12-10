@@ -22,9 +22,10 @@ public final class SailingFleet
 	/** {@link Boat#boardingCost} for a mooring the boat can't be boarded at. */
 	public static final int UNAVAILABLE = -1;
 
-	/** One of the player's boats, and what boarding it at each mooring costs. */
+	/** One of the player's boats, made by {@code Boat.at}, and what boarding it at each mooring costs. */
 	@Getter
 	@Accessors(fluent = true)
+	@AllArgsConstructor(staticName = "at")
 	public static final class Boat
 	{
 		private final SailingVessel vessel;
@@ -34,24 +35,6 @@ public final class SailingFleet
 		private final int recoveryCost;
 		/** The teleport focus fitted, as {@link SailingBoat#getTeleportFocus}. */
 		private final int teleportFocus;
-
-		private Boat(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
-		{
-			this.vessel = vessel;
-			this.dock = dock;
-			this.recoveryCost = recoveryCost;
-			this.teleportFocus = teleportFocus;
-		}
-
-		/**
-		 * A boat moored at the dock with the game's id {@code dock}, which a shipwright can bring to their own mooring
-		 * for {@code recoveryCost} coins ({@link #UNAVAILABLE} if not), with the teleport focus {@code teleportFocus}
-		 * fitted.
-		 */
-		public static Boat at(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
-		{
-			return new Boat(vessel, dock, recoveryCost, teleportFocus);
-		}
 
 		/** Whether the boat is moored at {@code mooring}. */
 		public boolean mooredAt(SailingMooring mooring)
