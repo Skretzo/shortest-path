@@ -67,7 +67,7 @@ public final class SailingTransports
 				if (coins != SailingFleet.UNAVAILABLE) ways.add(coins);
 				if (coins != 0 && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.addAll(summons);
 				if (!ways.isEmpty()) boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>())
-					.merge(mooring, ways, (a, b) -> { a.addAll(b); return a; });
+					.computeIfAbsent(mooring, k -> new TreeSet<>()).addAll(ways);
 			}
 		}
 		boardings.forEach((vessel, from) -> from.forEach((mooring, ways) -> ways.forEach(coins ->
