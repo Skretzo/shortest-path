@@ -190,7 +190,7 @@ public final class SailingQuery
 	// Each target at sea from each mooring this boat can be boarded at and get there from, as the sea's cells show,
 	// offered at the least its trip could take: so a route never sails to a nearer mooring only to board again there. The
 	// search's estimate is hinted at each by that least
-	private void toTargets(SailingVessel vessel, Map<SailingMooring, Set<Integer>> boardings)
+	private void toTargets(SailingVessel vessel, Map<SailingMooring, Set<Transport>> boardings)
 	{
 		for (int target : atSea)
 		{
@@ -202,21 +202,21 @@ public final class SailingQuery
 				if (!mooring.fits(vessel) || castOff.length == 0) continue;
 				int least = SeaSearch.leastTicks(flags, vessel, castOff, over);
 				if (least == Integer.MAX_VALUE) continue;
-				for (int coins : boardings.get(mooring))
+				for (Transport way : boardings.get(mooring))
 				{
 					offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
-						path -> boarding(vessel, mooring, target, path, coins));
+						path -> boarding(vessel, mooring, target, path, way));
 				}
 				seaTargets.add(target);
 			}
 		}
 	}
 
-	// Boarding vessel at mooring, for coins or summoned, and sailing path to target at sea
-	private Transport boarding(SailingVessel vessel, SailingMooring mooring, int target, SeaSearch.Path path, int coins)
+	// Boarding vessel at mooring by way, and sailing path to target at sea
+	private Transport boarding(SailingVessel vessel, SailingMooring mooring, int target, SeaSearch.Path path, Transport way)
 	{
 		return SailingTransports.transport(mooring.landTile(), target, SailingMooring.BOARD_TICKS + path.ticks,
-			"the target", vessel, () -> path.tiles, coins);
+			"the target", vessel, () -> path.tiles, way);
 	}
 
 	// Off the boat aboard: docked at any mooring, offered at the least the trip could take, or sailed straight to a target
@@ -248,7 +248,7 @@ public final class SailingQuery
 	{
 		return SailingTransports.transport(start, mooring.landTile(),
 			(path == null ? 0 : path.ticks) + SailingMooring.DISEMBARK_TICKS, null, vessel,
-			path == null ? null : () -> path.tiles, 0);
+			path == null ? null : () -> path.tiles, SailingTransports.MOORED);
 	}
 
 	// Aboard a boat still at its mooring, as if just boarded there: docking again, or a stored leg on
@@ -262,7 +262,7 @@ public final class SailingQuery
 		}
 		if (here == null) return;
 		add(dock(vessel, here, null));
-		SailingTransports.legs(vessel, here, sailing.moorings(), stored, boat, 0, 0).forEach(this::add);
+		SailingTransports.legs(vessel, here, sailing.moorings(), stored, boat, 0, SailingTransports.MOORED).forEach(this::add);
 		toTargetsFrom(vessel, boat, flags.castOff(here, vessel));
 	}
 
@@ -274,7 +274,7 @@ public final class SailingQuery
 			SeaSearch.Path path = SeaSearch.sail(map, flags, vessel, from, over(vessel, target));
 			if (path == null) continue;
 			// No label, as for docking: the player is already aboard
-			add(SailingTransports.transport(boat, target, path.ticks, null, vessel, () -> path.tiles, 0));
+			add(SailingTransports.transport(boat, target, path.ticks, null, vessel, () -> path.tiles, SailingTransports.MOORED));
 			seaTargets.add(target);
 		}
 	}

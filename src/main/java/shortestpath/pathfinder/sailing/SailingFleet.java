@@ -22,65 +22,30 @@ public final class SailingFleet
 	/** {@link Boat#boardingCost} for a mooring the boat can't be boarded at. */
 	public static final int UNAVAILABLE = -1;
 
-	/** One of the player's boats, and what boarding it at each mooring costs. */
+	/** One of the player's boats, made by {@code Boat.at}, and what boarding it at each mooring costs. */
 	@Getter
 	@Accessors(fluent = true)
+	@AllArgsConstructor(staticName = "at")
 	public static final class Boat
 	{
-		/** {@link #dock} for a boat moored at every mooring. */
-		private static final int EVERYWHERE = -2;
-
 		private final SailingVessel vessel;
-		/** The game's id of the dock the boat is moored at, or {@link #EVERYWHERE}; matches no mooring if unknown. */
+		/** The game's id of the dock the boat is moored at; matches no mooring if unknown. */
 		private final int dock;
 		/** Coins to have the boat brought to a shipwright's mooring, or {@link #UNAVAILABLE}. */
 		private final int recoveryCost;
 		/** The teleport focus fitted, as {@link SailingBoat#getTeleportFocus}. */
 		private final int teleportFocus;
 
-		private Boat(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
-		{
-			this.vessel = vessel;
-			this.dock = dock;
-			this.recoveryCost = recoveryCost;
-			this.teleportFocus = teleportFocus;
-		}
-
-		/**
-		 * A boat moored at the dock with the game's id {@code dock}, which a shipwright can bring to their own mooring
-		 * for {@code recoveryCost} coins ({@link #UNAVAILABLE} if not), with the teleport focus {@code teleportFocus}
-		 * fitted.
-		 */
-		public static Boat at(SailingVessel vessel, int dock, int recoveryCost, int teleportFocus)
-		{
-			return new Boat(vessel, dock, recoveryCost, teleportFocus);
-		}
-
-		/**
-		 * A boat moored at every mooring: a declared assumption for accounts whose boat positions are not modelled, as
-		 * if the boat had been moved to the mooring the route boards at before setting off.
-		 */
-		public static Boat everywhere(SailingVessel vessel)
-		{
-			return new Boat(vessel, EVERYWHERE, UNAVAILABLE, 0);
-		}
-
-		/** Whether the boat can be boarded at {@code mooring}: it fits there and is moored there or can be brought. */
-		public boolean canBoard(SailingMooring mooring)
-		{
-			return mooring.fits(vessel) && boardingCost(mooring) != UNAVAILABLE;
-		}
-
 		/** Whether the boat is moored at {@code mooring}. */
 		public boolean mooredAt(SailingMooring mooring)
 		{
-			return dock != EVERYWHERE && mooring.dock() >= 0 && mooring.dock() == dock;
+			return mooring.dock() >= 0 && mooring.dock() == dock;
 		}
 
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
 		public int boardingCost(SailingMooring mooring)
 		{
-			if (dock == EVERYWHERE || mooredAt(mooring)) return 0;
+			if (mooredAt(mooring)) return 0;
 			return mooring.shipwright() ? recoveryCost : UNAVAILABLE;
 		}
 	}
@@ -103,12 +68,6 @@ public final class SailingFleet
 	{
 		this.boats = List.copyOf(boats);
 		this.aboard = aboard;
-	}
-
-	/** Aboard {@code aboard}, with no other boats. */
-	public static SailingFleet aboard(Aboard aboard)
-	{
-		return new SailingFleet(List.of(), aboard);
 	}
 
 	/** This fleet with the player on foot: no boat aboard. */

@@ -1,5 +1,6 @@
 package shortestpath.pathfinder.sailing;
 
+import shortestpath.sailing.SeaArea;
 import java.util.ArrayList;
 import java.util.List;
 import shortestpath.WorldPointUtil;
@@ -25,7 +26,7 @@ final class TestSail
 	 */
 	static List<PathStep> sail(CollisionMap map, SailingMoves moves, SailingVessel.Kind kind, int start, int target)
 	{
-		SailingVessel vessel = SailingVessel.of(kind, speedOf(moves)).fullyFitted();
+		SailingVessel vessel = SailingVessel.of(kind, speedOf(moves)).withAreas(SeaArea.ALL);
 		int x0 = Math.min(WorldPointUtil.unpackWorldX(start), WorldPointUtil.unpackWorldX(target)) - MARGIN;
 		int x1 = Math.max(WorldPointUtil.unpackWorldX(start), WorldPointUtil.unpackWorldX(target)) + MARGIN;
 		int y0 = Math.min(WorldPointUtil.unpackWorldY(start), WorldPointUtil.unpackWorldY(target)) - MARGIN;
