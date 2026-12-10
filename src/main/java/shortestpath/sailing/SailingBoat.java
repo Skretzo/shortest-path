@@ -16,6 +16,8 @@ public final class SailingBoat
 	public static final int RAFT = 0, SKIFF = 1, SLOOP = 2;
 	/** A slot's teleport focus varbit: a basic focus lets Summon Boat bring the boat, a greater one also lets the player teleport to it. */
 	public static final int BASIC_FOCUS = 1, GREATER_FOCUS = 2;
+	/** A slot's port varbit when the boat isn't at a dock: it is lost at sea, it capsized, or it was bottled. */
+	public static final int DOCK_LOST = 253, DOCK_CAPSIZED = 254, DOCK_BOTTLED = 255;
 
 	/** The boat's slot, 1 to 5, as the game numbers them. */
 	private final int slot;

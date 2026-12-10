@@ -16,7 +16,9 @@ import shortestpath.transport.*;
  * and docking. Every sailing transport is made by {@link #transport}: it carries its boat and how to draw it
  * ({@link Transport#getSailing}), and a boat a shipwright must bring needs the fee in coins, like any transport's items,
  * as one summoned by the Summon Boat spell needs its runes. The boat spells are rows of {@code sailing/boat_spells.tsv},
- * and their Spellbook Swap twins generated from them.
+ * and their Spellbook Swap twins generated from them; the tablets and capes that cast them are rows of
+ * {@code boat_tablets.tsv} and {@code boat_items.tsv}. A Summon Boat row with a destination brings any boat, with or
+ * without a teleport focus, to the mooring there, as the capes bring one to the Pandemonium.
  */
 public final class SailingTransports
 {
@@ -25,6 +27,9 @@ public final class SailingTransports
 	private static final List<Transport> SPELLS = ResourceLoader.boatSpells();
 	/** Each way of casting Summon Boat (as itself, or through Spellbook Swap), and each of Teleport to Boat. */
 	static final List<Transport> SUMMONS = named("Summon Boat"), TELEPORTS = named("Teleport to Boat");
+	/** The ways of summoning a boat to one mooring, its land tile their destination, that need no focus. */
+	static final List<Transport> SUMMONS_TO = SUMMONS.stream().filter(summon -> summon.getDestination() != Transport.LOCATION_PERMUTATION)
+		.collect(Collectors.toList());
 	/**
 	 * What boarding a boat needs first, as a way of boarding it: nothing where it is moored, else a shipwright's
 	 * {@link #recovery} or one of {@link #SUMMONS}. Its items and ticks are the boarding's, and its display info, with
@@ -50,7 +55,9 @@ public final class SailingTransports
 		Predicate<Transport> allowed)
 	{
 		if (fleet.boats().isEmpty() || !stored.present()) return NONE;
-		List<Transport> summons = SUMMONS.stream().filter(allowed).collect(Collectors.toList());
+		List<Transport> summons = SUMMONS.stream().filter(summon -> !SUMMONS_TO.contains(summon)).filter(allowed)
+			.collect(Collectors.toList());
+		List<Transport> summonsTo = SUMMONS_TO.stream().filter(allowed).collect(Collectors.toList());
 		Map<Integer, Transport> recoveries = new HashMap<>();
 		Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings = new LinkedHashMap<>();
 		List<Transport> all = new ArrayList<>();
@@ -65,7 +72,9 @@ public final class SailingTransports
 				int coins = boat.boardingCost(mooring);
 				if (coins == 0) ways.add(MOORED);
 				if (coins > 0) ways.add(recoveries.computeIfAbsent(coins, SailingTransports::recovery));
-				if (coins != 0 && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.addAll(summons);
+				if (coins != 0 && boat.atDock() && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.addAll(summons);
+				if (coins != 0 && boat.atDock())
+					summonsTo.stream().filter(summon -> summon.getDestination() == mooring.landTile()).forEach(ways::add);
 				if (!ways.isEmpty()) boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>())
 					.computeIfAbsent(mooring, k -> new LinkedHashSet<>()).addAll(ways);
 			}

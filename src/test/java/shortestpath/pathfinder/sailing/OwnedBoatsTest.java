@@ -345,13 +345,34 @@ public class OwnedBoatsTest
 	}
 
 	@Test
-	public void aCapsizedBoatIsNeitherSummonedNorTeleportedTo()
+	public void aCapsizedBoatIsNotSummoned()
 	{
-		recoverableSkiff(0);
-		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT)).thenReturn(254);
-		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(2);
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
 		pathfinderConfig.refresh();
-		assertEquals(0, pathfinderConfig.prepareSailingCapability().fleet().boats().get(0).teleportFocus());
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, shortestpath.sailing.SailingBoat.DOCK_CAPSIZED,
+			500, shortestpath.sailing.SailingBoat.GREATER_FOCUS)), null);
+		// Only a shipwright brings it back: no spell, tablet or cape summons it
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs(),
+			transport -> true).all())
+			assertTrue(transport.getDisplayInfo(), transport.getDisplayInfo().startsWith("Recover"));
+	}
+
+	@Test
+	public void theCapesBringABoatWithoutAFocusToThePandemonium()
+	{
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		SailingMooring catherby = mooring("Catherby"), pandemonium = mooring("The Pandemonium");
+		pathfinderConfig.refresh();
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, catherby.dock(), SailingFleet.UNAVAILABLE, 0)), null);
+		Set<String> ways = new HashSet<>();
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs(),
+			transport -> true).all())
+		{
+			if (transport.getOrigin() == catherby.landTile()) continue;
+			assertEquals(pandemonium.landTile(), transport.getOrigin());
+			ways.add(transport.getDisplayInfo().replaceAll(" to [^,]*$", " to X"));
+		}
+		assertEquals(Set.of("Sailing cape: Summon skiff, then sail to X", "Max cape: Summon skiff, then sail to X"), ways);
 	}
 
 	// The boat spells offered for a skiff with a greater focus moored at Catherby, cast from spellbook with the runes of
