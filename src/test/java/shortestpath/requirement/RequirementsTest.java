@@ -104,7 +104,7 @@ public class RequirementsTest
 
 	private static ItemRequirement.Branch unlockBranch(Unlock unlock)
 	{
-		return new ItemRequirement.Branch(null, null, null, 1, unlock);
+		return ItemRequirement.Branch.unlock(unlock);
 	}
 
 	private static ItemRequirement item(int itemId)

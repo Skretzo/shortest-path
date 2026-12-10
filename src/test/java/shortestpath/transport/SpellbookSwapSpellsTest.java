@@ -128,8 +128,8 @@ public class SpellbookSwapSpellsTest
 			ItemID.ASTRALRUNE, 3, ItemID.COSMICRUNE, 2, ItemID.AIRRUNE, 3, ItemID.FIRERUNE, 1, ItemID.LAWRUNE, 1));
 
 		assertFalse("one law rune pays only one of the two casts",
-			twin.getItemRequirements().isSatisfiedBy(items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
+			twin.getItemRequirements().isSatisfiedBy(items, items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
 		items.put(ItemID.LAWRUNE, 2);
-		assertTrue(twin.getItemRequirements().isSatisfiedBy(items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
+		assertTrue(twin.getItemRequirements().isSatisfiedBy(items, items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
 	}
 }

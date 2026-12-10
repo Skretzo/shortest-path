@@ -187,35 +187,27 @@ public class OwnedBoatsTest
 	}
 
 	@Test
-	public void bankCoinsPayARecoveryOnlyAfterABankVisit()
+	public void theShipwrightTakesCoinsCarriedOrInTheBank()
 	{
-		recoverableSkiff(0);
+		// The shipwright takes the fee from the bank, so no bank visit is needed, whatever the bank settings
+		recoverableSkiff(1000);
 		config.set("boatRecoveryThreshold", 4125);
 		ItemContainer bank = mock(ItemContainer.class);
-		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, 4125)});
+		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, 3125)});
 		ItemStateService items = ItemStateTestServices.forTesting();
 		items.onContainerChanged(InventoryID.BANK, bank);
 		pathfinderConfig.setItemStateService(items);
 		pathfinderConfig.refresh();
 		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
-		// Coins in the bank pay as any transport's items do: with bank visits on, in a mode that counts the bank
+		assertTrue(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
+		Transport recovery = sailing(BankVisitState.CARRIED).stream()
+			.filter(t -> t.getDisplayInfo() != null && t.getDisplayInfo().startsWith("Recover")).findFirst().get();
+		assertTrue("nothing to withdraw", pathfinderConfig.getEligibility().bankPickupPlan(recovery).items.isEmpty());
+
+		coins(999);
+		pathfinderConfig.refresh();
 		assertFalse(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
 		assertFalse(boardedAt(BankVisitState.BANKED).contains("Port Roberts"));
-
-		config.set("includeBankPath", true);
-		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
-		pathfinderConfig.refresh();
-		assertFalse(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
-		assertTrue(boardedAt(BankVisitState.BANKED).contains("Port Roberts"));
-
-		coins(1000);
-		pathfinderConfig.refresh();
-		assertFalse(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
-		assertTrue(boardedAt(BankVisitState.BANKED).contains("Port Roberts"));
-
-		coins(4125);
-		pathfinderConfig.refresh();
-		assertTrue(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
 	}
 
 	@Test
@@ -440,7 +432,7 @@ public class OwnedBoatsTest
 	public void bankedCoinsPayOnlyForARecovery()
 	{
 		// With the bank path on and banked items not used for teleports, a transport that costs coins still needs them
-		// carried: only a boat's recovery may send the route to the bank for them
+		// carried: only a shipwright takes them from the bank
 		config.set("includeBankPath", true);
 		ItemContainer bank = mock(ItemContainer.class);
 		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, 1000000)});

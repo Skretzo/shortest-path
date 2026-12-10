@@ -407,7 +407,8 @@ public class TransportItemsSatisfactionTest
 
 	private static boolean satisfiedWithUnlocks(TransportItems items, Set<Unlock> unlocks, int... idAndQuantity)
 	{
-		return items.isSatisfiedBy(counts(idAndQuantity), TransportItems.CURRENCIES, Integer.MAX_VALUE, unlocks);
+		Map<Integer, Integer> counts = counts(idAndQuantity);
+		return items.isSatisfiedBy(counts, counts, TransportItems.CURRENCIES, Integer.MAX_VALUE, unlocks);
 	}
 
 	private static boolean satisfiedWithThreshold(TransportItems items, int threshold, int... idAndQuantity)

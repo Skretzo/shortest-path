@@ -132,7 +132,7 @@ public final class TransportItems
 	 */
 	public boolean isSatisfiedBy(Map<Integer, Integer> itemCounts, Set<Integer> currencies, int currencyThreshold)
 	{
-		return isSatisfiedBy(itemCounts, currencies, currencyThreshold, Set.of());
+		return isSatisfiedBy(itemCounts, itemCounts, currencies, currencyThreshold, Set.of());
 	}
 
 	/**
@@ -140,8 +140,10 @@ public final class TransportItems
 	 * player-declared {@link Unlock unlocks}. An unlock branch of an OR group
 	 * is satisfied when its unlock is declared; it never relieves item terms
 	 * of other branches and is never covered by items, staves or offhands.
+	 * {@code withBank} counts the items of a {@link ItemRequirement.Branch#isFromBank} branch.
 	 */
-	public boolean isSatisfiedBy(Map<Integer, Integer> itemCounts, Set<Integer> currencies, int currencyThreshold, Set<Unlock> unlocks)
+	public boolean isSatisfiedBy(Map<Integer, Integer> itemCounts, Map<Integer, Integer> withBank,
+		Set<Integer> currencies, int currencyThreshold, Set<Unlock> unlocks)
 	{
 		if (requirements.isEmpty())
 		{
@@ -152,7 +154,7 @@ public final class TransportItems
 		boolean usedOffhand = false;
 		for (ItemRequirement req : requirements)
 		{
-			Boolean itemsResult = satisfiedByItems(req, itemCounts, currencies, currencyThreshold, unlocks);
+			Boolean itemsResult = satisfiedByItems(req, itemCounts, withBank, currencies, currencyThreshold, unlocks);
 			if (itemsResult == null)
 			{
 				return false;
@@ -185,6 +187,7 @@ public final class TransportItems
 	private static Boolean satisfiedByItems(
 		ItemRequirement req,
 		Map<Integer, Integer> itemCounts,
+		Map<Integer, Integer> withBank,
 		Set<Integer> currencies,
 		int currencyThreshold,
 		Set<Unlock> unlocks)
@@ -209,7 +212,7 @@ public final class TransportItems
 			}
 			for (int itemId : itemIds)
 			{
-				if (!hasQuantity(itemCounts, itemId, branch.getQuantity(), false))
+				if (!hasQuantity(branch.isFromBank() ? withBank : itemCounts, itemId, branch.getQuantity(), false))
 				{
 					continue;
 				}

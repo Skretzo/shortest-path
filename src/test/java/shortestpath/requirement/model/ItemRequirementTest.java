@@ -32,8 +32,8 @@ public class ItemRequirementTest
 		assertNotEquals(first, new ItemRequirement.Branch(new int[]{1, 2}, new int[]{4}, null, 1));
 		assertNotEquals(first, new ItemRequirement.Branch(new int[]{1, 2}, null, new int[]{5}, 1));
 		assertNotEquals(first, new ItemRequirement.Branch(new int[]{1, 2}, null, null, 2));
-		assertNotEquals(first,
-			new ItemRequirement.Branch(new int[]{1, 2}, null, null, 1, Unlock.CANOE_AXE));
+		assertNotEquals(ItemRequirement.Branch.unlock(Unlock.CANOE_AXE), ItemRequirement.Branch.unlock(Unlock.DRAGONTOOTH));
+		assertNotEquals(first, first.fromBank());
 		assertFalse(first.equals(null));
 		assertNotEquals(first, "branch");
 	}

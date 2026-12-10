@@ -81,25 +81,22 @@ public class AStarSailingRoutesTest
 	}
 
 	@Test
-	public void aRecoveryNotCoveredByCarriedCoinsVisitsABankFirst()
+	public void aRecoveryIsPaidFromTheBankWithoutVisitingIt()
 	{
+		// The shipwright takes the fee from the bank: no bank visit, with bank visits on or off
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 256);
-		AStarPathfinder needsBank = search(recoveredFor(raft, 4125), 0, 99, QuestState.FINISHED, true, PORT_SARIM_DOCK,
-			MUDSKIPPER_DIVE);
 		AStarPathfinder carried = search(recoveredFor(raft, 4125), 4125, 99, QuestState.FINISHED, false, PORT_SARIM_DOCK,
 			MUDSKIPPER_DIVE);
 		assertTrue(carried.getResult().isReached());
-		assertTrue(needsBank.getResult().isReached());
-		List<PathStep> withBank = needsBank.getPath();
-		assertEquals(shortestpath.pathfinder.BankVisitState.BANKED, withBank.get(withBank.size() - 1).getBankVisitState());
-		assertTrue(carried.getPath().stream().allMatch(step -> step.getBankVisitState() == shortestpath.pathfinder.BankVisitState.CARRIED));
-		assertTrue(needsBank.getResult().getPathCost() > carried.getResult().getPathCost());
-		// With bank visits off, the recovery is like any other transport whose items are in the bank: not taken
-		AStarPathfinder bankOff = search(recoveredFor(raft, 4125), 0, 99, QuestState.FINISHED, false, PORT_SARIM_DOCK,
-			MUDSKIPPER_DIVE);
-		assertTrue(bankOff.getPath().stream().allMatch(step -> step.getBankVisitState() == shortestpath.pathfinder.BankVisitState.CARRIED));
-		assertTrue(bankOff.getPath().stream().noneMatch(step -> step.getTransport() != null
-			&& step.getTransport().getDisplayInfo() != null && step.getTransport().getDisplayInfo().startsWith("Recover")));
+		for (boolean bankPath : new boolean[] {false, true})
+		{
+			AStarPathfinder banked = search(recoveredFor(raft, 4125), 0, 99, QuestState.FINISHED, bankPath, PORT_SARIM_DOCK,
+				MUDSKIPPER_DIVE);
+			assertTrue(banked.getPath().stream().allMatch(step -> step.getBankVisitState() == shortestpath.pathfinder.BankVisitState.CARRIED));
+			assertTrue(banked.getPath().stream().anyMatch(step -> step.getTransport() != null
+				&& step.getTransport().getDisplayInfo() != null && step.getTransport().getDisplayInfo().startsWith("Recover")));
+			assertEquals(carried.getResult().getPathCost(), banked.getResult().getPathCost());
+		}
 	}
 
 	@Test

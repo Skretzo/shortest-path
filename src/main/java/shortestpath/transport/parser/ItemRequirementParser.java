@@ -31,6 +31,8 @@ public class ItemRequirementParser implements FieldParser<TransportItems>
 	private static final String DELIM_AND = "&";
 	private static final String DELIM_OR = "|";
 	private static final String UNLOCK_PREFIX = "UNLOCK_";
+	/** Coins carried or in the bank, as a shipwright takes them: the one item paid from the bank. */
+	private static final String BANK_COINS = "BANK_COINS=";
 
 	@Override
 	public TransportItems parse(String value)
@@ -105,11 +107,12 @@ public class ItemRequirementParser implements FieldParser<TransportItems>
 					// dropping the whole Items cell like an unknown item name.
 					throw new IllegalArgumentException("Unknown unlock token: " + orPart);
 				}
-				branches.add(new ItemRequirement.Branch(null, null, null, 1, unlock));
+				branches.add(ItemRequirement.Branch.unlock(unlock));
 				continue;
 			}
 
-			String[] itemAndQuantity = orPart.split(DELIM_STATE);
+			boolean fromBank = orPart.startsWith(BANK_COINS);
+			String[] itemAndQuantity = orPart.substring(fromBank ? "BANK_".length() : 0).split(DELIM_STATE);
 			if (itemAndQuantity.length != 2)
 			{
 				throw new NumberFormatException("Invalid format: " + part);
@@ -121,11 +124,12 @@ public class ItemRequirementParser implements FieldParser<TransportItems>
 			ItemVariations variation = ItemVariations.fromName(itemName);
 			if (variation != null)
 			{
-				branches.add(new ItemRequirement.Branch(
+				ItemRequirement.Branch branch = new ItemRequirement.Branch(
 					copyOrNull(variation.getIds()),
 					copyOrNull(ItemVariations.staves(variation)),
 					copyOrNull(ItemVariations.offhands(variation)),
-					quantity));
+					quantity);
+				branches.add(fromBank ? branch.fromBank() : branch);
 			}
 			else
 			{
