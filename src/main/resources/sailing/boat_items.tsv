@@ -1,4 +1,5 @@
 # Destination	menuOption menuTarget objectID	Skills	Items	Quests	Duration	Display info	Consumable	Wilderness level	Varbits	VarPlayers
-# The Sailing cape's Teleport to Boat (31288 the cape, 31290 trimmed). The destination is the boat's mooring, filled in by										
-# SailingTransports. The cape's own teleport to the Pandemonium is in transports/teleportation_items.tsv										
+# The capes' Teleport to Boat (31288 Sailing cape, 31290 trimmed; 13280 and 13342 Max cape). The destination is the boat's mooring, filled in by										
+# SailingTransports. Their teleports to the Pandemonium are in transports/teleportation_items.tsv										
 		99 Sailing	31288=1||31290=1		4	Sailing cape: Teleport to Boat	F	20		
+		Max Total	13280=1||13342=1		4	Max cape: Teleport to Boat	F	20		

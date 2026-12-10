@@ -312,7 +312,7 @@ public class OwnedBoatsTest
 			teleports.add(transport.getDisplayInfo());
 		}
 		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Tablet: Teleport to Boat",
-			"Sailing cape: Teleport to Boat", "Boat Portal"), teleports);
+			"Sailing cape: Teleport to Boat", "Max cape: Teleport to Boat", "Boat Portal"), teleports);
 	}
 
 	@Test
