@@ -204,7 +204,7 @@ public class SailingDataTest
 		{
 			for (SailingVessel vessel : List.of(SailingVessel.of(kind, 192), SailingVessel.of(kind, 384).fullyFitted()))
 			{
-				Map<Long, Integer> edges = durations(SailingTransports.of(new SailingFleet(List.of(SailingFleet.Boat.everywhere(vessel)), null), moorings, legs));
+				Map<Long, Integer> edges = durations(SailingTransports.of(new SailingFleet(List.of(SailingFleet.Boat.everywhere(vessel)), null), moorings, legs, transport -> false));
 				for (int i = 0; i < moorings.size(); i += 7)
 				{
 					for (int j = 3; j < moorings.size(); j += 11)
@@ -232,7 +232,7 @@ public class SailingDataTest
 		// it draws by what it carries, not by looking it up
 		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(SailingVessel.of(SailingVessel.Kind.RAFT, 256),
 			mooring("Port Sarim").dock(), SailingFleet.UNAVAILABLE, 0)), null);
-		Collection<Transport> transports = SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs()).all();
+		Collection<Transport> transports = SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs(), transport -> false).all();
 		assertFalse(transports.isEmpty());
 		for (Transport transport : transports)
 		{
@@ -249,7 +249,7 @@ public class SailingDataTest
 		// Moored at the Pandemonium, brought to Port Sarim for 500 coins
 		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(vessel, pandemonium.dock(), 500, 0)), null);
 		boolean fromSarim = false, fromPandemonium = false;
-		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs()).all())
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs(), transport -> false).all())
 		{
 			boolean fee = transport.getItemRequirements() != null && !transport.getItemRequirements().getRequirements().isEmpty();
 			if (transport.getOrigin() == sarim.landTile())

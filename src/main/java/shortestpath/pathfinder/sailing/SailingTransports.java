@@ -27,9 +27,8 @@ public final class SailingTransports
 	/** Ticks to cast Summon Boat, before boarding: an estimate. */
 	static final int SUMMON_TICKS = 4;
 	private static final String SUMMON_RUNES = "EARTH_RUNE=1&&WATER_RUNE=1&&LAW_RUNE=2";
-	/** The Summon Boat spell, for its requirements: each boarding by it needs the runes too. */
-	static final Transport SUMMON_BOAT = spell().skillLevels("56 Magic").itemRequirements(SUMMON_RUNES)
-		.displayInfo("Summon Boat").build();
+	/** The Summon Boat spell, for its requirements other than runes, which each boarding by it needs. */
+	static final Transport SUMMON_BOAT = spell().skillLevels("56 Magic").displayInfo("Summon Boat").build();
 
 	private final List<Transport> all;
 	private final Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings;
@@ -38,11 +37,6 @@ public final class SailingTransports
 	{
 		this.all = all;
 		this.boardings = boardings;
-	}
-
-	public static SailingTransports of(SailingFleet fleet, Collection<SailingMooring> moorings, SailingLegs stored)
-	{
-		return of(fleet, moorings, stored, transport -> false);
 	}
 
 	/**
@@ -62,33 +56,19 @@ public final class SailingTransports
 			for (SailingMooring mooring : moorings)
 			{
 				if (boat.teleportFocus() >= SailingBoat.GREATER_FOCUS && boat.mooredAt(mooring))
-				{
-					for (Transport teleport : toBoat(mooring.landTile())) if (allowed.test(teleport)) all.add(teleport);
-				}
+					toBoat(mooring.landTile()).stream().filter(allowed).forEach(all::add);
 				if (!mooring.fits(boat.vessel()) || !stored.hasLegs(boat.vessel(), mooring)) continue;
 				Set<Integer> ways = new TreeSet<>();
 				int coins = boat.boardingCost(mooring);
 				if (coins != SailingFleet.UNAVAILABLE) ways.add(coins);
 				if (coins != 0 && summon && boat.teleportFocus() >= SailingBoat.BASIC_FOCUS) ways.add(SUMMONED);
 				if (!ways.isEmpty()) boardings.computeIfAbsent(boat.vessel(), k -> new LinkedHashMap<>())
-					.merge(mooring, ways, SailingTransports::cheaper);
+					.merge(mooring, ways, (a, b) -> { a.addAll(b); return a; });
 			}
 		}
 		boardings.forEach((vessel, from) -> from.forEach((mooring, ways) -> ways.forEach(coins ->
 			all.addAll(legs(vessel, mooring, moorings, stored, mooring.landTile(), SailingMooring.BOARD_TICKS, coins)))));
 		return new SailingTransports(all, boardings);
-	}
-
-	// The ways of boarding a boat of one kind at one mooring that could be cheapest: being moored there beats any
-	// other, and of shipwrights' fees the least
-	private static Set<Integer> cheaper(Set<Integer> a, Set<Integer> b)
-	{
-		if (a.contains(0) || b.contains(0)) return Set.of(0);
-		Set<Integer> ways = new TreeSet<>(a);
-		ways.addAll(b);
-		Integer fee = ways.stream().filter(coins -> coins > 0).findFirst().orElse(null);
-		ways.removeIf(coins -> coins > 0 && !coins.equals(fee));
-		return ways;
 	}
 
 	// A Standard spellbook spell needing Pandemonium
@@ -157,8 +137,8 @@ public final class SailingTransports
 	}
 
 	/**
-	 * For each different boat, the moorings it can be boarded at, and the ways it can be that could be cheapest: 0
-	 * where one is moored, else a shipwright's fee or {@link #SUMMONED}.
+	 * For each different boat, the moorings it can be boarded at, and each way it can be: 0 where one is moored, a
+	 * shipwright's fee, or {@link #SUMMONED}.
 	 */
 	Map<SailingVessel, Map<SailingMooring, Set<Integer>>> boardings()
 	{

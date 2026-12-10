@@ -266,7 +266,7 @@ public class OwnedBoatsTest
 		pathfinderConfig.refresh();
 		// The skiff moored at Catherby is boarded there for free, whatever the others cost to bring
 		boolean freeFromCatherby = false;
-		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs()).all())
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs(), transport -> false).all())
 			freeFromCatherby |= transport.getOrigin() == catherby.landTile() && !transport.getDisplayInfo().startsWith("Recover");
 		assertTrue(freeFromCatherby);
 	}

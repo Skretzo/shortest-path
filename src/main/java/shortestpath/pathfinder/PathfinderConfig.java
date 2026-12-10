@@ -855,8 +855,7 @@ public class PathfinderConfig
 				transport -> requirements.gates(transport) == RejectionReason.NONE);
 		TransportAvailability.Builder withoutBank = new TransportAvailability.Builder(allTransports.length);
 		TransportAvailability.Builder withBank = new TransportAvailability.Builder(allTransports.length);
-		// Sailing between moorings, and teleporting to a boat: a shipwright's fee is coins, and a spell's runes are
-		// items, had or not like any transport's
+		// Sailing, and teleporting to a boat: a shipwright's fee and a spell's runes are items like any transport's
 		for (Transport transport : sailingTransports.all())
 		{
 			if (eligibility.usable(transport, BankVisitState.CARRIED)) withoutBank.add(transport);
