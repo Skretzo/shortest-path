@@ -70,7 +70,7 @@ public class AStarSailingRoutesTest
 	private static final SailingFleet ABOARD_IN_THE_BAY = new SailingFleet(List.of(),
 		new SailingFleet.Aboard(PORT_SARIM_BAY, SailingVessel.of(SailingVessel.Kind.RAFT, 256)));
 
-	private static final SailingFleet RAFT_EVERYWHERE = everywhere(SailingVessel.of(SailingVessel.Kind.RAFT, 256));
+	private static final SailingFleet RAFT_AT_EVERY_DOCK = atEveryDock(SailingVessel.of(SailingVessel.Kind.RAFT, 256));
 
 	private static RoutingStatic routingStatic;
 
@@ -106,7 +106,7 @@ public class AStarSailingRoutesTest
 	public void aWalkCheaperThanSailingIsKept()
 	{
 		AStarPathfinder walking = search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, WYDINS);
-		AStarPathfinder sailing = search(RAFT_EVERYWHERE, 99, PORT_SARIM_DOCK, WYDINS);
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, WYDINS);
 		assertTrue(walking.getResult().isReached());
 		assertTrue(sailing.getResult().isReached());
 		assertEquals(walking.getResult().getPathCost(), sailing.getResult().getPathCost());
@@ -118,7 +118,7 @@ public class AStarSailingRoutesTest
 	public void sailingCheaperThanWalkingIsTakenAndItsLegFilledIn()
 	{
 		AStarPathfinder walking = search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, WITCHAVEN_DOCK);
-		AStarPathfinder sailing = search(RAFT_EVERYWHERE, 99, PORT_SARIM_DOCK, WITCHAVEN_DOCK);
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, WITCHAVEN_DOCK);
 		assertTrue(walking.getResult().isReached());
 		assertTrue(sailing.getResult().isReached());
 		assertTrue(sailing.getResult().getPathCost() + " < " + walking.getResult().getPathCost(),
@@ -142,7 +142,7 @@ public class AStarSailingRoutesTest
 	public void anIslandOnlyABoatReachesIsReached()
 	{
 		assertFalse(search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, GREAT_CONCH_CLUE).getResult().isReached());
-		AStarPathfinder search = search(RAFT_EVERYWHERE, 99, PORT_SARIM_DOCK, GREAT_CONCH_CLUE);
+		AStarPathfinder search = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, GREAT_CONCH_CLUE);
 		PathfinderResult result = search.getResult();
 		assertTrue(result.getMessage(), result.isReached());
 		List<PathStep> path = search.getPath();
@@ -155,8 +155,8 @@ public class AStarSailingRoutesTest
 	public void aBoatAtAnotherHullSpeedTakesItsOwnTimes()
 	{
 		// Each boat sails at its own speed
-		AStarPathfinder timed = search(RAFT_EVERYWHERE, 99, PORT_SARIM_DOCK, GREAT_CONCH_CLUE);
-		AStarPathfinder quicker = search(everywhere(SailingVessel.of(SailingVessel.Kind.RAFT, 384)), 99,
+		AStarPathfinder timed = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, GREAT_CONCH_CLUE);
+		AStarPathfinder quicker = search(atEveryDock(SailingVessel.of(SailingVessel.Kind.RAFT, 384)), 99,
 			PORT_SARIM_DOCK, GREAT_CONCH_CLUE);
 		assertTrue(quicker.getResult().getMessage(), quicker.getResult().isReached());
 		assertTrue(quicker.getResult().getPathCost() + " < " + timed.getResult().getPathCost(),
@@ -168,8 +168,8 @@ public class AStarSailingRoutesTest
 	public void aMooringAboveTheAccountsLevelIsNotDocked()
 	{
 		// Dognose Island's mooring needs 40 Sailing
-		assertFalse(search(RAFT_EVERYWHERE, 30, PORT_SARIM_DOCK, DOGNOSE_MOORING).getResult().isReached());
-		AStarPathfinder high = search(RAFT_EVERYWHERE, 40, PORT_SARIM_DOCK, DOGNOSE_MOORING);
+		assertFalse(search(RAFT_AT_EVERY_DOCK, 30, PORT_SARIM_DOCK, DOGNOSE_MOORING).getResult().isReached());
+		AStarPathfinder high = search(RAFT_AT_EVERY_DOCK, 40, PORT_SARIM_DOCK, DOGNOSE_MOORING);
 		assertTrue(high.getResult().getMessage(), high.getResult().isReached());
 	}
 
@@ -196,7 +196,7 @@ public class AStarSailingRoutesTest
 			@Override
 			protected SailingFleet sailingFleet()
 			{
-				return RAFT_EVERYWHERE;
+				return RAFT_AT_EVERY_DOCK;
 			}
 		};
 		config.refresh();
@@ -216,7 +216,7 @@ public class AStarSailingRoutesTest
 	@Test
 	public void onlyTheKindOfBoatTheAccountHasIsSailed()
 	{
-		SailingFleet sloop = everywhere(SailingVessel.of(SailingVessel.Kind.SLOOP, 256));
+		SailingFleet sloop = atEveryDock(SailingVessel.of(SailingVessel.Kind.SLOOP, 256));
 		AStarPathfinder search = search(sloop, 99, PORT_SARIM_DOCK, WITCHAVEN_DOCK);
 		int landing = transportIndex(search.getPath());
 		assertTrue(landing > 0);
@@ -250,7 +250,7 @@ public class AStarSailingRoutesTest
 	{
 		AStarPathfinder walking = search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
 		assertFalse("walking alone cannot reach the sea", walking.getResult().isReached());
-		AStarPathfinder sailing = search(RAFT_EVERYWHERE, 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, MUDSKIPPER_DIVE);
 		PathfinderResult result = sailing.getResult();
 		assertTrue(result.getMessage(), result.isReached());
 		assertEquals("the requested target, not the boat's tile", MUDSKIPPER_DIVE, result.getTarget());
@@ -330,9 +330,9 @@ public class AStarSailingRoutesTest
 	public void theWalksEitherSideOfASailingLegAreRewrittenAndTheLegKept()
 	{
 		// Walk to Port Sarim's dock, sail, then walk from the berth on the far side; and from aboard, dock and walk
-		for (AStarPathfinder search : List.of(search(RAFT_EVERYWHERE, 99, WYDINS, GREAT_CONCH_CLUE),
+		for (AStarPathfinder search : List.of(search(RAFT_AT_EVERY_DOCK, 99, WYDINS, GREAT_CONCH_CLUE),
 			search(ABOARD_IN_THE_BAY, 99, PORT_SARIM_BAY, WYDINS),
-			search(RAFT_EVERYWHERE, 99, WYDINS, MUDSKIPPER_DIVE)))
+			search(RAFT_AT_EVERY_DOCK, 99, WYDINS, MUDSKIPPER_DIVE)))
 		{
 			assertTrue(search.getResult().getMessage(), search.getResult().isReached());
 			List<PathStep> path = search.getPath();
@@ -358,9 +358,9 @@ public class AStarSailingRoutesTest
 	public void aTargetInRestrictedWaterIsReachedOnlyWithThePart()
 	{
 		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
-		AStarPathfinder without = search(everywhere(skiff), 99, PORT_TYRAS_DOCK, ISAFDAR_CRATE);
+		AStarPathfinder without = search(atEveryDock(skiff), 99, PORT_TYRAS_DOCK, ISAFDAR_CRATE);
 		assertFalse(without.getResult().isReached());
-		AStarPathfinder with = search(everywhere(skiff.withAreas(Set.of(SeaArea.CRYSTALLINE))), 99, PORT_TYRAS_DOCK,
+		AStarPathfinder with = search(atEveryDock(skiff.withAreas(Set.of(SeaArea.CRYSTALLINE))), 99, PORT_TYRAS_DOCK,
 			ISAFDAR_CRATE);
 		assertTrue(with.getResult().getMessage(), with.getResult().isReached());
 		assertEquals(ISAFDAR_CRATE, with.getSeaTarget());
@@ -371,8 +371,8 @@ public class AStarSailingRoutesTest
 	{
 		// Straight through Tempor Tantrum with a stormy mast, round it without
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 256);
-		AStarPathfinder round = search(everywhere(raft), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
-		AStarPathfinder through = search(everywhere(raft.withAreas(Set.of(SeaArea.TEMPOR_TANTRUM))), 99,
+		AStarPathfinder round = search(atEveryDock(raft), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
+		AStarPathfinder through = search(atEveryDock(raft.withAreas(Set.of(SeaArea.TEMPOR_TANTRUM))), 99,
 			PANDEMONIUM_DOCK, DOGNOSE_MOORING);
 		assertTrue(round.getResult().isReached());
 		assertTrue(through.getResult().isReached());
@@ -398,11 +398,13 @@ public class AStarSailingRoutesTest
 		assertTrue(raft.getResult().getMessage(), raft.getResult().isReached());
 	}
 
-	// Each of the boats moored at every mooring
-	private static SailingFleet everywhere(SailingVessel... vessels)
+	// One of each of the boats moored at every dock
+	private static SailingFleet atEveryDock(SailingVessel... vessels)
 	{
 		List<SailingFleet.Boat> boats = new ArrayList<>();
-		for (SailingVessel vessel : vessels) boats.add(SailingFleet.Boat.everywhere(vessel));
+		for (SailingVessel vessel : vessels)
+			for (SailingMooring mooring : SailingMoorings.all())
+				if (mooring.dock() >= 0) boats.add(SailingFleet.Boat.at(vessel, mooring.dock(), SailingFleet.UNAVAILABLE, 0));
 		return new SailingFleet(boats, null);
 	}
 
@@ -443,7 +445,7 @@ public class AStarSailingRoutesTest
 		// than the raft really sails it, so docking there and boarding again looked quicker too
 		SailingMooring outpost = SailingMoorings.all().stream().filter(m -> m.name().equals("Void Knights' Outpost")).findFirst().orElseThrow();
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 192).withAreas(Set.of(SeaArea.TEMPOR_TANTRUM));
-		AStarPathfinder search = search(everywhere(raft), 99, QuestState.NOT_STARTED, outpost.landTile(), SOUTH_OF_THE_PEARL_BANK);
+		AStarPathfinder search = search(atEveryDock(raft), 99, QuestState.NOT_STARTED, outpost.landTile(), SOUTH_OF_THE_PEARL_BANK);
 		assertTrue(search.getResult().getMessage(), search.getResult().isReached());
 		List<Integer> boarded = search.getPath().stream().map(PathStep::getTransport)
 			.filter(transport -> transport != null && transport.getType() == shortestpath.transport.TransportType.SAILING)
@@ -454,11 +456,11 @@ public class AStarSailingRoutesTest
 	@Test
 	public void theBoatThatGetsThereFirstIsTheOneSailed()
 	{
-		// Two rafts everywhere: only one has the part to sail straight through Tempor Tantrum
+		// Two rafts at every dock: only one has the part to sail straight through Tempor Tantrum
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, 256);
 		SailingVessel fitted = raft.withAreas(Set.of(SeaArea.TEMPOR_TANTRUM));
-		AStarPathfinder alone = search(everywhere(fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
-		AStarPathfinder both = search(everywhere(raft, fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
+		AStarPathfinder alone = search(atEveryDock(fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
+		AStarPathfinder both = search(atEveryDock(raft, fitted), 99, PANDEMONIUM_DOCK, DOGNOSE_MOORING);
 		assertEquals(alone.getResult().getPathCost(), both.getResult().getPathCost());
 		// Only the fitted raft may sail into the storm
 		SeaFlags sea = SeaFlags.of(new CollisionMap(TestWorldData.map()));
@@ -498,7 +500,7 @@ public class AStarSailingRoutesTest
 		// drawing sails it rather than joining the graph's nodes in straight lines across land
 		SailingMooring vatrachos = SailingMoorings.all().stream().filter(m -> m.name().equals("Vatrachos Island")).findFirst().orElseThrow();
 		SailingMooring minotaurs = SailingMoorings.all().stream().filter(m -> m.name().equals("Minotaurs' Rest")).findFirst().orElseThrow();
-		AStarPathfinder search = search(everywhere(SailingVessel.of(SailingVessel.Kind.SLOOP, 384).withAreas(SeaArea.ALL)), 99,
+		AStarPathfinder search = search(atEveryDock(SailingVessel.of(SailingVessel.Kind.SLOOP, 384).withAreas(SeaArea.ALL)), 99,
 			vatrachos.landTile(), minotaurs.landTile());
 		assertTrue(search.getResult().isReached());
 		List<PathStep> path = search.getPath();

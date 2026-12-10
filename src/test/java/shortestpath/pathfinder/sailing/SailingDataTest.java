@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -204,7 +205,7 @@ public class SailingDataTest
 		{
 			for (SailingVessel vessel : List.of(SailingVessel.of(kind, 192), SailingVessel.of(kind, 384).withAreas(SeaArea.ALL)))
 			{
-				Map<Long, Integer> edges = durations(SailingTransports.of(new SailingFleet(List.of(SailingFleet.Boat.everywhere(vessel)), null), moorings, legs, transport -> false));
+				Map<Long, Integer> edges = durations(SailingTransports.of(atEveryDock(vessel), moorings, legs, transport -> false));
 				for (int i = 0; i < moorings.size(); i += 7)
 				{
 					for (int j = 3; j < moorings.size(); j += 11)
@@ -346,6 +347,15 @@ public class SailingDataTest
 	}
 
 	// Each transport's duration, by origin and destination
+	// The vessel moored at every dock
+	private static SailingFleet atEveryDock(SailingVessel vessel)
+	{
+		List<SailingFleet.Boat> boats = new ArrayList<>();
+		for (SailingMooring mooring : SailingMoorings.all())
+			if (mooring.dock() >= 0) boats.add(SailingFleet.Boat.at(vessel, mooring.dock(), SailingFleet.UNAVAILABLE, 0));
+		return new SailingFleet(boats, null);
+	}
+
 	private static Map<Long, Integer> durations(SailingTransports transports)
 	{
 		Map<Long, Integer> found = new HashMap<>();

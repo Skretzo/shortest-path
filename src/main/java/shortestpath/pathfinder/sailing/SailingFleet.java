@@ -27,11 +27,8 @@ public final class SailingFleet
 	@Accessors(fluent = true)
 	public static final class Boat
 	{
-		/** {@link #dock} for a boat moored at every mooring. */
-		private static final int EVERYWHERE = -2;
-
 		private final SailingVessel vessel;
-		/** The game's id of the dock the boat is moored at, or {@link #EVERYWHERE}; matches no mooring if unknown. */
+		/** The game's id of the dock the boat is moored at; matches no mooring if unknown. */
 		private final int dock;
 		/** Coins to have the boat brought to a shipwright's mooring, or {@link #UNAVAILABLE}. */
 		private final int recoveryCost;
@@ -56,25 +53,16 @@ public final class SailingFleet
 			return new Boat(vessel, dock, recoveryCost, teleportFocus);
 		}
 
-		/**
-		 * A boat moored at every mooring: a declared assumption for accounts whose boat positions are not modelled, as
-		 * if the boat had been moved to the mooring the route boards at before setting off.
-		 */
-		public static Boat everywhere(SailingVessel vessel)
-		{
-			return new Boat(vessel, EVERYWHERE, UNAVAILABLE, 0);
-		}
-
 		/** Whether the boat is moored at {@code mooring}. */
 		public boolean mooredAt(SailingMooring mooring)
 		{
-			return dock != EVERYWHERE && mooring.dock() >= 0 && mooring.dock() == dock;
+			return mooring.dock() >= 0 && mooring.dock() == dock;
 		}
 
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
 		public int boardingCost(SailingMooring mooring)
 		{
-			if (dock == EVERYWHERE || mooredAt(mooring)) return 0;
+			if (mooredAt(mooring)) return 0;
 			return mooring.shipwright() ? recoveryCost : UNAVAILABLE;
 		}
 	}
