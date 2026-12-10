@@ -6,8 +6,9 @@
 # (runelite-gps-plugin@961c3ba81241), matched to the wiki row whose map pin is within 8 tiles of the								
 # berth. Last Light, missing from that table, has its requirements from the wiki's 'List of islands'								
 # (rev 15333567). Quests marked 'Partial completion' on the wiki need only be started: their progress								
-# varbit above 0, under Varbits (TT 18321, TRR 18335). Vessels: the boats that fit, empty for every boat.								
-# Not modelled: 'must have visited Kourend/Varlamore', Entrana's prohibited items. Missing: Wyrmscraig								
+# varbit above 0, under Varbits (TT 18321, TRR 18335). 'Must have visited Kourend' and 'Varlamore' are varbits too								
+# (ZEAH_PLAYERHASVISITED 4897, VARLAMORE_VISITED 9650). Vessels: the boats that fit, empty for every boat.								
+# Not modelled: Entrana's prohibited items. Missing: Wyrmscraig								
 # Cavern (level 62, Fallen From Grace started, raft or skiff only), which has no cache-derived land tile.								
 # Land is moved off the GPS plugin's blocked tile at Wintumber Island (where the player lands, checked in game),								
 # to where the player steps off at Remote Island (2971 2603, traced in game; the GPS plugin had 2965 2608)								
@@ -16,10 +17,10 @@
 # Shipwright: yes where a shipwright recovers boats (OSRS Wiki 'Shipwright' locations); island moorings can't.								
 Port Sarim	3050 3192 0	3051 3193 0	1 Sailing				0	yes
 The Pandemonium	3069 2986 0	3070 2987 0	1 Sailing				1	yes
-Land's End	1506 3402 0	1507 3403 0	5 Sailing				2	yes
-Hosidius	1726 3453 0	1726 3452 0	5 Sailing				4	
+Land's End	1506 3402 0	1507 3403 0	5 Sailing		4897>0		2	yes
+Hosidius	1726 3453 0	1726 3452 0	5 Sailing		4897>0		4	
 Musa Point	2960 3146 0	2961 3146 0	10 Sailing				3	yes
-Port Piscarilius	1844 3688 0	1845 3687 0	15 Sailing				7	yes
+Port Piscarilius	1844 3688 0	1845 3687 0	15 Sailing		4897>0		7	yes
 Rimmington	2907 3225 0	2906 3225 0	18 Sailing				5	
 Catherby	2796 3413 0	2796 3412 0	20 Sailing				6	yes
 Brimhaven	2759 3229 0	2758 3230 0	25 Sailing				8	yes
@@ -27,16 +28,16 @@ Ardougne	2670 3266 0	2671 3265 0	28 Sailing				9
 Port Khazard	2685 3162 0	2686 3162 0	30 Sailing				10	yes
 Witchaven	2746 3304 0	2747 3305 0	34 Sailing				11	
 Entrana	2878 3335 0	2879 3336 0	36 Sailing				12	
-Civitas illa Fortis	1776 3141 0	1775 3142 0	38 Sailing	Children of the Sun			13	yes
+Civitas illa Fortis	1776 3141 0	1775 3142 0	38 Sailing	Children of the Sun	9650>0		13	yes
 Corsair Cove	2579 2843 0	2580 2844 0	40 Sailing	The Corsair Curse			14	yes
 Dognose Island	3060 2638 0	3061 2638 0	40 Sailing				35	
 Cairn Isle	2751 2951 0	2750 2952 0	42 Sailing				15	
 Chinchompa Island	1892 3428 0	1893 3429 0	42 Sailing				52	
-Sunset Coast	1513 2973 0	1512 2974 0	44 Sailing	Children of the Sun			16	
+Sunset Coast	1513 2973 0	1512 2974 0	44 Sailing	Children of the Sun	9650>0		16	
 Remote Island	2971 2603 0	2972 2602 0	45 Sailing				36	
 The Summer Shore	3173 2368 0	3174 2367 0	45 Sailing		18321>0		17	
 The Little Pearl	3353 2215 0	3353 2216 0	45 Sailing		18321>0		37	
-Aldarin	1451 2969 0	1452 2970 0	46 Sailing	Children of the Sun			18	yes
+Aldarin	1451 2969 0	1452 2970 0	46 Sailing	Children of the Sun	9650>0		18	yes
 Vatrachos Island	1873 2983 0	1872 2984 0	46 Sailing	Children of the Sun			41	
 The Onyx Crest	2996 2287 0	2996 2289 0	47 Sailing				38	
 Ruins of Unkah	3145 2824 0	3144 2825 0	48 Sailing				19	

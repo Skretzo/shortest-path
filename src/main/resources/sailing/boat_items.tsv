@@ -1,0 +1,11 @@
+# Destination	menuOption menuTarget objectID	Skills	Items	Quests	Duration	Display info	Consumable	Wilderness level	Varbits	VarPlayers
+# The capes' Teleport to Boat (31288 Sailing cape, 31290 trimmed; 13280 and 13342 Max cape). The destination is the boat's mooring, filled in by										
+# SailingTransports. Their teleports to the Pandemonium are in transports/teleportation_items.tsv. Each also teleports any boat,										
+# with or without a teleport focus, to the Pandemonium: a row whose destination is the Pandemonium mooring's land tile										
+# In the cache: skillcape_sailing's Teleport sub-options 'Teleport to the Pandemonium', 'Teleport boat to the Pandemonium',										
+# 'Teleport to a boat' and '(last one)'; skillcape_max's Teleports 'Boat' and Features 'Teleport Boat (Pandemonium)'. Also the										
+# OSRS Wiki 'Max cape' changes, 5 Nov 2025 and 5 Aug 2026										
+		99 Sailing	31288=1||31290=1		4	Sailing cape: Teleport to Boat	F	20		
+		Max Total	13280=1||13342=1		4	Max cape: Teleport to Boat	F	20		
+3069 2986 0		99 Sailing	31288=1||31290=1		4	Sailing cape: Teleport boat to the Pandemonium	F	20		
+3069 2986 0		Max Total	13280=1||13342=1		4	Max cape: Features: Teleport Boat (Pandemonium)	F	20		

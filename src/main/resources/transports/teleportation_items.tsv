@@ -167,6 +167,8 @@
 										
 # Crafting cape										
 2931 3286 0		99 Crafting	9780=1||9781=1		4	Crafting cape: Teleport	F	20		
+# Sailing cape: its Teleport to Boat is in sailing/boat_items.tsv										
+3048 2972 0		99 Sailing	31288=1||31290=1		4	Sailing cape: The Pandemonium	F	20		
 # Construction cape										
 # The Construction cape's home teleports, determined by varbit 2187, and teleport inside or outside determined by varbit 4744										
 1858 7051 0		99 Construction	9789=1||9790=1		4	Construction cape: Tele to POH	F	20	4744=0	
@@ -399,7 +401,7 @@
 1693 3540 0			28564=1	Tree Gnome Village	4	Trinket of fairies: Spirit Tree - Hosidius (planted)	F	30		
 1251 3750 0			28564=1	Tree Gnome Village	4	Trinket of fairies: Spirit Tree - Farming Guild (planted)	F	30		
 2339 3109 0			28564=1	The Path of Glouphrie	4	Trinket of fairies: Spirit Tree - Poison Waste	F	30		
-1202 2785 0			28564=1	Pandemonium	4	Trinket of fairies: Spirit Tree - Laguna Aurorae	F	30		
+1202 2785 0			28564=1	Pandemonium	4	Trinket of fairies: Spirit Tree - Laguna Aurorae	F	30	19573=1	
 # Trinket of fairies - Fairy Rings										
 2996 3114 0			28564=1		4	Trinket of fairies: Fairy Ring - AIQ (Mudskipper Point)	F	30		
 2700 3247 0			28564=1		4	Trinket of fairies: Fairy Ring - AIR (South-east of Ardougne)	F	30		
@@ -433,7 +435,7 @@
 2528 3127 0			28564=1		4	Trinket of fairies: Fairy Ring - CIQ (North-west of Yanille)	F	30		
 1302 3762 0			28564=1		4	Trinket of fairies: Fairy Ring - CIR (South of Mount Karuulm)	F	30		
 1639 3868 0			28564=1		4	Trinket of fairies: Fairy Ring - CIS (Arceuus Library)	F	30		
-3178 2447 0			28564=1	Troubled Tortugans	4	Trinket of fairies: Fairy Ring - CJQ (The Great Conch)	F	30		
+3178 2447 0			28564=1		4	Trinket of fairies: Fairy Ring - CJQ (The Great Conch)	F	30	18321>11	
 2705 3576 0			28564=1		4	Trinket of fairies: Fairy Ring - CJR (Sinclair Mansion)	F	30		
 1359 2941 0			28564=1	Children of the Sun	4	Trinket of fairies: Fairy Ring - CKQ (Aldarin)	F	30		
 2801 3003 0			28564=1		4	Trinket of fairies: Fairy Ring - CKR (South of Tai Bwo Wannai)	F	30		

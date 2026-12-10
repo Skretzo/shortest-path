@@ -34,7 +34,8 @@
 2528 3127 0		Configure Fairy ring 29495				5	
 1302 3762 0		Configure Fairy ring 29495				5	
 1639 3868 0		Configure Fairy ring 29495				5	
-3178 2447 0		Configure Fairy ring 29495		Troubled Tortugans		5	
+3178 2447 0		Configure Fairy ring 29495			18321>11	5	
+2926 10455 0		Configure Fairy ring 29495				5	
 2705 3576 0		Configure Fairy ring 29495				5	
 2075 4848 0		Configure Fairy ring 29495				5	
 1359 2941 0		Configure Fairy ring 29495		Children of the Sun		5	
@@ -91,7 +92,8 @@
 	2528 3127 0					5	C I Q
 	1302 3762 0					5	C I R
 	1639 3868 0					5	C I S
-	3178 2447 0			Troubled Tortugans		5	C J Q
+# The Great Conch, once reached in Troubled Tortugans (TT/18321 12+: sailed there with Floopa)							
+	3178 2447 0				18321>11	5	C J Q
 	2705 3576 0					5	C J R
 	2075 4848 0					5	C K P
 	1359 2941 0			Children of the Sun		5	C K Q
@@ -110,6 +112,8 @@
 	2900 3111 0					5	D K P
 	3129 3496 0					5	D K R
 	2744 3719 0					5	D K S
+# Grimstone, once visited (GRIMSTONE_VISITED)							
+	2926 10455 0				19564=1	5	D L P
 	3423 3016 0					5	D L Q
 	2213 3099 0					5	D L R
 	3447 9824 0			In Search of the Myreque		5	D L S

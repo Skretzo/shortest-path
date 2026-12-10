@@ -1,0 +1,5 @@
+# Destination	menuOption menuTarget objectID	Skills	Items	Quests	Duration	Display info	Consumable	Wilderness level	Varbits	VarPlayers
+# The boat spell tablets (31441 summon boat, 31443 teleport to boat). The destination is the boat's mooring, filled in by										
+# SailingTransports, which tells Summon Boat from Teleport to Boat by the end of the display info										
+			31441=1		4	Tablet: Summon Boat	T	20		
+			31443=1		4	Tablet: Teleport to Boat	T	20		

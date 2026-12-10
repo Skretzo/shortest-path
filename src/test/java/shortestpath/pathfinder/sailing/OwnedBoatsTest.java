@@ -311,7 +311,8 @@ public class OwnedBoatsTest
 			assertEquals(catherby.landTile(), transport.getDestination());
 			teleports.add(transport.getDisplayInfo());
 		}
-		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Boat Portal"), teleports);
+		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Tablet: Teleport to Boat",
+			"Sailing cape: Teleport to Boat", "Max cape: Teleport to Boat", "Boat Portal"), teleports);
 	}
 
 	@Test
@@ -333,10 +334,59 @@ public class OwnedBoatsTest
 		assertTrue(boatSpells(2, false).isEmpty());
 	}
 
+	@Test
+	public void theBoatTabletsAndTheSailingCapeNeedNoRunes()
+	{
+		config.set("useTeleportationItems", TeleportationItem.INVENTORY);
+		Map<String, Integer> items = boatSpells(2, false, new Item(ItemID.POH_TABLET_TELEPORTBOATTOME, 1),
+			new Item(ItemID.POH_TABLET_TELEPORTMETOBOAT, 1), new Item(ItemID.SKILLCAPE_SAILING, 1));
+		assertEquals(Set.of("Tablet: Summon skiff, then sail to X", "Tablet: Teleport to Boat", "Sailing cape: Teleport to Boat"),
+			items.keySet());
+	}
+
+	@Test
+	public void aCapsizedBoatIsNotSummoned()
+	{
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		pathfinderConfig.refresh();
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, shortestpath.sailing.SailingBoat.DOCK_CAPSIZED,
+			500, shortestpath.sailing.SailingBoat.GREATER_FOCUS)), null);
+		// Only a shipwright brings it back: no spell, tablet or cape summons it
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs(),
+			transport -> true).all())
+			assertTrue(transport.getDisplayInfo(), transport.getDisplayInfo().startsWith("Recover"));
+	}
+
+	@Test
+	public void theCapesBringABoatWithoutAFocusToThePandemonium()
+	{
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		SailingMooring catherby = mooring("Catherby"), pandemonium = mooring("The Pandemonium");
+		pathfinderConfig.refresh();
+		SailingFleet fleet = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, catherby.dock(), SailingFleet.UNAVAILABLE, 0)), null);
+		Set<String> ways = new HashSet<>();
+		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(pathfinderConfig.getMap()).legs(),
+			transport -> true).all())
+		{
+			if (transport.getOrigin() == catherby.landTile()) continue;
+			assertEquals(pandemonium.landTile(), transport.getOrigin());
+			ways.add(transport.getDisplayInfo().replaceAll(" to [^,]*$", " to X"));
+		}
+		assertEquals(Set.of("Sailing cape: Teleport boat to the Pandemonium, then sail to X",
+			"Max cape: Features: Teleport skiff (Pandemonium), then sail to X"), ways);
+	}
+
 	// The boat spells offered for a skiff with a greater focus moored at Catherby, cast from spellbook with the runes of
 	// either way carried and useSpellbookSwap as given: each teleport to the boat, and each summoning to Port Sarim to
 	// sail its first stored leg (as "then sail to X"), by label, with its duration
 	private Map<String, Integer> boatSpells(int spellbook, boolean useSpellbookSwap)
+	{
+		return boatSpells(spellbook, useSpellbookSwap, new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
+			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100));
+	}
+
+	// As above, carrying items
+	private Map<String, Integer> boatSpells(int spellbook, boolean useSpellbookSwap, Item... items)
 	{
 		config.set("useSpellbookSwap", useSpellbookSwap);
 		pathfinderConfig = new TestPathfinderConfig(client, config, net.runelite.api.QuestState.FINISHED, false, true);
@@ -344,8 +394,7 @@ public class OwnedBoatsTest
 		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(shortestpath.sailing.SailingBoat.GREATER_FOCUS);
 		when(client.getVarbitValue(VarbitID.SPELLBOOK)).thenReturn(spellbook);
 		ItemContainer inventory = mock(ItemContainer.class);
-		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
-			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100)});
+		when(inventory.getItems()).thenReturn(items);
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
 		pathfinderConfig.refresh();
 

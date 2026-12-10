@@ -42,6 +42,15 @@ public final class SailingFleet
 			return mooring.dock() >= 0 && mooring.dock() == dock;
 		}
 
+		/**
+		 * Whether the boat is at a dock, not lost, capsized or bottled: only then will the game summon it, or teleport the
+		 * player to it (script sailing_boat_selection_available).
+		 */
+		public boolean atDock()
+		{
+			return dock < shortestpath.sailing.SailingBoat.DOCK_LOST;
+		}
+
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
 		public int boardingCost(SailingMooring mooring)
 		{

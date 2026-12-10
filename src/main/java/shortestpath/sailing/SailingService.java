@@ -86,8 +86,6 @@ public class SailingService
 		HOTSPOT_5 = 8, HOTSPOT_9 = 9, TELEPORT_FOCUS = 10;
 	/** The first keel and helm option, in each boat's option list, that resists crystals and kelp: adamant. */
 	private static final int ADAMANT_OPTION = 4;
-	/** A boat's port varbit when it isn't at a dock: it capsized, or it was bottled. */
-	private static final int DOCK_CAPSIZED = 254, DOCK_BOTTLED = 255;
 
 	/**
 	 * The boats the player owns, from their slots' varbits. The fitted parts are option numbers in the boat type's
@@ -148,7 +146,7 @@ public class SailingService
 			DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0);
 		if (percent < 0) return -1;
 		// A hull surcharge, plus half again if the boat capsized, or double if it was bottled
-		long surcharge = dock == DOCK_CAPSIZED ? base / 2 : dock == DOCK_BOTTLED ? base : 0;
+		long surcharge = dock == SailingBoat.DOCK_CAPSIZED ? base / 2 : dock == SailingBoat.DOCK_BOTTLED ? base : 0;
 		long cost = base + (long) base * percent / 100 + surcharge;
 		return cost > Integer.MAX_VALUE ? -1 : (int) cost;
 	}
