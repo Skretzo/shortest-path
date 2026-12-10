@@ -198,7 +198,8 @@ public final class ResourceLoader
 	}
 
 	/**
-	 * The Sailing boat spells, and their Spellbook Swap twins, with no destination: each goes to its boat's mooring.
+	 * The Sailing boat spells, their Spellbook Swap twins, and the tablets and cape that cast them, with no destination:
+	 * each goes to its boat's mooring.
 	 */
 	public static List<Transport> boatSpells()
 	{
@@ -206,6 +207,10 @@ public final class ResourceLoader
 		for (String path : List.of("/sailing/boat_spells.tsv", "/sailing/boat_spells_swapped.tsv"))
 			for (TransportRecord record : tsvParser.parse(contents(path)))
 				spells.add(new Transport(record, TransportType.TELEPORTATION_SPELL));
+		for (TransportRecord record : tsvParser.parse(contents("/sailing/boat_tablets.tsv")))
+			spells.add(new Transport(record, TransportType.TELEPORTATION_TABLET));
+		for (TransportRecord record : tsvParser.parse(contents("/sailing/boat_items.tsv")))
+			spells.add(new Transport(record, TransportType.TELEPORTATION_ITEM));
 		return spells;
 	}
 

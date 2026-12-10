@@ -311,7 +311,8 @@ public class OwnedBoatsTest
 			assertEquals(catherby.landTile(), transport.getDestination());
 			teleports.add(transport.getDisplayInfo());
 		}
-		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Boat Portal"), teleports);
+		assertEquals(Set.of("Teleport to Boat", "Spellbook Swap (Standard): Teleport to Boat", "Tablet: Teleport to Boat",
+			"Sailing cape: Teleport to Boat", "Boat Portal"), teleports);
 	}
 
 	@Test
@@ -333,10 +334,37 @@ public class OwnedBoatsTest
 		assertTrue(boatSpells(2, false).isEmpty());
 	}
 
+	@Test
+	public void theBoatTabletsAndTheSailingCapeNeedNoRunes()
+	{
+		config.set("useTeleportationItems", TeleportationItem.INVENTORY);
+		Map<String, Integer> items = boatSpells(2, false, new Item(ItemID.POH_TABLET_TELEPORTBOATTOME, 1),
+			new Item(ItemID.POH_TABLET_TELEPORTMETOBOAT, 1), new Item(ItemID.SKILLCAPE_SAILING, 1));
+		assertEquals(Set.of("Tablet: Summon skiff, then sail to X", "Tablet: Teleport to Boat", "Sailing cape: Teleport to Boat"),
+			items.keySet());
+	}
+
+	@Test
+	public void aCapsizedBoatIsNeitherSummonedNorTeleportedTo()
+	{
+		recoverableSkiff(0);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_PORT)).thenReturn(254);
+		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(2);
+		pathfinderConfig.refresh();
+		assertEquals(0, pathfinderConfig.prepareSailingCapability().fleet().boats().get(0).teleportFocus());
+	}
+
 	// The boat spells offered for a skiff with a greater focus moored at Catherby, cast from spellbook with the runes of
 	// either way carried and useSpellbookSwap as given: each teleport to the boat, and each summoning to Port Sarim to
 	// sail its first stored leg (as "then sail to X"), by label, with its duration
 	private Map<String, Integer> boatSpells(int spellbook, boolean useSpellbookSwap)
+	{
+		return boatSpells(spellbook, useSpellbookSwap, new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
+			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100));
+	}
+
+	// As above, carrying items
+	private Map<String, Integer> boatSpells(int spellbook, boolean useSpellbookSwap, Item... items)
 	{
 		config.set("useSpellbookSwap", useSpellbookSwap);
 		pathfinderConfig = new TestPathfinderConfig(client, config, net.runelite.api.QuestState.FINISHED, false, true);
@@ -344,8 +372,7 @@ public class OwnedBoatsTest
 		when(client.getVarbitValue(VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS)).thenReturn(shortestpath.sailing.SailingBoat.GREATER_FOCUS);
 		when(client.getVarbitValue(VarbitID.SPELLBOOK)).thenReturn(spellbook);
 		ItemContainer inventory = mock(ItemContainer.class);
-		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.EARTHRUNE, 100), new Item(ItemID.WATERRUNE, 100),
-			new Item(ItemID.LAWRUNE, 100), new Item(ItemID.ASTRALRUNE, 100), new Item(ItemID.COSMICRUNE, 100)});
+		when(inventory.getItems()).thenReturn(items);
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
 		pathfinderConfig.refresh();
 

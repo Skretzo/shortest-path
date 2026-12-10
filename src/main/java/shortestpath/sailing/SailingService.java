@@ -86,8 +86,8 @@ public class SailingService
 		HOTSPOT_5 = 8, HOTSPOT_9 = 9, TELEPORT_FOCUS = 10;
 	/** The first keel and helm option, in each boat's option list, that resists crystals and kelp: adamant. */
 	private static final int ADAMANT_OPTION = 4;
-	/** A boat's port varbit when it isn't at a dock: it capsized, or it was bottled. */
-	private static final int DOCK_CAPSIZED = 254, DOCK_BOTTLED = 255;
+	/** A boat's port varbit when it isn't at a dock: it is lost at sea, it capsized, or it was bottled. */
+	private static final int DOCK_LOST = 253, DOCK_CAPSIZED = 254, DOCK_BOTTLED = 255;
 
 	/**
 	 * The boats the player owns, from their slots' varbits. The fitted parts are option numbers in the boat type's
@@ -127,8 +127,10 @@ public class SailingService
 		if ((type == SailingBoat.SKIFF && values[HOTSPOT_5] == 1) || (type == SailingBoat.SLOOP && values[HOTSPOT_9] == 1))
 			areas.add(SeaArea.FETID);
 		int hull = values[HULL];
+		// The game won't summon, or teleport to, a boat that isn't at a dock (sailing_boat_selection_available)
+		int focus = values[PORT] >= DOCK_LOST ? 0 : values[TELEPORT_FOCUS];
 		return new SailingBoat(slot, type, values[PORT], areas, BoatSpeed.ofHull(hull),
-			recoveryCost(source, type, hull, values[PORT]), values[TELEPORT_FOCUS]);
+			recoveryCost(source, type, hull, values[PORT]), focus);
 	}
 
 	/** The game's fee for recovering a boat, by script 9090, or -1 when it can't be read. */

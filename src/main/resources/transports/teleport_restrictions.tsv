@@ -24,6 +24,7 @@ Necklace of passage (1-5)	21146	21146,21149,21151,21153,21155	21146=Necklace of 
 Burning amulet	21166	21166,21169,21171,21173,21175	21166=Burning amulet,21169=Burning amulet,21171=Burning amulet,21173=Burning amulet,21175=Burning amulet
 Teleport scrolls	12402	12402,12403,12404,12405,12406,12407,12408,12409,12410,12411,12642,12938,13249,21389,21802,23387,29684,29782,30040,30775,34033	12402=Nardah teleport,12403=Digsite teleport,12404=Feldip hills teleport,12405=Lunar isle teleport,12406=Mort'ton teleport,12407=Pest control teleport,12408=Piscatoris teleport,12409=Tai bwo wannai teleport,12410=Iorwerth camp teleport,12411=Mos le'harmless teleport,12642=Lumberyard teleport,12938=Zul-andra teleport,13249=Key master teleport,21389=Master scroll book,21802=Revenant cave teleport (level 17 entrance),23387=Watson teleport,29684=Guthixian temple teleport,29782=Spider cave teleport,30040=Colossal wyrm teleport scroll,30775=Chasm teleport scroll,34033=Ardeaglais teleport
 Crafting cape	9780	9780,9781	9780=Crafting cape,9781=Crafting cape
+Sailing cape: its Teleport to Boat is in sailing/boat_items.tsv	31288	31288,31290	31288=Sailing cape,31290=Sailing cape
 Construction cape	9789	9789,9790	9789=Construction cape,9790=Construction cape
 Fishing cape	9798	9798,9799	9798=Fishing cape,9799=Fishing cape
 Farming cape	9810	9810,9811	9810=Farming cape,9811=Farming cape
