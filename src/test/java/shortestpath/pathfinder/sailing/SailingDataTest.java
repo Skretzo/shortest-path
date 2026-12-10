@@ -252,7 +252,7 @@ public class SailingDataTest
 		for (Transport transport : SailingTransports.of(fleet, SailingMoorings.all(), SeaFlags.of(MAP).legs()).all())
 		{
 			boolean fee = transport.getItemRequirements() != null && !transport.getItemRequirements().getRequirements().isEmpty();
-			if (transport.getOrigin() == sarim.landTile())
+			if (transport.getOrigin() == sarim.shipwright())
 			{
 				fromSarim = true;
 				assertTrue(fee);

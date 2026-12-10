@@ -41,7 +41,7 @@ public final class SailingTransports
 		}
 		List<Transport> all = new ArrayList<>();
 		boardings.forEach((vessel, from) -> from.forEach((mooring, coins) ->
-			all.addAll(legs(vessel, mooring, moorings, stored, mooring.landTile(), SailingMooring.BOARD_TICKS, coins))));
+			all.addAll(legs(vessel, mooring, moorings, stored, mooring.boardedFrom(coins), mooring.boardTicks(coins), coins))));
 		return new SailingTransports(all, boardings);
 	}
 

@@ -266,6 +266,18 @@ final class PluginApiHarness implements AutoCloseable
 		return search;
 	}
 
+	/** The mocked game client, for a test to set varbits on. */
+	Client client()
+	{
+		return client;
+	}
+
+	/** The displayed search, as a restart leaves it. */
+	ActiveSearch shown()
+	{
+		return scheduler.getActiveSearch();
+	}
+
 	void awaitDone(ActiveSearch search)
 	{
 		long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(TIMEOUT_SECONDS);

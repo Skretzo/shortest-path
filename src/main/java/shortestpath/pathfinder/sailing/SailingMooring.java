@@ -46,11 +46,13 @@ public final class SailingMooring
 	private final Set<SailingVessel.Kind> vessels;
 	/** The game's id for the dock, which a boat's port varbit holds; -1 if unknown. */
 	private final int dock;
-	/** Whether a shipwright here can bring the player's boat from wherever it is. */
-	private final boolean shipwright;
+	/** Where the player talks to a shipwright here, who can bring their boat from wherever it is; -1 if none. */
+	private final int shipwright;
+	/** Tiles walked from {@link #shipwright} to the land tile. */
+	private final int shipwrightWalk;
 
 	public SailingMooring(int id, String name, int landTile, int berthTile, DestinationRequirements requirements,
-		Set<SailingVessel.Kind> vessels, int dock, boolean shipwright)
+		Set<SailingVessel.Kind> vessels, int dock, int shipwright, int shipwrightWalk)
 	{
 		this.id = id;
 		this.name = name;
@@ -62,6 +64,19 @@ public final class SailingMooring
 			: Collections.unmodifiableSet(EnumSet.copyOf(vessels));
 		this.dock = dock;
 		this.shipwright = shipwright;
+		this.shipwrightWalk = shipwrightWalk;
+	}
+
+	/** Where the boat is boarded from for {@code coins}: the shipwright for a fee, else the land tile. */
+	public int boardedFrom(int coins)
+	{
+		return coins > 0 ? shipwright : landTile;
+	}
+
+	/** Ticks to board for {@code coins}, with the walk from the shipwright for a fee. */
+	public int boardTicks(int coins)
+	{
+		return BOARD_TICKS + (coins > 0 ? shipwrightWalk : 0);
 	}
 
 	/** Whether {@code vessel} fits this mooring. */

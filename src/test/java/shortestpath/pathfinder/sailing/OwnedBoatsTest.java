@@ -341,9 +341,10 @@ public class OwnedBoatsTest
 	{
 		List<Transport> found = new ArrayList<>();
 		PrimitiveIntHashMap<Transport[]> packed = pathfinderConfig.getTransportAvailability(banked).getTransportsPacked();
-		for (int origin : SailingMoorings.landTiles())
-			for (Transport transport : packed.getOrDefault(origin, new Transport[0]))
-				if (transport.getType() == shortestpath.transport.TransportType.SAILING) found.add(transport);
+		for (SailingMooring mooring : SailingMoorings.all())
+			for (int origin : new int[] {mooring.landTile(), mooring.shipwright()})
+				for (Transport transport : packed.getOrDefault(origin, new Transport[0]))
+					if (transport.getType() == shortestpath.transport.TransportType.SAILING) found.add(transport);
 		return found;
 	}
 
@@ -351,7 +352,10 @@ public class OwnedBoatsTest
 	private List<String> boardedAt(BankVisitState banked)
 	{
 		List<String> names = new ArrayList<>();
-		for (Transport transport : sailing(banked)) names.add(SailingMoorings.atLand(transport.getOrigin()).name());
+		for (Transport transport : sailing(banked))
+			for (SailingMooring mooring : SailingMoorings.all())
+				if (transport.getOrigin() == mooring.landTile() || transport.getOrigin() == mooring.shipwright())
+					names.add(mooring.name());
 		return names;
 	}
 

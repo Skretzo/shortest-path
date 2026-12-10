@@ -202,7 +202,7 @@ public final class SailingQuery
 				if (!mooring.fits(vessel) || castOff.length == 0) continue;
 				int least = SeaSearch.leastTicks(flags, vessel, castOff, over), coins = boardings.get(mooring);
 				if (least == Integer.MAX_VALUE) continue;
-				offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
+				offer(mooring.boardTicks(coins), least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
 					path -> boarding(vessel, mooring, target, path, coins));
 				seaTargets.add(target);
 			}
@@ -212,7 +212,7 @@ public final class SailingQuery
 	// Boarding vessel at mooring, for coins, and sailing path to target at sea
 	private Transport boarding(SailingVessel vessel, SailingMooring mooring, int target, SeaSearch.Path path, int coins)
 	{
-		return SailingTransports.transport(mooring.landTile(), target, SailingMooring.BOARD_TICKS + path.ticks,
+		return SailingTransports.transport(mooring.boardedFrom(coins), target, mooring.boardTicks(coins) + path.ticks,
 			"the target", vessel, () -> path.tiles, coins);
 	}
 
