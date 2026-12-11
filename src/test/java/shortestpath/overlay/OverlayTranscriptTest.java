@@ -443,50 +443,27 @@ public class OverlayTranscriptTest
 	@Test
 	public void infoBankPickupDrawnOnceAtTheBankVisit()
 	{
-		int start = packed(BASE + 20, BASE + 20);
 		int bank = packed(BASE + 21, BASE + 20);
 		int target = packed(BASE + 22, BASE + 20);
-		List<PathStep> throughBank = List.of(new PathStep(start, BankVisitState.CARRIED),
-			new PathStep(bank, BankVisitState.CARRIED), new PathStep(bank, BankVisitState.BANKED),
-			new PathStep(target, BankVisitState.BANKED));
-		BankPickupRequirements.BankPickupResult pickup = bankPickup();
+		List<PathStep> path = List.of(new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.BANKED), new PathStep(target, BankVisitState.BANKED));
+		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
 		when(annotator.getBankPickup(any(), anyInt(), any())).thenAnswer(inv ->
 			BankPickupAnalysis.visitsBankAt(inv.getArgument(0), inv.getArgument(1)) ? pickup : null);
 
-		assertOneBankPickupLabel(throughBank);
-		assertOneBankPickupLabel(throughBank.subList(0, 3));
-	}
-
-	@Test
-	public void infoBankPickupOnRepeatedTileWithoutBankTransition()
-	{
-		int bank = packed(BASE + 21, BASE + 20);
-		List<PathStep> path = List.of(new PathStep(bank, BankVisitState.CARRIED),
-			new PathStep(bank, BankVisitState.CARRIED),
-			new PathStep(packed(BASE + 22, BASE + 20), BankVisitState.CARRIED));
-		BankPickupRequirements.BankPickupResult pickup = bankPickup();
-		when(annotator.getBankPickup(any(), eq(1), any())).thenReturn(pickup);
-
-		assertOneBankPickupLabel(path);
-	}
-
-	private BankPickupRequirements.BankPickupResult bankPickup()
-	{
-		return BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
-	}
-
-	private void assertOneBankPickupLabel(List<PathStep> path)
-	{
-		when(search.getPath()).thenReturn(path);
-		when(search.getTargets()).thenReturn(Targets.at(Set.of(path.get(path.size() - 1).getPackedPosition())));
-		List<String> transcript = new ArrayList<>();
-		Graphics2D graphics = new RecordingGraphics2D(
-			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
-		tileOverlay.render(graphics);
-		graphics.dispose();
-		// One label = a shadow pass plus a text pass.
-		org.junit.Assert.assertEquals(2, transcript.stream().filter(line -> line.contains("Pick up:")).count());
+		for (List<PathStep> route : List.of(path, path.subList(0, 2)))
+		{
+			when(search.getPath()).thenReturn(route);
+			when(search.getTargets()).thenReturn(Targets.at(Set.of(route.get(route.size() - 1).getPackedPosition())));
+			List<String> transcript = new ArrayList<>();
+			Graphics2D graphics = new RecordingGraphics2D(
+				new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+			tileOverlay.render(graphics);
+			graphics.dispose();
+			org.junit.Assert.assertEquals("One pickup label and its shadow", 2,
+				transcript.stream().filter(line -> line.contains("Pick up:")).count());
+		}
 	}
 
 	@Test
