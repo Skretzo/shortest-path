@@ -57,6 +57,7 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankPickupAnalysis;
+import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.Targets;
@@ -440,24 +441,52 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
-	public void infoBankPickupDrawnOncePerBankTile()
+	public void infoBankPickupDrawnOnceAtTheBankVisit()
 	{
-		// A bank visit leaves two consecutive steps on the bank tile.
-		when(search.getPath()).thenReturn(List.of(
-			step(BASE + 20, BASE + 20), step(BASE + 21, BASE + 20), step(BASE + 21, BASE + 20),
-			step(BASE + 22, BASE + 20)));
-		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(BASE + 22, BASE + 20))));
-		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		int start = packed(BASE + 20, BASE + 20);
+		int bank = packed(BASE + 21, BASE + 20);
+		int target = packed(BASE + 22, BASE + 20);
+		List<PathStep> throughBank = List.of(new PathStep(start, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.CARRIED), new PathStep(bank, BankVisitState.BANKED),
+			new PathStep(target, BankVisitState.BANKED));
+		BankPickupRequirements.BankPickupResult pickup = bankPickup();
 		when(annotator.getBankPickup(any(), anyInt(), any())).thenAnswer(inv ->
-			inv.getArgument(1, Integer.class) >= 1 ? pickup : null);
+			BankPickupAnalysis.visitsBankAt(inv.getArgument(0), inv.getArgument(1)) ? pickup : null);
 
+		assertOneBankPickupLabel(throughBank);
+		assertOneBankPickupLabel(throughBank.subList(0, 3));
+	}
+
+	@Test
+	public void infoBankPickupOnRepeatedTileWithoutBankTransition()
+	{
+		int bank = packed(BASE + 21, BASE + 20);
+		List<PathStep> path = List.of(new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(packed(BASE + 22, BASE + 20), BankVisitState.CARRIED));
+		BankPickupRequirements.BankPickupResult pickup = bankPickup();
+		when(annotator.getBankPickup(any(), eq(1), any())).thenReturn(pickup);
+
+		assertOneBankPickupLabel(path);
+	}
+
+	private BankPickupRequirements.BankPickupResult bankPickup()
+	{
+		return BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+	}
+
+	private void assertOneBankPickupLabel(List<PathStep> path)
+	{
+		when(search.getPath()).thenReturn(path);
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(path.get(path.size() - 1).getPackedPosition())));
 		List<String> transcript = new ArrayList<>();
-		BufferedImage image = new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB);
-		tileOverlay.render(new RecordingGraphics2D(image.createGraphics(), transcript));
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
 		// One label = a shadow pass plus a text pass.
-		long labels = transcript.stream().filter(l -> l.contains("Pick up:")).count();
-		org.junit.Assert.assertEquals(2, labels);
+		org.junit.Assert.assertEquals(2, transcript.stream().filter(line -> line.contains("Pick up:")).count());
 	}
 
 	@Test

@@ -690,10 +690,12 @@ public class PathTileOverlay extends Overlay
 			return false;
 		}
 
-		// A bank visit puts two steps on the bank tile (the step before banking
-		// and the first banked step) with the same pickup; label it once.
-		boolean sameTileAsPrevious = pathIndex > 0 && path.get(pathIndex - 1).getPackedPosition() == location;
-		if (!sameTileAsPrevious)
+		// The step before banking draws the label, including when the route ends at the bank.
+		PathStep current = path.get(pathIndex);
+		boolean justBanked = pathIndex > 0 && current.getBankVisitState() == BankVisitState.BANKED
+			&& path.get(pathIndex - 1).getBankVisitState() == BankVisitState.CARRIED
+			&& path.get(pathIndex - 1).getPackedPosition() == current.getPackedPosition();
+		if (!justBanked)
 		{
 			String pickupText = "Pick up: " + String.join(", ", bankPickup.phrases);
 			playerTileLabelOffset = drawLabelAtPackedLocation(graphics, location, pickupText, playerTileLabelOffset);
