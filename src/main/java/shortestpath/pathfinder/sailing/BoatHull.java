@@ -3,6 +3,7 @@ package shortestpath.pathfinder.sailing;
 import java.util.*;
 import static net.runelite.api.Constants.REGION_SIZE;
 import net.runelite.api.Perspective;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 
 /**
@@ -29,6 +30,13 @@ public final class BoatHull
 	private static final int REGION_SHIFT = Integer.numberOfTrailingZeros(REGION_SIZE);
 	private static final int REGION_MASK = REGION_SIZE - 1;
 	private static final int PLANES = 4;
+	/**
+	 * Tiles that don't block a skiff though the collision map blocks them. The game lets a boat round bends the search's
+	 * moves can't follow (Skretzo/shortest-path#1046); opening the sandbar at the top of the Elid Delta's neck lets a skiff
+	 * up the delta, as it sails in game. Only for the skiff, as a raft fits there anyway and would cut across the
+	 * sandbar. Remove once the moves can follow such bends.
+	 */
+	private static final Set<Integer> SKIFF_OPEN = Set.of(WorldPointUtil.packWorldPoint(3273, 2706, 0));
 
 	// The rectangle in the boat's own frame, in local units (128 per tile): its centre across and along the boat
 	// (the bow is toward negative along) and its size
@@ -36,6 +44,7 @@ public final class BoatHull
 	private final int boundsY;
 	private final int boundsWidth;
 	private final int boundsHeight;
+	private final Set<Integer> open;
 
 	// Tiles the hull covers, relative to the tile it starts on: {first row, then each row's first and last column}
 	private final Map<Long, int[]> shapes = new HashMap<>();
@@ -44,8 +53,9 @@ public final class BoatHull
 	private final SplitFlagMap.RegionExtent extent;
 	private final long[][] blockedRows;
 
-	private BoatHull(int boundsX, int boundsY, int boundsWidth, int boundsHeight)
+	private BoatHull(int boundsX, int boundsY, int boundsWidth, int boundsHeight, Set<Integer> open)
 	{
+		this.open = open;
 		this.boundsX = boundsX;
 		this.boundsY = boundsY;
 		this.boundsWidth = boundsWidth;
@@ -58,7 +68,8 @@ public final class BoatHull
 	public static BoatHull of(SailingVessel vessel)
 	{
 		int[] bounds = vessel.kind().bounds();
-		return new BoatHull(bounds[0], bounds[1], bounds[2], bounds[3]);
+		return new BoatHull(bounds[0], bounds[1], bounds[2], bounds[3],
+			vessel.kind() == SailingVessel.Kind.SKIFF ? SKIFF_OPEN : Set.of());
 	}
 
 	/**
@@ -172,7 +183,7 @@ public final class BoatHull
 					// A side that can't be crossed into an open tile has a wall on it
 					boolean wall = (!map.n(x, y, z) && !blocked[i + size]) || (!map.s(x, y, z) && !blocked[i - size])
 						|| (!map.e(x, y, z) && !blocked[i + 1]) || (!map.w(x, y, z) && !blocked[i - 1]);
-					if (blocked[i] || wall)
+					if ((blocked[i] || wall) && !open.contains(WorldPointUtil.packWorldPoint(x, y, z)))
 					{
 						bits |= 1L << column;
 					}
