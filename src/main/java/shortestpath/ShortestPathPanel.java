@@ -253,6 +253,7 @@ public class ShortestPathPanel extends PluginPanel
 
 		addFamilyCard(transports, "useQuetzals", ItemID.HG_QUETZALWHISTLE_BASIC, spinnerRow("costQuetzalWhistle"));
 		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING);
+		addFamilyCard(transports, "useSailingMoves", ItemID.SAILING_CHARTING_SPYGLASS);
 
 		// The checkbox switches every teleport item off; which items count when it
 		// is on stays with the mode in the plugin settings.

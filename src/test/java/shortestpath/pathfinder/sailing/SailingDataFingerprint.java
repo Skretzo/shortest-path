@@ -57,8 +57,8 @@ public final class SailingDataFingerprint
 				.append(mooring.vessels()).append(mooring.requirements().getSkillLevels())
 				.append(mooring.requirements().getQuests()).append('\n');
 		}
-		data.append(SailingMooring.BOARD_TICKS).append(' ').append(SailingMooring.DISEMBARK_TICKS).append(' ')
-			.append(SailingMooring.DOCKING_RANGE);
+		// The ticks to board and dock are added to the stored legs when routing, so the data doesn't depend on them
+		data.append(SailingMooring.DOCKING_RANGE);
 		crc.update(data.toString().getBytes(StandardCharsets.UTF_8));
 		return Long.toHexString(crc.getValue()) + " layer " + LAYER_VERSION + " speed " + shortestpath.sailing.BoatSpeed.FASTEST
 			+ " slow " + SailingMoves.SLOW_SPEED + " turning " + SteeredSearch.TURNING_PER_TICK + " weight " + SteeredSearch.WEIGHT;

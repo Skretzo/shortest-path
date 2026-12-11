@@ -20,10 +20,10 @@ import shortestpath.requirement.model.DestinationRequirements;
 public final class SailingMooring
 {
 	/**
-	 * Ticks to board a moored boat and cast off: an estimate, the GPS plugin's 20-tick boarding and docking overhead
-	 * less its {@link #DISEMBARK_TICKS}.
+	 * Ticks to board a moored boat and cast off: close to instant in game. A player who would rather not sail sets the
+	 * Sailing Threshold.
 	 */
-	public static final int BOARD_TICKS = 12;
+	public static final int BOARD_TICKS = 2;
 	/** Ticks to dock and step off: an estimate, the GPS plugin's figure for mooring and stepping off. */
 	public static final int DISEMBARK_TICKS = 8;
 	/** Ticks more to have a shipwright bring the boat first: talking to them and paying, an estimate. */

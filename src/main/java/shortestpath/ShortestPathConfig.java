@@ -55,18 +55,6 @@ public interface ShortestPathConfig extends Config
 		return true;
 	}
 
-	@ConfigItem(
-		keyName = "useSailingMoves",
-		name = "Sail On Boats",
-		description = "Route with your own boats: sail on from the boat you are on, and board your moored boats<br>" +
-			"to sail between moorings and to targets at sea. Sailing legs are drawn in blue",
-		position = 12,
-		section = sectionSettings
-	)
-	default boolean useSailingMoves()
-	{
-		return true;
-	}
 
 	@Range(min = 0)
 	@ConfigItem(
@@ -80,6 +68,7 @@ public interface ShortestPathConfig extends Config
 	{
 		return 0;
 	}
+
 
 	@ConfigItem(
 		keyName = "currencyThreshold",

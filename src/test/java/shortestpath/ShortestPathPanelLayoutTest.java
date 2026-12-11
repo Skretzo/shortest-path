@@ -584,7 +584,7 @@ public class ShortestPathPanelLayoutTest
 			assertTrue(row.display + " master control is not under the scrollbar",
 				bounds.getMaxX() <= PluginPanel.PANEL_WIDTH);
 		}
-		assertEquals("all transport cards checked", 23, cards);
+		assertEquals("all transport cards checked", 24, cards);
 	}
 
 	private TransportFamilyCard transportCardByKey(String keyName)
