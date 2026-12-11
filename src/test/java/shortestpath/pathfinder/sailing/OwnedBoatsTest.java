@@ -337,6 +337,23 @@ public class OwnedBoatsTest
 	}
 
 	@Test
+	public void turningOffTeleportationSpellsTurnsOffTheBoatSpells()
+	{
+		config.set("useTeleportationSpells", false);
+		assertTrue(boatSpells(0, true).isEmpty());
+	}
+
+	@Test
+	public void theBoatTabletsCanBeRestricted()
+	{
+		config.set("useTeleportationItems", TeleportationItem.INVENTORY);
+		config.set("blockedTeleportItems", ItemID.POH_TABLET_TELEPORTBOATTOME + "," + ItemID.POH_TABLET_TELEPORTMETOBOAT);
+		Map<String, Integer> items = boatSpells(2, false, new Item(ItemID.POH_TABLET_TELEPORTBOATTOME, 1),
+			new Item(ItemID.POH_TABLET_TELEPORTMETOBOAT, 1), new Item(ItemID.SKILLCAPE_SAILING, 1));
+		assertEquals(Set.of("Sailing cape: Teleport to Boat"), items.keySet());
+	}
+
+	@Test
 	public void aCapsizedBoatIsNotSummoned()
 	{
 		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);

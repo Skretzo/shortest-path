@@ -491,7 +491,8 @@ public class TransportDataLintTest
 					label = tail;
 				}
 			}
-			if (label == null)
+			// A boat tablet goes to wherever the boat is: it offers no destination option
+			if (label == null || record.getDestination() == null || record.getDestination().isBlank())
 			{
 				continue;
 			}
@@ -512,11 +513,12 @@ public class TransportDataLintTest
 		Assert.assertTrue("unusable family-serving row labels:\n" + String.join("\n", violations),
 			violations.isEmpty());
 
+		// Every family with a row to a fixed destination offers it as an option
 		for (TeleportRestriction.Family family : families)
 		{
 			Assert.assertFalse("family '" + family.name()
 				+ "' should expose at least one destination option",
-				family.options().isEmpty());
+				servedLabels.containsKey(family.name()) && family.options().isEmpty());
 		}
 
 		// Concrete drift tripwires — the pinned cases the option UI relies
