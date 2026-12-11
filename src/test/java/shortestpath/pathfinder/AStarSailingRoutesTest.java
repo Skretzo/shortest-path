@@ -62,7 +62,7 @@ public class AStarSailingRoutesTest
 	private static final int PORT_TYRAS_DOCK = point(2143, 3121);
 	// A sea-charting sealed crate off Isafdar, in crystal-flecked water
 	private static final int ISAFDAR_CRATE = point(2161, 3203);
-	// Off the Ruins of Unkah, and past the Elid Delta islands: a raft gets between the islands, a skiff doesn't
+	// Off the Ruins of Unkah, and past the Elid Delta islands: a raft gets up the middle channel, a skiff doesn't
 	private static final int OFF_UNKAH = point(3143, 2847);
 	private static final int PAST_THE_ELID_DELTA = point(3273, 2738);
 	// A sea-charting spot: document the water depth in the south of the Pearl Bank

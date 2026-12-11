@@ -157,7 +157,12 @@ boat's own moves.
   boat's base speed, so it lands a whole number of tiles away
   (`SailingMoves`). Near rocks or coast it may also slow to 1 tile a tick.
 - **Hull:** the whole hull is swept along every move, facing the move's
-  heading (`BoatHull.canMove`), unless the move stays on wide water.
+  heading (`BoatHull.canMove`), unless the move stays on wide water. It must
+  also have room to spare: it must still fit widened by a quarter tile to one
+  side or the other. A gap only as wide as the boat, which the game lets
+  through only when the boat is lined up exactly, is never sailed (#1030).
+  Water a boat can't sail to bow first from any berth isn't water for it in the
+  sailing data, so a target there fails at once.
 - **One state per tile:** each tile is settled once, and the boat turns
   freely between moves. A turn costs a thousandth of a tick, so of equally
   quick ways the one with fewest turns wins.
@@ -217,10 +222,10 @@ the boat is within its hull's reach of the target
 An earlier design (#937) searched the sea tile by tile and heading by heading,
 inside the A* search itself, for every route. This version moves the hard
 work offline into stored legs, and uses a short aimed search for the rest. It
-reaches the same routes on the sailing benchmarks: 253 of the 299 between
-named places, and 1,547 of the 1,688 to sea-charting spots across the whole sea,
-with no route docking on the way only to board again. It adds about 10k tokens
-instead of about 25k.
+reached the same routes on the sailing benchmarks, with no route docking on the
+way only to board again, and adds about 10k tokens instead of about 25k. Since
+boats need room to spare (#1030) it reaches 253 of the 299 routes between named
+places, and 1,546 of the 1,688 to sea-charting spots across the whole sea.
 
 The model is deliberately rough in the places below. Each one is a known
 trade-off, not a bug, and each says what a better version would do.
@@ -248,6 +253,14 @@ trade-off, not a bug, and each says what a better version would do.
 - **The grid is coarse.** Two cells join wherever water touches, so a gap too
   narrow for the hull still joins them, and a price is only a lower bound.
   The trip itself is always sailed and checked tile by tile.
+- **Charting spots by land must be touched.** A target at sea is reached when
+  the hull is over it, and a target on land is walked to. In game, charting
+  spots and their NPCs, some on land, are dealt with from the boat several
+  tiles away. So a spot hard against a shore can be out of reach when it isn't,
+  and one on land (as Quest Helper sends a meteorologist) is out of reach
+  unless it can be walked to. *Improvement:* list the spots dealt with from
+  the sea, with how close the boat must be, and end a route aboard anywhere
+  within that range.
 - **Legs are sailed at one speed.** Stored legs are worked out at the fastest
   hull speed, and a slower boat follows the same line, timed by its own moves.
   At some speeds the in-between headings point a degree or two differently, so

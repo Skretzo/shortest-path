@@ -38,7 +38,7 @@ public class SailingDataTest
 	public void theRaftReachesFurtherThanTheSloop()
 	{
 		// Lum Lagoon, behind a channel the sloop's hull can't get through: no water for a sloop, though it is sea
-		int lagoon = WorldPointUtil.packWorldPoint(3277, 3135, 0);
+		int lagoon = WorldPointUtil.packWorldPoint(3255, 3140, 0);
 		SeaFlags flags = SeaFlags.of(MAP);
 		assertTrue(flags.contains(lagoon));
 		for (SailingVessel.Kind kind : new SailingVessel.Kind[] {SailingVessel.Kind.RAFT, SailingVessel.Kind.SLOOP})
