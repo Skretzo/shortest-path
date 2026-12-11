@@ -6861,6 +6861,10 @@
 1942 2805 0	1957 9190 0	Enter Cave 60166						2	
 1957 9190 0	1942 2805 0	Exit Cave 60167						2	
 									
+# Grimstone Dungeon									
+2911 4067 0	2887 10481 0	Enter Cave entrance 60117						2	
+2887 10481 0	2911 4067 0	Exit Cave exit 60118						2	
+									
 # Smoke Devil Dungeon									
 2412 3060 0	2404 9415 0	Enter Smoky cave 30176							
 2404 9415 0	2412 3060 0	Use Crevice 534							
