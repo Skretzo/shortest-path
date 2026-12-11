@@ -51,6 +51,7 @@ public final class ResourceLoader
 	private static final String DELIM = " ";
 	private static final String LEAGUE_REGIONS_PATH = "/leagues/regions.tsv";
 	private static final String FAMILY_RESOURCE = "/transports/teleport_restrictions.tsv";
+	private static final String BOAT_TABLETS = "/sailing/boat_tablets.tsv";
 
 	private ResourceLoader()
 	{
@@ -207,7 +208,7 @@ public final class ResourceLoader
 		for (String path : List.of("/sailing/boat_spells.tsv", "/sailing/boat_spells_swapped.tsv"))
 			for (TransportRecord record : tsvParser.parse(contents(path)))
 				spells.add(new Transport(record, TransportType.TELEPORTATION_SPELL));
-		for (TransportRecord record : tsvParser.parse(contents("/sailing/boat_tablets.tsv")))
+		for (TransportRecord record : tsvParser.parse(contents(BOAT_TABLETS)))
 			spells.add(new Transport(record, TransportType.TELEPORTATION_TABLET));
 		for (TransportRecord record : tsvParser.parse(contents("/sailing/boat_items.tsv")))
 			spells.add(new Transport(record, TransportType.TELEPORTATION_ITEM));
@@ -598,8 +599,8 @@ public final class ResourceLoader
 
 	/**
 	 * Loads the raw records of every item-teleport type's resources (teleport
-	 * items and teleport tablets) through the shared {@link TsvParser} — the
-	 * same resources those types load their transports from. Records stay raw
+	 * items and teleport tablets), and the boat tablets, through the shared
+	 * {@link TsvParser} — the same resources those transports load from. Records stay raw
 	 * field maps; domain mapping is the caller's job (same division as
 	 * {@link #families()}/{@link #parseFamilies}). A missing resource degrades
 	 * to no records with a warning; an {@link IOException} is wrapped in
@@ -632,6 +633,8 @@ public final class ResourceLoader
 				}
 			}
 		}
+		// The boat tablets teleport to wherever the boat is, so they're loaded by SailingTransports, not their type
+		records.addAll(tsvParser.parse(contents(BOAT_TABLETS)));
 		return records;
 	}
 

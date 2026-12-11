@@ -248,6 +248,11 @@ public final class TeleportRestriction
 					continue;
 				}
 
+				if (record.getDestination() == null || record.getDestination().isBlank())
+				{
+					// A boat tablet goes to wherever the boat is: no destination to offer as an option
+					continue;
+				}
 				int[] destination = parseDestination(record.getDestination());
 				if (destination == null)
 				{

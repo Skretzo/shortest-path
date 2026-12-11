@@ -167,7 +167,8 @@
 										
 # Crafting cape										
 2931 3286 0		99 Crafting	9780=1||9781=1		4	Crafting cape: Teleport	F	20		
-# Sailing cape: its Teleport to Boat is in sailing/boat_items.tsv										
+# Sailing cape										
+# Its Teleport to Boat is in sailing/boat_items.tsv										
 3048 2972 0		99 Sailing	31288=1||31290=1		4	Sailing cape: The Pandemonium	F	20		
 # Construction cape										
 # The Construction cape's home teleports, determined by varbit 2187, and teleport inside or outside determined by varbit 4744										
