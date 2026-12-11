@@ -690,8 +690,16 @@ public class PathTileOverlay extends Overlay
 			return false;
 		}
 
-		String pickupText = "Pick up: " + String.join(", ", bankPickup.phrases);
-		playerTileLabelOffset = drawLabelAtPackedLocation(graphics, location, pickupText, playerTileLabelOffset);
+		// The step before banking draws the label, including when the route ends at the bank.
+		PathStep current = path.get(pathIndex);
+		boolean justBanked = pathIndex > 0 && current.getBankVisitState() == BankVisitState.BANKED
+			&& path.get(pathIndex - 1).getBankVisitState() == BankVisitState.CARRIED
+			&& path.get(pathIndex - 1).getPackedPosition() == current.getPackedPosition();
+		if (!justBanked)
+		{
+			String pickupText = "Pick up: " + String.join(", ", bankPickup.phrases);
+			playerTileLabelOffset = drawLabelAtPackedLocation(graphics, location, pickupText, playerTileLabelOffset);
+		}
 
 		// By default, bank pickup info replaces the default transport hint text;
 		// enable the option to show both

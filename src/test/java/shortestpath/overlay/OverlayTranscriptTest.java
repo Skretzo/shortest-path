@@ -57,6 +57,7 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankPickupAnalysis;
+import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.Targets;
@@ -436,6 +437,32 @@ public class OverlayTranscriptTest
 			graphics.dispose();
 			org.junit.Assert.assertEquals(style + ": one label plus its shadow", 2,
 				transcript.stream().filter(line -> line.contains("drawString") && line.contains(hint)).count());
+		}
+	}
+
+	@Test
+	public void infoBankPickupDrawnOnceAtTheBankVisit()
+	{
+		int bank = packed(BASE + 21, BASE + 20);
+		int target = packed(BASE + 22, BASE + 20);
+		List<PathStep> path = List.of(new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.BANKED), new PathStep(target, BankVisitState.BANKED));
+		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		when(annotator.getBankPickup(any(), anyInt(), any())).thenAnswer(inv ->
+			BankPickupAnalysis.visitsBankAt(inv.getArgument(0), inv.getArgument(1)) ? pickup : null);
+
+		for (List<PathStep> route : List.of(path, path.subList(0, 2)))
+		{
+			when(search.getPath()).thenReturn(route);
+			when(search.getTargets()).thenReturn(Targets.at(Set.of(route.get(route.size() - 1).getPackedPosition())));
+			List<String> transcript = new ArrayList<>();
+			Graphics2D graphics = new RecordingGraphics2D(
+				new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+			tileOverlay.render(graphics);
+			graphics.dispose();
+			org.junit.Assert.assertEquals("One pickup label and its shadow", 2,
+				transcript.stream().filter(line -> line.contains("Pick up:")).count());
 		}
 	}
 
