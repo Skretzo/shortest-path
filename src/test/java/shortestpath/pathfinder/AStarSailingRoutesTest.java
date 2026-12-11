@@ -389,10 +389,18 @@ public class AStarSailingRoutesTest
 	@Test
 	public void waterTheHullCannotGetThroughIsKnownOutOfReachWithoutSailing()
 	{
-		AStarPathfinder skiff = search(aboard(OFF_UNKAH, SailingVessel.Kind.SKIFF), 99, OFF_UNKAH, PAST_THE_ELID_DELTA);
-		assertFalse(skiff.getResult().isReached());
+		AStarPathfinder sloop = search(aboard(OFF_UNKAH, SailingVessel.Kind.SLOOP), 99, OFF_UNKAH, PAST_THE_ELID_DELTA);
+		assertFalse(sloop.getResult().isReached());
 		AStarPathfinder raft = search(aboard(OFF_UNKAH, SailingVessel.Kind.RAFT), 99, OFF_UNKAH, PAST_THE_ELID_DELTA);
 		assertTrue(raft.getResult().getMessage(), raft.getResult().isReached());
+	}
+
+	@Test
+	public void aSkiffSailsUpTheElidDelta()
+	{
+		// As in game, though only with the sandbar at the top of the delta's neck opened (#1046)
+		AStarPathfinder skiff = search(aboard(OFF_UNKAH, SailingVessel.Kind.SKIFF), 99, OFF_UNKAH, PAST_THE_ELID_DELTA);
+		assertTrue(skiff.getResult().getMessage(), skiff.getResult().isReached());
 	}
 
 	// One of each of the boats moored at every dock
