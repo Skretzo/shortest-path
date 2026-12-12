@@ -7094,6 +7094,9 @@
 3150 7705 0	3148 7582 0	Climb-down Stairs 61209						1	
 3148 7584 0	3150 7717 0	Climb-up Stairs 61208						1	
 3150 7717 0	3148 7584 0	Climb-down Stairs 61210						1	
+## Castle Drakan front door, Darkmeyer (The Blood Moon Rises stage 154+)									
+3591 3358 0	2849 7391 0	Enter Castle Gates 29613				15464>153		2	
+2849 7391 0	3591 3358 0	Exit Front door 61213				15464>156		2	
 ## Sangvesti bank trapdoor after unlocking									
 2580 7830 0	2581 7844 0	Climb-through Trapdoor 61848				15585=1		1	
 2581 7844 0	2580 7830 0	Climb-through Trapdoor 61851				15585=1		1	
