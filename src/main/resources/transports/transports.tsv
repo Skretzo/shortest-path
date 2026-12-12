@@ -7089,7 +7089,8 @@
 3169 7456 0	3116 7473 2	Enter Tunnel 61201				15464>61		1	
 3182 7469 0	3170 7573 0	Enter Entry 61203				15464>61		1	
 3170 7573 0	3182 7469 0	Enter Entry 61206						1	
-## Lobby before the final Drakan fight - stairs out to the graveyard east of Ver Sinhaza (The Blood Moon Rises)									
+## Graveyard east of Ver Sinhaza and the lobby before the final Drakan fight (The Blood Moon Rises; portal only at stages 166-172)									
+3702 3186 0	2503 7382 0	Enter Portal 61217				15464>165;15464<173		2	
 2503 7382 0	3702 3186 0	Climb-down Stairs 61609						2	
 ## Castle Drakan cellar and lobby stairs									
 3148 7582 0	3150 7705 0	Climb-up Stairs 61207						1	
