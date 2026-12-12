@@ -159,6 +159,19 @@ public final class SeaFlags
 		return box;
 	}
 
+	/** The south-west tile of each region with sea, as {x, y}. */
+	List<int[]> seaRegions()
+	{
+		List<int[]> bases = new ArrayList<>();
+		for (int i = 0; i < regions.length; i++)
+		{
+			if (regions[i] == null) continue;
+			int rx = extent.minX + i % (extent.getWidth() + 1), ry = extent.minY + i / (extent.getWidth() + 1);
+			bases.add(new int[] {rx << REGION_SHIFT, ry << REGION_SHIFT});
+		}
+		return bases;
+	}
+
 	/** Whether {@code tile} is sea. */
 	public boolean contains(int tile)
 	{

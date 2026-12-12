@@ -40,7 +40,7 @@ public class SailingMooringsTest
 	public void everyMooringParsesWithItsRequirements()
 	{
 		List<SailingMooring> moorings = SailingMoorings.all();
-		assertEquals(60, moorings.size());
+		assertEquals(61, moorings.size());
 		SailingMooring sarim = byName(moorings, "Port Sarim");
 		assertEquals(1, sarim.requirements().getSkillLevels().get(Skill.SAILING));
 		SailingMooring summerShore = byName(moorings, "The Summer Shore");
@@ -50,7 +50,12 @@ public class SailingMooringsTest
 		assertEquals(net.runelite.api.gameval.VarbitID.TT, started.getId());
 		assertEquals(0, started.getValue());
 		assertTrue(byName(moorings, "Corsair Cove").requirements().getQuests().contains(Quest.THE_CORSAIR_CURSE));
-		assertTrue(moorings.stream().noneMatch(m -> m.name().equals("Wyrmscraig Cavern")));
+		// Wyrmscraig Cavern: only a raft or a skiff, with Fallen From Grace started
+		SailingMooring cavern = byName(moorings, "Wyrmscraig Cavern");
+		assertEquals(60, cavern.dock());
+		assertTrue(cavern.fits(SailingVessel.of(SailingVessel.Kind.SKIFF, 256)));
+		assertFalse(cavern.fits(SailingVessel.of(SailingVessel.Kind.SLOOP, 256)));
+		assertEquals(net.runelite.api.gameval.VarbitID.FFG, cavern.requirements().getVarbits().iterator().next().getId());
 		for (int i = 0; i < moorings.size(); i++) assertEquals(i, moorings.get(i).id());
 	}
 
