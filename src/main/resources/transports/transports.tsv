@@ -4343,14 +4343,14 @@
 3416 3489 2	3415 3489 2	Open Cell door 3463						1	
 									
 # Enakhra's Lament									
-3194 2926 0	3124 9328 1	Climb-down Secret entrance 11046							
-3124 9328 1	3194 2926 0	Climb Sand pile 10950							
-3195 2925 0	3124 9328 1	Climb-down Secret entrance 11046							
-3125 9328 1	3194 2926 0	Climb Sand pile 10950							
-3193 2925 0	3124 9328 1	Climb-down Secret entrance 11046							
-3126 9329 1	3194 2926 0	Climb Sand pile 10950							
-3194 2924 0	3124 9328 1	Climb-down Secret entrance 11046							
-3126 9330 1	3194 2926 0	Climb Sand pile 10950							
+3194 2926 0	3124 9328 1	Climb-down Secret entrance 11046				1599=1		2	
+3124 9328 1	3194 2926 0	Climb Sand pile 10950						2	
+3195 2925 0	3124 9328 1	Climb-down Secret entrance 11046				1599=1		2	
+3125 9328 1	3194 2926 0	Climb Sand pile 10950						2	
+3193 2925 0	3124 9328 1	Climb-down Secret entrance 11046				1599=1		2	
+3126 9329 1	3194 2926 0	Climb Sand pile 10950						2	
+3194 2924 0	3124 9328 1	Climb-down Secret entrance 11046				1599=1		2	
+3126 9330 1	3194 2926 0	Climb Sand pile 10950						2	
 3127 9328 1	3127 9330 0	Climb-down Ladder 11042						2	
 3127 9330 0	3127 9330 1	Climb-up Ladder 11041						2	
 3127 9330 1	3127 9330 0	Climb-down Ladder 11042						2	
@@ -4363,14 +4363,14 @@
 3121 9287 1	3122 9286 0	Climb-down Ladder 11042						2	
 3120 9286 1	3122 9286 0	Climb-down Ladder 11042						2	
 3121 9285 1	3122 9286 0	Climb-down Ladder 11042						2	
-3121 9288 1	3189 2889 0	Climb Sand pile 10950							
-3189 2889 0	3120 9288 1	Climb-down Secret entrance 11047							
-3120 9288 1	3189 2889 0	Climb Sand pile 10950							
-3190 2888 0	3120 9288 1	Climb-down Secret entrance 11047							
-3122 9289 1	3189 2889 0	Climb Sand pile 10950							
-3188 2888 0	3120 9288 1	Climb-down Secret entrance 11047							
-3122 9290 1	3189 2889 0	Climb Sand pile 10950							
-3189 2887 0	3120 9288 1	Climb-down Secret entrance 11047							
+3121 9288 1	3189 2889 0	Climb Sand pile 10950						2	
+3189 2889 0	3120 9288 1	Climb-down Secret entrance 11047				1600=1		2	
+3120 9288 1	3189 2889 0	Climb Sand pile 10950						2	
+3190 2888 0	3120 9288 1	Climb-down Secret entrance 11047				1600=1		2	
+3122 9289 1	3189 2889 0	Climb Sand pile 10950						2	
+3188 2888 0	3120 9288 1	Climb-down Secret entrance 11047				1600=1		2	
+3122 9290 1	3189 2889 0	Climb Sand pile 10950						2	
+3189 2887 0	3120 9288 1	Climb-down Secret entrance 11047				1600=1		2	
 3104 9305 0	3104 9306 0	Open Door 11051						1	
 3104 9306 0	3104 9305 0	Open Door 11051						1	
 3110 9312 0	3111 9312 0	Open Door 11057						1	
@@ -4382,14 +4382,14 @@
 3086 9336 0	3088 9336 1	Climb-up Ladder 11041						2	
 3086 9336 1	3088 9336 0	Climb-down Ladder 11042						2	
 3087 9335 1	3088 9336 0	Climb-down Ladder 11042						2	
-3088 9335 1	3148 2938 0	Climb Sand pile 10950							
-3148 2938 0	3086 9333 1	Climb-down Secret entrance 11045							
-3086 9333 1	3148 2938 0	Climb Sand pile 10950							
-3149 2937 0	3086 9333 1	Climb-down Secret entrance 11045							
-3086 9334 1	3148 2938 0	Climb Sand pile 10950							
-3147 2937 0	3086 9333 1	Climb-down Secret entrance 11045							
-3087 9335 1	3148 2938 0	Climb Sand pile 10950							
-3148 2936 0	3086 9333 1	Climb-down Secret entrance 11045							
+3088 9335 1	3148 2938 0	Climb Sand pile 10950						2	
+3148 2938 0	3086 9333 1	Climb-down Secret entrance 11045				1598=1		2	
+3086 9333 1	3148 2938 0	Climb Sand pile 10950						2	
+3149 2937 0	3086 9333 1	Climb-down Secret entrance 11045				1598=1		2	
+3086 9334 1	3148 2938 0	Climb Sand pile 10950						2	
+3147 2937 0	3086 9333 1	Climb-down Secret entrance 11045				1598=1		2	
+3087 9335 1	3148 2938 0	Climb Sand pile 10950						2	
+3148 2936 0	3086 9333 1	Climb-down Secret entrance 11045				1598=1		2	
 3079 9335 0	3079 9334 0	Open Door 11068						1	
 3079 9334 0	3079 9335 0	Open Door 11068						1	
 3079 9307 1	3079 9307 0	Climb-down Ladder 11042						2	
@@ -4397,14 +4397,14 @@
 3079 9305 0	3079 9307 1	Climb-up Ladder 11041						2	
 3079 9305 1	3079 9307 0	Climb-down Ladder 11042						2	
 3080 9306 1	3079 9307 0	Climb-down Ladder 11042						2	
-3080 9306 1	3146 2909 0	Climb Sand pile 10950							
-3146 2909 0	3080 9306 1	Climb-down Secret entrance 11048							
-3080 9307 1	3146 2909 0	Climb Sand pile 10950							
-3145 2908 0	3080 9306 1	Climb-down Secret entrance 11048							
-3081 9305 1	3146 2909 0	Climb Sand pile 10950							
-3146 2907 0	3080 9306 1	Climb-down Secret entrance 11048							
-3082 9305 1	3146 2909 0	Climb Sand pile 10950							
-3147 2908 0	3080 9306 1	Climb-down Secret entrance 11048							
+3080 9306 1	3146 2909 0	Climb Sand pile 10950						2	
+3146 2909 0	3080 9306 1	Climb-down Secret entrance 11048				1601=1		2	
+3080 9307 1	3146 2909 0	Climb Sand pile 10950						2	
+3145 2908 0	3080 9306 1	Climb-down Secret entrance 11048				1601=1		2	
+3081 9305 1	3146 2909 0	Climb Sand pile 10950						2	
+3146 2907 0	3080 9306 1	Climb-down Secret entrance 11048				1601=1		2	
+3082 9305 1	3146 2909 0	Climb Sand pile 10950						2	
+3147 2908 0	3080 9306 1	Climb-down Secret entrance 11048				1601=1		2	
 3081 9287 0	3082 9287 0	Open Door 11064						1	
 3082 9287 0	3081 9287 0	Open Door 11064						1	
 3097 9312 0	3098 9312 0	Open Door 11053						1	
