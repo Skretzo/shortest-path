@@ -284,5 +284,8 @@ trade-off, not a bug, and each says what a better version would do.
   before it can teleport. *Improvement:* if the game allows it, offer the
   start's teleports from the boat too.
 - **Moorings are hand-maintained.** `moorings.tsv` is built from the wiki and
-  another plugin's data, and Wyrmscraig Cavern is missing. *Improvement:* read
-  the moorings, and their requirements, from the game cache in the tooling.
+  another plugin's data. Wyrmscraig Cavern's tiles are guessed, and no boat
+  sails in or out of it, because the cave mouth isn't modelled: a boat docked
+  there is only teleported to (Teleport to Boat). An experiment that models the
+  cave mouth is on `mpickering:sea-links`. *Improvement:* read the moorings, and
+  their requirements, from the game cache in the tooling.

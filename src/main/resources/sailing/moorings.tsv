@@ -8,8 +8,10 @@
 # (rev 15333567). Quests marked 'Partial completion' on the wiki need only be started: their progress								
 # varbit above 0, under Varbits (TT 18321, TRR 18335). 'Must have visited Kourend' and 'Varlamore' are varbits too								
 # (ZEAH_PLAYERHASVISITED 4897, VARLAMORE_VISITED 9650). Vessels: the boats that fit, empty for every boat.								
-# Not modelled: Entrana's prohibited items. Missing: Wyrmscraig								
-# Cavern (level 62, Fallen From Grace started, raft or skiff only), which has no cache-derived land tile.								
+# Not modelled: Entrana's prohibited items. Wyrmscraig Cavern (dock 60 in sailing_dock) has no cache-derived tiles:								
+# its land and berth are GUESSED from the collision map, where the cave floor meets its pool. The pool is sea of its own,								
+# as the cave mouth that joins it to the open sea isn't modelled, so no boat sails to or from it: a boat docked there								
+# is only teleported to.								
 # Land is moved off the GPS plugin's blocked tile at Wintumber Island (where the player lands, checked in game),								
 # to where the player steps off at Remote Island (2971 2603, traced in game; the GPS plugin had 2965 2608)								
 # and Tear of the Soul (the walkable tile east of it).								
@@ -75,3 +77,4 @@ Weiss	2860 3970 0	2860 3972 0	80 Sailing	Making Friends with My Arm			34
 Brittle Isle	1953 4056 0	1954 4055 0	81 Sailing				57	
 Grimstone	2927 4055 0	2928 4055 0	87 Sailing				58	
 Last Light	2849 2325 0	2848 2326 0	52 Sailing		18335>0		39	
+Wyrmscraig Cavern	2583 8606 0	2579 8606 0	62 Sailing		15759>0	RAFT,SKIFF	60	

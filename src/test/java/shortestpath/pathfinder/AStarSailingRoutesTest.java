@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import net.runelite.api.Client;
@@ -67,6 +68,9 @@ public class AStarSailingRoutesTest
 	private static final int PAST_THE_ELID_DELTA = point(3273, 2738);
 	// A sea-charting spot: document the water depth in the south of the Pearl Bank
 	private static final int SOUTH_OF_THE_PEARL_BANK = point(3276, 2130);
+	private static final int VARROCK = point(3213, 3424);
+	// Where the slayer ring lands in Wyrmscraig Cavern, among its Slayer monsters
+	private static final int CAVERN_SLAYER = point(2581, 8633);
 	private static final SailingFleet ABOARD_IN_THE_BAY = new SailingFleet(List.of(),
 		new SailingFleet.Aboard(PORT_SARIM_BAY, SailingVessel.of(SailingVessel.Kind.RAFT, 256)));
 
@@ -403,6 +407,34 @@ public class AStarSailingRoutesTest
 		assertTrue(skiff.getResult().getMessage(), skiff.getResult().isReached());
 	}
 
+	@Test
+	public void aBoatDockedInWyrmscraigCavernIsTeleportedTo()
+	{
+		// Players dock in the cavern for its Slayer monsters. No boat sails in or out, as the cave mouth isn't
+		// modelled, but Teleport to Boat lands at the cavern's mooring
+		SailingMooring cavern = SailingMoorings.all().stream().filter(m -> m.name().equals("Wyrmscraig Cavern")).findFirst().orElseThrow();
+		SailingVessel skiff = SailingVessel.of(SailingVessel.Kind.SKIFF, 256);
+		Item[] runes = {new Item(ItemID.EARTHRUNE, 2), new Item(ItemID.WATERRUNE, 2), new Item(ItemID.LAWRUNE, 2)};
+		// Fallen From Grace done, as docking in the cavern needs it started
+		Map<Integer, Integer> varbits = Map.of(net.runelite.api.gameval.VarbitID.FFG, 16);
+		SailingFleet docked = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, cavern.dock(), SailingFleet.UNAVAILABLE,
+			shortestpath.sailing.SailingBoat.GREATER_FOCUS)), null);
+		AStarPathfinder search = search(config(docked, 99, QuestState.FINISHED, false, varbits, runes), VARROCK, CAVERN_SLAYER);
+		assertTrue(search.getResult().getMessage(), search.getResult().isReached());
+		assertTrue(search.getPath().stream().anyMatch(step -> step.getTransport() != null
+			&& "Teleport to Boat".equals(step.getTransport().getDisplayInfo())
+			&& step.getTransport().getDestination() == cavern.landTile()));
+		assertTrue("no boat sails", search.getPath().stream().noneMatch(PathStep::isSailing));
+
+		// Moored at Catherby instead, the teleport lands there
+		SailingMooring catherby = SailingMoorings.all().stream().filter(m -> m.name().equals("Catherby")).findFirst().orElseThrow();
+		SailingFleet elsewhere = new SailingFleet(List.of(SailingFleet.Boat.at(skiff, catherby.dock(), SailingFleet.UNAVAILABLE,
+			shortestpath.sailing.SailingBoat.GREATER_FOCUS)), null);
+		AStarPathfinder away = search(config(elsewhere, 99, QuestState.FINISHED, false, varbits, runes), VARROCK, CAVERN_SLAYER);
+		assertTrue(away.getPath().stream().noneMatch(step -> step.getTransport() != null
+			&& step.getTransport().getDestination() == cavern.landTile()));
+	}
+
 	// One of each of the boats moored at every dock
 	private static SailingFleet atEveryDock(SailingVessel... vessels)
 	{
@@ -577,7 +609,11 @@ public class AStarSailingRoutesTest
 	private static AStarPathfinder search(SailingFleet fleet, int carried, int levels, QuestState quests, boolean bankPath,
 		int start, int target)
 	{
-		PathfinderConfig config = config(fleet, carried, levels, quests, bankPath);
+		return search(config(fleet, levels, quests, bankPath, Map.of(), new Item(ItemID.COINS, carried)), start, target);
+	}
+
+	private static AStarPathfinder search(PathfinderConfig config, int start, int target)
+	{
 		AStarPathfinder search = new AStarPathfinder(config, () -> routingStatic, null, start,
 			Targets.at(Set.of(target)), null, 1, config.prepareSailingCapability());
 		search.run();
@@ -585,11 +621,14 @@ public class AStarSailingRoutesTest
 		return search;
 	}
 
-	private static PathfinderConfig config(SailingFleet fleet, int carried, int levels, QuestState quests, boolean bankPath)
+	// Carrying the items, with varbits at the values given
+	private static PathfinderConfig config(SailingFleet fleet, int levels, QuestState quests, boolean bankPath,
+		Map<Integer, Integer> varbits, Item... carried)
 	{
 		Client client = mock(Client.class);
 		ItemContainer inventory = mock(ItemContainer.class), bank = mock(ItemContainer.class);
-		when(inventory.getItems()).thenReturn(new Item[] {new Item(ItemID.COINS, carried)});
+		when(inventory.getItems()).thenReturn(carried);
+		varbits.forEach((varbit, value) -> when(client.getVarbitValue(varbit)).thenReturn(value));
 		when(bank.getItems()).thenReturn(new Item[] {new Item(ItemID.COINS, 4125)});
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);

@@ -50,9 +50,11 @@ final class SeaCells
 		height = box[3] / CELL - y0 + 1;
 		joins = new byte[width * height];
 		BoatHull hull = BoatHull.of(vessel);
-		for (int x = box[0]; x <= box[2]; x++)
+		// Only the regions with sea, as the box round them spans the sea above ground and Wyrmscraig Cavern's pool below
+		for (int[] base : flags.seaRegions())
+		for (int x = base[0]; x < base[0] + 64; x++)
 		{
-			for (int y = box[1]; y <= box[3]; y++)
+			for (int y = base[1]; y < base[1] + 64; y++)
 			{
 				if (!flags.water(vessel, x, y)) continue;
 				for (int d = 0; d < 4; d++)
