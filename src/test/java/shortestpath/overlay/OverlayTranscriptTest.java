@@ -175,6 +175,7 @@ public class OverlayTranscriptTest
 		Player player = mock(Player.class);
 		when(player.getLocalLocation()).thenReturn(new LocalPoint(CAM_X, CAM_Y + 1024));
 		when(player.getWorldLocation()).thenReturn(new WorldPoint(BASE + 20, BASE + 20, 0));
+		when(player.getAnimation()).thenReturn(-1);
 		when(client.getLocalPlayer()).thenReturn(player);
 
 		widgets = new HashMap<>();
@@ -438,6 +439,40 @@ public class OverlayTranscriptTest
 			org.junit.Assert.assertEquals(style + ": one label plus its shadow", 2,
 				transcript.stream().filter(line -> line.contains("drawString") && line.contains(hint)).count());
 		}
+	}
+
+	@Test
+	public void pickupLabelKeepsItsIdleTextWhileThePlayerIsBusy()
+	{
+		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		BankPickupRequirements.BankPickupResult none = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(), Set.of()));
+
+		// Idle with the tab in hand: nothing to fetch
+		when(annotator.getBankPickup(any(), anyInt(), any())).thenReturn(none);
+		org.junit.Assert.assertEquals(0, pickupLabels());
+
+		// Breaking the tab uses it up at once, which on its own reads as a tab to fetch
+		when(annotator.getBankPickup(any(), anyInt(), any())).thenReturn(pickup);
+		when(client.getLocalPlayer().getAnimation()).thenReturn(4069);
+		org.junit.Assert.assertEquals("Animating keeps the idle label", 0, pickupLabels());
+		when(client.getLocalPlayer().getAnimation()).thenReturn(-1);
+		when(client.getVarbitValue(VarbitID.BUSY)).thenReturn(1);
+		org.junit.Assert.assertEquals("Busy keeps the idle label", 0, pickupLabels());
+
+		when(client.getVarbitValue(VarbitID.BUSY)).thenReturn(0);
+		org.junit.Assert.assertTrue("Idle again shows the live label", pickupLabels() > 0);
+	}
+
+	private long pickupLabels()
+	{
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
+		return transcript.stream().filter(line -> line.contains("Pick up:")).count();
 	}
 
 	@Test

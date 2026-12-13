@@ -13,6 +13,7 @@ import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.*;
@@ -40,6 +41,12 @@ public class PathTileOverlay extends Overlay
 	private final PathAnnotator annotator;
 	private int playerTileLabelOffset = 0;
 	private boolean teleportPulseDrawn = false;
+	// Mid-action the items the action uses up are already gone, so a teleport tab just broken
+	// would read as one to fetch from the bank: while the player is busy, each step keeps the
+	// pickup label it had when they were last idle on this path
+	private boolean playerBusy = false;
+	private List<PathStep> pickupPath = null;
+	private final Map<Integer, BankPickupRequirements.BankPickupResult> idlePickups = new HashMap<>();
 
 	@Inject
 	public PathTileOverlay(Client client, ItemManager itemManager, Settings settings,
@@ -64,6 +71,9 @@ public class PathTileOverlay extends Overlay
 		ActiveSearch search = scheduler.getActiveSearch();
 		playerTileLabelOffset = 0;
 		teleportPulseDrawn = false;
+		Player localPlayer = client.getLocalPlayer();
+		playerBusy = localPlayer != null
+			&& (localPlayer.getAnimation() != -1 || client.getVarbitValue(VarbitID.BUSY) != 0);
 
 		if (settings.bool(ConfigKey.DRAW_TILES) && search != null && search.getPath() != null)
 		{
@@ -684,7 +694,7 @@ public class PathTileOverlay extends Overlay
 	private boolean drawBankPickupLabel(Graphics2D graphics, int location, List<PathStep> path,
 		int pathIndex, ActiveSearch search)
 	{
-		BankPickupRequirements.BankPickupResult bankPickup = annotator.getBankPickup(path, pathIndex, search);
+		BankPickupRequirements.BankPickupResult bankPickup = bankPickup(path, pathIndex, search);
 		if (bankPickup == null || bankPickup.phrases.isEmpty())
 		{
 			return false;
@@ -704,6 +714,25 @@ public class PathTileOverlay extends Overlay
 		// By default, bank pickup info replaces the default transport hint text;
 		// enable the option to show both
 		return !settings.bool(ConfigKey.SHOW_BANK_PICKUP_INFO);
+	}
+
+	private BankPickupRequirements.BankPickupResult bankPickup(List<PathStep> path, int pathIndex, ActiveSearch search)
+	{
+		if (path != pickupPath)
+		{
+			pickupPath = path;
+			idlePickups.clear();
+		}
+		if (playerBusy && idlePickups.containsKey(pathIndex))
+		{
+			return idlePickups.get(pathIndex);
+		}
+		BankPickupRequirements.BankPickupResult bankPickup = annotator.getBankPickup(path, pathIndex, search);
+		if (!playerBusy)
+		{
+			idlePickups.put(pathIndex, bankPickup);
+		}
+		return bankPickup;
 	}
 
 	// Only show transports the player can currently use; fall back to all if none are usable.
