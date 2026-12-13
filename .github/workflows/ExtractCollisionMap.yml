@@ -64,9 +64,9 @@ jobs:
           sed -i 's/"mapsquare"/"region"/g' keys.json
           sed -i 's/"key"/"keys"/g' keys.json
 
-      - name: Insert CollisionMapDumper.java and WorldMapDumper.java
+      - name: Insert CollisionMapDumper.java and WorldMapAreaDumper.java
         run: |
-          cp ./tooling/collision-map-update/CollisionMapDumper.java ./tooling/collision-map-update/WorldMapDumper.java runelite/cache/src/main/java/net/runelite/cache
+          cp ./tooling/collision-map-update/CollisionMapDumper.java ./tooling/collision-map-update/WorldMapAreaDumper.java runelite/cache/src/main/java/net/runelite/cache
 
       - name: Patch Runelite build.gradle.kts
         run: |
@@ -90,7 +90,7 @@ jobs:
       # Where underground world maps draw areas away from their real tiles, read by WidgetGeometry
       - name: Export world map areas
         run: |
-          java -cp cache.jar net.runelite.cache.WorldMapDumper ./cache src/main/resources/world-map-areas.tsv
+          java -cp cache.jar net.runelite.cache.WorldMapAreaDumper --cachedir ./cache --outputfile src/main/resources/world-map-areas.tsv
 
       - name: Zip output directory
         run: |
