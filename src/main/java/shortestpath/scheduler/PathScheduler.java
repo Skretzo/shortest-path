@@ -537,17 +537,12 @@ public class PathScheduler
 				int target = targets.iterator().next();
 				marker = new WorldMapPoint(WorldPointUtil.unpackWorldPoint(target), MARKER_IMAGE)
 				{
-					// RuneLite draws the marker, and jumps to it on click, at a spot of the open world map
+					// Where the open world map draws the target; RuneLite draws the marker there and, with
+					// no target set, jumps there on click
 					@Override
 					public WorldPoint getWorldPoint()
 					{
 						return WorldPointUtil.unpackWorldPoint(mapPosition.applyAsInt(target));
-					}
-
-					@Override
-					public WorldPoint getTarget()
-					{
-						return getWorldPoint();
 					}
 				};
 				marker.setName("Target");

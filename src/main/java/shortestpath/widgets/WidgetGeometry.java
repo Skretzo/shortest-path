@@ -3,9 +3,8 @@ package shortestpath.widgets;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,50 +40,23 @@ import shortestpath.WorldPointUtil;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class WidgetGeometry
 {
-	/**
-	 * A part of an underground world map drawn away from its real tiles: the
-	 * spot (x, y) on the map shows the real tile (x + dx, y + dy) on
-	 * {@code plane}. Read from the game cache by the tooling's WorldMapDumper.
-	 */
-	private static final class MapArea
-	{
-		final int x, y, width, height, dx, dy, plane;
-
-		MapArea(String[] c)
-		{
-			x = Integer.parseInt(c[1]);
-			y = Integer.parseInt(c[2]);
-			width = Integer.parseInt(c[3]);
-			height = Integer.parseInt(c[4]);
-			dx = Integer.parseInt(c[5]);
-			dy = Integer.parseInt(c[6]);
-			plane = Integer.parseInt(c[7]);
-		}
-
-		boolean drawsSpot(int px, int py)
-		{
-			return px >= x && py >= y && px < x + width && py < y + height;
-		}
-
-		boolean holdsTile(int px, int py)
-		{
-			return drawsSpot(px - dx, py - dy);
-		}
-	}
-
-	/** The moved areas of each world map, by the name the map list shows. */
-	private static final Map<String, List<MapArea>> MAP_AREAS = new HashMap<>();
+	// Underground world maps draw some areas away from their real tiles, and some planes side
+	// by side. Per map name, as its map list shows it, the rows of world-map-areas.tsv (made from
+	// the game cache by the tooling's WorldMapAreaDumper): {x, y, width, height, dx, dy, plane},
+	// where the drawn spot (x, y) shows the real tile (x + dx, y + dy) on that plane, the lowest
+	// one drawn there. Comments cost no Plugin Hub tokens, so the layout lives here, not in a class.
+	private static final Map<String, List<int[]>> MAP_AREAS = new HashMap<>();
 
 	static
 	{
 		try
 		{
-			Util.each("/world-map-areas.tsv", (line, c) ->
-				MAP_AREAS.computeIfAbsent(c[0], k -> new ArrayList<>()).add(new MapArea(c)));
+			Util.each("/world-map-areas.tsv", (line, c) -> MAP_AREAS.computeIfAbsent(c[0], k -> new ArrayList<>())
+				.add(Arrays.stream(c, 1, 8).mapToInt(Integer::parseInt).toArray()));
 		}
-		catch (IOException e)
+		catch (Exception e)
 		{
-			throw new UncheckedIOException(e);
+			throw new IllegalStateException(e);
 		}
 	}
 
@@ -98,7 +70,7 @@ public class WidgetGeometry
 	private BufferedImage minimapSpriteResizeable;
 	private Rectangle minimapRectangle = new Rectangle();
 	private int openMapCycle = -1;
-	private List<MapArea> openMapAreas = List.of();
+	private List<int[]> openMapAreas = List.of();
 
 	/**
 	 * Detached-sprite seam for tests that exercise only the map reads —
@@ -145,62 +117,62 @@ public class WidgetGeometry
 		return WorldPointUtil.UNDEFINED;
 	}
 
-	// The moved areas of the open world map, which the map list names in one
-	// of its texts; read once per client cycle as the overlays ask per tile
-	private List<MapArea> openMapAreas()
+	// The areas of the open world map, named by one of the map list's texts; read once per
+	// client cycle, as the overlays ask per tile
+	private List<int[]> openMapAreas()
 	{
 		if (client != null && openMapCycle != client.getGameCycle())
 		{
 			openMapCycle = client.getGameCycle();
 			openMapAreas = List.of();
 			Widget mapList = client.getWidget(InterfaceID.Worldmap.MAPLIST_DISPLAY);
-			Widget[] texts = mapList == null ? null : mapList.getDynamicChildren();
-			for (Widget text : texts == null ? new Widget[0] : texts)
+			for (Widget text : mapList == null ? new Widget[0] : mapList.getDynamicChildren())
 			{
-				List<MapArea> areas = text == null ? null : MAP_AREAS.get(text.getText());
-				if (areas != null)
-				{
-					openMapAreas = areas;
-					break;
-				}
+				openMapAreas = MAP_AREAS.getOrDefault(text == null ? null : text.getText(), openMapAreas);
 			}
 		}
 		return openMapAreas;
 	}
 
-	// The real tile drawn at a spot of the open world map
-	private int realMapPoint(int mapPoint)
+	// Whether area a draws the spot (x, y)
+	private static boolean draws(int[] a, int x, int y)
 	{
-		int x = WorldPointUtil.unpackWorldX(mapPoint);
-		int y = WorldPointUtil.unpackWorldY(mapPoint);
-		for (MapArea a : openMapAreas())
+		return x >= a[0] && y >= a[1] && x < a[0] + a[2] && y < a[1] + a[3];
+	}
+
+	// The real tile drawn at a spot of the open world map
+	private int realMapPoint(int point)
+	{
+		int x = WorldPointUtil.unpackWorldX(point);
+		int y = WorldPointUtil.unpackWorldY(point);
+		for (int[] a : openMapAreas())
 		{
-			if (a.drawsSpot(x, y))
+			if (draws(a, x, y))
 			{
-				return WorldPointUtil.packWorldPoint(x + a.dx, y + a.dy, a.plane);
+				return WorldPointUtil.packWorldPoint(x + a[4], y + a[5], a[6]);
 			}
 		}
-		return mapPoint;
+		return point;
 	}
 
 	/**
-	 * Where the open world map draws a real tile, for drawing on the map: the
-	 * area holding the tile on the highest drawn plane up to the tile's own.
+	 * Where the open world map draws a real tile: in the area holding it on the highest
+	 * drawn plane up to the tile's own, so each plane drawn side by side gets its own drawing.
 	 */
 	public int drawnMapPoint(int point)
 	{
 		int x = WorldPointUtil.unpackWorldX(point);
 		int y = WorldPointUtil.unpackWorldY(point);
 		int plane = WorldPointUtil.unpackWorldPlane(point);
-		MapArea area = null;
-		for (MapArea a : openMapAreas())
+		int[] area = null;
+		for (int[] a : openMapAreas())
 		{
-			if (a.plane <= plane && (area == null || a.plane > area.plane) && a.holdsTile(x, y))
+			if (a[6] <= plane && (area == null || a[6] > area[6]) && draws(a, x - a[4], y - a[5]))
 			{
 				area = a;
 			}
 		}
-		return area == null ? point : WorldPointUtil.packWorldPoint(x - area.dx, y - area.dy, plane);
+		return area == null ? point : WorldPointUtil.packWorldPoint(x - area[4], y - area[5], plane);
 	}
 
 	public int calculateMapPoint(int pointX, int pointY)
