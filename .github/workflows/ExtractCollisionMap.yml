@@ -154,7 +154,9 @@ jobs:
           test -s src/test/resources/routing-cuts.bin
           test -s src/main/resources/routing-components.bin
           test -s src/main/resources/world-map-areas.tsv
-          unzip -l src/main/resources/collision-map.zip | grep -q ' sailing/index$'
+          # The sailing layer's entries, as SeaFlags and SailingLegs read them
+          entries=$(unzip -l src/main/resources/collision-map.zip)
+          for entry in flags inputs legs; do grep -q " sailing/$entry$" <<< "$entries"; done
           ls -lh src/main/resources/collision-map.zip src/test/resources/routing-cuts.bin src/main/resources/routing-components.bin
 
       - name: Build and test plugin with new data
