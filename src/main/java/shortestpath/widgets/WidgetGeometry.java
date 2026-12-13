@@ -12,6 +12,7 @@ import java.util.Map;
 import javax.inject.*;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import net.runelite.api.Client;
 import net.runelite.api.Point;
@@ -36,6 +37,7 @@ import shortestpath.WorldPointUtil;
  * <p>
  * This package is a leaf: nothing here may reference the plugin type.
  */
+@Slf4j
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class WidgetGeometry
@@ -56,7 +58,10 @@ public class WidgetGeometry
 		}
 		catch (Exception e)
 		{
-			throw new IllegalStateException(e);
+			// The areas only move map clicks and drawing, so a bad file leaves every map as drawn
+			// rather than stopping the plugin; WidgetGeometryTest fails on it before it ships
+			MAP_AREAS.clear();
+			log.warn("Could not read world-map-areas.tsv; underground maps are left unmoved", e);
 		}
 	}
 
