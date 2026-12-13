@@ -97,7 +97,7 @@ public class PathMapOverlay extends Overlay
 					int lastPoint = (i > 0) ? path.get(i - 1).getPackedPosition() : point;
 					if (WorldPointUtil.distanceBetween(point, lastPoint) > 1)
 					{
-						drawOnMap(graphics, geometry.drawnMapPoint(lastPoint), geometry.drawnMapPoint(point), true, cursorPos);
+						drawJumpOnMap(graphics, lastPoint, point);
 					}
 					drawOnMap(graphics, point, true, cursorPos);
 				}
@@ -160,8 +160,8 @@ public class PathMapOverlay extends Overlay
 
 	private void drawMapSegment(Graphics2D graphics, int from, int to, Stroke stroke)
 	{
-		Point p1 = geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(from));
-		Point p2 = geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(to));
+		Point p1 = canvas.point(from);
+		Point p2 = canvas.point(to);
 		if (p1 == null || p2 == null)
 		{
 			return;
@@ -181,73 +181,48 @@ public class PathMapOverlay extends Overlay
 
 	private void drawSmallSquareOnMap(Graphics2D graphics, int point)
 	{
-		point = geometry.drawnMapPoint(point);
-		Point p = geometry.mapWorldPointToGraphicsPoint(point);
-		Point next = geometry.mapWorldPointToGraphicsPoint(WorldPointUtil.dxdy(point, 1, -1));
-		if (p == null || next == null)
+		Rectangle tile = canvas.tileRect(point);
+		if (tile == null)
 		{
 			return;
 		}
-		int x = p.getX();
-		int y = p.getY();
-		int size = Math.max(2, (next.getX() - x) / 2);
-		graphics.fillRect(x - size / 2, y - size / 2, size, size);
+		int size = Math.max(2, tile.width / 2);
+		graphics.fillRect(tile.x + tile.width / 2 - size / 2, tile.y + tile.height / 2 - size / 2, size, size);
 	}
 
 	private void drawSolidLineOnMap(Graphics2D graphics, int from, int to)
 	{
-		Point p1 = geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(from));
-		Point p2 = geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(to));
+		drawLineOnMap(graphics, from, to, new BasicStroke(2));
+	}
+
+	private void drawJumpOnMap(Graphics2D graphics, int from, int to)
+	{
+		drawLineOnMap(graphics, from, to, new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0, new float[]{9}, 0));
+	}
+
+	private void drawLineOnMap(Graphics2D graphics, int from, int to, Stroke stroke)
+	{
+		Point p1 = canvas.point(from);
+		Point p2 = canvas.point(to);
 		if (p1 == null || p2 == null)
 		{
 			return;
 		}
-		graphics.setStroke(new BasicStroke(2));
+		graphics.setStroke(stroke);
 		graphics.drawLine(p1.getX(), p1.getY(), p2.getX(), p2.getY());
 	}
 
 	private void drawOnMap(Graphics2D graphics, int point, boolean checkHover, Point cursorPos)
 	{
-		point = geometry.drawnMapPoint(point);
-		drawOnMap(graphics, point, WorldPointUtil.dxdy(point, 1, -1), checkHover, cursorPos);
-	}
-
-	private void drawOnMap(Graphics2D graphics, int point, int offsetPoint, boolean checkHover, Point cursorPos)
-	{
-		Point start = geometry.mapWorldPointToGraphicsPoint(point);
-		Point end = geometry.mapWorldPointToGraphicsPoint(offsetPoint);
-
-		if (start == null || end == null)
+		Rectangle tile = canvas.tileRect(point);
+		if (tile == null)
 		{
 			return;
 		}
-
-		int startX = start.getX();
-		int startY = start.getY();
-		int endX = end.getX();
-		int endY = end.getY();
-
-		int x = startX;
-		int y = startY;
-		final int width = endX - x;
-		final int height = endY - y;
-		x -= width / 2;
-		y -= height / 2;
-
-		if (WorldPointUtil.distanceBetween(point, offsetPoint) > 1)
+		if (checkHover && canvas.isHovered(point, cursorPos))
 		{
-			graphics.setStroke(new BasicStroke(1, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 0, new float[]{9}, 0));
-			graphics.drawLine(startX, startY, endX, endY);
+			graphics.setColor(graphics.getColor().darker());
 		}
-		else
-		{
-			if (checkHover && cursorPos != null &&
-				cursorPos.getX() >= x && cursorPos.getX() <= (endX - width / 2) &&
-				cursorPos.getY() >= y && cursorPos.getY() <= (endY - width / 2))
-			{
-				graphics.setColor(graphics.getColor().darker());
-			}
-			graphics.fillRect(x, y, width, height);
-		}
+		graphics.fillRect(tile.x, tile.y, tile.width, tile.height);
 	}
 }

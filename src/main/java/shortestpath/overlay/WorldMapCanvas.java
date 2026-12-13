@@ -55,6 +55,12 @@ public class WorldMapCanvas
 		return geometry.mapWorldPointToGraphicsPointY(geometry.drawnMapPoint(point));
 	}
 
+	/** Where the map draws a tile's centre, or null when the map is closed. */
+	public Point point(int point)
+	{
+		return geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(point));
+	}
+
 	/** The square a tile covers on the map, or null when the map is closed. */
 	public Rectangle tileRect(int point)
 	{

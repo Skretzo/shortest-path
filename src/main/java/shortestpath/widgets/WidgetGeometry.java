@@ -3,12 +3,12 @@ package shortestpath.widgets;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Scanner;
 
 import javax.inject.*;
 
@@ -21,6 +21,7 @@ import net.runelite.api.widgets.Widget;
 import net.runelite.api.worldmap.WorldMap;
 import net.runelite.client.game.SpriteManager;
 
+import shortestpath.Util;
 import shortestpath.WorldPointUtil;
 
 /**
@@ -40,25 +41,50 @@ import shortestpath.WorldPointUtil;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class WidgetGeometry
 {
-	// Underground world maps draw some areas away from their real tiles, and some
-	// planes side by side. Per map name, from the game cache (the tooling's
-	// WorldMapDumper): {x, y, width, height, dx, dy, plane} for each drawn area
-	// that is not its own tiles on plane 0; the real tile is the spot + (dx, dy).
-	private static final Map<String, List<int[]>> MAP_AREAS = new HashMap<>();
+	/**
+	 * A part of an underground world map drawn away from its real tiles: the
+	 * spot (x, y) on the map shows the real tile (x + dx, y + dy) on
+	 * {@code plane}. Read from the game cache by the tooling's WorldMapDumper.
+	 */
+	private static final class MapArea
+	{
+		final int x, y, width, height, dx, dy, plane;
+
+		MapArea(String[] c)
+		{
+			x = Integer.parseInt(c[1]);
+			y = Integer.parseInt(c[2]);
+			width = Integer.parseInt(c[3]);
+			height = Integer.parseInt(c[4]);
+			dx = Integer.parseInt(c[5]);
+			dy = Integer.parseInt(c[6]);
+			plane = Integer.parseInt(c[7]);
+		}
+
+		boolean drawsSpot(int px, int py)
+		{
+			return px >= x && py >= y && px < x + width && py < y + height;
+		}
+
+		boolean holdsTile(int px, int py)
+		{
+			return drawsSpot(px - dx, py - dy);
+		}
+	}
+
+	/** The moved areas of each world map, by the name the map list shows. */
+	private static final Map<String, List<MapArea>> MAP_AREAS = new HashMap<>();
 
 	static
 	{
-		try (Scanner lines = new Scanner(WidgetGeometry.class.getResourceAsStream("/world-map-areas.tsv"), "UTF-8"))
+		try
 		{
-			while (lines.hasNextLine())
-			{
-				String[] c = lines.nextLine().split("\t");
-				if (!c[0].startsWith("#"))
-				{
-					MAP_AREAS.computeIfAbsent(c[0], k -> new ArrayList<>())
-						.add(Arrays.stream(c, 1, 8).mapToInt(Integer::parseInt).toArray());
-				}
-			}
+			Util.each("/world-map-areas.tsv", (line, c) ->
+				MAP_AREAS.computeIfAbsent(c[0], k -> new ArrayList<>()).add(new MapArea(c)));
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
 		}
 	}
 
@@ -72,7 +98,7 @@ public class WidgetGeometry
 	private BufferedImage minimapSpriteResizeable;
 	private Rectangle minimapRectangle = new Rectangle();
 	private int openMapCycle = -1;
-	private List<int[]> openMapAreas = List.of();
+	private List<MapArea> openMapAreas = List.of();
 
 	/**
 	 * Detached-sprite seam for tests that exercise only the map reads —
@@ -119,9 +145,9 @@ public class WidgetGeometry
 		return WorldPointUtil.UNDEFINED;
 	}
 
-	// The drawn areas of the open world map, which the map list button names in
-	// one of its texts; read once per client cycle as the overlays ask per tile
-	private List<int[]> openMapAreas()
+	// The moved areas of the open world map, which the map list names in one
+	// of its texts; read once per client cycle as the overlays ask per tile
+	private List<MapArea> openMapAreas()
 	{
 		if (client != null && openMapCycle != client.getGameCycle())
 		{
@@ -131,7 +157,12 @@ public class WidgetGeometry
 			Widget[] texts = mapList == null ? null : mapList.getDynamicChildren();
 			for (Widget text : texts == null ? new Widget[0] : texts)
 			{
-				openMapAreas = MAP_AREAS.getOrDefault(text == null ? null : text.getText(), openMapAreas);
+				List<MapArea> areas = text == null ? null : MAP_AREAS.get(text.getText());
+				if (areas != null)
+				{
+					openMapAreas = areas;
+					break;
+				}
 			}
 		}
 		return openMapAreas;
@@ -142,11 +173,11 @@ public class WidgetGeometry
 	{
 		int x = WorldPointUtil.unpackWorldX(mapPoint);
 		int y = WorldPointUtil.unpackWorldY(mapPoint);
-		for (int[] a : openMapAreas())
+		for (MapArea a : openMapAreas())
 		{
-			if (x >= a[0] && y >= a[1] && x < a[0] + a[2] && y < a[1] + a[3])
+			if (a.drawsSpot(x, y))
 			{
-				return WorldPointUtil.packWorldPoint(x + a[4], y + a[5], a[6]);
+				return WorldPointUtil.packWorldPoint(x + a.dx, y + a.dy, a.plane);
 			}
 		}
 		return mapPoint;
@@ -161,16 +192,15 @@ public class WidgetGeometry
 		int x = WorldPointUtil.unpackWorldX(point);
 		int y = WorldPointUtil.unpackWorldY(point);
 		int plane = WorldPointUtil.unpackWorldPlane(point);
-		int[] area = null;
-		for (int[] a : openMapAreas())
+		MapArea area = null;
+		for (MapArea a : openMapAreas())
 		{
-			if (a[6] <= plane && (area == null || a[6] > area[6]) && x >= a[0] + a[4] && y >= a[1] + a[5]
-				&& x < a[0] + a[4] + a[2] && y < a[1] + a[5] + a[3])
+			if (a.plane <= plane && (area == null || a.plane > area.plane) && a.holdsTile(x, y))
 			{
 				area = a;
 			}
 		}
-		return area == null ? point : WorldPointUtil.packWorldPoint(x - area[4], y - area[5], plane);
+		return area == null ? point : WorldPointUtil.packWorldPoint(x - area.dx, y - area.dy, plane);
 	}
 
 	public int calculateMapPoint(int pointX, int pointY)
