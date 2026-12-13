@@ -5,11 +5,13 @@ import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
 import javax.inject.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.overlay.worldmap.*;
 import net.runelite.client.util.ImageUtil;
@@ -50,6 +52,9 @@ public class PathScheduler
 	private QueryResponder responder;
 
 	private WorldMapPoint marker;
+	// Where the open world map draws a tile; the plugin sets it, as the scheduler stays clear of widgets
+	@Setter
+	private IntUnaryOperator mapPosition = IntUnaryOperator.identity();
 	private int lastLocation = WorldPointUtil.packWorldPoint(0, 0, 0);
 	private ExecutorService pathfindingExecutor = Executors.newSingleThreadExecutor();
 	private Future<?> pathfinderFuture;
@@ -529,9 +534,18 @@ public class PathScheduler
 			worldMapPointManager.removeIf(x -> x == marker);
 			if (targets.size() == 1)
 			{
-				marker = new WorldMapPoint(WorldPointUtil.unpackWorldPoint(targets.iterator().next()), MARKER_IMAGE);
+				int target = targets.iterator().next();
+				marker = new WorldMapPoint(WorldPointUtil.unpackWorldPoint(target), MARKER_IMAGE)
+				{
+					// Where the open world map draws the target; RuneLite draws the marker there and, with
+					// no target set, jumps there on click
+					@Override
+					public WorldPoint getWorldPoint()
+					{
+						return WorldPointUtil.unpackWorldPoint(mapPosition.applyAsInt(target));
+					}
+				};
 				marker.setName("Target");
-				marker.setTarget(marker.getWorldPoint());
 				marker.setJumpOnClick(true);
 				worldMapPointManager.add(marker);
 			}

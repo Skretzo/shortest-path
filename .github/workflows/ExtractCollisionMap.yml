@@ -64,9 +64,9 @@ jobs:
           sed -i 's/"mapsquare"/"region"/g' keys.json
           sed -i 's/"key"/"keys"/g' keys.json
 
-      - name: Insert CollisionMapDumper.java
+      - name: Insert CollisionMapDumper.java and WorldMapAreaDumper.java
         run: |
-          cp ./tooling/collision-map-update/CollisionMapDumper.java runelite/cache/src/main/java/net/runelite/cache
+          cp ./tooling/collision-map-update/CollisionMapDumper.java ./tooling/collision-map-update/WorldMapAreaDumper.java runelite/cache/src/main/java/net/runelite/cache
 
       - name: Patch Runelite build.gradle.kts
         run: |
@@ -86,6 +86,11 @@ jobs:
       - name: Export collision map
         run: |
           java -jar cache.jar --cachedir ./cache --xteapath ./keys.json --outputdir "output"
+
+      # Where underground world maps draw areas away from their real tiles, read by WidgetGeometry
+      - name: Export world map areas
+        run: |
+          java -cp cache.jar net.runelite.cache.WorldMapAreaDumper --cachedir ./cache --outputfile src/main/resources/world-map-areas.tsv
 
       - name: Zip output directory
         run: |
@@ -148,6 +153,7 @@ jobs:
           unzip -t src/main/resources/collision-map.zip > /dev/null
           test -s src/test/resources/routing-cuts.bin
           test -s src/main/resources/routing-components.bin
+          test -s src/main/resources/world-map-areas.tsv
           unzip -l src/main/resources/collision-map.zip | grep -q ' sailing/index$'
           ls -lh src/main/resources/collision-map.zip src/test/resources/routing-cuts.bin src/main/resources/routing-components.bin
 
@@ -159,11 +165,11 @@ jobs:
           rm -rf runelite cache output cache.jar keys.json cache.zip tooling
 
       # `add` is an explicit pathspec so the commit can only ever contain the
-      # three generated artifacts, regardless of what else is left in the
+      # four generated artifacts, regardless of what else is left in the
       # workspace.
       - name: Commit changes
         uses: EndBug/add-and-commit@v11
         with:
           default_author: github_actions
-          add: "src/main/resources/collision-map.zip src/test/resources/routing-cuts.bin src/main/resources/routing-components.bin"
+          add: "src/main/resources/collision-map.zip src/test/resources/routing-cuts.bin src/main/resources/routing-components.bin src/main/resources/world-map-areas.tsv"
           message: "Update collision map"

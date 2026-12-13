@@ -46,23 +46,31 @@ public class WorldMapCanvas
 	/** The canvas x of a tile's centre, or {@link Integer#MIN_VALUE} when the map is closed. */
 	public int x(int point)
 	{
-		return geometry.mapWorldPointToGraphicsPointX(point);
+		return geometry.mapWorldPointToGraphicsPointX(geometry.drawnMapPoint(point));
 	}
 
 	/** The canvas y of a tile's centre, or {@link Integer#MIN_VALUE} when the map is closed. */
 	public int y(int point)
 	{
-		return geometry.mapWorldPointToGraphicsPointY(point);
+		return geometry.mapWorldPointToGraphicsPointY(geometry.drawnMapPoint(point));
+	}
+
+	/** Where the map draws a tile's centre, or null when the map is closed. */
+	public Point point(int point)
+	{
+		return geometry.mapWorldPointToGraphicsPoint(geometry.drawnMapPoint(point));
 	}
 
 	/** The square a tile covers on the map, or null when the map is closed. */
 	public Rectangle tileRect(int point)
 	{
+		// Offset where the map draws the tile, so the square never spans two drawn areas
+		point = geometry.drawnMapPoint(point);
 		int offsetPoint = WorldPointUtil.dxdy(point, 1, -1);
-		int startX = x(point);
-		int startY = y(point);
-		int endX = x(offsetPoint);
-		int endY = y(offsetPoint);
+		int startX = geometry.mapWorldPointToGraphicsPointX(point);
+		int startY = geometry.mapWorldPointToGraphicsPointY(point);
+		int endX = geometry.mapWorldPointToGraphicsPointX(offsetPoint);
+		int endY = geometry.mapWorldPointToGraphicsPointY(offsetPoint);
 		if (startX == Integer.MIN_VALUE || startY == Integer.MIN_VALUE
 			|| endX == Integer.MIN_VALUE || endY == Integer.MIN_VALUE)
 		{
