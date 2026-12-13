@@ -72,6 +72,12 @@ test {
     // The panel tests build Swing components but never open a window; headless test JVMs don't
     // start the desktop toolkit, so no Java app appears in the dock or taskbar during a run.
     systemProperty 'java.awt.headless', 'true'
+    // Print a failed test's whole message, so a CI log names what broke (e.g. the stranded
+    // transports a regenerated collision map leaves) rather than only the assertion's line
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 jacoco {
