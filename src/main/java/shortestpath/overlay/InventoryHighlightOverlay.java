@@ -4,13 +4,13 @@ import shortestpath.settings.ConfigKey;
 import com.google.inject.Inject;
 import java.awt.*;
 import java.util.*;
-import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.game.ItemManager;
-import shortestpath.pathfinder.*;
 import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.RoutePlan;
+import shortestpath.presentation.RoutePlanner;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.transport.*;
 import shortestpath.requirement.model.*;
@@ -33,22 +33,11 @@ public class InventoryHighlightOverlay extends AbstractHighlightOverlay
 	};
 
 	private final ItemManager itemManager;
-	// Fairy-ring scan cache: pathfinder searches hand out immutable path
-	// lists, so the last scanned list doubles as the cache key by reference
-	// identity. lastFairyRingEdgeIndex is the last edge index whose edge
-	// offers a fairy ring; fairyRingItemIds is the union of item
-	// requirements those rings carry — the injected staff rule, so a
-	// staff-free ring (POH, or every ring with Lumbridge Elite done)
-	// contributes nothing.
-	private List<PathStep> scannedPath;
-	private int lastFairyRingEdgeIndex = -1;
-	private Set<Integer> fairyRingItemIds = Set.of();
-
 	@Inject
 	public InventoryHighlightOverlay(Client client, ItemManager itemManager, Settings settings,
-		PathScheduler scheduler, PathAnnotator annotator)
+		PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
 	{
-		super(client, scheduler, annotator, settings);
+		super(client, scheduler, annotator, planner, settings);
 		this.itemManager = itemManager;
 	}
 
@@ -59,10 +48,11 @@ public class InventoryHighlightOverlay extends AbstractHighlightOverlay
 	}
 
 	@Override
-	protected Dimension drawHighlights(Graphics2D graphics, List<PathStep> path, int pathIndex,
-		ActiveSearch search)
+	protected Dimension drawHighlights(Graphics2D graphics, RoutePlan plan)
 	{
-		Set<Transport> transports = annotator.transportsForEdge(path.get(pathIndex), path.get(pathIndex + 1));
+		int progress = OverlayDrawing.progress(client, settings, plan);
+		RoutePlan.Hint next = plan.nextHint(progress);
+		Set<Transport> transports = next == null ? Set.of() : next.transports;
 		Set<Integer> itemsToHighlight = new HashSet<>();
 
 		for (Transport transport : transports)
@@ -75,17 +65,16 @@ public class InventoryHighlightOverlay extends AbstractHighlightOverlay
 			{
 				continue;
 			}
-			addRequirementIds(transport.getItemRequirements(), itemsToHighlight);
+			RoutePlanner.addRequirementIds(transport.getItemRequirements(), itemsToHighlight);
 		}
 
 		// A carried staff satisfies the ring wherever it is, so surface it
 		// while a staff-requiring ring remains ahead — not only while
 		// standing on the ring edge. The ids ride the ring's own injected
 		// requirement; nothing is derived here.
-		scanFairyRings(path);
-		if (lastFairyRingEdgeIndex >= pathIndex)
+		if (progress >= 0 && plan.lastFairyRingIndex >= progress)
 		{
-			itemsToHighlight.addAll(fairyRingItemIds);
+			itemsToHighlight.addAll(plan.fairyRingItemIds);
 		}
 
 		if (itemsToHighlight.isEmpty())
@@ -117,67 +106,9 @@ public class InventoryHighlightOverlay extends AbstractHighlightOverlay
 				continue;
 			}
 			drawItemOutlines(graphics, itemManager, slot.getChildren(), itemsToHighlight,
-				fairyRingItemIds, 1, highlight);
+				plan.fairyRingItemIds, 1, highlight);
 		}
 
 		return null;
-	}
-
-	/**
-	 * Scans the path once (paths are immutable per search) for fairy-ring
-	 * edges, recording the last ring edge index and the union of item
-	 * requirement ids those rings carry. The ring's requirements are read
-	 * straight off the transport — the injected staff rule — so this stays
-	 * a generic read with no fairy-specific item knowledge of its own.
-	 */
-	private void scanFairyRings(List<PathStep> path)
-	{
-		if (path == scannedPath)
-		{
-			return;
-		}
-		scannedPath = path;
-		lastFairyRingEdgeIndex = -1;
-		Set<Integer> ids = new HashSet<>();
-		for (int i = 0; i + 1 < path.size(); ++i)
-		{
-			for (Transport transport : annotator.transportsForEdge(path.get(i), path.get(i + 1)))
-			{
-				if (TransportType.FAIRY_RING.equals(transport.getType()))
-				{
-					lastFairyRingEdgeIndex = i;
-					addRequirementIds(transport.getItemRequirements(), ids);
-				}
-			}
-		}
-		fairyRingItemIds = ids;
-	}
-
-	private static void addRequirementIds(TransportItems items, Set<Integer> target)
-	{
-		if (items == null)
-		{
-			return;
-		}
-		for (ItemRequirement req : items.getRequirements())
-		{
-			addItemIds(target, req.getItemIds());
-			addItemIds(target, req.getStaffIds());
-			addItemIds(target, req.getOffhandIds());
-		}
-	}
-
-	private static void addItemIds(Set<Integer> target, int[] ids)
-	{
-		if (ids != null)
-		{
-			for (int id : ids)
-			{
-				if (id >= 0)
-				{
-					target.add(id);
-				}
-			}
-		}
 	}
 }

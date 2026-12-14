@@ -569,8 +569,6 @@ public class PluginApiTargetRequirementsTest
 			assertEquals(List.of(pickup), atBank.phrases);
 			assertEquals(Set.of(ItemID.SPADE), atBank.bankItemIds);
 
-			assertTrue("the target step itself lists no pickup",
-				api.bankPickup(path, path.size() - 1, search).phrases.isEmpty());
 		}
 	}
 

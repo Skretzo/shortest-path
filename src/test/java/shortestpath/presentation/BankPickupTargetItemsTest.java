@@ -130,20 +130,7 @@ public class BankPickupTargetItemsTest
 	}
 
 	@Test
-	public void bankVisitIsTheStepBeforeAndTheFirstBankedStep()
-	{
-		List<PathStep> path = List.of(new PathStep(NEXT_TILE, BankVisitState.CARRIED), new PathStep(BANK_TILE, BankVisitState.CARRIED),
-			new PathStep(BANK_TILE, BankVisitState.BANKED), new PathStep(NEXT_TILE, BankVisitState.BANKED));
-		assertFalse(BankPickupAnalysis.visitsBankAt(path, 0));
-		assertTrue(BankPickupAnalysis.visitsBankAt(path, 1));
-		assertTrue(BankPickupAnalysis.visitsBankAt(path, 2));
-		assertFalse(BankPickupAnalysis.visitsBankAt(path, 3));
-		assertTrue("a path that starts banked visits at its start",
-			BankPickupAnalysis.visitsBankAt(List.of(new PathStep(BANK_TILE, BankVisitState.BANKED)), 0));
-	}
-
-	@Test
-	public void computeListsTargetItemsOnlyAtTheBankVisit()
+	public void analyzeListsTargetItemsAtTheBankStop()
 	{
 		ItemContainer bank = mock(ItemContainer.class);
 		doReturn(new Item[] {new Item(ItemID.SPADE, 1)}).when(bank).getItems();
@@ -158,19 +145,12 @@ public class BankPickupTargetItemsTest
 		TransportItems spade = needs(anyOf(Map.of(ItemID.SPADE, 1)));
 		List<PathStep> path = List.of(new PathStep(BANK_TILE, BankVisitState.CARRIED), new PathStep(BANK_TILE, BankVisitState.BANKED),
 			new PathStep(NEXT_TILE, BankVisitState.BANKED), new PathStep(TARGET, BankVisitState.BANKED));
-		Set<Integer> banks = Set.of(BANK_TILE);
-
-		BankPickupRequirements.BankPickupResult atBank = BankPickupRequirements.BankPickupResult.compute(
-			client, bank, config, banks, path, 0, spade);
+		BankPickupRequirements.BankPickupResult atBank = BankPickupRequirements.BankPickupResult.format(
+			client, BankPickupAnalysis.analyze(config, path, 0, spade));
 		assertEquals(List.of("1 Spade"), atBank.phrases);
 		assertEquals(Set.of(ItemID.SPADE), atBank.bankItemIds);
 
-		assertTrue("without target items nothing is listed", BankPickupRequirements.BankPickupResult.compute(
-			client, bank, config, banks, path, 0).phrases.isEmpty());
-
-		List<PathStep> walksPast = List.of(new PathStep(BANK_TILE, BankVisitState.CARRIED), new PathStep(NEXT_TILE, BankVisitState.CARRIED),
-			new PathStep(TARGET, BankVisitState.CARRIED));
-		assertTrue("a bank tile the path only walks over is no visit", BankPickupRequirements.BankPickupResult
-			.compute(client, bank, config, banks, walksPast, 0, spade).phrases.isEmpty());
+		assertTrue("without target items nothing is listed", BankPickupRequirements.BankPickupResult.format(
+			client, BankPickupAnalysis.analyze(config, path, 0, null)).phrases.isEmpty());
 	}
 }

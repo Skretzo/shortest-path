@@ -50,50 +50,6 @@ public final class BankPickupRequirements
 					.collect(Collectors.toList())));
 			return new BankPickupResult(phrases, analysis.bankItemIds);
 		}
-
-		/**
-		 * Computes the bank pickup requirements for a given bank step in the path.
-		 * Returns both the human-readable pickup phrases (for display) and the item IDs
-		 * (for bank slot highlighting) in a single pass over the remaining path.
-		 *
-		 * @param client           The game client
-		 * @param bank             The bank ItemContainer — only null-checked to gate
-		 *                         "a bank is open"; the bank contents themselves come
-		 *                         from the eligibility snapshot
-		 * @param pathfinderConfig The pathfinder config for bank-aware transport lookups
-		 * @param bankLocations    Set of bank location coordinates
-		 * @param path             The current path
-		 * @param pathIndex        The current step index in the path
-		 * @return BankPickupResult with phrases and item IDs, or an empty result if not at a bank step
-		 */
-		public static BankPickupResult compute(
-			Client client,
-			ItemContainer bank,
-			PathfinderConfig pathfinderConfig,
-			Set<Integer> bankLocations,
-			List<PathStep> path,
-			int pathIndex)
-		{
-			return compute(client, bank, pathfinderConfig, bankLocations, path, pathIndex, null);
-		}
-
-		/**
-		 * As {@link #compute(Client, ItemContainer, PathfinderConfig, Set, List, int)}, also
-		 * listing {@code targetItems} — the items the path's target needs on arrival — at the
-		 * bank step where the path visits the bank.
-		 */
-		public static BankPickupResult compute(
-			Client client,
-			ItemContainer bank,
-			PathfinderConfig pathfinderConfig,
-			Set<Integer> bankLocations,
-			List<PathStep> path,
-			int pathIndex,
-			TransportItems targetItems)
-		{
-			return format(client, BankPickupAnalysis.analyze(
-				bank, pathfinderConfig, bankLocations, path, pathIndex, targetItems));
-		}
 	}
 
 	/**

@@ -4,13 +4,13 @@ import shortestpath.settings.ConfigKey;
 import com.google.inject.Inject;
 import java.awt.*;
 import java.util.*;
-import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import shortestpath.Util;
-import shortestpath.pathfinder.*;
 import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.RoutePlan;
+import shortestpath.presentation.RoutePlanner;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.settings.Settings;
 import shortestpath.transport.*;
@@ -40,9 +40,9 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 
 	@Inject
 	public SpellbookHighlightOverlay(Client client, Settings settings,
-		PathScheduler scheduler, PathAnnotator annotator)
+		PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
 	{
-		super(client, scheduler, annotator, settings);
+		super(client, scheduler, annotator, planner, settings);
 	}
 
 	@Override
@@ -59,10 +59,11 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 	}
 
 	@Override
-	protected Dimension drawHighlights(Graphics2D graphics, List<PathStep> path, int pathIndex,
-		ActiveSearch search)
+	protected Dimension drawHighlights(Graphics2D graphics, RoutePlan plan)
 	{
-		Set<Transport> transports = annotator.transportsForEdge(path.get(pathIndex), path.get(pathIndex + 1));
+		int progress = OverlayDrawing.progress(client, settings, plan);
+		RoutePlan.Hint next = plan.nextHint(progress);
+		Set<Transport> transports = next == null ? Set.of() : next.transports;
 		Color highlight = settings.get(ConfigKey.COLOUR_BANK_PICKUP_HIGHLIGHT);
 
 		for (Transport transport : transports)

@@ -17,12 +17,8 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
-import shortestpath.pathfinder.sailing.*;
 import shortestpath.poh.PohService;
 import shortestpath.presentation.*;
-import shortestpath.transport.Transport;
-import shortestpath.transport.TransportType;
-import shortestpath.requirement.TransportEligibility;
 import shortestpath.scheduler.*;
 
 public class PathTileOverlay extends Overlay
@@ -38,12 +34,12 @@ public class PathTileOverlay extends Overlay
 	private final PathRenderState renderState;
 	private final PathScheduler scheduler;
 	private final PathAnnotator annotator;
+	private final RoutePlanner planner;
 	private int playerTileLabelOffset = 0;
-	private boolean teleportPulseDrawn = false;
 
 	@Inject
 	public PathTileOverlay(Client client, ItemManager itemManager, Settings settings,
-		PathRenderState renderState, PathScheduler scheduler, PathAnnotator annotator)
+		PathRenderState renderState, PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
@@ -51,6 +47,7 @@ public class PathTileOverlay extends Overlay
 		this.renderState = renderState;
 		this.scheduler = scheduler;
 		this.annotator = annotator;
+		this.planner = planner;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_LOW);
 		setLayer(OverlayLayer.ABOVE_SCENE);
@@ -63,7 +60,6 @@ public class PathTileOverlay extends Overlay
 		// so every decision below keys off this single publication.
 		ActiveSearch search = scheduler.getActiveSearch();
 		playerTileLabelOffset = 0;
-		teleportPulseDrawn = false;
 
 		if (settings.bool(ConfigKey.DRAW_TILES) && search != null && search.getPath() != null)
 		{
@@ -107,7 +103,6 @@ public class PathTileOverlay extends Overlay
 							path.get(i + 1).getPackedPosition()));
 					drawLine(graphics, currentStep.getPackedPosition(), nextStep.getPackedPosition(), color,
 						1 + counter++, head, search);
-					drawTransportInfo(graphics, currentStep, path, i - 1, search);
 				}
 			}
 			else if (TileStyle.TURN_MARKERS.equals(settings.get(ConfigKey.PATH_STYLE)))
@@ -142,7 +137,6 @@ public class PathTileOverlay extends Overlay
 					PathStep nextStep = path.get(i);
 					drawLine(graphics, currentStep.getPackedPosition(), nextStep.getPackedPosition(), tracerLineColour,
 						1 + counter++, false, search);
-					drawTransportInfo(graphics, currentStep, path, i - 1, search);
 				}
 				if (!path.isEmpty())
 				{
@@ -226,6 +220,8 @@ public class PathTileOverlay extends Overlay
 					(step, i) -> drawTile(graphics, step.getPackedPosition(), color, i, showTiles, search),
 					showTiles);
 			}
+
+			drawRouteInfo(graphics, planner.planFor(search), search);
 
 			if (renderState.isPathUnreachable() && settings.bool(ConfigKey.SHOW_UNREACHABLE_TEXT))
 			{
@@ -535,217 +531,121 @@ public class PathTileOverlay extends Overlay
 		return drawLabelAtCanvasPoint(graphics, playerPoint, text, verticalOffset);
 	}
 
-	void drawTransportInfo(Graphics2D graphics, PathStep currentStep, List<PathStep> path, int pathIndex,
-		ActiveSearch search)
+	/**
+	 * The route's hints, drawn from its plan: the teleport pulse on the next teleport, the bank
+	 * stop's pick-up label, the house exit while inside the house, and each transport's label.
+	 */
+	private void drawRouteInfo(Graphics2D graphics, RoutePlan plan, ActiveSearch search)
 	{
-		PathStep nextStep = annotator.nextPathStep(path, pathIndex);
-		int location = currentStep.getPackedPosition();
-		int lx = WorldPointUtil.unpackWorldX(location);
-		int ly = WorldPointUtil.unpackWorldY(location);
-		// Inside an instance the stored template plane can differ from the
-		// viewed instance plane without being on a different floor (a POH with
-		// a basement shifts its ground floor up a plane), so POH steps skip the
-		// plane check here; every draw below re-maps the step through
-		// toLocalInstance and plane-checks the mapped point instead.
-		if (nextStep == null ||
-			(WorldPointUtil.unpackWorldPlane(location) != client.getTopLevelWorldView().getPlane() &&
-				!PohService.isInsidePoh(lx, ly)
-			))
-		{
-			return;
-		}
-
-		if (drawSailingDisembarkHint(graphics, pathIndex, search))
-		{
-			return;
-		}
-
-		// Within a stretch at sea no transport is taken, so there is none to look up
-		if (renderState.isPathUnreachable() || !search.isDone() || PathStep.sailedInto(path, pathIndex + 1))
-		{
-			return;
-		}
-		int locationEnd = nextStep.getPackedPosition();
-		Set<Transport> candidateTransports = annotator.transportsForEdge(currentStep, nextStep);
-		// Boarding a boat: label the boat at its berth, not the land tile it is boarded from nor the first tile at sea,
-		// which can be several tiles out
-		if (!currentStep.isSailing() && pathIndex + 1 < path.size() && path.get(pathIndex + 1).isSailing()
-			&& candidateTransports.stream().anyMatch(transport -> transport.getType() == TransportType.SAILING))
-		{
-			SailingMooring mooring = SailingMoorings.atLand(location);
-			location = mooring != null ? mooring.berthTile() : path.get(pathIndex + 1).getPackedPosition();
-		}
-
-		drawTeleportPulseOnce(graphics, location, candidateTransports);
-
-		if (!settings.bool(ConfigKey.SHOW_TRANSPORT_INFO))
-		{
-			return;
-		}
-
-		// Workaround for weird pathing inside PoH to instead show info on the player
-		// tile
-		Player player = client.getLocalPlayer();
-		if (player == null)
-		{
-			return;
-		}
-		LocalPoint playerLocalPoint = player.getLocalLocation();
-
-		// When inside POH, only show the POH exit info once (not per-transport)
-		if (playerAndStepInsidePoh(player, playerLocalPoint, location))
-		{
-			drawPohExitLabel(graphics, location, path, pathIndex, playerLocalPoint);
-			return;
-		}
-
-		// Check if this is a bank step and items need to be picked up
-		if (drawBankPickupLabel(graphics, location, path, pathIndex, search))
-		{
-			return;
-		}
-
-		drawTransportLabels(graphics, location, locationEnd, path, pathIndex, candidateTransports);
-	}
-
-	// Sailing: teleports are suppressed while aboard a boat. When the path is
-	// unreachable as a result, show a one-time hint on the player tile.
-	private boolean drawSailingDisembarkHint(Graphics2D graphics, int pathIndex, ActiveSearch search)
-	{
-		if (settings.bool(ConfigKey.SHOW_TRANSPORT_INFO) && pathIndex == 0 && renderState.isOnSailingBoat()
-			&& search.isDone() && renderState.isPathUnreachable())
+		boolean showInfo = settings.bool(ConfigKey.SHOW_TRANSPORT_INFO);
+		// Sailing: teleports are suppressed while aboard a boat, which can leave no route
+		if (showInfo && renderState.isOnSailingBoat() && search.isDone() && renderState.isPathUnreachable())
 		{
 			playerTileLabelOffset = drawLabelOnPlayerTile(graphics,
 				"Disembark the boat to resume pathfinding", playerTileLabelOffset);
-			return true;
+			return;
 		}
-		return false;
-	}
-
-	// Teleports ("use this item/spell") get a pulsing highlight on the tile you cast
-	// from. Only the first teleport edge of the path pulses — the next "teleport
-	// now" moment — and the pulse is independent of the transport info labels.
-	private void drawTeleportPulseOnce(Graphics2D graphics, int location, Set<Transport> candidateTransports)
-	{
-		if (!settings.bool(ConfigKey.SHOW_TELEPORT_PULSE) || teleportPulseDrawn)
+		if (plan.path.isEmpty() || renderState.isPathUnreachable() || !search.isDone())
 		{
 			return;
 		}
-		for (Transport transport : candidateTransports)
+
+		List<PathStep> path = plan.path;
+		int progress = Math.max(OverlayDrawing.progress(client, settings, plan), 0);
+		for (RoutePlan.Hint hint : plan.hints)
 		{
-			if (transport.getType() != null && transport.getType().isTeleport())
+			if (settings.bool(ConfigKey.SHOW_TELEPORT_PULSE) && hint.index >= progress
+				&& onViewedPlane(path.get(hint.index).getPackedPosition())
+				&& hint.transports.stream().anyMatch(t -> t.getType() != null && t.getType().isTeleport()))
 			{
-				drawTeleportPulse(graphics, location);
-				teleportPulseDrawn = true;
+				drawTeleportPulse(graphics, hint.labelTile);
 				break;
+			}
+		}
+
+		Player player = client.getLocalPlayer();
+		if (!showInfo || player == null)
+		{
+			return;
+		}
+
+		// Inside the house the route's tiles don't match the instance, so its exit is named at the player
+		boolean playerInPoh = playerInsidePoh(player);
+		String pohExit = playerInPoh ? pohExit(path, progress) : null;
+		Point playerPoint = Perspective.localToCanvas(client, player.getLocalLocation(),
+			client.getTopLevelWorldView().getPlane());
+		if (pohExit != null && playerPoint != null)
+		{
+			drawLabel(graphics, playerPoint, "Exit: " + pohExit, 0);
+		}
+
+		Map<Integer, Integer> offsets = new HashMap<>();
+		RoutePlan.BankStop stop = plan.bankStop;
+		boolean pickupLabel = stop != null && !stop.pickups.isEmpty();
+		if (pickupLabel && onViewedPlane(stop.tile))
+		{
+			offsets.put(stop.tile, drawLabelAtPackedLocation(graphics, stop.tile,
+				"Pick up: " + String.join(", ", stop.pickups), 0));
+		}
+
+		for (RoutePlan.Hint hint : plan.hints)
+		{
+			int origin = path.get(hint.index).getPackedPosition();
+			// The bank visit is two steps on the bank tile, the one before the switch and the first banked one.
+			// By default the pick-up label replaces their transport labels; the option shows both.
+			boolean atBankVisit = pickupLabel && origin == stop.tile
+				&& (hint.index == stop.index || hint.index == stop.index + 1);
+			boolean replacedByPickup = atBankVisit && !settings.bool(ConfigKey.SHOW_BANK_PICKUP_INFO);
+			if (!onViewedPlane(origin) || (playerInPoh && insidePoh(origin)) || replacedByPickup)
+			{
+				continue;
+			}
+			for (String label : hint.labels)
+			{
+				offsets.put(hint.labelTile, drawLabelAtPackedLocation(graphics, hint.labelTile, label,
+					offsets.getOrDefault(hint.labelTile, 0)));
 			}
 		}
 	}
 
-	private boolean playerAndStepInsidePoh(Player player, LocalPoint playerLocalPoint, int location)
+	/** How the route leaves the house it is in or heading to from {@code progress}, or {@code null}. */
+	private String pohExit(List<PathStep> path, int progress)
+	{
+		for (int i = progress; i < path.size(); i++)
+		{
+			int location = path.get(i).getPackedPosition();
+			if (insidePoh(location))
+			{
+				String exit = annotator.getPohExitInfo(location, path, i - 1);
+				if (exit != null)
+				{
+					return exit;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static boolean insidePoh(int location)
+	{
+		return PohService.isInsidePoh(WorldPointUtil.unpackWorldX(location), WorldPointUtil.unpackWorldY(location));
+	}
+
+	// Inside an instance the stored template plane can differ from the viewed instance plane without
+	// being on a different floor (a POH with a basement shifts its ground floor up a plane), so house
+	// tiles skip the plane check; every draw re-maps the tile through toLocalInstance anyway.
+	private boolean onViewedPlane(int location)
+	{
+		return WorldPointUtil.unpackWorldPlane(location) == client.getTopLevelWorldView().getPlane() || insidePoh(location);
+	}
+
+	private boolean playerInsidePoh(Player player)
 	{
 		WorldPoint playerWorldPoint = player.getWorldLocation();
 		if (client.getTopLevelWorldView().isInstance())
 		{
-			playerWorldPoint = WorldPoint.fromLocalInstance(client, playerLocalPoint);
+			playerWorldPoint = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
 		}
-		int playerPackedPoint = WorldPointUtil.packWorldPoint(playerWorldPoint);
-		return PohService.isInsidePoh(WorldPointUtil.unpackWorldX(location), WorldPointUtil.unpackWorldY(location))
-			&& PohService.isInsidePoh(WorldPointUtil.unpackWorldX(playerPackedPoint),
-				WorldPointUtil.unpackWorldY(playerPackedPoint));
-	}
-
-	private void drawPohExitLabel(Graphics2D graphics, int location, List<PathStep> path,
-		int pathIndex, LocalPoint playerLocalPoint)
-	{
-		// No floor check here: path steps carry planes from the generic POH
-		// template (the landing is modelled at plane 0), while the player maps
-		// back at whatever template plane their actual house chunks occupy
-		// (e.g. plane 2 for a ground floor) — the two don't correspond, so any
-		// plane comparison would suppress the hint in real houses.
-		String pohExitInfo = annotator.getPohExitInfo(location, path, pathIndex - 1);
-
-		if (pohExitInfo == null)
-		{
-			return;
-		}
-		String text = "Exit: " + pohExitInfo;
-
-		Point p = Perspective.localToCanvas(client, playerLocalPoint, client.getTopLevelWorldView().getPlane());
-		if (p == null)
-		{
-			return;
-		}
-
-		drawLabel(graphics, p, text, 0);
-	}
-
-	// Returns true when the pickup label suppressed the default transport hints.
-	private boolean drawBankPickupLabel(Graphics2D graphics, int location, List<PathStep> path,
-		int pathIndex, ActiveSearch search)
-	{
-		BankPickupRequirements.BankPickupResult bankPickup = annotator.getBankPickup(path, pathIndex, search);
-		if (bankPickup == null || bankPickup.phrases.isEmpty())
-		{
-			return false;
-		}
-
-		// The step before banking draws the label, including when the route ends at the bank.
-		PathStep current = path.get(pathIndex);
-		boolean justBanked = pathIndex > 0 && current.getBankVisitState() == BankVisitState.BANKED
-			&& path.get(pathIndex - 1).getBankVisitState() == BankVisitState.CARRIED
-			&& path.get(pathIndex - 1).getPackedPosition() == current.getPackedPosition();
-		if (!justBanked)
-		{
-			String pickupText = "Pick up: " + String.join(", ", bankPickup.phrases);
-			playerTileLabelOffset = drawLabelAtPackedLocation(graphics, location, pickupText, playerTileLabelOffset);
-		}
-
-		// By default, bank pickup info replaces the default transport hint text;
-		// enable the option to show both
-		return !settings.bool(ConfigKey.SHOW_BANK_PICKUP_INFO);
-	}
-
-	// Only show transports the player can currently use; fall back to all if none are usable.
-	// A missing snapshot (pre-login or off the client thread) means no filtering —
-	// the same "show all" the empty-usable fallback produces anyway.
-	private static Collection<Transport> usableTransportsFor(Set<Transport> candidateTransports,
-		TransportEligibility eligibility)
-	{
-		List<Transport> usableTransports = new ArrayList<>();
-		if (eligibility != null)
-		{
-			for (Transport t : candidateTransports)
-			{
-				if (eligibility.satisfiedByPlayer(t))
-				{
-					usableTransports.add(t);
-				}
-			}
-		}
-		return usableTransports.isEmpty() ? candidateTransports : usableTransports;
-	}
-
-	private void drawTransportLabels(Graphics2D graphics, int location, int locationEnd,
-		List<PathStep> path, int pathIndex, Set<Transport> candidateTransports)
-	{
-		for (Transport transport : usableTransportsFor(candidateTransports, annotator.getEligibility()))
-		{
-			String text = annotator.formatTransportDisplay(transport);
-			if (text == null || text.isEmpty())
-			{
-				continue;
-			}
-
-			// Check if this transport goes to POH - if so, look ahead to find the exit
-			// transport
-			String pohExitSuffix = OverlayDrawing.pohExitSuffix(annotator, locationEnd, path, pathIndex);
-			if (pohExitSuffix != null)
-			{
-				text = text + pohExitSuffix;
-			}
-
-			playerTileLabelOffset = drawLabelAtPackedLocation(graphics, location, text, playerTileLabelOffset);
-		}
+		return insidePoh(WorldPointUtil.packWorldPoint(playerWorldPoint));
 	}
 }

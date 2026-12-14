@@ -3,7 +3,6 @@ package shortestpath.overlay;
 import shortestpath.settings.ConfigKey;
 import com.google.inject.Inject;
 import java.awt.*;
-import java.util.List;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.Widget;
@@ -27,9 +26,9 @@ public class BankItemHighlightOverlay extends AbstractHighlightOverlay
 
 	@Inject
 	public BankItemHighlightOverlay(Client client, ItemManager itemManager, Settings settings,
-		PathScheduler scheduler, PathAnnotator annotator)
+		PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
 	{
-		super(client, scheduler, annotator, settings);
+		super(client, scheduler, annotator, planner, settings);
 		this.itemManager = itemManager;
 	}
 
@@ -59,38 +58,24 @@ public class BankItemHighlightOverlay extends AbstractHighlightOverlay
 			return false;
 		}
 
-		return annotator.getDestinations("bank") != null;
+		return true;
 	}
 
 	@Override
-	protected boolean pathIndexUsable(int pathIndex, List<PathStep> path)
+	protected Dimension drawHighlights(Graphics2D graphics, RoutePlan plan)
 	{
-		// Bank never indexes path.get(pathIndex + 1) — it only needs the
-		// player to be on the path at all.
-		return pathIndex >= 0;
-	}
-
-	@Override
-	protected Dimension drawHighlights(Graphics2D graphics, List<PathStep> path, int pathIndex,
-		ActiveSearch search)
-	{
-		BankPickupRequirements.BankPickupResult pickup = annotator.getBankPickup(path, pathIndex, search);
-		if (pickup == null || pickup.bankItemIds.isEmpty())
+		// The route has one bank stop, so whichever bank is open, take out what that stop needs
+		RoutePlan.BankStop stop = plan.bankStop;
+		if (stop == null || stop.bankItemIds.isEmpty())
 		{
 			return null;
 		}
 
-		// bankContainer was populated by extraGatesPass() earlier in this same
-		// render pass — the template always calls extraGatesPass before
-		// drawHighlights, so the widget is non-null here (the gate returns
-		// false on a null/hidden container).
 		Color highlight = settings.get(ConfigKey.COLOUR_BANK_PICKUP_HIGHLIGHT);
 		// Items scrolled out of view keep their positions above or below the visible item area,
 		// so only that area is drawn on. RuneLite resets the clip after each overlay.
 		graphics.clip(bankContainer.getBounds());
-		drawItemOutlines(graphics, itemManager, bankContainer.getChildren(), pickup.bankItemIds,
-			highlight);
-
+		drawItemOutlines(graphics, itemManager, bankContainer.getChildren(), stop.bankItemIds, highlight);
 		return null;
 	}
 }

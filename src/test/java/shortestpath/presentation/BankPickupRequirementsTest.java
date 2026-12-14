@@ -1,5 +1,7 @@
 package shortestpath.presentation;
 
+import shortestpath.pathfinder.BankPickupAnalysis;
+
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -85,8 +87,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertEquals(List.of("1 Law rune"), result.phrases);
 		assertEquals(Set.of(ItemID.LAWRUNE), result.bankItemIds);
@@ -109,8 +110,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
@@ -133,8 +133,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, FALADOR_TELEPORT));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertEquals(Set.of(ItemID.AIRRUNE), result.bankItemIds);
@@ -155,8 +154,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, FALADOR_TELEPORT));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
@@ -181,8 +179,7 @@ public class BankPickupRequirementsTest
 				eligibility.wrapFairyRingStaff(
 					new Transport.TransportBuilder().type(TransportType.FAIRY_RING).build())));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertEquals(List.of("1 Dramen staff"), result.phrases);
 		assertEquals(Set.of(ItemID.DRAMEN_STAFF, ItemID.DRAMEN_STAFF_AIR), result.bankItemIds);
@@ -202,8 +199,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED,
 				new Transport.TransportBuilder().type(TransportType.FAIRY_RING).build()));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
@@ -217,8 +213,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
@@ -231,8 +226,7 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.compute(
-			client, bank, pathfinderConfig, BANK_LOCATIONS, path, 0);
+		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
 
 		assertTrue(result.phrases.isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());

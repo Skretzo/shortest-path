@@ -31,7 +31,6 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.LogCapture;
-import shortestpath.pathfinder.BankPickupProjection;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
@@ -483,120 +482,5 @@ public class ItemStateServiceTest
 		reader.loadFromProfile();
 
 		assertEquals(Map.of(13121, 2, 4151, 3), reader.lastSeenBank());
-	}
-
-	// ------------------------------------------------------------------
-	// Bank-pickup projection — keyed on the item-state revision this service
-	// bumps, plus (path identity, index, search identity)
-	// ------------------------------------------------------------------
-
-	private static PathfinderConfig pickupConfig()
-	{
-		PathfinderConfig config = mock(PathfinderConfig.class);
-		// The bank-location set is only consulted to gate "is this a bank
-		// step"; a real set keeps the compute seam reachable while the test
-		// path deliberately misses it, yielding the empty result.
-		when(config.getDestinations("bank")).thenReturn(Set.of(12345));
-		return config;
-	}
-
-	private static ItemStateService serviceWithBank()
-	{
-		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(mock(ItemContainer.class));
-		return service;
-	}
-
-	private static BankPickupAnalysis pickup(BankPickupProjection projection, ItemStateService service,
-		PathfinderConfig config, List<PathStep> path, int pathIndex)
-	{
-		return projection.get(service, config, path, pathIndex, null);
-	}
-
-	@Test
-	public void getBankPickupGuardsRejectBadInputs()
-	{
-		BankPickupProjection projection = new BankPickupProjection();
-		PathfinderConfig config = pickupConfig();
-		List<PathStep> path = List.of(new PathStep(999, BankVisitState.CARRIED));
-
-		assertNull("no open bank means no projection",
-			pickup(projection, ItemStateTestServices.forTesting(), config, path, 0));
-
-		ItemStateService service = serviceWithBank();
-		assertNull("null path is rejected", pickup(projection, service, config, null, 0));
-		assertNull("negative index is rejected", pickup(projection, service, config, path, -1));
-		assertNull("out-of-range index is rejected",
-			pickup(projection, service, config, path, path.size()));
-
-		when(config.getDestinations("bank")).thenReturn(null);
-		assertNull("a missing bank-destination set is rejected",
-			pickup(projection, service, config, path, 0));
-	}
-
-	@Test
-	public void bankPickupCacheHitsOnSamePathAndIndexIdentity()
-	{
-		BankPickupProjection projection = new BankPickupProjection();
-		ItemStateService service = serviceWithBank();
-		PathfinderConfig config = pickupConfig();
-		List<PathStep> path = List.of(new PathStep(999, BankVisitState.CARRIED), new PathStep(888, BankVisitState.CARRIED));
-
-		BankPickupAnalysis first = pickup(projection, service, config, path, 0);
-		BankPickupAnalysis second = pickup(projection, service, config, path, 0);
-
-		assertSame("same (revision, path identity, index, search) reuses the cached result",
-			first, second);
-	}
-
-	@Test
-	public void bankPickupCacheMissesOnDifferentIndexOrPathInstance()
-	{
-		BankPickupProjection projection = new BankPickupProjection();
-		ItemStateService service = serviceWithBank();
-		PathfinderConfig config = pickupConfig();
-		List<PathStep> path = List.of(new PathStep(999, BankVisitState.CARRIED), new PathStep(888, BankVisitState.CARRIED));
-
-		BankPickupAnalysis first = pickup(projection, service, config, path, 0);
-
-		assertNotSame("a different index recomputes", first,
-			pickup(projection, service, config, path, 1));
-
-		List<PathStep> equalButSeparate = List.of(new PathStep(999, BankVisitState.CARRIED), new PathStep(888, BankVisitState.CARRIED));
-		assertNotSame("an equal-but-separate path list recomputes — the key is identity",
-			first, pickup(projection, service, config, equalButSeparate, 0));
-	}
-
-	@Test
-	public void reseededBankForcesPickupRecompute()
-	{
-		BankPickupProjection projection = new BankPickupProjection();
-		ItemStateService service = serviceWithBank();
-		PathfinderConfig config = pickupConfig();
-		List<PathStep> path = List.of(new PathStep(999, BankVisitState.CARRIED));
-
-		BankPickupAnalysis first = pickup(projection, service, config, path, 0);
-		service.noteBankContainer(mock(ItemContainer.class));
-
-		assertNotSame("a re-seeded bank bumps the revision and defeats the cache",
-			first, pickup(projection, service, config, path, 0));
-	}
-
-	@Test
-	public void containerAndVarbitEventsDirtyThePickupCache()
-	{
-		BankPickupProjection projection = new BankPickupProjection();
-		ItemStateService service = serviceWithBank();
-		PathfinderConfig config = pickupConfig();
-		List<PathStep> path = List.of(new PathStep(999, BankVisitState.CARRIED));
-
-		BankPickupAnalysis first = pickup(projection, service, config, path, 0);
-		service.onContainerChanged(InventoryID.INV, mock(ItemContainer.class));
-		BankPickupAnalysis afterContainer = pickup(projection, service, config, path, 0);
-		assertNotSame("a tracked container event recomputes", first, afterContainer);
-
-		service.onVarbitChanged(OwnedItems.RUNE_POUCH_RUNE_VARBITS[0]);
-		assertNotSame("a tracked varbit event recomputes",
-			afterContainer, pickup(projection, service, config, path, 0));
 	}
 }

@@ -105,8 +105,6 @@ public class PathfinderConfig
 		this.itemState = itemState;
 	}
 
-	private final BankPickupProjection bankPickupProjection = new BankPickupProjection();
-
 	/**
 	 * The sailing seam: owns the boat-state reads the derived sailing inputs
 	 * below draw from. The plugin wires the injected singleton in production;
@@ -119,14 +117,12 @@ public class PathfinderConfig
 		this.sailing = sailing;
 	}
 
-	/**
-	 * The bank-pickup projection for the active path — which items the route's
-	 * target needs picked up at a bank step. {@code search} supplies the
-	 * result the target-item pickup list is derived from.
-	 */
-	public BankPickupAnalysis getBankPickup(List<PathStep> path, int pathIndex, ActiveSearch search)
+	/** What to take out at the route's bank stop, or {@code null} before a bank is seen this session. */
+	public BankPickupAnalysis getBankPickup(List<PathStep> path, int bankIndex, ActiveSearch search)
 	{
-		return bankPickupProjection.get(itemState, this, path, pathIndex, search);
+		Arrival arrival = search == null || search.getResult() == null ? null : search.getResult().getArrival();
+		return itemState.getBank() == null ? null : BankPickupAnalysis.analyze(this, path, bankIndex,
+			arrival != null && arrival.picksUpItemsFromBank() ? arrival.getTarget().getRequiredItems() : null);
 	}
 	/**
 	 * Bank tiles the player may use for path banking state (requirements satisfied). Rebuilt in {@link #refresh()}.
