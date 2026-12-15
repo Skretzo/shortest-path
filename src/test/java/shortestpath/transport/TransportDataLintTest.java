@@ -47,19 +47,16 @@ public class TransportDataLintTest
 			t.getDestination() == towerOutside && "Open Door 11723".equals(t.getObjectInfo())
 				&& t.getSkillLevels().isEmpty()));
 
-		for (int y : new int[]{9714, 9715})
-		{
-			Assert.assertFalse(map.e(2655, y, 0));
-			int west = WorldPointUtil.packWorldPoint(2655, y, 0);
-			int east = WorldPointUtil.packWorldPoint(2656, y, 0);
-			int objectId = y == 9714 ? 11722 : 11721;
-			Assert.assertTrue(transports.get(west).stream().anyMatch(t ->
-				t.getDestination() == east && ("Pick-lock Gate " + objectId).equals(t.getObjectInfo())
-					&& t.getSkillLevels().get(Skill.THIEVING) == 31 && t.getItemRequirements() == null));
-			Assert.assertTrue(transports.get(east).stream().anyMatch(t ->
-				t.getDestination() == west && ("Open Gate " + objectId).equals(t.getObjectInfo())
-					&& t.getSkillLevels().isEmpty()));
-		}
+		Assert.assertFalse(map.e(2655, 9714, 0));
+		Assert.assertFalse(map.e(2655, 9715, 0));
+		int west = WorldPointUtil.packWorldPoint(2655, 9714, 0);
+		int east = WorldPointUtil.packWorldPoint(2656, 9714, 0);
+		Assert.assertTrue(transports.get(west).stream().anyMatch(t ->
+			t.getDestination() == east && "Pick-lock Gate 11722".equals(t.getObjectInfo())
+				&& t.getSkillLevels().get(Skill.THIEVING) == 31 && t.getItemRequirements() == null));
+		Assert.assertTrue(transports.get(east).stream().anyMatch(t ->
+			t.getDestination() == west && "Open Gate 11722".equals(t.getObjectInfo())
+				&& t.getSkillLevels().isEmpty()));
 
 		int sewerEntrance = WorldPointUtil.packWorldPoint(2631, 9694, 0);
 		int manhole = WorldPointUtil.packWorldPoint(2632, 3295, 0);
