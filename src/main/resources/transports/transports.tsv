@@ -1728,6 +1728,112 @@
 2957 3158 1	2954 3158 0	Cross Gangplank 17399						3	
 									
 # Brimhaven									
+# Brimhaven Agility Arena: pay Cap'n Izzy before entering if the fee is still due.									
+2809 3193 0	2804 9590 3	Climb-down Ladder 3617				5964>0;10732=0		2	
+2809 3193 0	2804 9590 3	Climb-down Ladder 3617		COINS=200		5964=0;10732=0		2	Pay Cap'n Izzy 200 coins, then climb down
+2804 9589 3	2808 3194 0	Climb-up Ladder 3618						3	
+# Brimhaven Agility Arena: recovery ropes from the lower floor.									
+# shortcut: rope landings inferred from cache placement and climb time estimated until captured in game.									
+2760 9558 0	2760 9557 3	Climb Climbing rope 3610						3	
+2761 9557 0	2760 9557 3	Climb Climbing rope 3610						3	
+2760 9556 0	2760 9557 3	Climb Climbing rope 3610						3	
+2759 9557 0	2760 9557 3	Climb Climbing rope 3610						3	
+2760 9569 0	2760 9568 3	Climb Climbing rope 3610						3	
+2761 9568 0	2760 9568 3	Climb Climbing rope 3610						3	
+2760 9567 0	2760 9568 3	Climb Climbing rope 3610						3	
+2759 9568 0	2760 9568 3	Climb Climbing rope 3610						3	
+2760 9580 0	2760 9579 3	Climb Climbing rope 3610						3	
+2761 9579 0	2760 9579 3	Climb Climbing rope 3610						3	
+2760 9578 0	2760 9579 3	Climb Climbing rope 3610						3	
+2759 9579 0	2760 9579 3	Climb Climbing rope 3610						3	
+2761 9546 0	2761 9545 3	Climb Climbing rope 3610						3	
+2762 9545 0	2761 9545 3	Climb Climbing rope 3610						3	
+2761 9544 0	2761 9545 3	Climb Climbing rope 3610						3	
+2760 9545 0	2761 9545 3	Climb Climbing rope 3610						3	
+2761 9592 0	2761 9591 3	Climb Climbing rope 3610						3	
+2762 9591 0	2761 9591 3	Climb Climbing rope 3610						3	
+2761 9590 0	2761 9591 3	Climb Climbing rope 3610						3	
+2760 9591 0	2761 9591 3	Climb Climbing rope 3610						3	
+2771 9558 0	2771 9557 3	Climb Climbing rope 3610						3	
+2772 9557 0	2771 9557 3	Climb Climbing rope 3610						3	
+2771 9556 0	2771 9557 3	Climb Climbing rope 3610						3	
+2770 9557 0	2771 9557 3	Climb Climbing rope 3610						3	
+2771 9569 0	2771 9568 3	Climb Climbing rope 3610						3	
+2772 9568 0	2771 9568 3	Climb Climbing rope 3610						3	
+2771 9567 0	2771 9568 3	Climb Climbing rope 3610						3	
+2770 9568 0	2771 9568 3	Climb Climbing rope 3610						3	
+2771 9580 0	2771 9579 3	Climb Climbing rope 3610						3	
+2772 9579 0	2771 9579 3	Climb Climbing rope 3610						3	
+2771 9578 0	2771 9579 3	Climb Climbing rope 3610						3	
+2770 9579 0	2771 9579 3	Climb Climbing rope 3610						3	
+2772 9546 0	2772 9545 3	Climb Climbing rope 3610						3	
+2773 9545 0	2772 9545 3	Climb Climbing rope 3610						3	
+2772 9544 0	2772 9545 3	Climb Climbing rope 3610						3	
+2771 9545 0	2772 9545 3	Climb Climbing rope 3610						3	
+2772 9592 0	2772 9591 3	Climb Climbing rope 3610						3	
+2773 9591 0	2772 9591 3	Climb Climbing rope 3610						3	
+2772 9590 0	2772 9591 3	Climb Climbing rope 3610						3	
+2771 9591 0	2772 9591 3	Climb Climbing rope 3610						3	
+2783 9546 0	2783 9545 3	Climb Climbing rope 3610						3	
+2784 9545 0	2783 9545 3	Climb Climbing rope 3610						3	
+2783 9544 0	2783 9545 3	Climb Climbing rope 3610						3	
+2782 9545 0	2783 9545 3	Climb Climbing rope 3610						3	
+2783 9557 0	2783 9556 3	Climb Climbing rope 3610						3	
+2784 9556 0	2783 9556 3	Climb Climbing rope 3610						3	
+2783 9555 0	2783 9556 3	Climb Climbing rope 3610						3	
+2782 9556 0	2783 9556 3	Climb Climbing rope 3610						3	
+2783 9581 0	2783 9580 3	Climb Climbing rope 3610						3	
+2784 9580 0	2783 9580 3	Climb Climbing rope 3610						3	
+2783 9579 0	2783 9580 3	Climb Climbing rope 3610						3	
+2782 9580 0	2783 9580 3	Climb Climbing rope 3610						3	
+2783 9592 0	2783 9591 3	Climb Climbing rope 3610						3	
+2784 9591 0	2783 9591 3	Climb Climbing rope 3610						3	
+2783 9590 0	2783 9591 3	Climb Climbing rope 3610						3	
+2782 9591 0	2783 9591 3	Climb Climbing rope 3610						3	
+2784 9569 0	2784 9568 3	Climb Climbing rope 3610						3	
+2785 9568 0	2784 9568 3	Climb Climbing rope 3610						3	
+2784 9567 0	2784 9568 3	Climb Climbing rope 3610						3	
+2783 9568 0	2784 9568 3	Climb Climbing rope 3610						3	
+2794 9546 0	2794 9545 3	Climb Climbing rope 3610						3	
+2795 9545 0	2794 9545 3	Climb Climbing rope 3610						3	
+2794 9544 0	2794 9545 3	Climb Climbing rope 3610						3	
+2793 9545 0	2794 9545 3	Climb Climbing rope 3610						3	
+2794 9592 0	2794 9591 3	Climb Climbing rope 3610						3	
+2795 9591 0	2794 9591 3	Climb Climbing rope 3610						3	
+2794 9590 0	2794 9591 3	Climb Climbing rope 3610						3	
+2793 9591 0	2794 9591 3	Climb Climbing rope 3610						3	
+2795 9558 0	2795 9557 3	Climb Climbing rope 3610						3	
+2796 9557 0	2795 9557 3	Climb Climbing rope 3610						3	
+2795 9556 0	2795 9557 3	Climb Climbing rope 3610						3	
+2794 9557 0	2795 9557 3	Climb Climbing rope 3610						3	
+2795 9569 0	2795 9568 3	Climb Climbing rope 3610						3	
+2796 9568 0	2795 9568 3	Climb Climbing rope 3610						3	
+2795 9567 0	2795 9568 3	Climb Climbing rope 3610						3	
+2794 9568 0	2795 9568 3	Climb Climbing rope 3610						3	
+2795 9580 0	2795 9579 3	Climb Climbing rope 3610						3	
+2796 9579 0	2795 9579 3	Climb Climbing rope 3610						3	
+2795 9578 0	2795 9579 3	Climb Climbing rope 3610						3	
+2794 9579 0	2795 9579 3	Climb Climbing rope 3610						3	
+2805 9546 0	2805 9545 3	Climb Climbing rope 3610						3	
+2806 9545 0	2805 9545 3	Climb Climbing rope 3610						3	
+2805 9544 0	2805 9545 3	Climb Climbing rope 3610						3	
+2804 9545 0	2805 9545 3	Climb Climbing rope 3610						3	
+2805 9592 0	2805 9591 3	Climb Climbing rope 3610						3	
+2806 9591 0	2805 9591 3	Climb Climbing rope 3610						3	
+2805 9590 0	2805 9591 3	Climb Climbing rope 3610						3	
+2804 9591 0	2805 9591 3	Climb Climbing rope 3610						3	
+2806 9558 0	2806 9557 3	Climb Climbing rope 3610						3	
+2807 9557 0	2806 9557 3	Climb Climbing rope 3610						3	
+2806 9556 0	2806 9557 3	Climb Climbing rope 3610						3	
+2805 9557 0	2806 9557 3	Climb Climbing rope 3610						3	
+2806 9569 0	2806 9568 3	Climb Climbing rope 3610						3	
+2807 9568 0	2806 9568 3	Climb Climbing rope 3610						3	
+2806 9567 0	2806 9568 3	Climb Climbing rope 3610						3	
+2805 9568 0	2806 9568 3	Climb Climbing rope 3610						3	
+2806 9580 0	2806 9579 3	Climb Climbing rope 3610						3	
+2807 9579 0	2806 9579 3	Climb Climbing rope 3610						3	
+2806 9578 0	2806 9579 3	Climb Climbing rope 3610						3	
+2805 9579 0	2806 9579 3	Climb Climbing rope 3610						3	
 2763 3238 1	2760 3238 0	Cross Gangplank 17401						3	
 2760 3238 0	2763 3238 1	Cross Gangplank 17400						3	
 2772 3234 0	2775 3234 1	Cross Gangplank 2087						3	
@@ -5044,6 +5150,14 @@
 2834 2952 0	2776 3214 0	Board Travel cart 2265				4566=1	116>14	5	
 2836 9599 0	2836 9600 0	Open Wall 2606				3741=1		2	
 2836 9600 0	2836 9599 0	Open Wall 2606						2	
+2845 9635 0	2847 9635 0	Climb-over Wall 25161						4	
+2847 9635 0	2845 9635 0	Climb-over Wall 25161						4	
+2845 9636 0	2847 9636 0	Climb-over Wall 25161						4	
+2847 9636 0	2845 9636 0	Climb-over Wall 25161						4	
+# Dragon Slayer II: the laboratory tunnel opens after mining the blockage.									
+2859 9647 0	2867 9674 0	Enter Tunnel 29896				6104>16		2	
+2860 9647 0	2867 9674 0	Enter Tunnel 29873				6104>16		2	
+2867 9674 0	2859 9647 0	Enter Cave Entrance 32198						2	
 2832 9657 0	2834 3258 0	Climb Climbing rope 25213						1	
 2833 9658 0	2834 3258 0	Climb Climbing rope 25213						1	
 2833 9656 0	2834 3258 0	Climb Climbing rope 25213						1	

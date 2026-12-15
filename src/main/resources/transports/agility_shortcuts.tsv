@@ -858,3 +858,80 @@
 2571 7790 0	2571 7803 0	Jump-to Pillar 61117	73 Agility		15464=178;15445=1		3	
 2553 7823 0	2559 7819 0	Descend Rockslide 60920	78 Agility				2	
 2573 7767 0	2580 7767 0	Descend Rocks 60924	78 Agility				2	
+# Brimhaven Agility Arena								
+# The single-blade walkways use normal walking. The other walk-triggered traps have no menu action.								
+# shortcut: plank routes use the middle of each platform edge until the active lane can be tracked.								
+2763 9546 3	2770 9546 3	Walk-across Balancing ledge 3559	1 Agility				9	
+2770 9546 3	2763 9546 3	Walk-across Balancing ledge 3561	1 Agility				9	
+2761 9548 3	2761 9555 3	Jump-on Pillar 3578	1 Agility				9	
+2761 9555 3	2761 9548 3	Jump-on Pillar 3578	1 Agility				9	
+2763 9557 3	2770 9557 3		1 Agility				9	
+2770 9557 3	2763 9557 3		1 Agility				9	
+2759 9559 3	2759 9566 3	Climb-across Hand holds 3583	20 Agility				10	
+2759 9566 3	2759 9559 3	Climb-across Hand holds 3583	20 Agility				10	
+2764 9568 3	2769 9568 3	Swing-on Rope swing 3566	1 Agility				4	
+2769 9568 3	2764 9568 3	Swing-on Rope swing 3566	1 Agility				4	
+2761 9573 3	2761 9574 3	Cross Floor spikes	20 Agility				4	
+2761 9574 3	2761 9573 3	Cross Floor spikes	20 Agility				4	
+2763 9579 3	2770 9579 3	Walk-on Log balance 3553	1 Agility				9	
+2770 9579 3	2763 9579 3	Walk-on Log balance 3557	1 Agility				9	
+2763 9590 3	2770 9590 3	Walk-across Balancing ledge 3559	1 Agility				9	
+2770 9590 3	2763 9590 3	Walk-across Balancing ledge 3561	1 Agility				9	
+2773 9546 3	2782 9546 3	Swing-across Monkey bars 3564	1 Agility				13	
+2782 9546 3	2773 9546 3	Swing-across Monkey bars 3564	1 Agility				13	
+2772 9551 3	2772 9552 3	Cross Floor spikes	20 Agility				4	
+2772 9552 3	2772 9551 3	Cross Floor spikes	20 Agility				4	
+2777 9557 3	2778 9557 3	Cross Spinning blades	40 Agility				5	
+2778 9557 3	2777 9557 3	Cross Spinning blades	40 Agility				5	
+2772 9559 3	2772 9566 3	Walk-on Balancing rope 3551	1 Agility				9	
+2772 9566 3	2772 9559 3	Walk-on Balancing rope 3551	1 Agility				9	
+2777 9568 3	2778 9568 3	Cross Darts	40 Agility				10	
+2778 9568 3	2777 9568 3	Cross Darts	40 Agility				10	
+2772 9569 3	2772 9578 3	Swing-across Monkey bars 3564	1 Agility				13	
+2772 9578 3	2772 9569 3	Swing-across Monkey bars 3564	1 Agility				13	
+2777 9579 3	2778 9579 3	Cross Spinning blades	40 Agility				5	
+2778 9579 3	2777 9579 3	Cross Spinning blades	40 Agility				5	
+2772 9584 3	2772 9585 3	Cross Pressure pad	20 Agility				4	
+2772 9585 3	2772 9584 3	Cross Pressure pad	20 Agility				4	
+2776 9590 3	2779 9590 3	Climb-over Low wall 3565	1 Agility				5	
+2779 9590 3	2776 9590 3	Climb-over Low wall 3565	1 Agility				5	
+2785 9544 3	2792 9544 3	Climb-across Hand holds 3583	20 Agility				10	
+2792 9544 3	2785 9544 3	Climb-across Hand holds 3583	20 Agility				10	
+2788 9557 3	2789 9557 3	Cross Darts	40 Agility				10	
+2789 9557 3	2788 9557 3	Cross Darts	40 Agility				10	
+2783 9561 3	2783 9564 3	Climb-over Low wall 3565	1 Agility				5	
+2783 9564 3	2783 9561 3	Climb-over Low wall 3565	1 Agility				5	
+2785 9568 3	2792 9568 3	Jump-on Pillar 3578	1 Agility				9	
+2792 9568 3	2785 9568 3	Jump-on Pillar 3578	1 Agility				9	
+2783 9573 3	2783 9574 3	Cross Spinning blades	40 Agility				5	
+2783 9574 3	2783 9573 3	Cross Spinning blades	40 Agility				5	
+2783 9581 3	2783 9588 3	Walk-on Balancing rope 3551	1 Agility				9	
+2783 9588 3	2783 9581 3	Walk-on Balancing rope 3551	1 Agility				9	
+2785 9592 3	2792 9592 3	Climb-across Hand holds 3583	20 Agility				10	
+2792 9592 3	2785 9592 3	Climb-across Hand holds 3583	20 Agility				10	
+2796 9546 3	2803 9546 3	Walk-across Balancing ledge 3559	1 Agility				9	
+2803 9546 3	2796 9546 3	Walk-across Balancing ledge 3561	1 Agility				9	
+2794 9548 3	2794 9555 3	Walk-on Balancing rope 3551	1 Agility				9	
+2794 9555 3	2794 9548 3	Walk-on Balancing rope 3551	1 Agility				9	
+2799 9557 3	2800 9557 3	Cross Pressure pad	20 Agility				4	
+2800 9557 3	2799 9557 3	Cross Pressure pad	20 Agility				4	
+2794 9558 3	2794 9567 3	Swing-across Monkey bars 3564	1 Agility				13	
+2794 9567 3	2794 9558 3	Swing-across Monkey bars 3564	1 Agility				13	
+2799 9568 3	2800 9568 3	Cross Floor spikes	20 Agility				4	
+2800 9568 3	2799 9568 3	Cross Floor spikes	20 Agility				4	
+2794 9573 3	2794 9574 3	Cross Darts	40 Agility				10	
+2794 9574 3	2794 9573 3	Cross Darts	40 Agility				10	
+2799 9579 3	2800 9579 3	Cross Pressure pad	20 Agility				4	
+2800 9579 3	2799 9579 3	Cross Pressure pad	20 Agility				4	
+2794 9581 3	2794 9588 3	Walk-on Log balance 3557	1 Agility				9	
+2794 9588 3	2794 9581 3	Walk-on Log balance 3553	1 Agility				9	
+2796 9590 3	2803 9590 3		1 Agility				9	
+2803 9590 3	2796 9590 3		1 Agility				9	
+2805 9548 3	2805 9555 3	Walk-on Log balance 3557	1 Agility				9	
+2805 9555 3	2805 9548 3	Walk-on Log balance 3553	1 Agility				9	
+2805 9561 3	2805 9564 3	Climb-over Low wall 3565	1 Agility				5	
+2805 9564 3	2805 9561 3	Climb-over Low wall 3565	1 Agility				5	
+2805 9570 3	2805 9577 3	Jump-on Pillar 3578	1 Agility				9	
+2805 9577 3	2805 9570 3	Jump-on Pillar 3578	1 Agility				9	
+2805 9582 3	2805 9587 3	Swing-on Rope swing 3566	1 Agility				4	
+2805 9587 3	2805 9582 3	Swing-on Rope swing 3566	1 Agility				4	
