@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import net.runelite.api.Quest;
+import net.runelite.api.Skill;
 import org.junit.Assert;
 import org.junit.Test;
 import shortestpath.Util;
@@ -28,6 +30,42 @@ import shortestpath.transport.parser.TsvParser;
  */
 public class TransportDataLintTest
 {
+	@Test
+	public void ardougneLockedCrossingsUseTheirRequirements()
+	{
+		Map<Integer, Set<Transport>> transports = ResourceLoader.transports();
+		int towerOutside = WorldPointUtil.packWorldPoint(2565, 3356, 0);
+		int towerInside = WorldPointUtil.packWorldPoint(2564, 3356, 0);
+		Assert.assertTrue(transports.get(towerOutside).stream().anyMatch(t ->
+			t.getDestination() == towerInside && "Pick-lock Door 11723".equals(t.getObjectInfo())
+				&& t.getSkillLevels().get(Skill.THIEVING) == 46 && t.getItemRequirements() == null));
+		Assert.assertTrue(transports.get(towerInside).stream().anyMatch(t ->
+			t.getDestination() == towerOutside && "Open Door 11723".equals(t.getObjectInfo())
+				&& t.getSkillLevels().isEmpty()));
+
+		int west = WorldPointUtil.packWorldPoint(2655, 9714, 0);
+		int east = WorldPointUtil.packWorldPoint(2656, 9714, 0);
+		Assert.assertTrue(transports.get(west).stream().anyMatch(t ->
+			t.getDestination() == east && "Pick-lock Gate 11722".equals(t.getObjectInfo())
+				&& t.getSkillLevels().get(Skill.THIEVING) == 31 && t.getItemRequirements() == null));
+		Assert.assertTrue(transports.get(east).stream().anyMatch(t ->
+			t.getDestination() == west && "Open Gate 11722".equals(t.getObjectInfo())
+				&& t.getSkillLevels().isEmpty()));
+
+		int sewerEntrance = WorldPointUtil.packWorldPoint(2631, 9694, 0);
+		int manhole = WorldPointUtil.packWorldPoint(2632, 3295, 0);
+		Assert.assertTrue(transports.get(manhole).stream().anyMatch(t ->
+			t.getDestination() == sewerEntrance && t.getSkillLevels().isEmpty()));
+
+		for (int y : new int[]{9663, 9664})
+		{
+			int origin = WorldPointUtil.packWorldPoint(2665, y, 0);
+			int destination = WorldPointUtil.packWorldPoint(2665, y == 9663 ? 9664 : 9663, 0);
+			Assert.assertTrue(transports.get(origin).stream().anyMatch(t ->
+				t.getDestination() == destination && t.getQuests().equals(Set.of(Quest.RATCATCHERS))));
+		}
+	}
+
 	@Test
 	public void ardeaglaisDoorsRequireTheUnlockedCathedral()
 	{

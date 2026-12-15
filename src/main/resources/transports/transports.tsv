@@ -575,6 +575,23 @@
 2586 3232 0	2570 9682 0	Enter Cave entrance 2852							
 2585 3232 0	2570 9682 0	Enter Cave entrance 2852							
 2584 3233 0	2570 9682 0	Enter Cave entrance 2852							
+2631 3294 0	2631 9694 0	Climb-down Manhole 882						3	
+2632 3295 0	2631 9694 0	Climb-down Manhole 882						3	
+2632 9695 0	2632 3295 0	Climb-up Ladder 17385						3	
+2655 9714 0	2656 9714 0	Pick-lock Gate 11722	31 Thieving					1	
+2656 9714 0	2655 9714 0	Open Gate 11722						1	
+2665 9664 0	2665 9663 0	Open Door 10325			Ratcatchers			1	
+2665 9663 0	2665 9664 0	Open Door 10325			Ratcatchers			1	
+2662 9641 0	2562 3320 0	Climb-up Ladder 10309						3	
+2562 3320 0	2662 9641 0	Climb-down Ladder 10322			Ratcatchers			7	
+									
+# Chaos Druid Tower									
+2565 3356 0	2564 3356 0	Pick-lock Door 11723	46 Thieving					1	
+2564 3356 0	2565 3356 0	Open Door 11723						1	
+2563 3356 0	2563 9756 0	Climb-down Ladder 17384						6	
+2563 9756 0	2563 3356 0	Climb-up Ladder 17385						2	
+2560 3357 0	2560 3357 1	Climb-up Ladder 17026						12	
+2560 3357 1	2560 3357 0	Climb-down Ladder 16685						2	
 									
 # East Ardougne									
 2571 3298 0	2571 3294 1	Climb-up Staircase 15645						1	
