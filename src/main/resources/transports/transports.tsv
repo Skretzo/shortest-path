@@ -6248,6 +6248,56 @@
 1429 9585 0	1431 9585 0	Squeeze-through Door 51005							
 1431 9585 0	1429 9585 0	Squeeze-through Door 51005							
 									
+# Cam Torum stairs to upper floors									
+1403 9551 1	1406 9551 2	Climb-up Stairs 51551						2	
+1406 9551 2	1403 9551 1	Climb-down Stairs 51554						2	
+1403 9572 1	1406 9572 2	Climb-up Stairs 51551						2	
+1406 9572 2	1403 9572 1	Climb-down Stairs 51554						2	
+1409 9556 1	1412 9556 2	Climb-up Stairs 51551						2	
+1412 9556 2	1409 9556 1	Climb-down Stairs 51554						2	
+1409 9569 1	1409 9572 2	Climb-up Stairs 51551						2	
+1409 9572 2	1409 9569 1	Climb-down Stairs 51554						2	
+1421 9553 1	1424 9553 2	Climb-up Stairs 51551						2	
+1424 9553 2	1421 9553 1	Climb-down Stairs 51554						2	
+1425 9584 1	1425 9587 2	Climb-up Stairs 51551						2	
+1425 9587 2	1425 9584 1	Climb-down Stairs 51554						2	
+1457 9553 1	1454 9553 2	Climb-up Stairs 51551						2	
+1454 9553 2	1457 9553 1	Climb-down Stairs 51554						2	
+1457 9558 1	1454 9558 2	Climb-up Stairs 51551						2	
+1454 9558 2	1457 9558 1	Climb-down Stairs 51554						2	
+1466 9572 1	1469 9572 2	Climb-up Stairs 51551						2	
+1469 9572 2	1466 9572 1	Climb-down Stairs 51554						2	
+1470 9553 1	1470 9556 2	Climb-up Stairs 51551						2	
+1470 9556 2	1470 9553 1	Climb-down Stairs 51554						2	
+1473 9552 1	1473 9555 2	Climb-up Stairs 51551						2	
+1473 9555 2	1473 9552 1	Climb-down Stairs 51554						2	
+1475 9572 1	1478 9572 2	Climb-up Stairs 51551						2	
+1478 9572 2	1475 9572 1	Climb-down Stairs 51554						2	
+# Cam Torum cellar stairs									
+1409 9569 0	1412 9572 1	Climb-up Stairs 51555						2	
+1412 9572 1	1409 9569 0	Climb-down Stairs 51556						2	West stairs
+1410 9553 0	1409 9553 1	Climb-up Stairs 51555						2	
+1409 9553 1	1410 9553 0	Climb-down Stairs 51556						2	
+1415 9569 0	1412 9572 1	Climb-up Stairs 51555						2	
+1412 9572 1	1415 9569 0	Climb-down Stairs 51556						2	East stairs
+1420 9555 0	1423 9558 1	Climb-up Stairs 51555						2	
+1423 9558 1	1420 9555 0	Climb-down Stairs 51556						2	
+1433 9587 0	1430 9590 1	Climb-up Stairs 51555						2	
+1430 9590 1	1433 9587 0	Climb-down Stairs 51556						2	
+1445 9587 0	1448 9590 1	Climb-up Stairs 51555						2	
+1448 9590 1	1445 9587 0	Climb-down Stairs 51556						2	
+1452 9554 0	1458 9555 1	Climb-up Stairs 51555						2	
+1458 9555 1	1452 9554 0	Climb-down Stairs 51556						2	
+1452 9557 0	1458 9556 1	Climb-up Stairs 51555						2	
+1458 9556 1	1452 9557 0	Climb-down Stairs 51556						2	
+1452 9587 0	1449 9590 1	Climb-up Stairs 51555						2	
+1449 9590 1	1452 9587 0	Climb-down Stairs 51556						2	
+1471 9553 0	1470 9553 1	Climb-up Stairs 51555						2	
+1470 9553 1	1471 9553 0	Climb-down Stairs 51556						2	
+# Teumo’s cellar: Galna lets the player downstairs after receiving beer during The Final Dawn.									
+1467 9573 0	1470 9570 1	Climb-up Stairs 56477						2	
+1470 9570 1	1467 9573 0	Climb-down Stairs 56476				16670=1		2	
+									
 # Neypotzli entrance - Perilous Moons stage 7 follows Jessamine granting entry									
 1439 9599 1	1440 9615 1	Pass-through Entrance 51375				9819>6			
 1440 9599 1	1440 9615 1	Pass-through Entrance 51375				9819>6			
