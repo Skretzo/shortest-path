@@ -152,7 +152,26 @@ public class SplitFlagMap
 			throw new UncheckedIOException(e);
 		}
 
+		if (RUNTIME_LAYER.equals(layerPrefix))
+		{
+			// Route through the locked Ardougne doors and both sewer gate leaves.
+			clearWalkingEdge(compressedRegions, 2564, 3356, FLAG_EAST);
+			clearWalkingEdge(compressedRegions, 2655, 9714, FLAG_EAST);
+			clearWalkingEdge(compressedRegions, 2655, 9715, FLAG_EAST);
+			clearWalkingEdge(compressedRegions, 2665, 9663, FLAG_NORTH);
+		}
 		return new SplitFlagMap(compressedRegions, layers);
+	}
+
+	private static void clearWalkingEdge(Map<Integer, byte[]> regions, int x, int y, int flag)
+	{
+		byte[] region = regions.get(packPosition(x / REGION_SIZE, y / REGION_SIZE));
+		int bit = ((y & REGION_MASK) * REGION_SIZE + (x & REGION_MASK)) * FLAG_COUNT + flag;
+		int index = bit / Byte.SIZE;
+		if (region != null && index < region.length)
+		{
+			region[index] &= ~(1 << (bit % Byte.SIZE));
+		}
 	}
 
 	/**
