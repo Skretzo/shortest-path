@@ -2556,6 +2556,25 @@
 3714 3503 0	3714 3503 1	Climb-up Ship's ladder 11308						2	
 3714 3503 1	3714 3503 0	Climb-down Ship's ladder 11309						2	
 									
+# Braindeath Island brewery									
+2153 5108 1	2151 5109 0	Climb-down Wooden Stair 10137						2	
+2151 5109 0	2153 5108 1	Climb-up Wooden Stair 10136						2	
+2150 5109 0	2153 5108 1	Climb-up Wooden Stair 10136						2	
+2129 5093 0	2130 5096 1	Climb-up Wooden Stair 10136						2	
+2130 5096 1	2129 5094 0	Climb-down Wooden Stair 10137						2	
+2129 5094 0	2129 5093 0							1	
+2137 5089 1	2140 5088 0	Climb-down Wooden Stair 10137						2	
+2140 5088 0	2137 5089 1	Climb-up Wooden Stair 10136						2	
+2149 5089 1	2152 5088 0	Climb-down Wooden Stair 10137						2	
+2152 5088 0	2149 5089 1	Climb-up Wooden Stair 10136						2	
+2162 5089 1	2166 5088 0	Climb-down Wooden Stair 10137						2	
+2163 5089 1	2166 5088 0	Climb-down Wooden Stair 10137						2	
+2166 5088 0	2163 5089 1	Climb-up Wooden Stair 10136						2	
+2138 5105 1	2138 5105 0	Climb-down Ladder 10168						12	
+2138 5105 0	2138 5105 1	Climb-up Ladder 10167						2	
+2162 5092 1	2162 5092 2	Climb-up Ladder 10167						7	
+2162 5092 2	2162 5092 1	Climb-down Ladder 10168						2	
+									
 # Shipwreck (Morytania)									
 3614 3541 1	3616 3541 2	Climb-up Ship's ladder 16111						2	
 3616 3541 2	3614 3541 1	Climb-down Ship's ladder 16112						2	
