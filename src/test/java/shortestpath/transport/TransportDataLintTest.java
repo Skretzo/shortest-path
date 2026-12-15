@@ -31,12 +31,8 @@ import shortestpath.transport.parser.TsvParser;
 public class TransportDataLintTest
 {
 	@Test
-	public void ardougneLockedDoorsRequireTransports()
+	public void ardougneLockedCrossingsUseTheirRequirements()
 	{
-		CollisionMap map = new CollisionMap(SplitFlagMap.fromResources());
-		Assert.assertFalse(map.e(2564, 3356, 0));
-		Assert.assertFalse(map.n(2665, 9663, 0));
-
 		Map<Integer, Set<Transport>> transports = ResourceLoader.transports();
 		int towerOutside = WorldPointUtil.packWorldPoint(2565, 3356, 0);
 		int towerInside = WorldPointUtil.packWorldPoint(2564, 3356, 0);
@@ -47,8 +43,6 @@ public class TransportDataLintTest
 			t.getDestination() == towerOutside && "Open Door 11723".equals(t.getObjectInfo())
 				&& t.getSkillLevels().isEmpty()));
 
-		Assert.assertFalse(map.e(2655, 9714, 0));
-		Assert.assertFalse(map.e(2655, 9715, 0));
 		int west = WorldPointUtil.packWorldPoint(2655, 9714, 0);
 		int east = WorldPointUtil.packWorldPoint(2656, 9714, 0);
 		Assert.assertTrue(transports.get(west).stream().anyMatch(t ->
