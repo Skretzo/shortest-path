@@ -187,6 +187,30 @@ public class WidgetGeometryTest
 	}
 
 	@Test
+	public void worldMapSelectsArenaPlatformsAboveTheRecoveryFloor()
+	{
+		Widget map = mock(Widget.class);
+		Widget mapList = mock(Widget.class);
+		Widget mapName = mock(Widget.class);
+		WorldMap worldMap = mock(WorldMap.class);
+		when(client.getWorldMap()).thenReturn(worldMap);
+		when(worldMap.getWorldMapZoom()).thenReturn(8f);
+		when(client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER)).thenReturn(map);
+		when(map.getBounds()).thenReturn(new Rectangle(0, 0, 512, 352));
+		when(client.isMenuOpen()).thenReturn(true);
+		when(client.getMouseCanvasPosition()).thenReturn(new Point(284, 188));
+		geometry.menuOpened(new Point(260, 172));
+		when(client.getWidget(InterfaceID.Worldmap.MAPLIST_DISPLAY)).thenReturn(mapList);
+		when(mapList.getDynamicChildren()).thenReturn(new Widget[]{mapName});
+		when(mapName.getText()).thenReturn("Ardent Ocean Underground");
+
+		when(worldMap.getWorldMapPosition()).thenReturn(new Point(2772, 9557));
+		assertEquals(WorldPointUtil.packWorldPoint(2772, 9557, 3), geometry.getSelectedWorldPoint());
+		when(worldMap.getWorldMapPosition()).thenReturn(new Point(2847, 9626));
+		assertEquals(WorldPointUtil.packWorldPoint(2847, 9626, 0), geometry.getSelectedWorldPoint());
+	}
+
+	@Test
 	public void minimapClipCachesWhileBoundsHold()
 	{
 		stubFixedMinimap(new Rectangle(12, 34, 200, 150));
