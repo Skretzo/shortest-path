@@ -89,24 +89,71 @@ public interface ShortestPathConfig extends Config
 		return 0;
 	}
 
-	@ConfigItem(
-		keyName = "collisionAwareBlockedTargets",
-		name = "Collision-Aware Blocked Targets",
-		description = "When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>" +
-			"connected to it through the collision map (the same side of walls), instead of every<br>" +
-			"walkable tile within the unreachable target distance",
-		position = 105,
-		section = sectionRouting
+	@ConfigSection(
+		name = "Banking",
+		description = "Routes that visit a bank to collect teleport items",
+		position = 200
 	)
-	default boolean collisionAwareBlockedTargets()
+	String sectionBanking = "sectionBanking";
+
+	@ConfigItem(
+		keyName = "includeBankPath",
+		name = "Include Path To Bank",
+		description = "Whether to include the path to the closest bank<br>" +
+			"when suggesting teleports from the bank",
+		position = 201,
+		section = sectionBanking
+	)
+	default boolean includeBankPath()
 	{
-		return true;
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "preferredBank",
+		name = "Preferred Bank",
+		description = "The bank to use when a route banks.<br>" +
+			"Another bank is only used when it saves more than the Other Bank Threshold",
+		position = 202,
+		section = sectionBanking
+	)
+	default PreferredBank preferredBank()
+	{
+		return PreferredBank.NONE;
+	}
+
+	@ConfigItem(
+		keyName = "costOtherBanks",
+		name = "Other Bank Threshold",
+		description = "How many extra tiles a bank other than your preferred bank must save<br>" +
+			"to be used instead (only applies once you prefer a bank)",
+		position = 203,
+		section = sectionBanking
+	)
+	@Range(min = 0, max = 10000)
+	default int costOtherBanks()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
+		keyName = "costBankVisit",
+		name = "Bank Visit Threshold",
+		description = "How many extra tiles fetching a teleport item from your bank must save<br>" +
+			"to be preferred over options already at hand (0 treats banking as free)",
+		position = 204,
+		section = sectionBanking
+	)
+	@Range(min = 0, max = 10000)
+	default int costBankVisit()
+	{
+		return 0;
 	}
 
 	@ConfigSection(
 		name = "Unlocks",
 		description = "Unlocks the plugin cannot detect from the game, and your respawn point",
-		position = 200
+		position = 300
 	)
 	String sectionUnlocks = "sectionUnlocks";
 
@@ -117,7 +164,7 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the stored axe to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 201,
+		position = 301,
 		section = sectionUnlocks
 	)
 	default boolean unlockCanoeAxe()
@@ -132,7 +179,7 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the tablet unlock to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 202,
+		position = 302,
 		section = sectionUnlocks
 	)
 	default boolean unlockXericsHonour()
@@ -148,7 +195,7 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the unlock to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 203,
+		position = 303,
 		section = sectionUnlocks
 	)
 	default boolean unlockDragontoothPassage()
@@ -160,73 +207,12 @@ public interface ShortestPathConfig extends Config
 		keyName = "respawnPoint",
 		name = "Respawn Point",
 		description = "Your respawn point. Updates when you change it in game",
-		position = 204,
+		position = 304,
 		section = sectionUnlocks
 	)
 	default RespawnPoint respawnPoint()
 	{
 		return RespawnPoint.LUMBRIDGE;
-	}
-
-	@ConfigSection(
-		name = "Banking",
-		description = "Routes that visit a bank to collect teleport items",
-		position = 300
-	)
-	String sectionBanking = "sectionBanking";
-
-	@ConfigItem(
-		keyName = "includeBankPath",
-		name = "Include Path To Bank",
-		description = "Whether to include the path to the closest bank<br>" +
-			"when suggesting teleports from the bank",
-		position = 301,
-		section = sectionBanking
-	)
-	default boolean includeBankPath()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "preferredBank",
-		name = "Preferred Bank",
-		description = "The bank to use when a route banks.<br>" +
-			"Another bank is only used when it saves more than the Other Bank Threshold",
-		position = 302,
-		section = sectionBanking
-	)
-	default PreferredBank preferredBank()
-	{
-		return PreferredBank.NONE;
-	}
-
-	@ConfigItem(
-		keyName = "costOtherBanks",
-		name = "Other Bank Threshold",
-		description = "How many extra tiles a bank other than your preferred bank must save<br>" +
-			"to be used instead (only applies once you prefer a bank)",
-		position = 303,
-		section = sectionBanking
-	)
-	@Range(min = 0, max = 10000)
-	default int costOtherBanks()
-	{
-		return 5;
-	}
-
-	@ConfigItem(
-		keyName = "costBankVisit",
-		name = "Bank Visit Threshold",
-		description = "How many extra tiles fetching a teleport item from your bank must save<br>" +
-			"to be preferred over options already at hand (0 treats banking as free)",
-		position = 304,
-		section = sectionBanking
-	)
-	@Range(min = 0, max = 10000)
-	default int costBankVisit()
-	{
-		return 0;
 	}
 
 	@ConfigSection(
@@ -290,10 +276,24 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "collisionAwareBlockedTargets",
+		name = "Collision-Aware Blocked Targets",
+		description = "When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>" +
+			"connected to it through the collision map (the same side of walls), instead of every<br>" +
+			"walkable tile within the unreachable target distance",
+		position = 405,
+		section = sectionPathBehaviour
+	)
+	default boolean collisionAwareBlockedTargets()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showUnreachableText",
 		name = "Show Unreachable Text",
 		description = "Whether to display text on the player tile when the destination cannot be reached",
-		position = 405,
+		position = 406,
 		section = sectionPathBehaviour
 	)
 	default boolean showUnreachableText()
