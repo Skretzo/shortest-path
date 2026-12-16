@@ -433,10 +433,22 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
+		keyName = "highlightMinigameTeleports",
+		name = "Highlight Minigame Teleports",
+		description = "Highlight the minigame teleport needed for the current path step",
+		position = 194,
+		section = sectionDisplay
+	)
+	default boolean highlightMinigameTeleports()
+	{
+		return true;
+	}
+
+	@ConfigItem(
 		keyName = "showTileCounter",
 		name = "Show Tile Counter",
 		description = "Whether to display the number of tiles travelled, number of tiles remaining or disable counting",
-		position = 194,
+		position = 195,
 		section = sectionDisplay
 	)
 	default TileCounter showTileCounter()
@@ -448,7 +460,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "tileCounterStep",
 		name = "Tile Counter Step",
 		description = "The number of tiles between the displayed tile counter numbers",
-		position = 195,
+		position = 196,
 		section = sectionDisplay
 	)
 	default int tileCounterStep()

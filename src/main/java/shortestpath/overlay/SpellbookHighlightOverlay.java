@@ -23,6 +23,13 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 	 * {@code scripts/generate_spellbook_swap_spells.py} derives from it.
 	 */
 	private static final String SPELLBOOK_SWAP = "Spellbook Swap";
+	// Each spellbook has a separate component; only the active book's widget is visible.
+	private static final int[] MINIGAME_TELEPORT_WIDGET_IDS = {
+		InterfaceID.MagicSpellbook.TELEPORT_MINIGAME_STANDARD,
+		InterfaceID.MagicSpellbook.TELEPORT_MINIGAME_ANCIENT,
+		InterfaceID.MagicSpellbook.TELEPORT_MINIGAME_ARCEUUS,
+		InterfaceID.MagicSpellbook.TELEPORT_MINIGAME_LUNAR
+	};
 
 	static
 	{
@@ -48,7 +55,8 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 	@Override
 	protected boolean enabled()
 	{
-		return settings.bool(ConfigKey.HIGHLIGHT_SPELLBOOK_SPELLS);
+		return settings.bool(ConfigKey.HIGHLIGHT_SPELLBOOK_SPELLS)
+			|| settings.bool(ConfigKey.HIGHLIGHT_MINIGAME_TELEPORTS);
 	}
 
 	@Override
@@ -67,8 +75,17 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 
 		for (Transport transport : transports)
 		{
-			if (!TransportType.TELEPORTATION_SPELL.equals(transport.getType())
-				&& !TransportType.TELEPORTATION_SPELL_HOME.equals(transport.getType()))
+			if (TransportType.TELEPORTATION_MINIGAME.equals(transport.getType()))
+			{
+				if (settings.bool(ConfigKey.HIGHLIGHT_MINIGAME_TELEPORTS))
+				{
+					drawMinigameTeleportHighlights(graphics, highlight);
+				}
+				continue;
+			}
+			if (!settings.bool(ConfigKey.HIGHLIGHT_SPELLBOOK_SPELLS)
+				|| (!TransportType.TELEPORTATION_SPELL.equals(transport.getType())
+					&& !TransportType.TELEPORTATION_SPELL_HOME.equals(transport.getType())))
 			{
 				continue;
 			}
@@ -94,14 +111,32 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 			{
 				continue;
 			}
-			Rectangle bounds = spellWidget.getBounds();
-			Stroke oldStroke = graphics.getStroke();
-			graphics.setStroke(new BasicStroke(2));
-			graphics.setColor(highlight);
-			graphics.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
-			graphics.setStroke(oldStroke);
+			drawWidgetHighlight(graphics, spellWidget, highlight);
 		}
 
 		return null;
+	}
+
+	private void drawMinigameTeleportHighlights(Graphics2D graphics, Color highlight)
+	{
+		for (int widgetId : MINIGAME_TELEPORT_WIDGET_IDS)
+		{
+			Widget spellWidget = client.getWidget(widgetId);
+			if (spellWidget == null || spellWidget.isHidden())
+			{
+				continue;
+			}
+			drawWidgetHighlight(graphics, spellWidget, highlight);
+		}
+	}
+
+	private static void drawWidgetHighlight(Graphics2D graphics, Widget widget, Color highlight)
+	{
+		Rectangle bounds = widget.getBounds();
+		Stroke oldStroke = graphics.getStroke();
+		graphics.setStroke(new BasicStroke(2));
+		graphics.setColor(highlight);
+		graphics.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
+		graphics.setStroke(oldStroke);
 	}
 }
