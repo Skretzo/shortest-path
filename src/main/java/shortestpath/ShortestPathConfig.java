@@ -79,7 +79,7 @@ public interface ShortestPathConfig extends Config
 	@Range(min = 0)
 	@ConfigItem(
 		keyName = "boatRecoveryThreshold",
-		name = "Boat Recovery Limit (GP)",
+		name = "Boat Recovery Limit",
 		description = "Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.",
 		position = 104,
 		section = sectionRouting
