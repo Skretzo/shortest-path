@@ -10,156 +10,42 @@ import shortestpath.settings.TeleportationItem;
 public interface ShortestPathConfig extends Config
 {
 	@ConfigSection(
-		name = "Settings",
-		description = "Pathfinding options. Transport, teleport-restriction, unlock and routing options live in the Shortest Path sidebar panel.",
+		name = "General",
+		description = "General plugin options",
 		position = 0
 	)
-	String sectionSettings = "sectionSettings";
+	String sectionGeneral = "sectionGeneral";
 
 	@ConfigItem(
 		keyName = "showSidebarPanel",
 		name = "Show Sidebar Panel",
 		description = "Show the Shortest Path icon in the RuneLite sidebar",
-		position = 70,
-		section = sectionSettings
+		position = 1,
+		section = sectionGeneral
 	)
 	default boolean showSidebarPanel()
 	{
 		return true;
 	}
 
+	@ConfigSection(
+		name = "Routing",
+		description = "Which routes and transports the pathfinder may use. More transport, teleport and unlock options live in the Shortest Path sidebar panel.",
+		position = 100
+	)
+	String sectionRouting = "sectionRouting";
+
 	@ConfigItem(
 		keyName = "avoidWilderness",
 		name = "Avoid Wilderness",
 		description = "Whether the wilderness should be avoided if possible<br>" +
 			"(otherwise, will e.g. use wilderness lever from Edgeville to Ardougne)",
-		position = 10,
-		section = sectionSettings
+		position = 101,
+		section = sectionRouting
 	)
 	default boolean avoidWilderness()
 	{
 		return true;
-	}
-
-	@ConfigItem(
-		keyName = "collisionAwareBlockedTargets",
-		name = "Collision-Aware Blocked Targets",
-		description = "When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>" +
-			"connected to it through the collision map (the same side of walls), instead of every<br>" +
-			"walkable tile within the unreachable target distance",
-		position = 11,
-		section = sectionSettings
-	)
-	default boolean collisionAwareBlockedTargets()
-	{
-		return true;
-	}
-
-
-	@Range(min = 0)
-	@ConfigItem(
-		keyName = "boatRecoveryThreshold",
-		name = "Boat Recovery Limit (GP)",
-		description = "Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.",
-		position = 206,
-		section = sectionSettings
-	)
-	default int boatRecoveryThreshold()
-	{
-		return 0;
-	}
-
-
-	@ConfigItem(
-		keyName = "currencyThreshold",
-		name = "Currency Threshold",
-		description = "The maximum amount of currency to use on a single transportation method.<br>" +
-			"The currencies affected by the threshold are coins, trading sticks, ecto-tokens and warrior guild tokens.",
-		position = 13,
-		section = sectionSettings
-	)
-	default int currencyThreshold()
-	{
-		return 100000;
-	}
-
-	@ConfigItem(
-		keyName = "cancelInstead",
-		name = "Cancel Instead Of Recalculating",
-		description = "Whether the path should be cancelled rather than recalculated " +
-			"when the recalculate distance limit is exceeded",
-		position = 14,
-		section = sectionSettings
-	)
-	default boolean cancelInstead()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "recalculateDistance",
-		name = "Recalculate Distance",
-		description = "Distance from the path the player should be for it to be recalculated (-1 for never)",
-		position = 15,
-		section = sectionSettings
-	)
-	@Range(min = -1, max = 20000)
-	default int recalculateDistance()
-	{
-		return 10;
-	}
-
-	@ConfigItem(
-		keyName = "finishDistance",
-		name = "Finish Distance",
-		description = "Distance from the target tile at which the path should be ended (-1 for never)",
-		position = 16,
-		section = sectionSettings
-	)
-	@Range(min = -1, max = 50)
-	default int reachedDistance()
-	{
-		return 5;
-	}
-
-	@ConfigItem(
-		keyName = "unreachableTargetDistanceThreshold",
-		name = "Unreachable Target Distance",
-		description = "Distance from the target at which a finished path is considered not to reach the target.<br>" +
-			"Useful for determining if a path is potentially invalid.",
-		position = 17,
-		section = sectionSettings
-	)
-	@Range(min = 0, max = 20000)
-	default int unreachableTargetDistance()
-	{
-		return 2;
-	}
-
-	@ConfigItem(
-		keyName = "showUnreachableText",
-		name = "Show Unreachable Text",
-		description = "Whether to display text on the player tile when the destination cannot be reached",
-		position = 18,
-		section = sectionSettings
-	)
-	default boolean showUnreachableText()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "calculationCutoff",
-		name = "Calculation Cutoff",
-		description = "The cutoff threshold in number of ticks (0.6 seconds) of no progress being<br>" +
-			"made towards the path target before the calculation will be stopped",
-		position = 19,
-		section = sectionSettings
-	)
-	@Range(min = 1, max = 30)
-	default int calculationCutoff()
-	{
-		return 5;
 	}
 
 	@ConfigItem(
@@ -169,8 +55,8 @@ public interface ShortestPathConfig extends Config
 			"(perm) options skip consumables, such as tablets.<br>" +
 			"Inventory (all) and Bank (perm) allows carried consumables, but banked permanent items only.<br>" +
 			"The All options do not check skill, quest or item requirements.",
-		position = 20,
-		section = sectionSettings
+		position = 102,
+		section = sectionRouting
 	)
 	default TeleportationItem useTeleportationItems()
 	{
@@ -178,19 +64,51 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "aStarHeuristicWeight",
-		name = "A* Heuristic Weight",
-		description = "Makes the A* backend search faster at the price of a suboptimal route.<br>" +
-			"The route costs at most this percentage of the optimal route's cost:<br>" +
-			"100 always finds the optimal route, 300 may find one up to 3x as costly.",
-		position = 21,
-		section = sectionSettings
+		keyName = "currencyThreshold",
+		name = "Currency Threshold",
+		description = "The maximum amount of currency to use on a single transportation method.<br>" +
+			"The currencies affected by the threshold are coins, trading sticks, ecto-tokens and warrior guild tokens.",
+		position = 103,
+		section = sectionRouting
 	)
-	@Range(min = 100, max = 300)
-	default int aStarHeuristicWeight()
+	default int currencyThreshold()
 	{
-		return 100;
+		return 100000;
 	}
+
+	@Range(min = 0)
+	@ConfigItem(
+		keyName = "boatRecoveryThreshold",
+		name = "Boat Recovery Limit (GP)",
+		description = "Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.",
+		position = 104,
+		section = sectionRouting
+	)
+	default int boatRecoveryThreshold()
+	{
+		return 0;
+	}
+
+	@ConfigItem(
+		keyName = "collisionAwareBlockedTargets",
+		name = "Collision-Aware Blocked Targets",
+		description = "When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>" +
+			"connected to it through the collision map (the same side of walls), instead of every<br>" +
+			"walkable tile within the unreachable target distance",
+		position = 105,
+		section = sectionRouting
+	)
+	default boolean collisionAwareBlockedTargets()
+	{
+		return true;
+	}
+
+	@ConfigSection(
+		name = "Unlocks",
+		description = "Unlocks the plugin cannot detect from the game, and your respawn point",
+		position = 200
+	)
+	String sectionUnlocks = "sectionUnlocks";
 
 	@ConfigItem(
 		keyName = "unlockCanoeAxe",
@@ -199,8 +117,8 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the stored axe to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 22,
-		section = sectionSettings
+		position = 201,
+		section = sectionUnlocks
 	)
 	default boolean unlockCanoeAxe()
 	{
@@ -214,8 +132,8 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the tablet unlock to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 23,
-		section = sectionSettings
+		position = 202,
+		section = sectionUnlocks
 	)
 	default boolean unlockXericsHonour()
 	{
@@ -230,8 +148,8 @@ public interface ShortestPathConfig extends Config
 			"The game does not expose the unlock to the client,<br>" +
 			"so the plugin cannot detect it automatically.<br>" +
 			"Enabling this declares the unlock without verification",
-		position = 24,
-		section = sectionSettings
+		position = 203,
+		section = sectionUnlocks
 	)
 	default boolean unlockDragontoothPassage()
 	{
@@ -242,21 +160,28 @@ public interface ShortestPathConfig extends Config
 		keyName = "respawnPoint",
 		name = "Respawn Point",
 		description = "Your respawn point. Updates when you change it in game",
-		position = 26,
-		section = sectionSettings
+		position = 204,
+		section = sectionUnlocks
 	)
 	default RespawnPoint respawnPoint()
 	{
 		return RespawnPoint.LUMBRIDGE;
 	}
 
+	@ConfigSection(
+		name = "Banking",
+		description = "Routes that visit a bank to collect teleport items",
+		position = 300
+	)
+	String sectionBanking = "sectionBanking";
+
 	@ConfigItem(
 		keyName = "includeBankPath",
 		name = "Include Path To Bank",
 		description = "Whether to include the path to the closest bank<br>" +
 			"when suggesting teleports from the bank",
-		position = 27,
-		section = sectionSettings
+		position = 301,
+		section = sectionBanking
 	)
 	default boolean includeBankPath()
 	{
@@ -268,8 +193,8 @@ public interface ShortestPathConfig extends Config
 		name = "Preferred Bank",
 		description = "The bank to use when a route banks.<br>" +
 			"Another bank is only used when it saves more than the Other Bank Threshold",
-		position = 28,
-		section = sectionSettings
+		position = 302,
+		section = sectionBanking
 	)
 	default PreferredBank preferredBank()
 	{
@@ -281,8 +206,8 @@ public interface ShortestPathConfig extends Config
 		name = "Other Bank Threshold",
 		description = "How many extra tiles a bank other than your preferred bank must save<br>" +
 			"to be used instead (only applies once you prefer a bank)",
-		position = 29,
-		section = sectionSettings
+		position = 303,
+		section = sectionBanking
 	)
 	@Range(min = 0, max = 10000)
 	default int costOtherBanks()
@@ -295,8 +220,8 @@ public interface ShortestPathConfig extends Config
 		name = "Bank Visit Threshold",
 		description = "How many extra tiles fetching a teleport item from your bank must save<br>" +
 			"to be preferred over options already at hand (0 treats banking as free)",
-		position = 30,
-		section = sectionSettings
+		position = 304,
+		section = sectionBanking
 	)
 	@Range(min = 0, max = 10000)
 	default int costBankVisit()
@@ -304,27 +229,74 @@ public interface ShortestPathConfig extends Config
 		return 0;
 	}
 
-	@ConfigItem(
-		keyName = "showBankPickupInfo",
-		name = "Show Transport Hint At Pickup",
-		description = "When standing at a bank on the path, also show the transport hint " +
-			"for the next step requiring an item pickup",
-		position = 31,
-		section = sectionSettings
+	@ConfigSection(
+		name = "Path Behaviour",
+		description = "When the path is recalculated, finished or marked unreachable",
+		position = 400
 	)
-	default boolean showBankPickupInfo()
+	String sectionPathBehaviour = "sectionPathBehaviour";
+
+	@ConfigItem(
+		keyName = "cancelInstead",
+		name = "Cancel Instead Of Recalculating",
+		description = "Whether the path should be cancelled rather than recalculated " +
+			"when the recalculate distance limit is exceeded",
+		position = 401,
+		section = sectionPathBehaviour
+	)
+	default boolean cancelInstead()
 	{
 		return false;
 	}
 
 	@ConfigItem(
-		keyName = "highlightBankPickupItems",
-		name = "Highlight Bank Pickup Items",
-		description = "Highlight items in the bank that need to be picked up for the current path",
-		position = 32,
-		section = sectionSettings
+		keyName = "recalculateDistance",
+		name = "Recalculate Distance",
+		description = "Distance from the path the player should be for it to be recalculated (-1 for never)",
+		position = 402,
+		section = sectionPathBehaviour
 	)
-	default boolean highlightBankPickupItems()
+	@Range(min = -1, max = 20000)
+	default int recalculateDistance()
+	{
+		return 10;
+	}
+
+	@ConfigItem(
+		keyName = "finishDistance",
+		name = "Finish Distance",
+		description = "Distance from the target tile at which the path should be ended (-1 for never)",
+		position = 403,
+		section = sectionPathBehaviour
+	)
+	@Range(min = -1, max = 50)
+	default int reachedDistance()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
+		keyName = "unreachableTargetDistanceThreshold",
+		name = "Unreachable Target Distance",
+		description = "Distance from the target at which a finished path is considered not to reach the target.<br>" +
+			"Useful for determining if a path is potentially invalid.",
+		position = 404,
+		section = sectionPathBehaviour
+	)
+	@Range(min = 0, max = 20000)
+	default int unreachableTargetDistance()
+	{
+		return 2;
+	}
+
+	@ConfigItem(
+		keyName = "showUnreachableText",
+		name = "Show Unreachable Text",
+		description = "Whether to display text on the player tile when the destination cannot be reached",
+		position = 405,
+		section = sectionPathBehaviour
+	)
+	default boolean showUnreachableText()
 	{
 		return true;
 	}
@@ -332,7 +304,7 @@ public interface ShortestPathConfig extends Config
 	@ConfigSection(
 		name = "Display",
 		description = "Path display on world map, minimap and scene tiles",
-		position = 177
+		position = 500
 	)
 	String sectionDisplay = "sectionDisplay";
 
@@ -340,7 +312,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "drawMap",
 		name = "Draw Path On World Map",
 		description = "Draw the path on the world map",
-		position = 178,
+		position = 501,
 		section = sectionDisplay
 	)
 	default boolean drawMap()
@@ -352,7 +324,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "drawMinimap",
 		name = "Draw Path On Minimap",
 		description = "Draw the path on the minimap",
-		position = 179,
+		position = 502,
 		section = sectionDisplay
 	)
 	default boolean drawMinimap()
@@ -364,7 +336,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "drawTiles",
 		name = "Draw Path On Tiles",
 		description = "Draw the path on the game tiles",
-		position = 180,
+		position = 503,
 		section = sectionDisplay
 	)
 	default boolean drawTiles()
@@ -376,7 +348,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "pathStyle",
 		name = "Path Style",
 		description = "Draw the path as tiles, a segmented line, or a line with direction arrows",
-		position = 181,
+		position = 504,
 		section = sectionDisplay
 	)
 	default TileStyle pathStyle()
@@ -388,7 +360,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "showTeleportPulse",
 		name = "Teleport Pulse",
 		description = "Pulse the tile when the next teleport on the path is due",
-		position = 182,
+		position = 505,
 		section = sectionDisplay
 	)
 	default boolean showTeleportPulse()
@@ -397,46 +369,10 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "showTransportInfo",
-		name = "Show Transport Info",
-		description = "Whether to display transport destination hint info, e.g. which chat option and text to click",
-		position = 191,
-		section = sectionDisplay
-	)
-	default boolean showTransportInfo()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "highlightSpellbookSpells",
-		name = "Highlight Spellbook Spells",
-		description = "Highlight spells in the spellbook that need to be cast for the current path step",
-		position = 192,
-		section = sectionDisplay
-	)
-	default boolean highlightSpellbookSpells()
-	{
-		return true;
-	}
-
-	@ConfigItem(
-		keyName = "highlightInventoryItems",
-		name = "Highlight Inventory Items",
-		description = "Highlight items in the inventory and equipment that need to be used for the current path step",
-		position = 193,
-		section = sectionDisplay
-	)
-	default boolean highlightInventoryItems()
-	{
-		return true;
-	}
-
-	@ConfigItem(
 		keyName = "showTileCounter",
 		name = "Show Tile Counter",
 		description = "Whether to display the number of tiles travelled, number of tiles remaining or disable counting",
-		position = 194,
+		position = 506,
 		section = sectionDisplay
 	)
 	default TileCounter showTileCounter()
@@ -448,7 +384,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "tileCounterStep",
 		name = "Tile Counter Step",
 		description = "The number of tiles between the displayed tile counter numbers",
-		position = 195,
+		position = 507,
 		section = sectionDisplay
 	)
 	default int tileCounterStep()
@@ -457,9 +393,77 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigSection(
+		name = "On-screen Hints",
+		description = "Hints and highlights for the next step of the path",
+		position = 600
+	)
+	String sectionHints = "sectionHints";
+
+	@ConfigItem(
+		keyName = "showTransportInfo",
+		name = "Show Transport Info",
+		description = "Whether to display transport destination hint info, e.g. which chat option and text to click",
+		position = 601,
+		section = sectionHints
+	)
+	default boolean showTransportInfo()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "showBankPickupInfo",
+		name = "Show Transport Hint At Pickup",
+		description = "When standing at a bank on the path, also show the transport hint " +
+			"for the next step requiring an item pickup",
+		position = 602,
+		section = sectionHints
+	)
+	default boolean showBankPickupInfo()
+	{
+		return false;
+	}
+
+	@ConfigItem(
+		keyName = "highlightSpellbookSpells",
+		name = "Highlight Spellbook Spells",
+		description = "Highlight spells in the spellbook that need to be cast for the current path step",
+		position = 603,
+		section = sectionHints
+	)
+	default boolean highlightSpellbookSpells()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "highlightInventoryItems",
+		name = "Highlight Inventory Items",
+		description = "Highlight items in the inventory and equipment that need to be used for the current path step",
+		position = 604,
+		section = sectionHints
+	)
+	default boolean highlightInventoryItems()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "highlightBankPickupItems",
+		name = "Highlight Bank Pickup Items",
+		description = "Highlight items in the bank that need to be picked up for the current path",
+		position = 605,
+		section = sectionHints
+	)
+	default boolean highlightBankPickupItems()
+	{
+		return true;
+	}
+
+	@ConfigSection(
 		name = "Colours",
 		description = "Path colours on map, minimap and scene tiles",
-		position = 183
+		position = 700
 	)
 	String sectionColours = "sectionColours";
 
@@ -468,7 +472,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "colourPath",
 		name = "Path",
 		description = "Path tile colour on map, minimap and scene",
-		position = 184,
+		position = 701,
 		section = sectionColours
 	)
 	default Color colourPath()
@@ -482,7 +486,7 @@ public interface ShortestPathConfig extends Config
 		name = "Calculating",
 		description = "Path tile colour while calculating," +
 			"<br>and of unused targets with multiple targets",
-		position = 185,
+		position = 702,
 		section = sectionColours
 	)
 	default Color colourPathCalculating()
@@ -495,7 +499,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "colourPathUnreachable",
 		name = "Unreachable",
 		description = "Path tile colour when the target is still too far away",
-		position = 186,
+		position = 703,
 		section = sectionColours
 	)
 	default Color colourPathUnreachable()
@@ -508,7 +512,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "colourText",
 		name = "Text",
 		description = "Text colour for the tile counter and fairy ring codes",
-		position = 189,
+		position = 704,
 		section = sectionColours
 	)
 	default Color colourText()
@@ -520,7 +524,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "colourTeleportPulse",
 		name = "Teleport Pulse",
 		description = "Pulsing teleport highlight colour",
-		position = 190,
+		position = 705,
 		section = sectionColours
 	)
 	default Color colourTeleportPulse()
@@ -533,7 +537,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "colourBankPickupHighlight",
 		name = "Bank Pickup Highlight",
 		description = "Highlight colour for bank items needed on the current path",
-		position = 200,
+		position = 706,
 		section = sectionColours
 	)
 	default Color colourBankPickupHighlight()
@@ -544,7 +548,7 @@ public interface ShortestPathConfig extends Config
 	@ConfigSection(
 		name = "Hotkeys",
 		description = "Keyboard shortcut options",
-		position = 201
+		position = 800
 	)
 	String sectionHotkeys = "sectionHotkeys";
 
@@ -552,7 +556,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "clearPathHotkey",
 		name = "Clear Current Path",
 		description = "Clear-path hotkey",
-		position = 202,
+		position = 801,
 		section = sectionHotkeys
 	)
 	default Keybind clearPathHotkey()
@@ -560,13 +564,40 @@ public interface ShortestPathConfig extends Config
 		return Keybind.NOT_SET;
 	}
 
-	/**
-	 * The balloon routes whose destination basket holds the required logs.
-	 * While this key has never been written its default derives from the
-	 * legacy {@link #unlockBalloonLogBasket()} flag (on =&gt; every route,
-	 * off =&gt; none); the first written per-route set takes over
-	 * permanently, after which the flag keeps meaning only for profiles that
-	 * never wrote this key.
-	 */
+	@ConfigSection(
+		name = "Advanced",
+		description = "Pathfinder tuning. Most players should leave these alone.",
+		position = 900,
+		closedByDefault = true
+	)
+	String sectionAdvanced = "sectionAdvanced";
 
+	@ConfigItem(
+		keyName = "calculationCutoff",
+		name = "Calculation Cutoff",
+		description = "The cutoff threshold in number of ticks (0.6 seconds) of no progress being<br>" +
+			"made towards the path target before the calculation will be stopped",
+		position = 901,
+		section = sectionAdvanced
+	)
+	@Range(min = 1, max = 30)
+	default int calculationCutoff()
+	{
+		return 5;
+	}
+
+	@ConfigItem(
+		keyName = "aStarHeuristicWeight",
+		name = "A* Heuristic Weight",
+		description = "Makes the A* backend search faster at the price of a suboptimal route.<br>" +
+			"The route costs at most this percentage of the optimal route's cost:<br>" +
+			"100 always finds the optimal route, 300 may find one up to 3x as costly.",
+		position = 902,
+		section = sectionAdvanced
+	)
+	@Range(min = 100, max = 300)
+	default int aStarHeuristicWeight()
+	{
+		return 100;
+	}
 }

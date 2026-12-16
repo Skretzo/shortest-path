@@ -304,16 +304,17 @@ public class ConfigDemotionTest
 				sectionNames.add(section.name());
 			}
 		}
-		assertEquals("the settings surface keeps exactly its four sections",
+		assertEquals("the settings surface keeps exactly its sections",
 			new TreeSet<>(Arrays.asList(
-				"Settings", "Display", "Colours", "Hotkeys")),
+				"General", "Routing", "Unlocks", "Banking", "Path Behaviour",
+				"Display", "On-screen Hints", "Colours", "Hotkeys", "Advanced")),
 			sectionNames);
 	}
 
 	/**
 	 * The sidebar-visibility toggle is a Settings-surface item, not a
 	 * panel-owned key: it must exist, stay {@code hidden = false} (so it is
-	 * never absorbed into {@link #PANEL_OWNED_KEYS}), live in the Settings
+	 * never absorbed into {@link #PANEL_OWNED_KEYS}), live in the General
 	 * section and default on — the sidebar icon is the panel's only entry
 	 * point, so hiding it must be a deliberate opt-out.
 	 */
@@ -334,8 +335,8 @@ public class ConfigDemotionTest
 		}
 		assertNotNull("a showSidebarPanel @ConfigItem exists", item);
 		assertFalse("the sidebar toggle is not a panel-owned hidden key", item.hidden());
-		assertEquals("the toggle lives in the Settings section",
-			"sectionSettings", item.section());
+		assertEquals("the toggle lives in the General section",
+			"sectionGeneral", item.section());
 		assertEquals("the toggle is a boolean read",
 			boolean.class, getter.getReturnType());
 		assertTrue("the sidebar icon shows by default — hiding is opt-out",
