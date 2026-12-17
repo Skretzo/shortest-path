@@ -17,9 +17,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import org.junit.Rule;
 import org.junit.Test;
@@ -31,10 +29,6 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.LogCapture;
-import shortestpath.pathfinder.BankVisitState;
-import shortestpath.pathfinder.PathStep;
-import shortestpath.pathfinder.PathfinderConfig;
-import shortestpath.pathfinder.BankPickupAnalysis;
 import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.Effect;
 
