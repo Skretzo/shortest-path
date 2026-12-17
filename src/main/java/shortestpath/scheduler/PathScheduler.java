@@ -292,6 +292,7 @@ public class PathScheduler
 		{
 			return true;
 		}
+		path = beforeBankVisit(path);
 
 		for (PathStep pathStep : path)
 		{
@@ -320,6 +321,21 @@ public class PathScheduler
 		}
 
 		return false;
+	}
+
+	// The part of the route the player can be on before banking. The steps after the bank visit need its items,
+	// so a player who reaches them without banking (such as teleporting to their house) is off the route.
+	// Banking changes the items, which re-plans the route without the bank visit.
+	private static List<PathStep> beforeBankVisit(List<PathStep> path)
+	{
+		for (int i = 0; i < path.size(); i++)
+		{
+			if (path.get(i).getBankVisitState() == BankVisitState.BANKED)
+			{
+				return path.subList(0, i);
+			}
+		}
+		return path;
 	}
 
 	// How far a point is from the closest point on the straight line between two others, in tiles counted like
