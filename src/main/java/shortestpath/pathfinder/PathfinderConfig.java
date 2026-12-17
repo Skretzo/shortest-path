@@ -117,11 +117,11 @@ public class PathfinderConfig
 		this.sailing = sailing;
 	}
 
-	/** What to take out at the route's bank stop, or {@code null} before a bank is seen this session. */
+	/** What to take out at the route's bank stop, or {@code null} while the bank's contents are unknown. */
 	public BankPickupAnalysis getBankPickup(List<PathStep> path, int bankIndex, ActiveSearch search)
 	{
 		Arrival arrival = search == null || search.getResult() == null ? null : search.getResult().getArrival();
-		return itemState.getBank() == null ? null : BankPickupAnalysis.analyze(this, path, bankIndex,
+		return itemState.bankItems() == null ? null : BankPickupAnalysis.analyze(this, path, bankIndex,
 			arrival != null && arrival.picksUpItemsFromBank() ? arrival.getTarget().getRequiredItems() : null);
 	}
 	/**
@@ -835,7 +835,7 @@ public class PathfinderConfig
 		// All player state the checks below read is captured once per refresh in
 		// an immutable snapshot, so no check can observe the game mid-refresh.
 		RequirementContext context = RequirementContext.capture(playerStateSource, requirementHooks,
-			policy, evaluationTimeMinutes, Arrays.asList(allTransports), destinationRequirements(), itemState.getBank(),
+			policy, evaluationTimeMinutes, Arrays.asList(allTransports), destinationRequirements(), itemState.bankItems(),
 			unlocks, respawnPoint, leagueModeState, spiritTrees.getAvailableSpiritTrees(),
 			balloonLogBasketDestinations);
 		eligibility = context.getEligibility();
@@ -1117,7 +1117,7 @@ public class PathfinderConfig
 		if ((eligibility == null || eligibilityStale)
 			&& playerStateSource.isOnClientThread())
 		{
-			eligibility = TransportEligibility.collect(playerStateSource, itemState.getBank(),
+			eligibility = TransportEligibility.collect(playerStateSource, itemState.bankItems(),
 				teleportationItemSetting, currencyThreshold,
 				includeBankPath, unlocks, balloonLogBasketDestinations);
 			eligibilityStale = false;

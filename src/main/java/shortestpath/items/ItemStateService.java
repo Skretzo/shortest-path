@@ -225,6 +225,24 @@ public class ItemStateService
 		}
 		lastSeenBank = Collections.unmodifiableMap(loaded);
 		lastSeenBankSaved = stored == null ? "" : stored;
+		// Routes use the last-seen bank until the bank is opened, so plans built before the load are stale
+		itemStateRevision++;
+	}
+
+	/**
+	 * The bank's contents for routing: the bank opened this session, else the bank as it was last
+	 * seen in an earlier session, or {@code null} when neither is known. Opening the bank re-plans
+	 * the route, so a stale snapshot costs at most a trip to a bank the route was going to anyway.
+	 */
+	public Map<Integer, Integer> bankItems()
+	{
+		if (bank != null)
+		{
+			Map<Integer, Integer> items = new HashMap<>();
+			OwnedItems.addContainer(items, bank);
+			return items;
+		}
+		return lastSeenBank.isEmpty() ? null : lastSeenBank;
 	}
 
 	/**
