@@ -18,12 +18,14 @@ import net.runelite.api.Skill;
 import net.runelite.api.gameval.DBTableID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.client.config.ConfigManager;
 import org.junit.BeforeClass;
 import org.junit.Test;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.astar.RoutingStatic;
+import shortestpath.scheduler.RefreshCoordinator;
 
 /**
  * Both searches routing to targets that need a spade, on the real map, from the Lumbridge Castle
@@ -52,6 +54,15 @@ public class TargetItemsSearchTest
 	/** A logged-in player carrying {@code carried} with {@code banked} in the bank. */
 	private static PathfinderConfig config(Item[] carried, Item[] banked)
 	{
+		return config(carried, banked, null);
+	}
+
+	/**
+	 * A logged-in player carrying {@code carried}, with {@code banked} in the bank opened this session
+	 * ({@code null} when it hasn't been opened) and {@code lastSeenBank} saved from an earlier session.
+	 */
+	private static PathfinderConfig config(Item[] carried, Item[] banked, String lastSeenBank)
+	{
 		Client client = mock(Client.class);
 		ItemContainer inventory = mock(ItemContainer.class);
 		ItemContainer worn = mock(ItemContainer.class);
@@ -70,9 +81,16 @@ public class TargetItemsSearchTest
 		settings.setCalculationCutoffValue(50);
 
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
-		shortestpath.items.ItemStateService itemState = shortestpath.items.ItemStateTestServices.forTesting();
+		ConfigManager profile = mock(ConfigManager.class);
+		when(profile.getRSProfileConfiguration("shortestpath", "lastSeenBankItems")).thenReturn(lastSeenBank);
+		shortestpath.items.ItemStateService itemState = shortestpath.items.ItemStateTestServices.forTesting(
+			mock(RefreshCoordinator.class), profile);
 		config.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.loadFromProfile();
+		if (banked != null)
+		{
+			itemState.noteBankContainer(bank);
+		}
 		config.refresh();
 		return config;
 	}
@@ -112,6 +130,28 @@ public class TargetItemsSearchTest
 			assertEquals(19, result.getPathCost());
 			assertFalse(banked(result));
 			assertEquals(TargetStatus.CARRIED, result.getArrival().getStatus());
+		}
+	}
+
+	@Test
+	public void theLastSeenBankIsUsedBeforeTheBankIsOpened()
+	{
+		PathfinderConfig config = config(new Item[0], null, ItemID.SPADE + ":1");
+		for (PathfinderResult result : List.of(legacy(config, spadeAt(NEAR)), aStar(config, spadeAt(NEAR))))
+		{
+			assertTrue(banked(result));
+			assertEquals(TargetStatus.BANK, result.getArrival().getStatus());
+		}
+	}
+
+	@Test
+	public void theBankOpenedThisSessionOverridesTheLastSeenOne()
+	{
+		// The spade was in the bank last session but has gone since
+		PathfinderConfig config = config(new Item[0], new Item[0], ItemID.SPADE + ":1");
+		for (PathfinderResult result : List.of(legacy(config, spadeAt(NEAR)), aStar(config, spadeAt(NEAR))))
+		{
+			assertFalse(banked(result));
 		}
 	}
 

@@ -318,6 +318,21 @@ public class ItemStateServiceTest
 	}
 
 	@Test
+	public void routingUsesTheLastSeenBankUntilTheBankIsOpened()
+	{
+		ConfigManager config = mock(ConfigManager.class);
+		when(config.getRSProfileConfiguration("shortestpath", "lastSeenBankItems")).thenReturn("4151:3");
+		ItemStateService service = ItemStateTestServices.forTesting(mock(RefreshCoordinator.class), config);
+		assertNull("nothing known before the profile loads", service.bankItems());
+
+		service.loadFromProfile();
+		assertEquals(Map.of(4151, 3), service.bankItems());
+
+		service.noteBankContainer(containerWith(new Item(13121, 1)));
+		assertEquals(Map.of(13121, 1), service.bankItems());
+	}
+
+	@Test
 	public void loadFromProfileBlankOrMissingYieldsNoSnapshot()
 	{
 		ConfigManager config = mock(ConfigManager.class);

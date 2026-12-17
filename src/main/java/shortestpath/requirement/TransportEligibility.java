@@ -1,7 +1,6 @@
 package shortestpath.requirement;
 
 import java.util.*;
-import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.*;
 import shortestpath.ItemVariations;
 import shortestpath.items.OwnedItems;
@@ -141,7 +140,7 @@ public final class TransportEligibility
 	 */
 	public static TransportEligibility collect(
 		PlayerStateSource source,
-		ItemContainer bank,
+		Map<Integer, Integer> bank,
 		TeleportationItem teleportationItemSetting,
 		int currencyThreshold,
 		boolean includeBankPath,
@@ -153,8 +152,7 @@ public final class TransportEligibility
 		Map<Integer, Integer> bankPathItems = includeBankPath
 			? collectItems(source, bank, teleportationItemSetting, true, true, true, true)
 			: carriedItems;
-		Map<Integer, Integer> bankHas = new HashMap<>();
-		OwnedItems.addContainer(bankHas, bank);
+		Map<Integer, Integer> bankHas = bank == null ? new HashMap<>() : new HashMap<>(bank);
 		int bankPouchId = -1;
 		for (int pouchId : OwnedItems.RUNE_POUCHES)
 		{
@@ -179,7 +177,7 @@ public final class TransportEligibility
 	 */
 	private static Map<Integer, Integer> collectItems(
 		PlayerStateSource source,
-		ItemContainer bank,
+		Map<Integer, Integer> bank,
 		TeleportationItem teleportationItemSetting,
 		boolean checkInventory,
 		boolean checkEquipment,
@@ -198,10 +196,10 @@ public final class TransportEligibility
 			OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.WORN));
 		}
 
-		if (checkBank
+		if (checkBank && bank != null
 			&& TeleportationItemPolicy.includesBank(teleportationItemSetting))
 		{
-			OwnedItems.addContainer(itemsAndQuantities, bank);
+			bank.forEach((itemId, quantity) -> itemsAndQuantities.merge(itemId, quantity, Integer::sum));
 		}
 
 		if (checkRunePouch)

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +81,13 @@ public class TransportEligibilityCollectTest
 	private static TransportEligibility collect(PlayerStateSource source, ItemContainer bank,
 		TeleportationItem setting, boolean includeBankPath)
 	{
-		return TransportEligibility.collect(source, bank, setting,
+		Map<Integer, Integer> bankItems = null;
+		if (bank != null)
+		{
+			bankItems = new HashMap<>();
+			OwnedItems.addContainer(bankItems, bank);
+		}
+		return TransportEligibility.collect(source, bankItems, setting,
 			Integer.MAX_VALUE, includeBankPath, Set.<Unlock>of(), Set.of());
 	}
 

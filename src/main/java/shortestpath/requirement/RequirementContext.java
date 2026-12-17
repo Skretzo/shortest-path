@@ -119,7 +119,7 @@ public final class RequirementContext
 		long evaluationTimeMinutes,
 		Collection<Transport> transports,
 		Collection<DestinationRequirements> destinationRequirements,
-		ItemContainer bank,
+		Map<Integer, Integer> bank,
 		Set<Unlock> unlocks,
 		RespawnPoint respawnPoint,
 		LeagueModeState leagueModeState,
