@@ -19,6 +19,7 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -416,6 +417,41 @@ public class OverlayTranscriptTest
 		when(annotator.getPohExitInfo(anyInt(), any(), anyInt()))
 			.thenReturn("Nexus: Lumbridge Home Teleport");
 		checkTileOverlay("info-poh-exit");
+	}
+
+	@Test
+	public void aRouteThroughTheHouseTwiceShowsOneExit()
+	{
+		// Through the house to a bank, then back through the house to the fairy ring.
+		// The player is in the house on the first visit: they haven't banked yet
+		int house = packed(1860, 7050), inside = packed(1861, 7050), bank = packed(BASE + 21, BASE + 20);
+		int bankIndex = 4;
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(packed(BASE + 20, BASE + 20), BankVisitState.CARRIED),
+			new PathStep(house, BankVisitState.CARRIED),
+			new PathStep(inside, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.BANKED),
+			new PathStep(house, BankVisitState.BANKED),
+			new PathStep(inside, BankVisitState.BANKED),
+			new PathStep(packed(BASE + 36, BASE + 22), BankVisitState.BANKED)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(BASE + 36, BASE + 22))));
+		when(client.getLocalPlayer().getWorldLocation()).thenReturn(new WorldPoint(1861, 7050, 0));
+		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenAnswer(inv ->
+			(int) inv.getArgument(2) < bankIndex ? "Nexus: Varrock" : "Fairy Ring CKS");
+
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
+
+		List<String> exits = transcript.stream()
+			.filter(line -> line.startsWith("drawString \"Exit: "))
+			.map(line -> line.substring("drawString \"".length(), line.indexOf('"', "drawString \"".length())))
+			.collect(Collectors.toList());
+		// Each label is drawn twice, its shadow then itself
+		assertEquals(List.of("Exit: Nexus: Varrock", "Exit: Nexus: Varrock"), exits);
 	}
 
 	@Test
