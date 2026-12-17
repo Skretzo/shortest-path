@@ -355,11 +355,11 @@
 2400 5982 0			24709=1		4	Hallowed crystal shard	T	20		
 # Ring of shadows										
 3296 6436 0			28327=1		4	Ring of shadows: Ancient Vault	T	20		
-# todo: The remaining Ring of shadows teleports require using a tablet on it once										
-2912 10336 0			28327=1		4	Ring of shadows: Ghorrock Dungeon	T	20		
-2019 6434 0			28327=1		4	Ring of shadows: The Scar	T	20		
-2588 6435 0			28327=1		4	Ring of shadows: Lassar Undercity	T	20		
-1175 3424 0			28327=1		4	Ring of shadows: The Stranglewood	T	20		
+# These destinations require using their respective tablets on the ring										
+2912 10336 0			28327=1		4	Ring of shadows: Ghorrock Dungeon	T	20	15142=1	
+2019 6434 0			28327=1		4	Ring of shadows: The Scar	T	20	15141=1	
+2588 6435 0			28327=1		4	Ring of shadows: Lassar Undercity	T	20	15139=1	
+1175 3424 0			28327=1		4	Ring of shadows: The Stranglewood	T	20	15140=1	
 # Pendant of ates										
 1491 3285 0			29893=1		4	Pendant of ates: 1. The Darkfrost	T	20	11175=1	
 1666 3223 0			29893=1		4	Pendant of ates: 2. Twilight Temple	T	20	11176=1	
