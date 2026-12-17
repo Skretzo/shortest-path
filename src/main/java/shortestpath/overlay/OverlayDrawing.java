@@ -3,8 +3,12 @@ package shortestpath.overlay;
 import java.util.*;
 import java.util.function.IntConsumer;
 
+import net.runelite.api.Client;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
-import shortestpath.presentation.PathAnnotator;
+import shortestpath.presentation.RoutePlan;
+import shortestpath.settings.ConfigKey;
+import shortestpath.settings.Settings;
 
 final class OverlayDrawing
 {
@@ -12,18 +16,15 @@ final class OverlayDrawing
 	{
 	}
 
-	/**
-	 * The shared {@code " (Exit: …)"} suffix both overlays append to a
-	 * transport label when the transport leads into a POH — the tile
-	 * overlay's per-transport hint and the world-map tooltip row. Returns
-	 * {@code null} when there is no exit info to append, so each caller
-	 * keeps its own append target and its own argument order.
-	 */
-	static String pohExitSuffix(PathAnnotator annotator, int destination, List<PathStep> path,
-		int pathIndex)
+	/** How far along the plan's route the player is, or -1. */
+	static int progress(Client client, Settings settings, RoutePlan plan)
 	{
-		String pohExitInfo = annotator.getPohExitInfo(destination, path, pathIndex);
-		return pohExitInfo == null ? null : " (Exit: " + pohExitInfo + ")";
+		if (client.getLocalPlayer() == null)
+		{
+			return -1;
+		}
+		int playerLocation = WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer().getLocalLocation());
+		return RoutePlan.progress(plan.path, playerLocation, settings.num(ConfigKey.RECALCULATE_DISTANCE));
 	}
 
 	/**

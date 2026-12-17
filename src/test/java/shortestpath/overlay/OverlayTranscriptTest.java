@@ -19,6 +19,7 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
@@ -115,6 +116,20 @@ public class OverlayTranscriptTest
 	{
 		return List.of(step(BASE + 20, BASE + 20), step(BASE + 21, BASE + 20),
 			step(BASE + 22, BASE + 20), step(BASE + 35, BASE + 22), step(BASE + 36, BASE + 22));
+	}
+
+	/**
+	 * The default path with a bank visit two tiles ahead of the player, who stands on its first
+	 * step: the step before the switch to banked items and the first banked step share the bank tile.
+	 */
+	private static List<PathStep> bankedPath()
+	{
+		return List.of(new PathStep(packed(BASE + 20, BASE + 20), BankVisitState.CARRIED),
+			new PathStep(packed(BASE + 21, BASE + 20), BankVisitState.CARRIED),
+			new PathStep(packed(BASE + 22, BASE + 20), BankVisitState.CARRIED),
+			new PathStep(packed(BASE + 22, BASE + 20), BankVisitState.BANKED),
+			new PathStep(packed(BASE + 35, BASE + 22), BankVisitState.BANKED),
+			new PathStep(packed(BASE + 36, BASE + 22), BankVisitState.BANKED));
 	}
 
 	private Client client;
@@ -405,11 +420,47 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void aRouteThroughTheHouseTwiceShowsOneExit()
+	{
+		// Through the house to a bank, then back through the house to the fairy ring.
+		// The player is in the house on the first visit: they haven't banked yet
+		int house = packed(1860, 7050), inside = packed(1861, 7050), bank = packed(BASE + 21, BASE + 20);
+		int bankIndex = 4;
+		when(search.getPath()).thenReturn(List.of(
+			new PathStep(packed(BASE + 20, BASE + 20), BankVisitState.CARRIED),
+			new PathStep(house, BankVisitState.CARRIED),
+			new PathStep(inside, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.CARRIED),
+			new PathStep(bank, BankVisitState.BANKED),
+			new PathStep(house, BankVisitState.BANKED),
+			new PathStep(inside, BankVisitState.BANKED),
+			new PathStep(packed(BASE + 36, BASE + 22), BankVisitState.BANKED)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(BASE + 36, BASE + 22))));
+		when(client.getLocalPlayer().getWorldLocation()).thenReturn(new WorldPoint(1861, 7050, 0));
+		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenAnswer(inv ->
+			(int) inv.getArgument(2) < bankIndex ? "Nexus: Varrock" : "Fairy Ring CKS");
+
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
+
+		List<String> exits = transcript.stream()
+			.filter(line -> line.startsWith("drawString \"Exit: "))
+			.map(line -> line.substring("drawString \"".length(), line.indexOf('"', "drawString \"".length())))
+			.collect(Collectors.toList());
+		// Each label is drawn twice, its shadow then itself
+		assertEquals(List.of("Exit: Nexus: Varrock", "Exit: Nexus: Varrock"), exits);
+	}
+
+	@Test
 	public void infoBankPickup()
 	{
 		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
 			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
-		when(annotator.getBankPickup(any(), anyInt(), any())).thenReturn(pickup);
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
 		checkTileOverlay("info-bank-pickup");
 	}
 
@@ -449,8 +500,7 @@ public class OverlayTranscriptTest
 			new PathStep(bank, BankVisitState.BANKED), new PathStep(target, BankVisitState.BANKED));
 		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
 			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
-		when(annotator.getBankPickup(any(), anyInt(), any())).thenAnswer(inv ->
-			BankPickupAnalysis.visitsBankAt(inv.getArgument(0), inv.getArgument(1)) ? pickup : null);
+		when(annotator.getBankPickup(any(), eq(0), any())).thenReturn(pickup);
 
 		for (List<PathStep> route : List.of(path, path.subList(0, 2)))
 		{
@@ -490,7 +540,7 @@ public class OverlayTranscriptTest
 		live.refresh(source);
 		renderState = new PathRenderState(scheduler, live, settings);
 		// PathTileOverlay's ctor is public — no rebinding needed.
-		tileOverlay = new PathTileOverlay(client, itemManager, settings, renderState, scheduler, annotator);
+		tileOverlay = new PathTileOverlay(client, itemManager, settings, renderState, scheduler, annotator, new shortestpath.presentation.RoutePlanner(annotator));
 
 		// A route that starts aboard: every step a point of the sailing leg
 		when(search.getPath()).thenReturn(defaultPath().stream()
@@ -767,9 +817,10 @@ public class OverlayTranscriptTest
 	{
 		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
 			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 1L))), Set.of(4151)));
-		when(annotator.getBankPickup(any(), anyInt(), any())).thenReturn(pickup);
+		// The player opens the bank from a tile other than the route's bank stop
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
 		when(annotator.isBankOpen()).thenReturn(true);
-		when(annotator.getDestinations(eq("bank"))).thenReturn(Set.of(packed(BASE + 20, BASE + 20)));
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);
 		when(item.getItemId()).thenReturn(4151);
@@ -787,9 +838,10 @@ public class OverlayTranscriptTest
 	{
 		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
 			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 1L))), Set.of(4151)));
-		when(annotator.getBankPickup(any(), anyInt(), any())).thenReturn(pickup);
+		// The player opens the bank from a tile other than the route's bank stop
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
 		when(annotator.isBankOpen()).thenReturn(true);
-		when(annotator.getDestinations(eq("bank"))).thenReturn(Set.of(packed(BASE + 20, BASE + 20)));
 		when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(15);
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);

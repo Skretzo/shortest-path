@@ -1,7 +1,6 @@
 package shortestpath.pathfinder;
 
 import java.util.*;
-import net.runelite.api.ItemContainer;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
@@ -26,49 +25,21 @@ public class BankPickupAnalysis
 	}
 
 	/**
-	 * As {@link #analyze(ItemContainer, PathfinderConfig, Set, List, int, TransportItems)}
-	 * with no target-item list.
-	 */
-	public static BankPickupAnalysis analyze(
-		ItemContainer bank,
-		PathfinderConfig pathfinderConfig,
-		Set<Integer> bankLocations,
-		List<PathStep> path,
-		int pathIndex)
-	{
-		return analyze(bank, pathfinderConfig, bankLocations, path, pathIndex, null);
-	}
-
-	/**
 	 * Walks the remaining path from {@code pathIndex} and collects, per edge whose
 	 * item requirements the carried pool does not satisfy, the pickup maps the bank
 	 * can fully supply (one map per usable alternative), plus every bank item id a
-	 * satisfied plan touches for highlighting. {@code targetItems} — the items the
-	 * path's target needs on arrival — are listed at the bank step where the path
-	 * visits the bank.
+	 * satisfied plan touches for highlighting. {@code pathIndex} is the route's bank
+	 * stop, where {@code targetItems} — the items the target needs on arrival — are
+	 * listed too.
 	 */
 	public static BankPickupAnalysis analyze(
-		ItemContainer bank,
 		PathfinderConfig pathfinderConfig,
-		Set<Integer> bankLocations,
 		List<PathStep> path,
 		int pathIndex,
 		TransportItems targetItems)
 	{
 		List<List<Map<Integer, Long>>> resultAlternatives = new ArrayList<>();
 		Set<Integer> resultIds = new HashSet<>();
-
-		if (bank == null || path == null || pathIndex < 0 || pathIndex >= path.size())
-		{
-			return new BankPickupAnalysis(resultAlternatives, resultIds);
-		}
-
-		// Only compute for bank steps.
-		int currentPoint = path.get(pathIndex).getPackedPosition();
-		if (!bankLocations.contains(currentPoint))
-		{
-			return new BankPickupAnalysis(resultAlternatives, resultIds);
-		}
 
 		// The eligibility snapshot captured at refresh time holds the carried/bank
 		// pools and answers every item question below; without it there is nothing
@@ -177,7 +148,7 @@ public class BankPickupAnalysis
 			}
 		}
 
-		if (targetItems != null && visitsBankAt(path, pathIndex))
+		if (targetItems != null)
 		{
 			TransportEligibility.BankPickupPlan targetPlan = eligibility.targetPickupPlan(targetItems);
 			for (Map.Entry<Integer, Long> entry : targetPlan.items.entrySet())
@@ -192,19 +163,5 @@ public class BankPickupAnalysis
 		resultAlternatives.addAll(groups);
 		resultIds.addAll(itemIds);
 		return new BankPickupAnalysis(resultAlternatives, resultIds);
-	}
-
-	/**
-	 * Whether the path switches into its banked layer at step {@code index}: on the step before
-	 * the switch or the first banked step, which share the bank tile.
-	 */
-	public static boolean visitsBankAt(List<PathStep> path, int index)
-	{
-		boolean banked = path.get(index).getBankVisitState() == BankVisitState.BANKED;
-		if (!banked)
-		{
-			return index + 1 < path.size() && path.get(index + 1).getBankVisitState() == BankVisitState.BANKED;
-		}
-		return index == 0 || !(path.get(index - 1).getBankVisitState() == BankVisitState.BANKED);
 	}
 }

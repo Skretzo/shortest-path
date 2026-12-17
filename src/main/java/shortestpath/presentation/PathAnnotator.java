@@ -448,6 +448,12 @@ public class PathAnnotator
 		return pathfinderConfig != null && pathfinderConfig.hasDestination(destinationType);
 	}
 
+	/** Bumped whenever the player's items change, so cached route plans are rebuilt. */
+	public int itemStateRevision()
+	{
+		return itemState == null ? 0 : itemState.itemStateRevision();
+	}
+
 	public boolean isBankOpen()
 	{
 		return itemState != null && itemState.getBank() != null;

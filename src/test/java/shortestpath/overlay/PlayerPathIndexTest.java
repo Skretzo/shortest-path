@@ -28,14 +28,14 @@ public class PlayerPathIndexTest
 			step(3000, 3000, 0),
 			step(3001, 3000, 0),
 			step(3002, 3000, 0));
-		assertEquals(1, AbstractHighlightOverlay.playerPathIndex(path, player(3001, 3000, 0), 10));
+		assertEquals(1, shortestpath.presentation.RoutePlan.progress(path, player(3001, 3000, 0), 10));
 	}
 
 	@Test
 	public void exactMatchWinsWithZeroRadius()
 	{
 		List<PathStep> path = Collections.singletonList(step(3000, 3000, 0));
-		assertEquals(0, AbstractHighlightOverlay.playerPathIndex(path, player(3000, 3000, 0), 0));
+		assertEquals(0, shortestpath.presentation.RoutePlan.progress(path, player(3000, 3000, 0), 0));
 	}
 
 	@Test
@@ -44,37 +44,37 @@ public class PlayerPathIndexTest
 		List<PathStep> path = Arrays.asList(
 			step(3000, 3000, 0),
 			step(3005, 3000, 0));
-		assertEquals(0, AbstractHighlightOverlay.playerPathIndex(path, player(3001, 3000, 0), 10));
+		assertEquals(0, shortestpath.presentation.RoutePlan.progress(path, player(3001, 3000, 0), 10));
 	}
 
 	@Test
 	public void pastRadiusWithinMarginStillMatches()
 	{
 		List<PathStep> path = Collections.singletonList(step(3000, 3000, 0));
-		assertEquals(0, AbstractHighlightOverlay.playerPathIndex(path, player(3010, 3000, 0), 10));
-		assertEquals(0, AbstractHighlightOverlay.playerPathIndex(path, player(3014, 3000, 0), 10));
+		assertEquals(0, shortestpath.presentation.RoutePlan.progress(path, player(3010, 3000, 0), 10));
+		assertEquals(0, shortestpath.presentation.RoutePlan.progress(path, player(3014, 3000, 0), 10));
 	}
 
 	@Test
 	public void atRadiusPlusMarginReturnsMinusOne()
 	{
 		List<PathStep> path = Collections.singletonList(step(3000, 3000, 0));
-		assertEquals(-1, AbstractHighlightOverlay.playerPathIndex(path, player(3015, 3000, 0), 10));
+		assertEquals(-1, shortestpath.presentation.RoutePlan.progress(path, player(3015, 3000, 0), 10));
 	}
 
 	@Test
 	public void beyondRadiusPlusMarginReturnsMinusOne()
 	{
 		List<PathStep> path = Collections.singletonList(step(3000, 3000, 0));
-		assertEquals(-1, AbstractHighlightOverlay.playerPathIndex(path, player(3020, 3000, 0), 10));
+		assertEquals(-1, shortestpath.presentation.RoutePlan.progress(path, player(3020, 3000, 0), 10));
 	}
 
 	@Test
 	public void otherPlaneNeverMatches()
 	{
 		List<PathStep> path = Collections.singletonList(step(3000, 3000, 1));
-		assertEquals(-1, AbstractHighlightOverlay.playerPathIndex(path, player(3000, 3000, 0), 10));
-		assertEquals(-1, AbstractHighlightOverlay.playerPathIndex(path, player(3000, 3000, 0), -1));
+		assertEquals(-1, shortestpath.presentation.RoutePlan.progress(path, player(3000, 3000, 0), 10));
+		assertEquals(-1, shortestpath.presentation.RoutePlan.progress(path, player(3000, 3000, 0), -1));
 	}
 
 	@Test
@@ -83,7 +83,7 @@ public class PlayerPathIndexTest
 		List<PathStep> path = Arrays.asList(
 			step(3000, 3000, 0),
 			step(3200, 3000, 0));
-		assertEquals(1, AbstractHighlightOverlay.playerPathIndex(path, player(3190, 3000, 0), -1));
+		assertEquals(1, shortestpath.presentation.RoutePlan.progress(path, player(3190, 3000, 0), -1));
 	}
 
 	@Test
@@ -92,7 +92,7 @@ public class PlayerPathIndexTest
 		List<PathStep> path = Arrays.asList(
 			step(3000, 3000, 0),
 			step(3003, 3000, 0));
-		assertEquals(1, AbstractHighlightOverlay.playerPathIndex(path, player(3002, 3000, 0), 10));
+		assertEquals(1, shortestpath.presentation.RoutePlan.progress(path, player(3002, 3000, 0), 10));
 	}
 
 	@Test
@@ -101,13 +101,13 @@ public class PlayerPathIndexTest
 		List<PathStep> path = Arrays.asList(
 			step(3000, 3000, 0),
 			step(3002, 3000, 0));
-		assertEquals(0, AbstractHighlightOverlay.playerPathIndex(path, player(3001, 3000, 0), 10));
+		assertEquals(0, shortestpath.presentation.RoutePlan.progress(path, player(3001, 3000, 0), 10));
 	}
 
 	@Test
 	public void emptyPathReturnsMinusOne()
 	{
-		assertEquals(-1, AbstractHighlightOverlay.playerPathIndex(
+		assertEquals(-1, shortestpath.presentation.RoutePlan.progress(
 			Collections.<PathStep>emptyList(), player(3000, 3000, 0), 10));
 	}
 }

@@ -14,7 +14,8 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
-import shortestpath.transport.Transport;
+import shortestpath.presentation.RoutePlan;
+import shortestpath.presentation.RoutePlanner;
 
 @Singleton
 public class PathMapTooltipOverlay extends Overlay
@@ -22,17 +23,17 @@ public class PathMapTooltipOverlay extends Overlay
 	private final Client client;
 	private final shortestpath.scheduler.PathScheduler scheduler;
 	private final shortestpath.settings.Settings settings;
-	private final shortestpath.presentation.PathAnnotator annotator;
+	private final RoutePlanner planner;
 	private final WorldMapCanvas canvas;
 	private ToIntFunction<List<String>> extraMapTooltip = rows -> WorldPointUtil.UNDEFINED;
 
 	@Inject
-	private PathMapTooltipOverlay(Client client, shortestpath.scheduler.PathScheduler scheduler, shortestpath.settings.Settings settings, shortestpath.presentation.PathAnnotator annotator, WorldMapCanvas canvas)
+	private PathMapTooltipOverlay(Client client, shortestpath.scheduler.PathScheduler scheduler, shortestpath.settings.Settings settings, RoutePlanner planner, WorldMapCanvas canvas)
 	{
 		this.client = client;
 		this.scheduler = scheduler;
 		this.settings = settings;
-		this.annotator = annotator;
+		this.planner = planner;
 		this.canvas = canvas;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_HIGHEST);
@@ -71,7 +72,7 @@ public class PathMapTooltipOverlay extends Overlay
 				if (canvas.isHovered(path.get(i).getPackedPosition(), cursorPos))
 				{
 					point = path.get(i).getPackedPosition();
-					rows.addAll(pathRows(nextPoint, i + 1, path, i));
+					rows.addAll(pathRows(nextPoint, i + 1, path, i, planner.planFor(search)));
 				}
 			}
 			for (int target : search.getTargets().points())
@@ -80,7 +81,7 @@ public class PathMapTooltipOverlay extends Overlay
 					&& target != path.get(path.size() - 1).getPackedPosition() && canvas.isHovered(target, cursorPos))
 				{
 					point = target;
-					rows.addAll(pathRows(WorldPointUtil.UNDEFINED, -1, path, -1));
+					rows.addAll(pathRows(WorldPointUtil.UNDEFINED, -1, path, -1, null));
 				}
 			}
 		}
@@ -99,27 +100,17 @@ public class PathMapTooltipOverlay extends Overlay
 		return null;
 	}
 
-	private List<String> pathRows(int nextPoint, int n, List<PathStep> path, int pathIndex)
+	private List<String> pathRows(int nextPoint, int n, List<PathStep> path, int pathIndex, RoutePlan plan)
 	{
 		List<String> rows = new ArrayList<>(Arrays.asList("Shortest path:",
 			n < 0 ? "Unused target" : ("Step " + n + " of " + path.size())));
-		if (nextPoint != WorldPointUtil.UNDEFINED)
+		if (nextPoint != WorldPointUtil.UNDEFINED && plan != null)
 		{
-			PathStep currentStep = path.get(pathIndex);
-			PathStep nextStep = annotator.nextPathStep(path, pathIndex);
-			for (Transport transport : annotator.transportsForEdge(currentStep, nextStep))
+			for (RoutePlan.Hint hint : plan.hints)
 			{
-				String displayInfo = annotator.formatTransportDisplay(transport);
-				if (displayInfo != null && !displayInfo.isEmpty())
+				if (hint.index == pathIndex && !hint.labels.isEmpty())
 				{
-					// Check if this transport goes to POH - if so, look ahead to find the exit
-					// transport
-					String pohExitSuffix = OverlayDrawing.pohExitSuffix(annotator, nextPoint, path, pathIndex);
-					if (pohExitSuffix != null)
-					{
-						displayInfo = displayInfo + pohExitSuffix;
-					}
-					rows.add(displayInfo);
+					rows.add(hint.labels.get(0));
 					break;
 				}
 			}
