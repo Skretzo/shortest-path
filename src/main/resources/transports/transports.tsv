@@ -6237,6 +6237,11 @@
 # Puro-Puro (Crop Circle)									
 2427 4446 0	2591 4319 0	Enter Centre of crop circle 24991							
 									
+# Kraken Cove									
+2278 3610 0	2276 9988 0	Enter Cave Entrance 30177							
+2276 9988 0	2278 3610 0	Leave Cave Exit 30178							
+2280 10016 0	2280 10022 0	Enter Crevice 537							Yes.
+2280 10022 0	2280 10016 0	Use Crevice 538							
 # Piscatoris Fishing Colony									
 2344 3650 0	2344 3655 0	Enter Hole 12656			Swan Song				
 2344 3655 0	2344 3650 0	Enter Hole 12656			Swan Song				
