@@ -1720,6 +1720,11 @@
 3561 4003 0	3556 4004 1	Climb-up Stairs 32081							
 									
 # Fossil Island									
+# Fossil Island tar swamp: decaying trunk to the deranged archaeologist (no requirement)									
+3682 3717 0	3682 3715 0	Climb Decaying trunk 31842							
+3683 3717 0	3683 3715 0	Climb Decaying trunk 31842							
+3682 3715 0	3682 3717 0	Climb Decaying trunk 31842							
+3683 3715 0	3683 3717 0	Climb Decaying trunk 31842							
 3595 10291 0	3680 3854 0	Climb-up Exit 30844							
 3680 3854 0	3595 10291 0	Climb Down Trap Door 30842						1	
 3596 10291 0	3680 3854 0	Climb-up Exit 30844							
