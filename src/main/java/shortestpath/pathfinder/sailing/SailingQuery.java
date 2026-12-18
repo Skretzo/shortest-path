@@ -3,6 +3,7 @@ package shortestpath.pathfinder.sailing;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import lombok.Value;
 import lombok.experimental.Accessors;
 import shortestpath.pathfinder.*;
@@ -47,8 +48,12 @@ public final class SailingQuery
 	private final QueryTransports transports;
 	private long nanos;
 
-	/** The sailing for a query from {@code start} to {@code targets} with {@code capability}. */
-	public SailingQuery(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets)
+	/**
+	 * The sailing for a query from {@code start} to {@code targets} with {@code capability}. {@code walkedTo} is true for
+	 * the targets a walk can end on or beside; a blocked target it is false for is sailed to when water is near it.
+	 */
+	public SailingQuery(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets,
+		IntPredicate walkedTo)
 	{
 		long started = System.nanoTime();
 		boolean sails = capability.active() && SeaFlags.of(map).present() && SeaFlags.of(map).legs().present();
@@ -57,7 +62,11 @@ public final class SailingQuery
 		this.stored = sails ? flags.legs() : null;
 		this.start = start;
 		this.landTargets = new HashSet<>(targets);
-		this.atSea = sails ? targets.stream().filter(flags::contains).mapToInt(Integer::intValue).toArray() : new int[0];
+		// Sailed to: targets at sea, and blocked ones no walk can end beside, such as a rock or a wreck offshore. The
+		// boat stops with its hull beside them (over); one with no water there either is left a land target
+		this.atSea = sails ? targets.stream()
+			.filter(target -> flags.contains(target) || map.isBlocked(target) && !walkedTo.test(target))
+			.mapToInt(Integer::intValue).toArray() : new int[0];
 		this.transports = new QueryTransports(sailing.fleet().aboard() != null);
 		if (sails)
 		{

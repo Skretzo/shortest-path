@@ -286,9 +286,13 @@ public final class AStarPathfinder implements ActiveSearch
 		RoutingStatic staticData = routingStatic.get();
 		routingStaticNanos = System.nanoTime() - phaseStarted;
 		StartOverlay startOverlay = StartOverlay.of(staticData, collision, start);
-		SailingQuery sea = new SailingQuery(collision, sailing, start, targets.points());
-		goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination,
-			goalRule.apply(startOverlay)), targets, heldItems);
+		GoalRule rule = goalRule.apply(startOverlay);
+		// A blocked target a walk can't end beside, such as a rock offshore, is sailed to instead
+		SailingQuery sea = new SailingQuery(collision, sailing, start, targets.points(),
+			target -> rule.endsOnItself(target) || transportDestination.test(target)
+				|| !rule.fallbackTiles(target).isEmpty());
+		goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination, rule), targets,
+			heldItems);
 		phaseStarted = System.nanoTime();
 		AStarRoutingSession.Lookup<SiteGraph> graph = session.graph(staticData, account);
 		graphPrepareNanos = System.nanoTime() - phaseStarted;
