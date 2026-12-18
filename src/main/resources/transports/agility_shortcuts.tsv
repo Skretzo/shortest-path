@@ -942,3 +942,6 @@
 2805 9577 3	2805 9570 3	Jump-on Pillar 3578	1 Agility				9	
 2805 9582 3	2805 9587 3	Swing-on Rope swing 3566	1 Agility				4	
 2805 9587 3	2805 9582 3	Swing-on Rope swing 3566	1 Agility				4	
+# Grimstone Dungeon: uneven stone ledges to the frost dragons								
+2902 10454 0	2902 10456 0	Climb Uneven stone ledges 60120	83 Agility					
+2902 10456 0	2902 10454 0	Climb Uneven stone ledges 60120	83 Agility					

@@ -7127,6 +7127,9 @@
 # Grimstone Dungeon									
 2911 4067 0	2887 10481 0	Enter Cave entrance 60117						2	
 2887 10481 0	2911 4067 0	Exit Cave exit 60118						2	
+# Large stone ledges up to the frost dragons (no requirement)									
+2896 10480 0	2896 10478 0	Climb Large stone ledges 60119							
+2896 10478 0	2896 10480 0	Climb Large stone ledges 60119							
 									
 # Smoke Devil Dungeon									
 2412 3060 0	2404 9415 0	Enter Smoky cave 30176							
