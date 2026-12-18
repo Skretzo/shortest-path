@@ -1160,6 +1160,25 @@
 									
 # Digsite									
 3383 3418 0	3405 9803 0	Operate Winch 48918				14862>11		2	
+# Digsite: Level 2 digs winch (rope used on it each time) and Private dig winch; The Dig Site finished stands in for the invitation and the cleared rubble									
+3352 3416 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3353 3416 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3351 3417 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3354 3417 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3352 3418 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3353 3418 0	3369 9763 0	Operate Winch 2350	10 Agility	954=1	The Dig Site				
+3352 9817 0	3370 3427 0	Climb-up Rope 2352							
+3353 9816 0	3370 3427 0	Climb-up Rope 2352							
+3351 9816 0	3370 3427 0	Climb-up Rope 2352							
+3370 3427 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3371 3428 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3369 3428 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3370 3430 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3371 3429 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3369 3429 0	3352 9817 0	Operate Winch 2351	10 Agility		The Dig Site			2	
+3369 9763 0	3354 3417 0	Climb-up Rope 2353							
+3370 9762 0	3354 3417 0	Climb-up Rope 2353							
+3368 9762 0	3354 3417 0	Climb-up Rope 2353							
 3405 9803 0	3383 3418 0	Climb-up Rope 48919						3	
 3412 9813 0	2784 6427 0	Enter Crevice 49510				14862>19		2	
 3411 9813 0	2783 6427 0	Enter Crevice 49510				14862>19		3	
