@@ -174,6 +174,21 @@
 4053 4568 0	4127 5508 0	Crawl-through Opening 62542			While Guthix Sleeps			2	
 4127 5508 0	4053 4568 0	Enter Opening 63009			While Guthix Sleeps				
 									
+# Sourhog Cave (A Porcine of Interest): the strange hole can be climbed down once roped (PORCINE > 10)									
+3150 3349 0	3158 9713 0	Climb-down Strange hole 40341				10582>10			
+3151 3349 0	3158 9713 0	Climb-down Strange hole 40341				10582>10			
+3157 9713 0	3149 3348 0	Climb-up Rope 40330						2	
+3158 9713 0	3149 3348 0	Climb-up Rope 40330						2	
+3156 9715 0	3149 3348 0	Climb-up Rope 40330						2	
+3159 9714 0	3149 3348 0	Climb-up Rope 40330						2	
+3159 9715 0	3149 3348 0	Climb-up Rope 40330						2	
+3157 9716 0	3149 3348 0	Climb-up Rope 40330						2	
+3158 9716 0	3149 3348 0	Climb-up Rope 40330						2	
+# Sourhog Cave blockage									
+3156 9705 0	3156 9703 0	Climb-over Blockage 40331							
+3157 9705 0	3157 9703 0	Climb-over Blockage 40331							
+3156 9703 0	3156 9705 0	Climb-over Blockage 40331							
+3157 9703 0	3157 9705 0	Climb-over Blockage 40331							
 # Farm between Lumbridge and Draynor									
 3197 3278 0	3197 3275 0	Climb-over Stile 12982						6	
 3197 3275 0	3197 3278 0	Climb-over Stile 12982						6	
