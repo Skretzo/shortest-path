@@ -5698,6 +5698,66 @@
 # Intermediate (65 Farming) and advanced (85 Farming) tier passages are enforced server-side only									
 # (no collision wall in the map) so they cannot be modelled as transport gates.									
 									
+# Karuulm Slayer Dungeon									
+# Mount Karuulm elevator down to the entrance chamber, and the cave exit back up									
+1311 3806 0	1312 10188 0	Activate Elevator 34359							
+1311 3808 0	1312 10188 0	Activate Elevator 34359							
+1311 10188 0	1311 3806 0	Exit Cave exit 34514							
+1312 10188 0	1311 3806 0	Exit Cave exit 34514							
+# Past the entrance chamber the floor burns: boots of stone, boots of brimstone or granite boots, or the elite Kourend & Kebos diary									
+# Rocks west to the wyrms									
+1303 10205 0	1301 10205 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1303 10205 0	1301 10205 0	Climb Rocks 34544				7928=1			
+1303 10206 0	1301 10206 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1303 10206 0	1301 10206 0	Climb Rocks 34544				7928=1			
+1301 10205 0	1303 10205 0	Climb Rocks 34544							
+1301 10206 0	1303 10206 0	Climb Rocks 34544							
+# Rocks north to the hydras									
+1311 10214 0	1311 10216 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1311 10214 0	1311 10216 0	Climb Rocks 34544				7928=1			
+1312 10214 0	1312 10216 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1312 10214 0	1312 10216 0	Climb Rocks 34544				7928=1			
+1311 10216 0	1311 10214 0	Climb Rocks 34544							
+1312 10216 0	1312 10214 0	Climb Rocks 34544							
+# Rocks east to the steps									
+1320 10205 0	1322 10205 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1320 10205 0	1322 10205 0	Climb Rocks 34544				7928=1			
+1320 10206 0	1322 10206 0	Climb Rocks 34544		23037=1|22951=1|21643=1					
+1320 10206 0	1322 10206 0	Climb Rocks 34544				7928=1			
+1322 10205 0	1320 10205 0	Climb Rocks 34544							
+1322 10206 0	1320 10206 0	Climb Rocks 34544							
+# Rocks north to the Alchemical Hydra									
+1351 10250 0	1351 10252 0	Climb Rocks 34548							
+1352 10250 0	1352 10252 0	Climb Rocks 34548							
+1351 10252 0	1351 10250 0	Climb Rocks 34548							
+1352 10252 0	1352 10250 0	Climb Rocks 34548							
+# Lava gaps: jump straight across, south-west (wyrms) and north (hydras); both checked in game									
+1269 10170 0	1269 10175 0	Jump Lava gap 34515							
+1269 10175 0	1269 10170 0	Jump Lava gap 34515							
+1270 10170 0	1270 10175 0	Jump Lava gap 34515							
+1270 10175 0	1270 10170 0	Jump Lava gap 34515							
+1271 10170 0	1271 10175 0	Jump Lava gap 34515							
+1271 10175 0	1271 10170 0	Jump Lava gap 34515							
+1272 10170 0	1272 10175 0	Jump Lava gap 34515							
+1272 10175 0	1272 10170 0	Jump Lava gap 34515							
+1307 10252 0	1307 10257 0	Jump Lava gap 34515							
+1307 10257 0	1307 10252 0	Jump Lava gap 34515							
+1308 10252 0	1308 10257 0	Jump Lava gap 34515							
+1308 10257 0	1308 10252 0	Jump Lava gap 34515							
+1309 10252 0	1309 10257 0	Jump Lava gap 34515							
+1309 10257 0	1309 10252 0	Jump Lava gap 34515							
+1310 10252 0	1310 10257 0	Jump Lava gap 34515							
+1310 10257 0	1310 10252 0	Jump Lava gap 34515							
+# Steps between the lower, middle and upper levels									
+1329 10205 0	1334 10205 1	Climb Steps 34530							
+1329 10206 0	1334 10206 1	Climb Steps 34530							
+1334 10205 1	1329 10205 0	Climb Steps 34531							
+1334 10206 1	1329 10206 0	Climb Steps 34531							
+1313 10188 1	1318 10188 2	Climb Steps 34530							
+1313 10189 1	1318 10189 2	Climb Steps 34530							
+1318 10188 2	1313 10188 1	Climb Steps 34531							
+1318 10189 2	1313 10189 1	Climb Steps 34531							
+									
 # Crabclaw Caves									
 1646 9848 0	1643 3450 0	Climb Sand pile 31691				6027>6		2	
 1647 9848 0	1643 3450 0	Climb Sand pile 31691				6027>6		2	

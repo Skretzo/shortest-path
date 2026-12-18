@@ -167,6 +167,13 @@
 1609 10061 0	1613 10070 0	Jump-to Stone 28893	28 Agility					
 1324 3777 0	1324 3785 0	Climb Rocks 34397	29 Agility				8	
 1324 3785 0	1324 3777 0	Climb Rocks 34397	29 Agility				8	
+# Karuulm Slayer Dungeon: mysterious pipe from the entrance chamber to outside the Alchemical Hydra; leaving the chamber needs boots of stone, boots of brimstone, granite boots or the elite Kourend & Kebos diary								
+1315 10214 0	1346 10232 0	Enter Mysterious pipe 34655	88 Agility	23037=1|22951=1|21643=1			5	
+1315 10214 0	1346 10232 0	Enter Mysterious pipe 34655	88 Agility		7928=1		5	
+1316 10213 0	1346 10232 0	Enter Mysterious pipe 34655	88 Agility	23037=1|22951=1|21643=1			5	
+1316 10213 0	1346 10232 0	Enter Mysterious pipe 34655	88 Agility		7928=1		5	
+1346 10232 0	1315 10214 0	Enter Mysterious pipe 34655	88 Agility				5	
+1345 10231 0	1315 10214 0	Enter Mysterious pipe 34655	88 Agility				5	
 # Agility Pyramid: ascent and exit								
 # shortcut: uncaptured obstacle durations are estimates, replace after timed captures.								
 3355 2830 0	3355 2833 1	Climb-up Stairs 10857	30 Agility				2	
