@@ -5252,6 +5252,17 @@
 2118 3895 0	2118 3893 1	Climb Ladder 16960						2	
 2101 3918 0	2631 3678 0	Teleport Return Orb 29712				4494=1;4534=1		5	
 									
+# Zanaris - Evil Chicken's Lair: a raw chicken on the Chicken Shrine, from talking to the Wise Old Man in Freeing Sir Amik Varze (CHICKENQUEST_WOM_WARNING) or with the subquest done; the portal leads back									
+2453 4476 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1	Recipe for Disaster - Sir Amik Varze				
+2453 4476 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1		1919>0			
+2454 4477 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1	Recipe for Disaster - Sir Amik Varze				
+2454 4477 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1		1919>0			
+2452 4477 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1	Recipe for Disaster - Sir Amik Varze				
+2452 4477 0	2461 4356 0	Use Raw chicken -> Chicken Shrine 12093		2138=1		1919>0			
+2460 4356 0	2453 4476 0	Use Portal 12260							
+2461 4356 0	2453 4476 0	Use Portal 12260							
+2462 4356 0	2453 4476 0	Use Portal 12260							
+2463 4356 0	2453 4476 0	Use Portal 12260							
 # Zanaris									
 2469 4438 0	2470 4438 0	Open Magic door 12045		1601=1				1	
 2470 4438 0	2469 4438 0	Open Magic door 12045						1	
