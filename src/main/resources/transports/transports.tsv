@@ -7241,8 +7241,9 @@
 # Minotaurs' Rest - Here be minotaurs									
 1933 9519 0	1966 3097 0	Exit Opening 60174						2	
 1966 3097 0	1933 9519 0	Enter Cave entrance 60173						2	
-# Charred Island - Charred Dungeon									
+# Charred Island - Charred Dungeon. A rope spawns on the island, but item spawns aren't modelled yet, so the untied row needs a rope carried									
 2637 2414 0	2683 8877 0	Climb-down Dark hole 60073				19537=1		2	
+2637 2414 0	2683 8877 0	Climb-down Dark hole 60073		954=1		19537=0		2	
 2683 8877 0	2637 2414 0	Climb-up Rope 60076						2	
 # Ourania Cave (ZMI)									
 2453 3231 0	3015 5629 0	Climb Ladder 29635						2	
