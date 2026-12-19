@@ -7643,6 +7643,34 @@
 1622 9563 0	1622 3164 0	Climb-up Ladder 52622						1	
 1614 9575 0	1613 3175 0	Climb-up Ladder 52624						2	
 									
+# Arceuus: house near 1687 3713									
+1692 3714 0	1685 3714 1	Climb Stairs 27853						2	
+1685 3714 1	1692 3714 0	Climb Stairs 27855						2	
+1692 3715 0	1685 3715 1	Climb Stairs 27853						2	
+1685 3715 1	1692 3715 0	Climb Stairs 27855						2	
+1692 3716 0	1685 3716 1	Climb Stairs 27854						2	
+1685 3716 1	1692 3716 0	Climb Stairs 27856						2	
+1692 3717 0	1685 3717 1	Climb Stairs 27854						2	
+1685 3717 1	1692 3717 0	Climb Stairs 27856						2	
+1685 3722 1	1685 3730 2	Climb Stairs 27851						2	
+1685 3730 2	1685 3723 1	Climb Stairs 27852						2	
+1699 3715 1	1699 3722 2	Climb Stairs 27851						2	
+1699 3722 2	1699 3715 1	Climb Stairs 27852						2	
+									
+# Arceuus: house first floor near 1632 3740									
+1628 3745 0	1628 3738 1	Climb Stairs 27854						2	
+1629 3745 0	1629 3738 1	Climb Stairs 27854						2	
+1630 3745 0	1630 3738 1	Climb Stairs 27853						2	
+1631 3745 0	1631 3738 1	Climb Stairs 27853						2	
+1628 3738 1	1628 3745 0	Climb Stairs 27856						2	
+1629 3738 1	1629 3745 0	Climb Stairs 27856						2	
+1630 3738 1	1630 3745 0	Climb Stairs 27855						2	
+1631 3738 1	1631 3745 0	Climb Stairs 27855						2	
+									
+# Arceuus: house first floor near 1720 3719									
+1721 3724 0	1721 3717 1	Climb Stairs 27851						2	
+1721 3717 1	1721 3724 0	Climb Stairs 27852						2	
+									
 # Wilderness God Wars Dungeon: the cave to the plane 3 cavern, and the crevice past the jutting wall down to the main dungeon									
 3017 3740 0	3065 10159 3	Enter Cave 26766							
 3018 3740 0	3065 10159 3	Enter Cave 26766							
