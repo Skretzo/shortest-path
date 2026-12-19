@@ -7640,3 +7640,9 @@
 2310 2919 0	2167 9308 0	Enter Cave 40736						3	
 2167 9308 0	2310 2919 0	Exit Opening 40737						3	
 									
+# Crash Site Cavern: the fence opening north-west of the Grand Tree leads to the crash site, and its cavern entrance to the demonic gorilla cavern									
+2435 3519 0	1987 5568 0	Pass-through Opening 28807			Monkey Madness II				
+1987 5568 0	2435 3519 0	Pass-through Opening 28807							
+2026 5611 0	2128 5647 0	Enter Cavern entrance 28686							
+2128 5647 0	2026 5611 0	Climb-up Rope 28687						3	
+									
