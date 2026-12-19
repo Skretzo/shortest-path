@@ -7624,3 +7624,15 @@
 ## Chapel back door 2									
 2581 7842 0	2581 7841 0	Open Door 61847				15591=1		1	
 2581 7841 0	2581 7842 0	Open Door 61847				15591=1		1	
+									
+# Wilderness God Wars Dungeon: the cave to the plane 3 cavern, and the crevice past the jutting wall down to the main dungeon									
+3017 3740 0	3065 10159 3	Enter Cave 26766							
+3018 3740 0	3065 10159 3	Enter Cave 26766							
+3065 10159 3	3017 3740 0	Use Crevice 26767							
+3066 10143 3	3062 10130 0	Use Crevice 26767							
+3062 10130 0	3066 10143 3	Use Crevice 26769							
+3050 10165 3	3034 10158 0	Use Crevice 26767						1	
+3034 10158 0	3050 10165 3	Use Crevice 26769						1	
+3055 10165 3	3052 10165 3	Move Boulder 6621	60 Strength						
+3052 10165 3	3055 10165 3	Move Boulder 6621	60 Strength						
+									
