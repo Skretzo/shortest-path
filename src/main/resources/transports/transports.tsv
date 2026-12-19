@@ -5754,6 +5754,16 @@
 # Intermediate (65 Farming) and advanced (85 Farming) tier passages are enforced server-side only									
 # (no collision wall in the map) so they cannot be modelled as transport gates.									
 									
+# The Forsaken Tower									
+1382 3824 0	1382 10228 0	Climb-down Ladder 33483						2	
+1382 10228 0	1382 3824 0	Climb-up Ladder 33484						3	
+1385 3824 0	1387 3826 1	Climb-up Staircase 33549						1	
+1386 3826 1	1386 3823 0	Climb-down Staircase 33551						1	
+1378 3823 0	1377 3826 1	Climb-up Staircase 33550						1	
+1377 3826 1	1378 3823 0	Climb-down Staircase 33552						1	
+1382 3828 1	1382 3826 2	Climb-up Ladder 33486						2	
+1382 3826 2	1382 3828 1	Climb-down Ladder 33485						2	
+									
 # Karuulm Slayer Dungeon									
 # Mount Karuulm elevator down to the entrance chamber, and the cave exit back up									
 1311 3806 0	1312 10188 0	Activate Elevator 34359							
