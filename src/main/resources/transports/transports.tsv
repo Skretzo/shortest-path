@@ -7636,3 +7636,7 @@
 3055 10165 3	3052 10165 3	Move Boulder 6621	60 Strength						
 3052 10165 3	3055 10165 3	Move Boulder 6621	60 Strength						
 									
+# Isle of Souls Dungeon: the cave in the east of the island, and the opening back out									
+2310 2919 0	2167 9308 0	Enter Cave 40736						3	
+2167 9308 0	2310 2919 0	Exit Opening 40737						3	
+									
