@@ -43,6 +43,7 @@ import net.runelite.api.WorldView;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetInfo;
@@ -258,6 +259,7 @@ public class OverlayTranscriptTest
 				bind(PathScheduler.class).toInstance(scheduler);
 				bind(PathAnnotator.class).toInstance(annotator);
 				bind(ItemManager.class).toInstance(itemManager);
+				bind(SpriteManager.class).toInstance(spriteManager);
 				bind(WidgetGeometry.class).toInstance(geometry);
 			}
 		});
@@ -531,6 +533,35 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void transportsOnTheWayToTheBankShowTheBankIcon()
+	{
+		// A fairy ring on every step: two before the bank stop, then the bank visit, then two after
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(transport(
+			packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20), TransportType.FAIRY_RING, "Fairy ring")));
+		when(annotator.formatTransportDisplay(any())).thenReturn("Fairy ring");
+		when(spriteManager.getSprite(SpriteID.Mapfunction.BANK, 0))
+			.thenReturn(new BufferedImage(15, 15, BufferedImage.TYPE_INT_ARGB));
+		long withoutPickup = images();
+
+		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
+			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
+		when(annotator.itemStateRevision()).thenReturn(1);
+		assertEquals("one icon per label before the bank stop", 2, images() - withoutPickup);
+	}
+
+	private long images()
+	{
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
+		return transcript.stream().filter(line -> line.startsWith("drawImage")).count();
+	}
+
+	@Test
 	public void infoSailingDisembark()
 	{
 		SailingService live = SailingTestServices.forTesting();
@@ -540,7 +571,7 @@ public class OverlayTranscriptTest
 		live.refresh(source);
 		renderState = new PathRenderState(scheduler, live, settings);
 		// PathTileOverlay's ctor is public — no rebinding needed.
-		tileOverlay = new PathTileOverlay(client, itemManager, settings, renderState, scheduler, annotator, new shortestpath.presentation.RoutePlanner(annotator));
+		tileOverlay = new PathTileOverlay(client, itemManager, spriteManager, settings, renderState, scheduler, annotator, new shortestpath.presentation.RoutePlanner(annotator));
 
 		// A route that starts aboard: every step a point of the sailing leg
 		when(search.getPath()).thenReturn(defaultPath().stream()
