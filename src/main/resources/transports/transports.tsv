@@ -4855,6 +4855,100 @@
 2707 10206 0	2744 3830 1	Exit Cave 19764							
 2707 10204 0	2744 3830 1	Exit Cave 19764							
 									
+# Waterbirth Island Dungeon									
+# Island cave to sublevel 1, and the steps back up									
+2523 3740 0	2442 10146 0	Enter Cave entrance 8929							
+2442 10146 0	2523 3740 0	Climb Steps 8966							
+									
+# Sublevel 1: the three path doors open with a pet rock on one pressure pad and the player on the other; they open freely from the east									
+2490 10162 0	2492 10163 0	Open Door 8958		3695=1					
+2490 10164 0	2492 10163 0	Open Door 8958		3695=1					
+2492 10163 0	2490 10163 0	Open Door 8958							
+2490 10146 0	2492 10147 0	Open Door 8959		3695=1					
+2490 10148 0	2492 10147 0	Open Door 8959		3695=1					
+2492 10147 0	2490 10147 0	Open Door 8959							
+2490 10130 0	2492 10131 0	Open Door 8960		3695=1					
+2490 10132 0	2492 10131 0	Open Door 8960		3695=1					
+2492 10131 0	2490 10131 0	Open Door 8960							
+									
+# The door supports into the ladder room: a rune thrownaxe special on a neighbouring support knocks all three down									
+2545 10146 0	2545 10144 0	Attack Door-support 2250	40 Ranged	805=1					
+2542 10143 0	2544 10143 0	Attack Door-support 2250	40 Ranged	805=1					
+2545 10140 0	2545 10142 0	Attack Door-support 2250	40 Ranged	805=1					
+									
+# The paths and door props to the ladder room need a pet rock and a rune thrownaxe or a second player, so only the 85 Agility mountain top cave leads in									
+2544 3741 0	2545 10143 0	Enter Cave entrance 8930							
+2545 10143 0	2544 3741 0	Climb-up Iron ladder 10177						2	
+2545 10143 0	1799 4406 3	Climb-down Iron ladder 10177						2	
+1798 4407 3	2545 10143 0	Climb-up Ladder 10193						2	
+1798 4405 3	2545 10143 0	Climb-up Ladder 10193						2	
+									
+# Sublevels 2 to 5: each ladder lands on the tile past its partner									
+1890 4409 0	1890 4406 1	Climb-up Ladder 10216						2	
+1889 4408 0	1890 4406 1	Climb-up Ladder 10216						2	
+1957 4370 0	1957 4373 1	Climb-up Ladder 10217						2	
+1956 4371 0	1957 4373 1	Climb-up Ladder 10217						2	
+1798 4381 1	1796 4382 2	Climb-up Ladder 10206						2	
+1799 4382 1	1796 4382 2	Climb-up Ladder 10206						2	
+1799 4389 1	1799 4386 2	Climb-up Ladder 10203						2	
+1802 4368 1	1800 4369 2	Climb-up Ladder 10207						2	
+1803 4369 1	1800 4369 2	Climb-up Ladder 10207						2	
+1810 4393 1	1812 4394 2	Climb-up Ladder 10202						2	
+1809 4394 1	1812 4394 2	Climb-up Ladder 10202						2	
+1828 4362 1	1825 4362 2	Climb-up Ladder 10210						2	
+1850 4384 1	1850 4387 2	Climb-up Ladder 10224						2	
+1849 4385 1	1850 4387 2	Climb-up Ladder 10224						2	
+1863 4370 1	1863 4373 2	Climb-up Ladder 10211						2	
+1864 4371 1	1863 4373 2	Climb-up Ladder 10211						2	
+1864 4390 1	1864 4387 2	Climb-up Ladder 10214						2	
+1863 4389 1	1864 4387 2	Climb-up Ladder 10214						2	
+1890 4406 1	1890 4409 0	Climb-down Ladder 10215						2	
+1889 4407 1	1890 4409 0	Climb-down Ladder 10215						2	
+1932 4377 1	1932 4380 2	Climb-up Ladder 10226						2	
+1931 4378 1	1932 4380 2	Climb-up Ladder 10226						2	
+1957 4373 1	1957 4370 0	Climb-down Ladder 10218						2	
+1797 4381 2	1799 4382 1	Climb-down Ladder 10205						2	
+1796 4382 2	1799 4382 1	Climb-down Ladder 10205						2	
+1799 4386 2	1799 4389 1	Climb-down Ladder 10204						2	
+1801 4368 2	1803 4369 1	Climb-down Ladder 10208						2	
+1800 4369 2	1803 4369 1	Climb-down Ladder 10208						2	
+1810 4405 2	1807 4405 3	Climb-up Ladder 10196						2	
+1811 4393 2	1809 4394 1	Climb-down Ladder 10201						2	
+1812 4394 2	1809 4394 1	Climb-down Ladder 10201						2	
+1822 4404 2	1825 4404 3	Climb-up Ladder 10198						2	
+1824 4382 2	1824 4379 3	Climb-up Ladder 10219						2	
+1825 4362 2	1828 4362 1	Climb-down Ladder 10209						2	
+1834 4387 2	1834 4390 3	Climb-up Ladder 10200						2	
+1833 4388 2	1834 4390 3	Climb-up Ladder 10200						2	
+1838 4374 2	1838 4377 3	Climb-up Ladder 10222						2	
+1850 4387 2	1850 4384 1	Climb-down Ladder 10223						2	
+1849 4386 2	1850 4384 1	Climb-down Ladder 10223						2	
+1863 4373 2	1863 4370 1	Climb-down Ladder 10212						2	
+1864 4387 2	1864 4390 1	Climb-down Ladder 10213						2	
+1932 4380 2	1932 4377 1	Climb-down Ladder 10225						2	
+1931 4379 2	1932 4377 1	Climb-down Ladder 10225						2	
+1961 4392 2	1961 4393 3	Climb-up Ladder 10228						2	
+1960 4391 2	1961 4393 3	Climb-up Ladder 10228						2	
+1807 4405 3	1810 4405 2	Climb-down Ladder 10195						2	
+1824 4379 3	1824 4382 2	Climb-down Ladder 10220						2	
+1825 4404 3	1822 4404 2	Climb-down Ladder 10197						2	
+1834 4390 3	1834 4387 2	Climb-down Ladder 10199						2	
+1838 4377 3	1838 4374 2	Climb-down Ladder 10221						2	
+									
+# The rock lobster rooms past the Kings' ladder end at a ladder up to the Lighthouse dungeon, after Horror from the Deep									
+1975 4407 3	2510 10019 0	Climb-up Ladder 10194			Horror from the Deep			2	
+1974 4408 3	2510 10019 0	Climb-up Ladder 10194			Horror from the Deep			2	
+									
+# Kings' ladder to the Dagannoth Kings (standard lair), and back up									
+1911 4366 0	2899 4450 0	Standard Kings' ladder 3831						2	
+1910 4367 0	2899 4450 0	Standard Kings' ladder 3831						2	
+2899 4450 0	1912 4367 0	Climb-up Kings' ladder 10229						2	
+2900 4449 0	1912 4367 0	Climb-up Kings' ladder 10229						2	
+									
+# The root beside the Kings' ladder to the small area with the crack for peeking into the lair									
+1918 4367 0	1918 4365 0	Step-over Root 30170							
+1918 4365 0	1918 4367 0	Step-over Root 30170							
+									
 # Keldagrim									
 2730 3714 0	2773 10162 0	Enter Tunnel 5008							
 2773 10162 0	2730 3713 0	Enter Tunnel 5014							

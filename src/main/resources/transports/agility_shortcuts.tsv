@@ -945,3 +945,7 @@
 # Grimstone Dungeon: uneven stone ledges to the frost dragons								
 2902 10454 0	2902 10456 0	Climb Uneven stone ledges 60120	83 Agility					
 2902 10456 0	2902 10454 0	Climb Uneven stone ledges 60120	83 Agility					
+								
+## Waterbirth Island Dungeon: one-way crevice to the chamber before the Kings' ladder, 81 Agility								
+1852 4406 3	1862 4406 1	Squeeze-Through Crevice 53258	81 Agility					
+								
