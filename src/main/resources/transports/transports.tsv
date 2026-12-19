@@ -5138,6 +5138,12 @@
 # Fishing guild entrance									
 2611 3393 0	2611 3394 0	Open Door 20925	68 Fishing					1	
 2611 3394 0	2611 3393 0	Open Door 20925						1	
+# Fishing Guild minnow platform: Kylie Minnow's row boat needs 82 Fishing, Fishing Contest and the full angler's outfit. The 82 Fishing must be the base level (boosts don't count), which isn't modelled yet									
+2599 3425 0	2614 3440 0	Travel to platform Row boat 30376	82 Fishing	13258=1|25592=1&13259=1|25594=1&13260=1|25596=1&13261=1|25598=1	Fishing Contest				
+2600 3425 0	2614 3440 0	Travel to platform Row boat 30376	82 Fishing	13258=1|25592=1&13259=1|25594=1&13260=1|25596=1&13261=1|25598=1	Fishing Contest				
+2601 3425 0	2614 3440 0	Travel to platform Row boat 30376	82 Fishing	13258=1|25592=1&13259=1|25594=1&13260=1|25596=1&13261=1|25598=1	Fishing Contest				
+2614 3440 0	2600 3425 0	Leave platform Row boat 30377							
+2615 3440 0	2600 3425 0	Leave platform Row boat 30377							
 2630 3385 0	2630 3385 1	Climb-up Ladder 16683						2	
 2630 3385 1	2630 3385 0	Climb-down Ladder 16684						2	
 2631 3386 0	2631 3386 1	Climb-up Ladder 16683						2	
