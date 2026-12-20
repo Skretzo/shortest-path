@@ -145,7 +145,40 @@ public class SplitFlagMap
 			throw new UncheckedIOException(e);
 		}
 
+		if (RUNTIME_LAYER.equals(layerPrefix)) openWildernessDitch(compressedRegions);
 		return new SplitFlagMap(compressedRegions, layers);
+	}
+
+	// The x runs along y 3520-3523 where the Wilderness Ditch can be jumped
+	private static final int[][] WILDERNESS_DITCH_RUNS = {{2946, 2991}, {3042, 3122}, {3136, 3326}, {3329, 3340}};
+
+	/**
+	 * The Wilderness Ditch can be jumped anywhere along it, so it is walked like a door rather than
+	 * crossed by hundreds of transports. Only the moves across it open: its sides stay shut, which
+	 * also keeps diagonal moves out, so routes cross it straight as the jump does.
+	 */
+	private static void openWildernessDitch(Map<Integer, byte[]> regions)
+	{
+		for (int[] run : WILDERNESS_DITCH_RUNS)
+		{
+			for (int x = run[0]; x <= run[1]; x++)
+			{
+				for (int y = 3520; y <= 3522; y++) openWalkingEdge(regions, x, y, FLAG_NORTH);
+			}
+		}
+		// The short north-south stretch west of Edgeville, jumped east-west
+		for (int y = 3530; y <= 3533; y++)
+		{
+			for (int x = 2995; x <= 2997; x++) openWalkingEdge(regions, x, y, FLAG_EAST);
+		}
+	}
+
+	private static void openWalkingEdge(Map<Integer, byte[]> regions, int x, int y, int flag)
+	{
+		byte[] region = regions.get(packPosition(x / REGION_SIZE, y / REGION_SIZE));
+		int bit = ((y & REGION_MASK) * REGION_SIZE + (x & REGION_MASK)) * FLAG_COUNT + flag;
+		if (region == null || bit / Byte.SIZE >= region.length) throw new IllegalStateException("no collision data at " + x + "," + y);
+		region[bit / Byte.SIZE] |= (byte) (1 << (bit % Byte.SIZE));
 	}
 
 	/**
