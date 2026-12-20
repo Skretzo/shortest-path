@@ -4847,6 +4847,100 @@
 2707 10206 0	2744 3830 1	Exit Cave 19764							
 2707 10204 0	2744 3830 1	Exit Cave 19764							
 									
+# Waterbirth Island Dungeon									
+# Island cave to sublevel 1, and the steps back up									
+2523 3740 0	2442 10146 0	Enter Cave entrance 8929							
+2442 10146 0	2523 3740 0	Climb Steps 8966							
+									
+# Sublevel 1: the three path doors open with a pet rock on one pressure pad and the player on the other; they open freely from the east									
+2490 10162 0	2492 10163 0	Open Door 8958		3695=1					
+2490 10164 0	2492 10163 0	Open Door 8958		3695=1					
+2492 10163 0	2490 10163 0	Open Door 8958							
+2490 10146 0	2492 10147 0	Open Door 8959		3695=1					
+2490 10148 0	2492 10147 0	Open Door 8959		3695=1					
+2492 10147 0	2490 10147 0	Open Door 8959							
+2490 10130 0	2492 10131 0	Open Door 8960		3695=1					
+2490 10132 0	2492 10131 0	Open Door 8960		3695=1					
+2492 10131 0	2490 10131 0	Open Door 8960							
+									
+# The door supports into the ladder room: a rune thrownaxe special on a neighbouring support knocks all three down									
+2545 10146 0	2545 10144 0	Attack Door-support 2250	40 Ranged	805=1					
+2542 10143 0	2544 10143 0	Attack Door-support 2250	40 Ranged	805=1					
+2545 10140 0	2545 10142 0	Attack Door-support 2250	40 Ranged	805=1					
+									
+# The paths and door props to the ladder room need a pet rock and a rune thrownaxe or a second player, so only the 85 Agility mountain top cave leads in									
+2544 3741 0	2545 10143 0	Enter Cave entrance 8930							
+2545 10143 0	2544 3741 0	Climb-up Iron ladder 10177						2	
+2545 10143 0	1799 4406 3	Climb-down Iron ladder 10177						2	
+1798 4407 3	2545 10143 0	Climb-up Ladder 10193						2	
+1798 4405 3	2545 10143 0	Climb-up Ladder 10193						2	
+									
+# Sublevels 2 to 5: each ladder lands on the tile past its partner									
+1890 4409 0	1890 4406 1	Climb-up Ladder 10216						2	
+1889 4408 0	1890 4406 1	Climb-up Ladder 10216						2	
+1957 4370 0	1957 4373 1	Climb-up Ladder 10217						2	
+1956 4371 0	1957 4373 1	Climb-up Ladder 10217						2	
+1798 4381 1	1796 4382 2	Climb-up Ladder 10206						2	
+1799 4382 1	1796 4382 2	Climb-up Ladder 10206						2	
+1799 4389 1	1799 4386 2	Climb-up Ladder 10203						2	
+1802 4368 1	1800 4369 2	Climb-up Ladder 10207						2	
+1803 4369 1	1800 4369 2	Climb-up Ladder 10207						2	
+1810 4393 1	1812 4394 2	Climb-up Ladder 10202						2	
+1809 4394 1	1812 4394 2	Climb-up Ladder 10202						2	
+1828 4362 1	1825 4362 2	Climb-up Ladder 10210						2	
+1850 4384 1	1850 4387 2	Climb-up Ladder 10224						2	
+1849 4385 1	1850 4387 2	Climb-up Ladder 10224						2	
+1863 4370 1	1863 4373 2	Climb-up Ladder 10211						2	
+1864 4371 1	1863 4373 2	Climb-up Ladder 10211						2	
+1864 4390 1	1864 4387 2	Climb-up Ladder 10214						2	
+1863 4389 1	1864 4387 2	Climb-up Ladder 10214						2	
+1890 4406 1	1890 4409 0	Climb-down Ladder 10215						2	
+1889 4407 1	1890 4409 0	Climb-down Ladder 10215						2	
+1932 4377 1	1932 4380 2	Climb-up Ladder 10226						2	
+1931 4378 1	1932 4380 2	Climb-up Ladder 10226						2	
+1957 4373 1	1957 4370 0	Climb-down Ladder 10218						2	
+1797 4381 2	1799 4382 1	Climb-down Ladder 10205						2	
+1796 4382 2	1799 4382 1	Climb-down Ladder 10205						2	
+1799 4386 2	1799 4389 1	Climb-down Ladder 10204						2	
+1801 4368 2	1803 4369 1	Climb-down Ladder 10208						2	
+1800 4369 2	1803 4369 1	Climb-down Ladder 10208						2	
+1810 4405 2	1807 4405 3	Climb-up Ladder 10196						2	
+1811 4393 2	1809 4394 1	Climb-down Ladder 10201						2	
+1812 4394 2	1809 4394 1	Climb-down Ladder 10201						2	
+1822 4404 2	1825 4404 3	Climb-up Ladder 10198						2	
+1824 4382 2	1824 4379 3	Climb-up Ladder 10219						2	
+1825 4362 2	1828 4362 1	Climb-down Ladder 10209						2	
+1834 4387 2	1834 4390 3	Climb-up Ladder 10200						2	
+1833 4388 2	1834 4390 3	Climb-up Ladder 10200						2	
+1838 4374 2	1838 4377 3	Climb-up Ladder 10222						2	
+1850 4387 2	1850 4384 1	Climb-down Ladder 10223						2	
+1849 4386 2	1850 4384 1	Climb-down Ladder 10223						2	
+1863 4373 2	1863 4370 1	Climb-down Ladder 10212						2	
+1864 4387 2	1864 4390 1	Climb-down Ladder 10213						2	
+1932 4380 2	1932 4377 1	Climb-down Ladder 10225						2	
+1931 4379 2	1932 4377 1	Climb-down Ladder 10225						2	
+1961 4392 2	1961 4393 3	Climb-up Ladder 10228						2	
+1960 4391 2	1961 4393 3	Climb-up Ladder 10228						2	
+1807 4405 3	1810 4405 2	Climb-down Ladder 10195						2	
+1824 4379 3	1824 4382 2	Climb-down Ladder 10220						2	
+1825 4404 3	1822 4404 2	Climb-down Ladder 10197						2	
+1834 4390 3	1834 4387 2	Climb-down Ladder 10199						2	
+1838 4377 3	1838 4374 2	Climb-down Ladder 10221						2	
+									
+# The rock lobster rooms past the Kings' ladder end at a ladder up to the Lighthouse dungeon, after Horror from the Deep									
+1975 4407 3	2510 10019 0	Climb-up Ladder 10194			Horror from the Deep			2	
+1974 4408 3	2510 10019 0	Climb-up Ladder 10194			Horror from the Deep			2	
+									
+# Kings' ladder to the Dagannoth Kings (standard lair), and back up									
+1911 4366 0	2899 4450 0	Standard Kings' ladder 3831						2	
+1910 4367 0	2899 4450 0	Standard Kings' ladder 3831						2	
+2899 4450 0	1912 4367 0	Climb-up Kings' ladder 10229						2	
+2900 4449 0	1912 4367 0	Climb-up Kings' ladder 10229						2	
+									
+# The root beside the Kings' ladder to the small area with the crack for peeking into the lair									
+1918 4367 0	1918 4365 0	Step-over Root 30170							
+1918 4365 0	1918 4367 0	Step-over Root 30170							
+									
 # Keldagrim									
 2730 3714 0	2773 10162 0	Enter Tunnel 5008							
 2773 10162 0	2730 3713 0	Enter Tunnel 5014							
@@ -7532,3 +7626,76 @@
 ## Chapel back door 2									
 2581 7842 0	2581 7841 0	Open Door 61847				15591=1		1	
 2581 7841 0	2581 7842 0	Open Door 61847				15591=1		1	
+									
+# Civitas illa Fortis: Knights of Varlamore building, first to second floor									
+1671 3167 1	1671 3171 2	Climb-up Staircase 52626						1	
+1671 3171 2	1671 3167 1	Climb-down Staircase 52627						1	
+1689 3167 1	1689 3171 2	Climb-up Staircase 52626						1	
+1689 3171 2	1689 3167 1	Climb-down Staircase 52627						1	
+									
+# Aldarin: Villa Lucens cellar									
+1450 2938 0	1446 9338 0	Enter Cellar entrance 55047							
+1450 2939 0	1446 9338 0	Enter Cellar entrance 55047							
+1446 9338 0	1450 2938 0	Climb-up Stairs 54716							
+1446 9339 0	1450 2938 0	Climb-up Stairs 54716							
+									
+# Civitas illa Fortis: thieves' underground									
+1622 3164 0	1622 9563 0	Climb-down Ladder 52623						2	
+1613 3175 0	1614 9575 0	Climb-down Ladder 52625						2	
+1622 9563 0	1622 3164 0	Climb-up Ladder 52622						1	
+1614 9575 0	1613 3175 0	Climb-up Ladder 52624						2	
+									
+# Arceuus: house near 1687 3713									
+1692 3714 0	1685 3714 1	Climb Stairs 27853						2	
+1685 3714 1	1692 3714 0	Climb Stairs 27855						2	
+1692 3715 0	1685 3715 1	Climb Stairs 27853						2	
+1685 3715 1	1692 3715 0	Climb Stairs 27855						2	
+1692 3716 0	1685 3716 1	Climb Stairs 27854						2	
+1685 3716 1	1692 3716 0	Climb Stairs 27856						2	
+1692 3717 0	1685 3717 1	Climb Stairs 27854						2	
+1685 3717 1	1692 3717 0	Climb Stairs 27856						2	
+1685 3722 1	1685 3730 2	Climb Stairs 27851						2	
+1685 3730 2	1685 3723 1	Climb Stairs 27852						2	
+1699 3715 1	1699 3722 2	Climb Stairs 27851						2	
+1699 3722 2	1699 3715 1	Climb Stairs 27852						2	
+									
+# Arceuus: house first floor near 1632 3740									
+1628 3745 0	1628 3738 1	Climb Stairs 27854						2	
+1629 3745 0	1629 3738 1	Climb Stairs 27854						2	
+1630 3745 0	1630 3738 1	Climb Stairs 27853						2	
+1631 3745 0	1631 3738 1	Climb Stairs 27853						2	
+1628 3738 1	1628 3745 0	Climb Stairs 27856						2	
+1629 3738 1	1629 3745 0	Climb Stairs 27856						2	
+1630 3738 1	1630 3745 0	Climb Stairs 27855						2	
+1631 3738 1	1631 3745 0	Climb Stairs 27855						2	
+									
+# Arceuus: house first floor near 1720 3719									
+1721 3724 0	1721 3717 1	Climb Stairs 27851						2	
+1721 3717 1	1721 3724 0	Climb Stairs 27852						2	
+									
+# Wilderness God Wars Dungeon: the cave to the plane 3 cavern, and the crevice past the jutting wall down to the main dungeon									
+3017 3740 0	3065 10159 3	Enter Cave 26766							
+3018 3740 0	3065 10159 3	Enter Cave 26766							
+3065 10159 3	3017 3740 0	Use Crevice 26767							
+3066 10143 3	3062 10130 0	Use Crevice 26767							
+3062 10130 0	3066 10143 3	Use Crevice 26769							
+3050 10165 3	3034 10158 0	Use Crevice 26767						1	
+3034 10158 0	3050 10165 3	Use Crevice 26769						1	
+3055 10165 3	3052 10165 3	Move Boulder 6621	60 Strength						
+3052 10165 3	3055 10165 3	Move Boulder 6621	60 Strength						
+									
+# Isle of Souls Dungeon: the cave in the east of the island, and the opening back out									
+2310 2919 0	2167 9308 0	Enter Cave 40736						3	
+2167 9308 0	2310 2919 0	Exit Opening 40737						3	
+									
+# Fossil Island Wyvern Cave (north): Weve only lets players on a Slayer task attack the wyverns; anyone can enter									
+3746 3779 0	3604 10231 0	Enter Cave Entrance 30869							
+3603 10231 0	3746 3779 0	Exit Cave Exit 30878							
+3604 10231 0	3746 3779 0	Exit Cave Exit 30878							
+									
+# Crash Site Cavern: the fence opening north-west of the Grand Tree leads to the crash site, and its cavern entrance to the demonic gorilla cavern									
+2435 3519 0	1987 5568 0	Pass-through Opening 28807			Monkey Madness II				
+1987 5568 0	2435 3519 0	Pass-through Opening 28807							
+2026 5611 0	2128 5647 0	Enter Cavern entrance 28686							
+2128 5647 0	2026 5611 0	Climb-up Rope 28687						3	
+									
