@@ -213,12 +213,12 @@ public class SettingsTest
 	public void aSettingReadBeforeTheMoveReturnsTheMovedValueAfterIt()
 	{
 		Settings stored = profileSettings();
-		profile.put("useTeleportationItems", "INVENTORY_AND_BANK");
-		assertEquals(TeleportItemFilter.NONE, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		profile.put("useTeleportationItems", "INVENTORY");
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 
 		stored.loadFromProfile();
 
-		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.NONE, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 	}
 
 	@Test
