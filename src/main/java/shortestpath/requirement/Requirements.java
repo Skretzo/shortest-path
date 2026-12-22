@@ -312,7 +312,7 @@ public final class Requirements
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
 		// selects the item pool at the itemRequirement gate below.
-		return policy.teleportationItemPolicy().allows(transport.isConsumable())
+		return policy.teleportItems().allows(transport.isConsumable())
 			? RejectionReason.NONE
 			: RejectionReason.TELEPORT_MODE;
 	}

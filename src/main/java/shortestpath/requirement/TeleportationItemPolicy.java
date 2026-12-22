@@ -16,8 +16,7 @@ public class TeleportationItemPolicy
 	public static final TeleportationItemPolicy NONE =
 		new TeleportationItemPolicy(TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
 
-	TeleportItemFilter inventory;
-	TeleportItemFilter bank;
+	TeleportItemFilter inventory, bank;
 	boolean unowned;
 
 	/** Whether either source may supply an item teleport of this kind. */

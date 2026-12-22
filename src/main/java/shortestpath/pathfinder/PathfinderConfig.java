@@ -61,7 +61,7 @@ public class PathfinderConfig
 	private final Set<TransportType> enabledTypes = EnumSet.noneOf(TransportType.class);
 	/** Each transport type's cost setting by ordinal, read each refresh. */
 	private final int[] typeCosts = new int[TransportType.values().length];
-	private volatile TeleportationItemPolicy teleportationItemPolicy = TeleportationItemPolicy.NONE;
+	private volatile TeleportationItemPolicy teleportItems = TeleportationItemPolicy.NONE;
 	private Map<Integer, Integer> varbitValues = new HashMap<>();
 	private Map<Integer, Integer> varPlayerValues = new HashMap<>();
 	/**
@@ -343,7 +343,7 @@ public class PathfinderConfig
 
 	public boolean isBankPathEnabled()
 	{
-		return teleportationItemPolicy.usesBank();
+		return teleportItems.usesBank();
 	}
 
 	/** Snapshot the already-evaluated account/config state for the A* graph. */
@@ -446,7 +446,7 @@ public class PathfinderConfig
 		// which read as None once both switches are off, so neither type nor the bank path applies
 		boolean itemsOn = settings.bool(ConfigKey.TELEPORTATION_ITEMS_ENABLED);
 		boolean tabletsOn = settings.bool(ConfigKey.USE_TELEPORTATION_TABLETS);
-		teleportationItemPolicy = itemsOn || tabletsOn
+		teleportItems = itemsOn || tabletsOn
 			? new TeleportationItemPolicy(settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS),
 				settings.get(ConfigKey.BANK_TELEPORT_ITEMS), settings.bool(ConfigKey.UNOWNED_TELEPORT_ITEMS))
 			: TeleportationItemPolicy.NONE;
@@ -457,7 +457,7 @@ public class PathfinderConfig
 			if (type.isItemTeleport() || type == TransportType.TELEPORTATION_BOX)
 			{
 				// Controlled by the teleportation item filters and the family's own switch
-				enabled = teleportationItemPolicy.allows(false)
+				enabled = teleportItems.allows(false)
 					&& (type == TransportType.TELEPORTATION_TABLET ? tabletsOn : itemsOn);
 			}
 			else if (type == TransportType.TELEPORTATION_PORTAL_POH)
@@ -823,7 +823,7 @@ public class PathfinderConfig
 		// The policy snapshot is taken only now — after the disableUnless
 		// derivations above — so the chain freezes the effective transport-type
 		// enablement, not the raw config view.
-		RoutingPolicy policy = new RoutingPolicy(enabledTypes, teleportationItemPolicy,
+		RoutingPolicy policy = new RoutingPolicy(enabledTypes, teleportItems,
 			usePoh, usePohFairyRing, usePohSpiritTree, usePohObelisk,
 			enabledPohNexusPortals, enabledPohMountedItems, pohJewelleryBoxTier,
 			currencyThreshold, blockedItemIds, blockedOptionDests);
@@ -1114,7 +1114,7 @@ public class PathfinderConfig
 			&& playerStateSource.isOnClientThread())
 		{
 			eligibility = TransportEligibility.collect(playerStateSource, itemState.bankItems(),
-				teleportationItemPolicy, currencyThreshold,
+				teleportItems, currencyThreshold,
 				unlocks, balloonLogBasketDestinations);
 			eligibilityStale = false;
 			heldItems = eligibility.heldItems();

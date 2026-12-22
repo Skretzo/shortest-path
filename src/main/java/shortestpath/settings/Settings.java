@@ -38,8 +38,8 @@ public class Settings
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
-	/** The overrides {@link #get} reads: as received, plus the settings an old teleport item mode stands for. */
-	private volatile Map<String, Object> effectiveOverrides = Map.of();
+	/** What an old teleport item mode among the overrides stands for; an override of the same key wins. */
+	private volatile Map<String, Object> legacyOverrides = Map.of();
 	private final Map<String, List<Runnable>> listeners = new ConcurrentHashMap<>();
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
 
@@ -82,7 +82,7 @@ public class Settings
 	@SuppressWarnings("unchecked")
 	public <T> T get(ConfigKey key)
 	{
-		Object value = key.coerce(effectiveOverrides.get(key.getKey()));
+		Object value = key.coerce(overrides.getOrDefault(key.getKey(), legacyOverrides.get(key.getKey())));
 		return (T) (value != null ? value : storedOrDefault(key, true));
 	}
 
@@ -130,13 +130,9 @@ public class Settings
 	 */
 	public void loadFromProfile()
 	{
-		TeleportationItem mode = TeleportationItem.find(
-			configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY));
-		if (mode != null)
-		{
-			// Not through write(), which runs panel listeners on the calling thread
-			mode.settings().forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
-		}
+		// Not through write(), which runs panel listeners on the calling thread
+		TeleportationItem.settingsOf(configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY))
+			.forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
 		configManager.unsetConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
 		configManager.unsetConfiguration(CONFIG_GROUP, "includeBankPath");
 		cache.clear();
@@ -147,20 +143,14 @@ public class Settings
 		if (payload != null && !payload.isEmpty())
 		{
 			overrides = Collections.unmodifiableMap(new HashMap<>(payload));
-			Map<String, Object> effective = new HashMap<>(payload);
-			TeleportationItem mode = TeleportationItem.find(payload.get(TeleportationItem.KEY));
-			if (mode != null)
-			{
-				mode.settings().forEach(effective::putIfAbsent);
-			}
-			effectiveOverrides = effective;
+			legacyOverrides = TeleportationItem.settingsOf(payload.get(TeleportationItem.KEY));
 		}
 	}
 
 	public void clearOverrides()
 	{
 		overrides = Map.of();
-		effectiveOverrides = Map.of();
+		legacyOverrides = Map.of();
 	}
 
 	/** Panel metadata for a key: the bundled {@code config-items.tsv} row, else the {@code @ConfigItem}. */

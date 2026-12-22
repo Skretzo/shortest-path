@@ -8,8 +8,7 @@ public enum TeleportItemFilter
 {
 	NONE("None"),
 	PERMANENT("Permanent"),
-	ALL("All"),
-	;
+	ALL("All");
 
 	private final String label;
 

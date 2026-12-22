@@ -381,8 +381,8 @@ class RestrictionListPanel extends JPanel
 	{
 		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
 			&& !Boolean.TRUE.equals(settings.configured("useTeleportationTablets"))
-			|| TeleportItemFilter.NONE.equals(settings.configured("inventoryTeleportItems"))
-			&& TeleportItemFilter.NONE.equals(settings.configured("bankTeleportItems"));
+			|| settings.configured("inventoryTeleportItems") == TeleportItemFilter.NONE
+			&& settings.configured("bankTeleportItems") == TeleportItemFilter.NONE;
 	}
 
 	private void writeCsv()

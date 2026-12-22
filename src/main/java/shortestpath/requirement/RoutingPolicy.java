@@ -28,7 +28,7 @@ import lombok.experimental.Accessors;
 public final class RoutingPolicy
 {
 	private final EnumSet<TransportType> enabledTypes;
-	@Getter @Accessors(fluent = true) private final TeleportationItemPolicy teleportationItemPolicy;
+	@Getter @Accessors(fluent = true) private final TeleportationItemPolicy teleportItems;
 	@Getter @Accessors(fluent = true) private final boolean usePoh;
 	@Getter @Accessors(fluent = true) private final boolean usePohFairyRing;
 	@Getter @Accessors(fluent = true) private final boolean usePohSpiritTree;
@@ -54,7 +54,7 @@ public final class RoutingPolicy
 
 	public RoutingPolicy(
 		Set<TransportType> enabledTypes,
-		TeleportationItemPolicy teleportationItemPolicy,
+		TeleportationItemPolicy teleportItems,
 		boolean usePoh,
 		boolean usePohFairyRing,
 		boolean usePohSpiritTree,
@@ -69,7 +69,7 @@ public final class RoutingPolicy
 		this.enabledTypes = enabledTypes.isEmpty()
 			? EnumSet.noneOf(TransportType.class)
 			: EnumSet.copyOf(enabledTypes);
-		this.teleportationItemPolicy = teleportationItemPolicy;
+		this.teleportItems = teleportItems;
 		this.usePoh = usePoh;
 		this.usePohFairyRing = usePohFairyRing;
 		this.usePohSpiritTree = usePohSpiritTree;

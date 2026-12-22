@@ -21,37 +21,35 @@ public enum TeleportationItem
 	UNLOCKED("Unlocked", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true),
 	UNLOCKED_NON_CONSUMABLE("Unlocked (perm)", PERMANENT, TeleportItemFilter.NONE, true),
 	ALL("All", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true),
-	ALL_NON_CONSUMABLE("All (perm)", PERMANENT, TeleportItemFilter.NONE, true),
-	;
+	ALL_NON_CONSUMABLE("All (perm)", PERMANENT, TeleportItemFilter.NONE, true);
 
 	/** The key the old setting was stored and sent under. */
 	public static final String KEY = "useTeleportationItems";
 
 	private final String type;
-	private final TeleportItemFilter inventory;
-	private final TeleportItemFilter bank;
+	private final TeleportItemFilter inventory, bank;
 	private final boolean unowned;
 
 	/** The values of the settings that replaced this mode, by key name. */
 	public Map<String, Object> settings()
 	{
-		return Map.of(
-			ConfigKey.INVENTORY_TELEPORT_ITEMS.getKey(), inventory,
-			ConfigKey.BANK_TELEPORT_ITEMS.getKey(), bank,
-			ConfigKey.UNOWNED_TELEPORT_ITEMS.getKey(), unowned);
+		return Map.of("inventoryTeleportItems", inventory, "bankTeleportItems", bank, "unownedTeleportItems", unowned);
 	}
 
-	/** The mode a constant, stored enum name or display label names, or null. */
-	static TeleportationItem find(Object value)
+	/**
+	 * The {@link #settings} of the mode a constant, stored enum name or display label names;
+	 * empty for anything else.
+	 */
+	static Map<String, Object> settingsOf(Object value)
 	{
 		for (TeleportationItem mode : values())
 		{
 			if (mode == value || mode.name().equals(value) || mode.type.equals(value))
 			{
-				return mode;
+				return mode.settings();
 			}
 		}
-		return null;
+		return Map.of();
 	}
 
 	@Override

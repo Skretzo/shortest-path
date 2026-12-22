@@ -144,7 +144,7 @@ public final class RequirementContext
 		boostedSkillLevelsAndMore[i] = music.getUnlocked();
 
 		TransportEligibility eligibilitySnapshot = TransportEligibility.collect(source, bank,
-			policy.teleportationItemPolicy(), policy.currencyThreshold(),
+			policy.teleportItems(), policy.currencyThreshold(),
 			unlocks, balloonLogBasketDestinations);
 
 		Map<Quest, QuestState> capturedQuestStates = new HashMap<>();

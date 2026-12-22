@@ -55,7 +55,7 @@ public final class TransportEligibility
 	private final int bankPouchId;
 	private final Map<Integer, Integer> bankPouchRunes;
 	private final boolean fairyRingStaffRequired;
-	private final TeleportationItemPolicy teleportationItemPolicy;
+	private final TeleportationItemPolicy teleportItems;
 	private final int currencyThreshold;
 	private final Set<Unlock> unlocks;
 	/**
@@ -79,7 +79,7 @@ public final class TransportEligibility
 		int bankPouchId,
 		Map<Integer, Integer> bankPouchRunes,
 		boolean fairyRingStaffRequired,
-		TeleportationItemPolicy teleportationItemPolicy,
+		TeleportationItemPolicy teleportItems,
 		int currencyThreshold,
 		Set<Unlock> unlocks,
 		boolean bankSeen,
@@ -91,7 +91,7 @@ public final class TransportEligibility
 		this.bankPouchId = bankPouchId;
 		this.bankPouchRunes = Map.copyOf(bankPouchRunes);
 		this.fairyRingStaffRequired = fairyRingStaffRequired;
-		this.teleportationItemPolicy = teleportationItemPolicy;
+		this.teleportItems = teleportItems;
 		this.currencyThreshold = currencyThreshold;
 		this.unlocks = Set.copyOf(unlocks);
 		this.balloonLogBasketDestinations = Set.copyOf(balloonLogBasketDestinations);
@@ -140,15 +140,13 @@ public final class TransportEligibility
 	public static TransportEligibility collect(
 		PlayerStateSource source,
 		Map<Integer, Integer> bank,
-		TeleportationItemPolicy teleportationItemPolicy,
+		TeleportationItemPolicy teleportItems,
 		int currencyThreshold,
 		Set<Unlock> unlocks,
 		Set<Integer> balloonLogBasketDestinations)
 	{
 		Map<Integer, Integer> carriedItems = collectItems(source, null);
-		Map<Integer, Integer> bankPathItems = teleportationItemPolicy.usesBank()
-			? collectItems(source, bank)
-			: carriedItems;
+		Map<Integer, Integer> bankPathItems = collectItems(source, teleportItems.usesBank() ? bank : null);
 		Map<Integer, Integer> bankHas = bank == null ? new HashMap<>() : new HashMap<>(bank);
 		int bankPouchId = -1;
 		for (int pouchId : OwnedItems.RUNE_POUCHES)
@@ -165,7 +163,7 @@ public final class TransportEligibility
 		boolean fairyRingStaffRequired =
 			source.varbit(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE) != 1;
 		return new TransportEligibility(carriedItems, bankPathItems, bankHas, bankPouchId, bankPouchRunes,
-			fairyRingStaffRequired, teleportationItemPolicy, currencyThreshold,
+			fairyRingStaffRequired, teleportItems, currencyThreshold,
 			unlocks, bank != null, balloonLogBasketDestinations);
 	}
 
@@ -240,20 +238,20 @@ public final class TransportEligibility
 		if (TeleportRestriction.isItemTeleportType(transport.getType()))
 		{
 			boolean consumable = transport.isConsumable();
-			if (teleportationItemPolicy.isUnowned())
+			if (teleportItems.isUnowned())
 			{
-				return teleportationItemPolicy.allows(consumable);
+				return teleportItems.allows(consumable);
 			}
 			// The bank filter wins over the inventory filter after banking, so an item
 			// withdrawn from the bank stays usable.
-			if (banked != BankVisitState.BANKED || !teleportationItemPolicy.getBank().allows(consumable))
+			if (banked != BankVisitState.BANKED || !teleportItems.getBank().allows(consumable))
 			{
-				if (!teleportationItemPolicy.getInventory().allows(consumable))
+				if (!teleportItems.getInventory().allows(consumable))
 				{
 					return false;
 				}
 				// A policy that takes other kinds from the bank has them in the bank-path pool.
-				if (teleportationItemPolicy.usesBank())
+				if (teleportItems.usesBank())
 				{
 					ownedItems = carriedItems;
 				}
