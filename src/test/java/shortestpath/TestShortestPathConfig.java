@@ -245,6 +245,24 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 		return teleportationItemMode();
 	}
 
+	@Override
+	public TeleportItemFilter inventoryTeleportItems()
+	{
+		return (TeleportItemFilter) value("inventoryTeleportItems");
+	}
+
+	@Override
+	public TeleportItemFilter bankTeleportItems()
+	{
+		return (TeleportItemFilter) value("bankTeleportItems");
+	}
+
+	@Override
+	public boolean unownedTeleportItems()
+	{
+		return (Boolean) value("unownedTeleportItems");
+	}
+
 	public boolean useTeleportationMinigames()
 	{
 		return Boolean.TRUE.equals(def("useTeleportationMinigames"));
