@@ -21,7 +21,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	private Integer unreachableTargetDistance = 2;
 	private Boolean collisionAwareBlockedTargets = true;
 	private TeleportationItem useTeleportationItems = TeleportationItem.INVENTORY_NON_CONSUMABLE;
-	private Boolean includeBankPath = false;
 	private Integer costBankVisit = 0;
 	private Boolean unlockCanoeAxe = false;
 	private Boolean unlockXericsHonour = false;
@@ -56,12 +55,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public void setUseTeleportationItemsValue(TeleportationItem useTeleportationItems)
 	{
 		this.useTeleportationItems = useTeleportationItems;
-	}
-
-	@SuppressWarnings("unused")
-	public void setIncludeBankPathValue(boolean includeBankPath)
-	{
-		this.includeBankPath = includeBankPath;
 	}
 
 	@SuppressWarnings("unused")
@@ -150,7 +143,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public void disableTransportToggles()
 	{
 		for (String key : new String[]{
-			"avoidWilderness", "includeBankPath",
+			"avoidWilderness",
 			"useAgilityShortcuts", "useGrappleShortcuts", "useBoats", "useCanoes",
 			"useCharterShips", "useShips", "useFairyRings", "useGnomeGliders",
 			"useHotAirBalloons", "useMagicCarpets", "useMagicMushtrees",
@@ -211,8 +204,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 			case "bankTeleportItems":
 			case "unownedTeleportItems":
 				return teleportationItemMode().settings().get(keyName);
-			case "includeBankPath":
-				return includeBankPath;
 			case "costBankVisit":
 				return costBankVisit;
 			case "unlockCanoeAxe":
@@ -257,11 +248,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public boolean useTeleportationMinigames()
 	{
 		return Boolean.TRUE.equals(def("useTeleportationMinigames"));
-	}
-
-	public boolean includeBankPath()
-	{
-		return Boolean.TRUE.equals(def("includeBankPath"));
 	}
 
 	public int costBankVisit()

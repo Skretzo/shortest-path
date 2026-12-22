@@ -67,7 +67,7 @@ public class PathfinderConfigConsumableModesTest
 			TeleportationItem.ALL_NON_CONSUMABLE,
 			TeleportationItem.UNLOCKED_NON_CONSUMABLE})
 		{
-			refresh(mode, true);
+			refresh(mode);
 			assertFalse(mode + " must not surface a carried consumable",
 				teleportUsable(NECKLACE_OF_PASSAGE, false));
 			assertFalse(mode + " must not surface a carried consumable post-bank",
@@ -80,7 +80,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory();
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
-		refresh(TeleportationItem.INVENTORY_AND_BANK_NON_CONSUMABLE, true);
+		refresh(TeleportationItem.INVENTORY_AND_BANK_NON_CONSUMABLE);
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse("banked consumable stays unusable under the banked non-consumable mode",
 			teleportUsable(NECKLACE_OF_PASSAGE, true));
@@ -95,7 +95,7 @@ public class PathfinderConfigConsumableModesTest
 			TeleportationItem.INVENTORY,
 			TeleportationItem.INVENTORY_AND_BANK})
 		{
-			refresh(mode, true);
+			refresh(mode);
 			assertTrue(mode + " surfaces a carried consumable",
 				teleportUsable(NECKLACE_OF_PASSAGE, false));
 		}
@@ -106,7 +106,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1));
 		setupBank(new Item(AMULET_OF_ETERNAL_GLORY, 1), new Item(ItemID.RING_OF_DUELING_8, 1));
-		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, false);
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE);
 
 		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
@@ -120,7 +120,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory(new Item(AMULET_OF_ETERNAL_GLORY, 1));
 		setupBank();
-		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE);
 
 		assertTrue(teleportUsable(ETERNAL_GLORY, false));
 		assertTrue(teleportUsable(ETERNAL_GLORY, true));
@@ -131,14 +131,14 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory();
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
-		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE);
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse("a banked consumable stays unusable after visiting the bank",
 			teleportUsable(NECKLACE_OF_PASSAGE, true));
 
 		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1));
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
-		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, true);
+		refresh(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE);
 		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertTrue("the carried copy still serves the consumable after banking",
 			teleportUsable(NECKLACE_OF_PASSAGE, true));
@@ -149,9 +149,9 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory();
 		setupBank();
-		refresh(TeleportationItem.ALL, false);
+		refresh(TeleportationItem.ALL);
 		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, false));
-		refresh(TeleportationItem.ALL_NON_CONSUMABLE, false);
+		refresh(TeleportationItem.ALL_NON_CONSUMABLE);
 		assertFalse("ALL_NON_CONSUMABLE rejects the consumable despite owning everything",
 			teleportUsable(NECKLACE_OF_PASSAGE, false));
 	}
@@ -165,14 +165,14 @@ public class PathfinderConfigConsumableModesTest
 			TeleportationItem.INVENTORY_NON_CONSUMABLE,
 			TeleportationItem.INVENTORY_AND_BANK_NON_CONSUMABLE})
 		{
-			refresh(mode, true);
+			refresh(mode);
 			assertTrue(mode + " keeps a carried non-consumable usable",
 				teleportUsable(ETERNAL_GLORY, false));
 		}
 		// ALL_NON_CONSUMABLE owns every item; the non-consumable survives on an empty inventory.
 		setupInventory();
 		setupBank();
-		refresh(TeleportationItem.ALL_NON_CONSUMABLE, false);
+		refresh(TeleportationItem.ALL_NON_CONSUMABLE);
 		assertTrue(teleportUsable(ETERNAL_GLORY, false));
 	}
 
@@ -181,7 +181,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1), new Item(AMULET_OF_ETERNAL_GLORY, 1));
 		setupBank();
-		refresh(TeleportationItem.NONE, true);
+		refresh(TeleportationItem.NONE);
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse(teleportUsable(ETERNAL_GLORY, false));
 	}
@@ -238,7 +238,7 @@ public class PathfinderConfigConsumableModesTest
 		config.set("inventoryTeleportItems", inventoryFilter);
 		config.set("bankTeleportItems", bankFilter);
 		config.set("unownedTeleportItems", unowned);
-		refresh(TeleportationItem.NONE, false);
+		refresh(TeleportationItem.NONE);
 	}
 
 	private void setupInventory(Item... items)
@@ -252,14 +252,13 @@ public class PathfinderConfigConsumableModesTest
 		when(bank.getItems()).thenReturn(items);
 	}
 
-	private void refresh(TeleportationItem mode, boolean includeBankPath)
+	private void refresh(TeleportationItem mode)
 	{
 		pathfinderConfig = new TestPathfinderConfig(client, config, QuestState.FINISHED, true, true);
 		config.set("calculationCutoff", 30);
 		config.set("currencyThreshold", 10000000);
 		config.set("useTeleportationSpells", true);
 		config.set("useTeleportationItems", mode);
-		config.set("includeBankPath", includeBankPath);
 		when(client.getDBTableRows(DBTableID.Quest.ID)).thenReturn(List.of());
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
 		when(client.getClientThread()).thenReturn(Thread.currentThread());

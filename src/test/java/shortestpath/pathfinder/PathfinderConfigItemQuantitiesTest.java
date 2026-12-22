@@ -65,7 +65,7 @@ public class PathfinderConfigItemQuantitiesTest
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_QUANTITY_1)).thenReturn(2);
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		refresh(false, TeleportationItem.NONE);
+		refresh(TeleportationItem.NONE);
 
 		assertTrue(varrockTeleportUsable(BankVisitState.CARRIED));
 	}
@@ -77,7 +77,7 @@ public class PathfinderConfigItemQuantitiesTest
 		setupInventory(new Item(ItemID.AIRRUNE, 2), new Item(ItemID.FIRERUNE, 1), new Item(ItemID.LAWRUNE, 1));
 		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.AIRRUNE, 1)});
 
-		refresh(true, TeleportationItem.INVENTORY_AND_BANK);
+		refresh(TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse(varrockTeleportUsable(BankVisitState.CARRIED));
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
@@ -97,7 +97,7 @@ public class PathfinderConfigItemQuantitiesTest
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_TYPE_1)).thenReturn(POUCH_AIR);
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_QUANTITY_1)).thenReturn(2);
 
-		refresh(true, TeleportationItem.INVENTORY_AND_BANK);
+		refresh(TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse(varrockTeleportUsable(BankVisitState.CARRIED));
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
@@ -115,7 +115,7 @@ public class PathfinderConfigItemQuantitiesTest
 			{
 				config.set("inventoryTeleportItems", inventoryFilter);
 				config.set("bankTeleportItems", bankFilter);
-				refresh(false, TeleportationItem.NONE);
+				refresh(TeleportationItem.NONE);
 
 				assertEquals("bank path for " + inventoryFilter + " + " + bankFilter,
 					bankFilter != TeleportItemFilter.NONE, pathfinderConfig.isBankPathEnabled());
@@ -129,7 +129,8 @@ public class PathfinderConfigItemQuantitiesTest
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		refresh(true, TeleportationItem.NONE);
+		config.set("includeBankPath", true);
+		refresh(TeleportationItem.NONE);
 
 		assertFalse(pathfinderConfig.isBankPathEnabled());
 	}
@@ -140,14 +141,13 @@ public class PathfinderConfigItemQuantitiesTest
 		when(inventory.getItems()).thenReturn(items);
 	}
 
-	private void refresh(boolean includeBankPath, TeleportationItem useTeleportationItems)
+	private void refresh(TeleportationItem useTeleportationItems)
 	{
 		pathfinderConfig = new TestPathfinderConfig(client, config, QuestState.FINISHED, true, true);
 		config.set("calculationCutoff", 30);
 		config.set("currencyThreshold", 10000000);
 		config.set("useTeleportationSpells", true);
 		config.set("useTeleportationItems", useTeleportationItems);
-		config.set("includeBankPath", includeBankPath);
 		when(client.getDBTableRows(DBTableID.Quest.ID)).thenReturn(List.of());
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
 		when(client.getClientThread()).thenReturn(Thread.currentThread());

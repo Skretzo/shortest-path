@@ -66,7 +66,6 @@ final class PluginApiHarness implements AutoCloseable
 	/** Plugin settings with the values the tests change. */
 	static final class Settings extends TestShortestPathConfig
 	{
-		boolean includeBankPath;
 		int costBankVisit;
 		TeleportationItem teleportationItems = TeleportationItem.NONE;
 		int calculationCutoff = 50;
@@ -82,8 +81,6 @@ final class PluginApiHarness implements AutoCloseable
 		{
 			switch (keyName)
 			{
-				case "includeBankPath":
-					return includeBankPath;
 				case "costBankVisit":
 					return costBankVisit;
 				case "calculationCutoff":
