@@ -20,6 +20,7 @@ import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.TestWorldData;
 import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.Effect;
 import shortestpath.transport.Transport;
@@ -106,6 +107,37 @@ public class PohServiceTest
 		// A tablet to the house starts wherever the player stands.
 		assertEquals(0, PohService.walkCost(
 			startingAt(Transport.UNDEFINED_ORIGIN, TransportType.TELEPORTATION_TABLET)));
+	}
+
+	@Test
+	public void testEveryLoadedHouseTransportCostsTheWalkExceptTheExitPortal()
+	{
+		int exits = 0;
+		int furniture = 0;
+		for (Set<Transport> transports : TestWorldData.transports().values())
+		{
+			for (Transport transport : transports)
+			{
+				int origin = transport.getOrigin();
+				if (!PohService.isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin)))
+				{
+					continue;
+				}
+				boolean exit = "Home Portal".equals(transport.getDisplayInfo());
+				assertEquals(transport.getType() + " " + transport.getDisplayInfo(),
+					exit ? 0 : 8, PohService.walkCost(transport));
+				if (exit)
+				{
+					exits++;
+				}
+				else
+				{
+					furniture++;
+				}
+			}
+		}
+		assertTrue("the data has house exit portals", exits > 0);
+		assertTrue("the data has house furniture", furniture > 0);
 	}
 
 	@Test
