@@ -64,8 +64,10 @@ public class PohService
 	}
 
 	/**
-	 * Tiles walked through the house to use this transport. The exit portal costs
-	 * none, because it is where the player already stands.
+	 * Estimated tiles walked through the house to use this transport, always
+	 * counted from the exit portal, where a tablet or spell lands: the house is
+	 * one tile on the map, so where the player stands in it is unknown. The exit
+	 * portal itself costs none.
 	 */
 	public static int walkCost(Transport transport)
 	{
