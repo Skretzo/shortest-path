@@ -72,9 +72,8 @@ public class PohService
 	public static int walkCost(Transport transport)
 	{
 		int origin = transport.getOrigin();
-		boolean furniture = transport.getType() != TransportType.TELEPORTATION_PORTAL
-			&& isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin));
-		return furniture ? FURNITURE_WALK_COST : 0;
+		return transport.getType() != TransportType.TELEPORTATION_PORTAL
+			&& isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin)) ? FURNITURE_WALK_COST : 0;
 	}
 
 	/**
