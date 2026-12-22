@@ -169,7 +169,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     consumables such as tablets. `bankTeleportItems` is limited to what `inventoryTeleportItems`
     allows. Routes may visit a bank unless either is `None`.
   - `teleportItemCheck`: `Carried`, `Unlocked`, `Everything`. `Everything` skips the skill, quest and
-    game variable checks of teleport items; declared unlocks still apply.
+    game variable checks of teleport items; declared unlocks still apply, and a teleport to the
+    player's house still leads only to the town the house is in.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`

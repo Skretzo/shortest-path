@@ -18,6 +18,7 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
@@ -1305,6 +1306,24 @@ public class RequirementsTest
 		assertEquals(RejectionReason.QUEST, requirements(context,
 			RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(
 			transport(TransportType.TRANSPORT).quests(Set.of(Quest.THE_GRAND_TREE)).build()));
+	}
+
+	@Test
+	public void everythingOffersAHouseTeleportOnlyToTheTownOfThePlayersHouse()
+	{
+		RequirementContext houseInRimmington = RequirementTestFixtures.context()
+			.boostedSkillLevelsAndMore(new int[RequirementTestFixtures.SKILL_SLOTS])
+			.varbitValues(Map.of(VarbitID.POH_HOUSE_LOCATION, 1, VarbitID.POH_TELE_TOGGLE, 0)).build();
+		Requirements everything = requirements(houseInRimmington, RequirementTestFixtures.policy(TeleportationItem.ALL));
+
+		List<Integer> towns = ResourceLoader.transports().values().stream().flatMap(Set::stream)
+			.filter(t -> t.hasDisplayInfo("Teleport to House tablet") && t.getDestination() != POH)
+			.filter(t -> everything.gates(t) == RejectionReason.NONE)
+			.map(Transport::getDestination).collect(Collectors.toList());
+
+		assertEquals(List.of(pack(2953, 3224, 0)), towns);
+		assertEquals("the level is still not checked", RejectionReason.NONE, everything.gates(
+			transport(TransportType.TELEPORTATION_ITEM).skillLevels("99 Construction").varbits("2187=1").build()));
 	}
 
 	@Test

@@ -10,7 +10,7 @@ public enum TeleportItemCheck
 	CARRIED("Carried"),
 	/** The player meets its requirements, and need not have it. */
 	UNLOCKED("Unlocked"),
-	/** No item, skill, quest or game variable check. */
+	/** No item, skill, quest or game variable check, but a house teleport still lands only at the player's house. */
 	EVERYTHING("Everything");
 
 	private final String label;

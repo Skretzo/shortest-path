@@ -4,6 +4,7 @@ import java.util.*;
 
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 
 import shortestpath.settings.TeleportItemCheck;
 import shortestpath.WorldPointUtil;
@@ -119,7 +120,9 @@ public final class Requirements
 		if (reason == RejectionReason.NONE) reason = jewelleryBoxTier(transport);
 		if (reason == RejectionReason.NONE && checked) reason = skillLevel(transport);
 		if (reason == RejectionReason.NONE && checked) reason = quest(transport);
-		if (reason == RejectionReason.NONE && checked) reason = varbit(transport);
+		// The house location is where a house teleport lands, not something to unlock
+		if (reason == RejectionReason.NONE && (checked || transport.getVarRequirements().stream()
+			.anyMatch(v -> v.getId() == VarbitID.POH_HOUSE_LOCATION))) reason = varbit(transport);
 		if (reason == RejectionReason.NONE && checked) reason = varplayer(transport);
 		if (reason == RejectionReason.NONE) reason = plantedSpiritTree(transport);
 		return reason;
