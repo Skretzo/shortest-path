@@ -1,0 +1,11 @@
+#enum-name	label	inventory	bank	unowned
+NONE	None	NONE	NONE	false
+INVENTORY	Inventory	ALL	NONE	false
+INVENTORY_NON_CONSUMABLE	Inventory (perm)	PERMANENT	NONE	false
+INVENTORY_AND_BANK	Inventory and Bank	ALL	ALL	false
+INVENTORY_AND_BANK_NON_CONSUMABLE	Inventory and Bank (perm)	PERMANENT	PERMANENT	false
+INVENTORY_ALL_AND_BANK_NON_CONSUMABLE	Inventory (all) and Bank (perm)	ALL	PERMANENT	false
+UNLOCKED	Unlocked	ALL	NONE	true
+UNLOCKED_NON_CONSUMABLE	Unlocked (perm)	PERMANENT	NONE	true
+ALL	All	ALL	NONE	true
+ALL_NON_CONSUMABLE	All (perm)	PERMANENT	NONE	true
