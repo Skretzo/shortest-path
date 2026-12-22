@@ -94,7 +94,7 @@ holds, and against what they hold plus the bank:
   if there were no requirements, so the player still sees the way to their destination. The shown
   path then reads "Not found in inventory or bank: ..." on the player's tile, adding "(bank not
   checked)" when the bank hasn't been opened yet.
-- **Bank visits happen even with "Include path to bank" off**, because the player can't complete
+- **Bank visits happen even with Bank Items at None**, because the player can't complete
   the target without one. They don't unlock teleports from the bank: which teleport items a route
   may use still follows the user's settings.
 - **Items are checked once, when the search starts.** Items a route uses up on the way (coins for
