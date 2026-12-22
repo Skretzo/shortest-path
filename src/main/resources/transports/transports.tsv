@@ -7699,3 +7699,8 @@
 2026 5611 0	2128 5647 0	Enter Cavern entrance 28686							
 2128 5647 0	2026 5611 0	Climb-up Rope 28687						3	
 									
+# Shade Catacombs: the Wooden doors need Shades of Mort'ton and any shade key; the bronze door at the foot of the stairs leads back out (captured in game)
+3484 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
+3485 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
+3493 9725 0	3485 3322 0	Open Solid bronze door 4106							
+3493 9726 0	3485 3322 0	Open Solid bronze door 4106							
