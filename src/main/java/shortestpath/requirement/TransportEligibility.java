@@ -250,11 +250,7 @@ public final class TransportEligibility
 				{
 					return false;
 				}
-				// A policy that takes other kinds from the bank has them in the bank-path pool.
-				if (teleportItems.usesBank())
-				{
-					ownedItems = carriedItems;
-				}
+				ownedItems = carriedItems;
 			}
 		}
 
