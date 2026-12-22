@@ -17,6 +17,7 @@ import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.requirement.TransportEligibility;
+import shortestpath.requirement.TransportEligibilityFixture;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 
@@ -804,7 +805,7 @@ public class TransportEligibilityTest
 
 	private TransportEligibility eligibility(int bankPouchId)
 	{
-		return TransportEligibility.forPlayerAndBank(playerHas, bankHas, bankPouchId, bankPouchRunes);
+		return TransportEligibilityFixture.forPlayerAndBank(playerHas, bankHas, bankPouchId, bankPouchRunes);
 	}
 
 	private TransportEligibility eligibility(TeleportationItem setting, boolean staffRequired, int threshold)
