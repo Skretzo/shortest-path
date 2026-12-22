@@ -111,7 +111,8 @@ public interface ShortestPathConfig extends Config
 		keyName = "bankTeleportItems",
 		name = "Bank Items",
 		description = "Which teleport items from your bank to use.<br>" +
-			"No more than Inventory Items allows. Unless None, routes may visit a bank.",
+			"No more than Inventory Items allows. Unless None, routes may visit a bank<br>" +
+			"and use banked coins, runes and staves, while teleport items or tablets are on.",
 		position = 201,
 		section = sectionBanking
 	)
