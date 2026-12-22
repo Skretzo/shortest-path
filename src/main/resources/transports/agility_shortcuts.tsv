@@ -753,7 +753,7 @@
 2670 9583 2	2673 9583 0	Climb Vine 26882	87 Agility				5	
 2770 9340 0	2764 9339 0	Squeeze-through Crevice 53242	96 Agility					Legends' Quest
 2764 9339 0	2770 9340 0	Squeeze-through Crevice 53242	96 Agility					Legends' Quest
-# Viyeldi caves rocks: a long rope tied on once (varbit 11799) lets 91 Agility climb them; the rope back only exists once it is tied
+# Viyeldi caves rocks: a long rope tied on once (varbit 11799) lets 91 Agility climb them; the rope back only exists once it is tied								
 2378 4714 0	2382 4714 0	Climb Rocks 40957	91 Agility		11799=1			Legends' Quest
 2378 4714 0	2382 4714 0	Use Long rope -> Rocks 40956	91 Agility	24790=1	11799=0			Legends' Quest
 2382 4714 0	2378 4714 0	Climb Rope 40959	91 Agility		11799=1			Legends' Quest

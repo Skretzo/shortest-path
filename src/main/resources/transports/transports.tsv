@@ -6001,8 +6001,8 @@
 2783 2938 0	2773 9341 0	Search Mossy rock 2900	50 Agility				139>0	5	
 2773 9341 0	2781 2934 0	Walk through Cave entrance 2903						1	
 2772 9341 0	2781 2934 0	Walk through Cave entrance 2904						1	
-# Shaman Caves: the Charge Orb gate by the winch, the marked walls, and the boulders to the death wings (52 Mining)
-# The Charge Orb gate: cast any Charge Orb spell on it with an unpowered orb, from the standard spellbook or through Spellbook Swap, once Legends' Quest is past the gem puzzle and the Ungadulu fight (varp 139 stage 15, when Quest Helper first sends players through); free on the way back
+# Shaman Caves: the Charge Orb gate by the winch, the marked walls, and the boulders to the death wings (52 Mining)									
+# The Charge Orb gate: cast any Charge Orb spell on it with an unpowered orb, from the standard spellbook or through Spellbook Swap, once Legends' Quest is past the gem puzzle and the Ungadulu fight (varp 139 stage 15, when Quest Helper first sends players through); free on the way back									
 2762 9319 0	2762 9312 0	Open Ancient Gate 2930							
 2763 9319 0	2762 9312 0	Open Ancient Gate 2930							
 2762 9312 0	2762 9319 0	Open Ancient Gate 2930	56 Magic	567=1&&COSMIC_RUNE=3&&WATER_RUNE=30		4070=0	139>14		Cast Charge Water Orb on the gate
@@ -6031,14 +6031,14 @@
 2809 9325 0	2809 9322 0	Smash-to-bits Boulder 2920	52 Mining	PICKAXE=1					
 2809 9326 0	2809 9329 0	Smash-to-bits Boulder 2919	52 Mining	PICKAXE=1					
 2809 9329 0	2809 9326 0	Smash-to-bits Boulder 2919	52 Mining	PICKAXE=1					
-# Shaman Caves: the bookcase crevice (50 Agility, can fail) into the tunnel, the crevice back, and the lockpick gate (50 Thieving) to the boulders, free on the way back
+# Shaman Caves: the bookcase crevice (50 Agility, can fail) into the tunnel, the crevice back, and the lockpick gate (50 Thieving) to the boulders, free on the way back									
 2795 9338 0	2799 9340 0	Search Bookcase 2911	50 Agility						
 2799 9340 0	2795 9338 0	Search Crevice 2918						2	
 2809 9332 0	2809 9331 0	Search Ancient Gate 2913	50 Thieving	1523=1					
 2810 9332 0	2810 9331 0	Search Ancient Gate 2912	50 Thieving	1523=1					
 2809 9331 0	2809 9332 0	Open Ancient Gate 2913							
 2810 9331 0	2810 9332 0	Open Ancient Gate 2912							
-# The Strength gate (2922/2923) below the boulders: 50 Strength, free on the way back
+# The Strength gate (2922/2923) below the boulders: 50 Strength, free on the way back									
 2809 9314 0	2809 9313 0	Open Ancient Gate 2923	50 Strength						
 2810 9314 0	2810 9313 0	Open Ancient Gate 2922	50 Strength						
 2809 9313 0	2809 9314 0	Open Ancient Gate 2923							
