@@ -68,6 +68,46 @@ public class PohServiceTest
 		assertFalse(PohService.isInsidePoh(1858, 7112));
 	}
 
+	private static final Set<TransportType> FURNITURE = Set.of(
+		TransportType.SPIRIT_TREE,
+		TransportType.FAIRY_RING,
+		TransportType.TELEPORTATION_PORTAL_POH,
+		TransportType.TELEPORTATION_BOX,
+		TransportType.WILDERNESS_OBELISK);
+
+	private static Transport startingAt(int origin, TransportType type)
+	{
+		return new Transport.TransportBuilder().type(type).origin(origin).build();
+	}
+
+	@Test
+	public void testTeleportsInsideTheHouseCostTheWalkToTheFurniture()
+	{
+		for (TransportType type : FURNITURE)
+		{
+			assertEquals(type.name(), 8, PohService.walkCost(startingAt(LANDING, type)));
+		}
+	}
+
+	@Test
+	public void testLeavingByTheExitPortalCostsNoWalk()
+	{
+		assertEquals(0, PohService.walkCost(startingAt(LANDING, TransportType.TELEPORTATION_PORTAL)));
+	}
+
+	@Test
+	public void testTeleportsOutsideTheHouseCostNoWalk()
+	{
+		int outside = WorldPointUtil.packWorldPoint(3000, 3300, 0);
+		for (TransportType type : FURNITURE)
+		{
+			assertEquals(type.name(), 0, PohService.walkCost(startingAt(outside, type)));
+		}
+		// A tablet to the house starts wherever the player stands.
+		assertEquals(0, PohService.walkCost(
+			startingAt(Transport.UNDEFINED_ORIGIN, TransportType.TELEPORTATION_TABLET)));
+	}
+
 	@Test
 	public void testRemapPohDestinations()
 	{

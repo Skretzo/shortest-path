@@ -18,7 +18,8 @@ import shortestpath.widgets.GameWidgets;
 /**
  * The single public boundary for POH (Player Owned House) domain behavior:
  * geometry (the POH bounds and the canonical landing tile), transport
- * destination remapping, feature enablement, and portal nexus keybinds.
+ * destination remapping, the walk cost to the house furniture, feature
+ * enablement, and portal nexus keybinds.
  * <p>
  * This class owns the geometry contract verbatim — the bounds and landing
  * constants plus the inclusive-bounds {@link #isInsidePoh} predicate that
@@ -46,6 +47,9 @@ public class PohService
 	// Co-ordinates for Basic theme landing tile
 	public static final int POH_LANDING_X = 1858;
 	public static final int POH_LANDING_Y = 7051;
+	// The map holds the house as one tile. A room is 8 tiles wide, and the
+	// teleport furniture is about one room from where the player arrives.
+	private static final int FURNITURE_WALK_COST = 8;
 
 	/**
 	 * Checks if the given coordinates are inside the POH (Player Owned House) area.
@@ -57,6 +61,18 @@ public class PohService
 	public static boolean isInsidePoh(int x, int y)
 	{
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
+	}
+
+	/**
+	 * Tiles walked through the house to use this transport. The exit portal costs
+	 * none, because it is where the player already stands.
+	 */
+	public static int walkCost(Transport transport)
+	{
+		int origin = transport.getOrigin();
+		boolean furniture = transport.getType() != TransportType.TELEPORTATION_PORTAL
+			&& isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin));
+		return furniture ? FURNITURE_WALK_COST : 0;
 	}
 
 	/**

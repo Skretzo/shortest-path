@@ -697,9 +697,15 @@ public class PathfinderConfig
 	}
 
 	/**
-	 * Returns the user-configured additional cost for a given transport
+	 * Returns the additional cost for a given transport: the walk inside the
+	 * house plus the user-configured threshold
 	 */
 	public int getAdditionalTransportCost(Transport transport)
+	{
+		return PohService.walkCost(transport) + configuredThreshold(transport);
+	}
+
+	private int configuredThreshold(Transport transport)
 	{
 		// A pinned per-item threshold is the whole additional cost for a
 		// transport referencing that item — the user declared its exact
