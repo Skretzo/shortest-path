@@ -340,8 +340,7 @@ public class RefreshCoordinator
 		// Routes model the whole house as its landing tile, so inside the house the player counts as
 		// standing there: arriving by tablet is on the route, and a re-plan never starts from a house
 		// tile that would send the search back through the house
-		int location = PohService.isInsidePoh(WorldPointUtil.unpackWorldX(currentLocation),
-			WorldPointUtil.unpackWorldY(currentLocation)) ? POH_LANDING : currentLocation;
+		int location = PohService.isInsidePoh(currentLocation) ? POH_LANDING : currentLocation;
 
 		if (itemReplan)
 		{

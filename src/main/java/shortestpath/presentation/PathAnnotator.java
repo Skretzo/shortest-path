@@ -306,11 +306,8 @@ public class PathAnnotator
 			return null;
 		}
 
-		int destX = WorldPointUtil.unpackWorldX(destination);
-		int destY = WorldPointUtil.unpackWorldY(destination);
-
 		// Check if destination is inside POH
-		if (!PohService.isInsidePoh(destX, destY))
+		if (!PohService.isInsidePoh(destination))
 		{
 			return null;
 		}
@@ -323,14 +320,9 @@ public class PathAnnotator
 			int stepLocation = path.get(i).getPackedPosition();
 			int nextLocation = path.get(i + 1).getPackedPosition();
 
-			int stepX = WorldPointUtil.unpackWorldX(stepLocation);
-			int stepY = WorldPointUtil.unpackWorldY(stepLocation);
-			int nextX = WorldPointUtil.unpackWorldX(nextLocation);
-			int nextY = WorldPointUtil.unpackWorldY(nextLocation);
-
 			// Check if this step is inside POH but next step is outside (exit transport)
-			boolean stepInsidePoh = PohService.isInsidePoh(stepX, stepY);
-			boolean nextInsidePoh = PohService.isInsidePoh(nextX, nextY);
+			boolean stepInsidePoh = PohService.isInsidePoh(stepLocation);
+			boolean nextInsidePoh = PohService.isInsidePoh(nextLocation);
 
 			if (stepInsidePoh && !nextInsidePoh)
 			{

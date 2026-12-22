@@ -3659,16 +3659,12 @@ public class PathfinderTest
 			{
 				if (transportType.equals(transport.getType()))
 				{
-					int originX = WorldPointUtil.unpackWorldX(transport.getOrigin());
-					int originY = WorldPointUtil.unpackWorldY(transport.getOrigin());
-					int destX = WorldPointUtil.unpackWorldX(transport.getDestination());
-					int destY = WorldPointUtil.unpackWorldY(transport.getDestination());
 					// Skip transports touching the POH interior: they are rejected by
 					// PathfinderConfig unless usePoh is enabled, and the POH ring
 					// destination is unreachable by walking, so a picked sample would
 					// produce an arbitrarily long exhausted-search path instead of 2.
-					if (PohService.isInsidePoh(originX, originY)
-						|| PohService.isInsidePoh(destX, destY))
+					if (PohService.isInsidePoh(transport.getOrigin())
+						|| PohService.isInsidePoh(transport.getDestination()))
 					{
 						continue;
 					}

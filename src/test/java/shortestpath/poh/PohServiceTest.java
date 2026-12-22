@@ -118,8 +118,7 @@ public class PohServiceTest
 		{
 			for (Transport transport : transports)
 			{
-				int origin = transport.getOrigin();
-				if (!PohService.isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin)))
+				if (!PohService.isInsidePoh(transport.getOrigin()))
 				{
 					continue;
 				}

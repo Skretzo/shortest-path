@@ -63,6 +63,12 @@ public class PohService
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
 	}
 
+	/** {@link #isInsidePoh(int, int)} for a packed world point. */
+	public static boolean isInsidePoh(int packed)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(packed), WorldPointUtil.unpackWorldY(packed));
+	}
+
 	/**
 	 * Estimated tiles walked through the house to use this transport, always
 	 * counted from the exit portal, where a tablet or spell lands: the house is
@@ -71,9 +77,8 @@ public class PohService
 	 */
 	public static int walkCost(Transport transport)
 	{
-		int origin = transport.getOrigin();
 		return transport.getType() != TransportType.TELEPORTATION_PORTAL
-			&& isInsidePoh(WorldPointUtil.unpackWorldX(origin), WorldPointUtil.unpackWorldY(origin)) ? FURNITURE_WALK_COST : 0;
+			&& isInsidePoh(transport.getOrigin()) ? FURNITURE_WALK_COST : 0;
 	}
 
 	/**
@@ -90,9 +95,7 @@ public class PohService
 			for (Transport transport : transportSet)
 			{
 				int destination = transport.getDestination();
-				int destX = WorldPointUtil.unpackWorldX(destination);
-				int destY = WorldPointUtil.unpackWorldY(destination);
-				if (destination != pohLanding && isInsidePoh(destX, destY))
+				if (destination != pohLanding && isInsidePoh(destination))
 				{
 					transport.setDestination(pohLanding);
 				}
