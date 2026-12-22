@@ -142,6 +142,14 @@ public class SettingsTest
 	/** Settings over a config manager whose profile is {@link #profile}. */
 	private Settings profileSettings()
 	{
+		return new Settings(profileConfigManager(profile), new ShortestPathConfig()
+		{
+		});
+	}
+
+	/** A config manager that reads, writes and unsets the entries of {@code profile}. */
+	public static ConfigManager profileConfigManager(Map<String, Object> profile)
+	{
 		ConfigManager configManager = mock(ConfigManager.class);
 		when(configManager.getConfiguration(anyString(), anyString()))
 			.thenAnswer(i -> (String) profile.get(i.<String>getArgument(1)));
@@ -151,9 +159,7 @@ public class SettingsTest
 			.when(configManager).setConfiguration(anyString(), anyString(), (Object) any());
 		doAnswer(i -> profile.remove(i.<String>getArgument(1)))
 			.when(configManager).unsetConfiguration(anyString(), anyString());
-		return new Settings(configManager, new ShortestPathConfig()
-		{
-		});
+		return configManager;
 	}
 
 	@Test
