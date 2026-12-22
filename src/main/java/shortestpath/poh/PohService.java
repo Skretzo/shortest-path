@@ -47,8 +47,8 @@ public class PohService
 	// Co-ordinates for Basic theme landing tile
 	public static final int POH_LANDING_X = 1858;
 	public static final int POH_LANDING_Y = 7051;
-	// The map holds the house as one tile. A room is 8 tiles wide, and the
-	// teleport furniture is about one room from where the player arrives.
+	// Estimate, not measured: a room is 8 tiles wide, and the teleport furniture
+	// is assumed to be one room from the exit portal.
 	private static final int FURNITURE_WALK_COST = 8;
 
 	/**

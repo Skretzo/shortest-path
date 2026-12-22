@@ -707,7 +707,7 @@ public class PathfinderConfig
 
 	private int configuredThreshold(Transport transport)
 	{
-		// A pinned per-item threshold is the whole additional cost for a
+		// A pinned per-item threshold is the whole threshold for a
 		// transport referencing that item — the user declared its exact
 		// tiles-saved value, so it replaces type-level and consumable pricing
 		// rather than stacking on top of them.
