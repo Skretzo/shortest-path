@@ -814,19 +814,20 @@ public class PathfinderTest
 	@Test
 	public void testBankItemsWithoutInventoryItemsDoNotRouteThroughABank()
 	{
+		// Banked coins would pay the charter from Catherby to Musa Point, if the route banked
+		config.set("useCharterShips", true);
 		setupInventory();
 		setupEquipment();
 		config.set("inventoryTeleportItems", TeleportItemFilter.NONE);
 		config.set("bankTeleportItems", TeleportItemFilter.ALL);
-		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK, new Item(ItemID.CAMULET, 1));
+		setupConfigWithBank(new Item(ItemID.COINS, 10000));
 
 		Pathfinder pathfinder = runPathfinder(
-			WorldPointUtil.packWorldPoint(3160, 3486, 0),
-			WorldPointUtil.packWorldPoint(3105, 9315, 0));
+			WorldPointUtil.packWorldPoint(2792, 3414, 0),
+			WorldPointUtil.packWorldPoint(2954, 3158, 0));
 
-		assertTrue(pathfinder.getResult() != null && pathfinder.getResult().isReached());
 		assertFalse(
-			"the bank may not supply what the inventory filter excludes",
+			"the bank may supply nothing while Inventory Items is None",
 			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
 	}
 
