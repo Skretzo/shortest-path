@@ -127,12 +127,17 @@ public class Settings
 	/**
 	 * Moves a stored old teleport item mode to the three settings that replaced it. It
 	 * overwrites them, because their defaults are stored before the plugin starts.
+	 * The old default was stored the same way, so it is dropped rather than moved.
 	 */
 	public void loadFromProfile()
 	{
 		// Not through write(), which runs panel listeners on the calling thread
-		TeleportationItem.settingsOf(configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY))
-			.forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
+		String mode = configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
+		if (!TeleportationItem.INVENTORY_NON_CONSUMABLE.name().equals(mode))
+		{
+			TeleportationItem.settingsOf(mode)
+				.forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
+		}
 		configManager.unsetConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
 		configManager.unsetConfiguration(CONFIG_GROUP, "includeBankPath");
 		cache.clear();

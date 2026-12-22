@@ -157,16 +157,20 @@ public class SettingsTest
 	}
 
 	@Test
-	public void everyStoredOldModeMovesToTheThreeSettings()
+	public void everyChosenOldModeMovesToTheThreeSettings()
 	{
 		Settings stored = profileSettings();
 		for (Object[] row : OLD_MODES)
 		{
+			if ("INVENTORY_NON_CONSUMABLE".equals(row[0]))
+			{
+				continue;
+			}
 			profile.put("useTeleportationItems", row[0]);
 			profile.put("includeBankPath", "true");
 			// RuneLite stores the defaults of the new keys before the plugin starts.
-			profile.put("inventoryTeleportItems", TeleportItemFilter.PERMANENT);
-			profile.put("bankTeleportItems", TeleportItemFilter.NONE);
+			profile.put("inventoryTeleportItems", TeleportItemFilter.ALL);
+			profile.put("bankTeleportItems", TeleportItemFilter.ALL);
 			profile.put("unownedTeleportItems", false);
 
 			stored.loadFromProfile();
@@ -175,6 +179,20 @@ public class SettingsTest
 				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "unownedTeleportItems", row[4]),
 				profile);
 		}
+	}
+
+	@Test
+	public void theStoredOldDefaultIsDroppedSoTheNewDefaultsApply()
+	{
+		// RuneLite stored the old default for players who never chose a mode
+		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
+		Settings stored = profileSettings();
+
+		stored.loadFromProfile();
+
+		assertEquals(Map.of(), profile);
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 	}
 
 	@Test
