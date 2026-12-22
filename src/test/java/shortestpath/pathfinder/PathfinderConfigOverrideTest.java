@@ -11,6 +11,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.requirement.model.Unlock;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TeleportationItem;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -36,6 +37,8 @@ public class PathfinderConfigOverrideTest
 	public void setup()
 	{
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
+		// A configured mode without bank items, so only an override can turn the bank path on
+		config.setUseTeleportationItemsValue(TeleportationItem.INVENTORY_NON_CONSUMABLE);
 		settings = Settings.wrap(config);
 		pathfinderConfig = new PathfinderConfig(client, config, settings);
 	}

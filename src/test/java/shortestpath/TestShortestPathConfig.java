@@ -20,7 +20,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	private Integer calculationCutoff = 5;
 	private Integer unreachableTargetDistance = 2;
 	private Boolean collisionAwareBlockedTargets = true;
-	private TeleportationItem useTeleportationItems = TeleportationItem.INVENTORY_NON_CONSUMABLE;
+	private TeleportationItem useTeleportationItems;
 	private Integer costBankVisit = 0;
 	private Boolean unlockCanoeAxe = false;
 	private Boolean unlockXericsHonour = false;
@@ -167,8 +167,8 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	}
 
 	/**
-	 * The combined teleport item mode the test configured. It answers the three settings
-	 * that replaced it, unless the test set one of those itself.
+	 * The combined teleport item mode the test configured, or null when it set none. It answers
+	 * the three settings that replaced it, unless the test set one of those itself.
 	 */
 	protected TeleportationItem teleportationItemMode()
 	{
@@ -203,7 +203,8 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 			case "inventoryTeleportItems":
 			case "bankTeleportItems":
 			case "unownedTeleportItems":
-				return teleportationItemMode().settings().get(keyName);
+				TeleportationItem mode = teleportationItemMode();
+				return mode != null ? mode.settings().get(keyName) : null;
 			case "costBankVisit":
 				return costBankVisit;
 			case "unlockCanoeAxe":
@@ -248,19 +249,19 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	@Override
 	public TeleportItemFilter inventoryTeleportItems()
 	{
-		return (TeleportItemFilter) value("inventoryTeleportItems");
+		return (TeleportItemFilter) def("inventoryTeleportItems");
 	}
 
 	@Override
 	public TeleportItemFilter bankTeleportItems()
 	{
-		return (TeleportItemFilter) value("bankTeleportItems");
+		return (TeleportItemFilter) def("bankTeleportItems");
 	}
 
 	@Override
 	public boolean unownedTeleportItems()
 	{
-		return (Boolean) value("unownedTeleportItems");
+		return (Boolean) def("unownedTeleportItems");
 	}
 
 	public boolean useTeleportationMinigames()
