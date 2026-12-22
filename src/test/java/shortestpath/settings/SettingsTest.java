@@ -198,6 +198,31 @@ public class SettingsTest
 	}
 
 	@Test
+	public void theStoredZeroBankVisitThresholdIsDroppedForModesWithoutBankItems()
+	{
+		Settings stored = profileSettings();
+		for (Object[] row : OLD_MODES)
+		{
+			profile.put("useTeleportationItems", row[0]);
+			profile.put("costBankVisit", "0");
+
+			stored.loadFromProfile();
+
+			assertEquals((String) row[0], row[3] == TeleportItemFilter.NONE ? null : "0",
+				profile.get("costBankVisit"));
+		}
+
+		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
+		profile.put("costBankVisit", "25");
+		stored.loadFromProfile();
+		assertEquals("a chosen threshold stays", "25", profile.get("costBankVisit"));
+
+		profile.put("costBankVisit", "0");
+		stored.loadFromProfile();
+		assertEquals("a 0 set after the conversion stays", "0", profile.get("costBankVisit"));
+	}
+
+	@Test
 	public void theStoredOldDefaultIsDroppedSoTheNewDefaultsApply()
 	{
 		// RuneLite stored the old default for players who never chose a mode
