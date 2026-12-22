@@ -49,15 +49,12 @@ public enum TeleportationItem
 			"unownedTeleportItems", Boolean.valueOf(row[4]));
 	}
 
-	/**
-	 * The {@link #settings} of the mode a constant, stored enum name or display label names;
-	 * empty for anything else.
-	 */
+	/** The {@link #settings} of the mode a stored enum name or display label names; empty for anything else. */
 	static Map<String, Object> settingsOf(Object value)
 	{
 		for (TeleportationItem mode : values())
 		{
-			if (mode == value || mode.name().equals(value) || mode.toString().equals(value))
+			if (mode.name().equals(value) || mode.toString().equals(value))
 			{
 				return mode.settings();
 			}
