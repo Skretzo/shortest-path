@@ -187,48 +187,40 @@ public class PathfinderConfigConsumableModesTest
 	}
 
 	@Test
-	public void permanentInventoryWithAllBankItemsUsesABankedConsumableOnlyAfterBanking()
+	public void allBankItemsDoNotAddConsumablesToAPermanentInventory()
 	{
 		setupInventory();
-		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1), new Item(AMULET_OF_ETERNAL_GLORY, 1));
 		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, false);
-		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
-		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
 
-		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1), new Item(AMULET_OF_ETERNAL_GLORY, 1));
-		setupBank();
-		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, false);
-		assertFalse("the inventory filter skips a carried consumable", teleportUsable(NECKLACE_OF_PASSAGE, false));
-		assertTrue("after banking the bank filter admits it", teleportUsable(NECKLACE_OF_PASSAGE, true));
-		assertTrue(teleportUsable(ETERNAL_GLORY, false));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 		assertTrue(teleportUsable(ETERNAL_GLORY, true));
 	}
 
 	@Test
-	public void bankItemsOnlyUsesCarriedAndBankedItemsAfterBanking()
+	public void bankItemsDoNothingWithoutInventoryItems()
 	{
 		setupInventory(new Item(AMULET_OF_ETERNAL_GLORY, 1));
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
 		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, false);
 
-		assertFalse(teleportUsable(ETERNAL_GLORY, false));
-		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
-		assertTrue("a withdrawn item stays usable", teleportUsable(ETERNAL_GLORY, true));
-		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
+		assertFalse(teleportUsable(ETERNAL_GLORY, true));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 	}
 
 	@Test
-	public void unownedItemsOfTheKindsAFilterAllowsNeedNoCopy()
+	public void unownedItemsOfTheKindsTheInventoryAllowsNeedNoCopy()
 	{
 		setupInventory();
 		setupBank();
-		refresh(TeleportItemFilter.NONE, TeleportItemFilter.PERMANENT, true);
+		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, true);
 		assertTrue(teleportUsable(ETERNAL_GLORY, false));
 		assertTrue(teleportUsable(ETERNAL_GLORY, true));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 
-		refresh(TeleportItemFilter.NONE, TeleportItemFilter.NONE, true);
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, true);
 		assertFalse(teleportUsable(ETERNAL_GLORY, false));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 	}

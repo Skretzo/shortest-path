@@ -104,7 +104,7 @@ public class PathfinderConfigItemQuantitiesTest
 	}
 
 	@Test
-	public void theBankPathIsOnExactlyWhenBankItemsIsNotNone()
+	public void theBankPathIsOnExactlyWhenNeitherFilterIsNone()
 	{
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
@@ -118,7 +118,8 @@ public class PathfinderConfigItemQuantitiesTest
 				refresh(TeleportationItem.NONE);
 
 				assertEquals("bank path for " + inventoryFilter + " + " + bankFilter,
-					bankFilter != TeleportItemFilter.NONE, pathfinderConfig.isBankPathEnabled());
+					bankFilter != TeleportItemFilter.NONE && inventoryFilter != TeleportItemFilter.NONE,
+					pathfinderConfig.isBankPathEnabled());
 			}
 		}
 	}

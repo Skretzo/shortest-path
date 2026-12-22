@@ -223,10 +223,10 @@ public final class TransportEligibility
 	/**
 	 * Whether the transport's item requirements are met by the carried pool
 	 * ({@link BankVisitState#CARRIED}) or the bank-path pool ({@link BankVisitState#BANKED}).
-	 * A teleportation item transport of a kind neither filter allows is unusable. With
-	 * unowned items included, any other one is usable. Without, it reads the bank-path
-	 * pool after banking when the bank filter allows its kind, else the carried pool
-	 * when the inventory filter does. Everything else defers to
+	 * A teleportation item transport of a kind the inventory filter excludes is unusable.
+	 * With unowned items included, any other one is usable. Without, it reads the
+	 * bank-path pool after banking when the bank filter allows its kind, else the
+	 * carried pool. Everything else defers to
 	 * {@link TransportItems#isSatisfiedBy} at the configured currency threshold.
 	 * Fairy rings reaching this point already carry the injected staff
 	 * requirement — see {@link #wrapFairyRingStaff}.
@@ -238,18 +238,16 @@ public final class TransportEligibility
 		if (TeleportRestriction.isItemTeleportType(transport.getType()))
 		{
 			boolean consumable = transport.isConsumable();
+			if (!teleportItems.allows(consumable))
+			{
+				return false;
+			}
 			if (teleportItems.isUnowned())
 			{
-				return teleportItems.allows(consumable);
+				return true;
 			}
-			// The bank filter wins over the inventory filter after banking, so an item
-			// withdrawn from the bank stays usable.
-			if (banked != BankVisitState.BANKED || !teleportItems.getBank().allows(consumable))
+			if (!teleportItems.getBank().allows(consumable))
 			{
-				if (!teleportItems.getInventory().allows(consumable))
-				{
-					return false;
-				}
 				ownedItems = carriedItems;
 			}
 		}

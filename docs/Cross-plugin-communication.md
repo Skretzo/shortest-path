@@ -166,7 +166,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `colourTransports`
 - `String` naming an option as the settings panel shows it:
   - `inventoryTeleportItems`, `bankTeleportItems`: `None`, `Permanent`, `All`. `Permanent` skips
-    consumables such as tablets. Routes may visit a bank unless `bankTeleportItems` is `None`.
+    consumables such as tablets. `bankTeleportItems` is limited to what `inventoryTeleportItems`
+    allows. Routes may visit a bank unless either is `None`.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`

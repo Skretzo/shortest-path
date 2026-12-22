@@ -960,7 +960,7 @@ public class ShortestPathPanelLayoutTest
 	}
 
 	@Test
-	public void itemsDisabledHintNeedsBothFiltersAtNone() throws Exception
+	public void itemsDisabledHintFollowsTheInventoryFilter() throws Exception
 	{
 		newPanel();
 		flushEdt();
@@ -969,14 +969,8 @@ public class ShortestPathPanelLayoutTest
 		config.set("bankTeleportItems", TeleportItemFilter.ALL);
 		settings.onConfigChanged(event("inventoryTeleportItems"));
 		flushEdt();
-		assertFalse("bank items alone keep the list",
+		assertTrue("bank items alone allow nothing",
 			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
-		assertNotNull("restriction rows stay", restrictionRowByName("Ardougne Cloaks"));
-
-		config.set("bankTeleportItems", TeleportItemFilter.NONE);
-		settings.onConfigChanged(event("bankTeleportItems"));
-		flushEdt();
-		assertTrue(containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 	}
 
 	private static ItemContainer containerWith(Item... items)

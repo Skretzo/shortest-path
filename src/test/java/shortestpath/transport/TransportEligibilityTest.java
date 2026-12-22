@@ -451,10 +451,11 @@ public class TransportEligibilityTest
 	// ------------------------------------------------------------------
 
 	/**
-	 * With unowned items included, a kind either filter allows is usable without owning
-	 * it. Otherwise a banked state reads carried and bank items when the bank filter
-	 * allows the kind, and every other case reads carried items only when the inventory
-	 * filter allows it.
+	 * The bank supplies no more than the inventory filter allows. With unowned items
+	 * included, a kind the inventory filter allows is usable without owning it.
+	 * Otherwise a banked state reads carried and bank items when both filters allow the
+	 * kind, and every other case reads carried items only when the inventory filter
+	 * allows it.
 	 */
 	@Test
 	public void filtersDecideWhichItemsMaySupplyAnItemTeleport()
@@ -467,10 +468,8 @@ public class TransportEligibilityTest
 			{"no", "no", "on", "NN"},
 			{"yes", "yes", "on", "AA"},
 			{"yes", "no", "on", "AA"},
-			{"no", "yes", "on", "AA"},
 			{"yes", "yes", "off", "CB"},
 			{"yes", "no", "off", "CC"},
-			{"no", "yes", "off", "NB"},
 		};
 		Transport[] byKind = {
 			teleportItem(SHANTAY_GATE.getItemRequirements(), false),
@@ -485,7 +484,8 @@ public class TransportEligibilityTest
 					boolean consumable = transport.isConsumable();
 					for (boolean unowned : new boolean[]{false, true})
 					{
-						String expected = row(table, allowed(inventory, consumable), allowed(bank, consumable), unowned);
+						String expected = row(table, allowed(inventory, consumable),
+							allowed(inventory, consumable) && allowed(bank, consumable), unowned);
 						TeleportationItemPolicy policy = new TeleportationItemPolicy(inventory, bank, unowned);
 						for (boolean carries : new boolean[]{false, true})
 						{
@@ -523,22 +523,25 @@ public class TransportEligibilityTest
 			for (TeleportItemFilter bank : new TeleportItemFilter[]{TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL})
 			{
 				TransportEligibility both = eligibility(new TeleportationItemPolicy(inventory, bank, false));
-				assertTrue(inventory + " + " + bank, both.usable(two, BankVisitState.BANKED));
+				assertEquals(inventory + " + " + bank, inventory != TeleportItemFilter.NONE,
+					both.usable(two, BankVisitState.BANKED));
 				assertFalse(inventory + " + " + bank, both.usable(two, BankVisitState.CARRIED));
 			}
 		}
 	}
 
 	@Test
-	public void aWithdrawnItemStaysUsableAfterBankingWhenOnlyTheBankMaySupply()
+	public void theBankSuppliesNoMoreThanTheInventoryFilterAllows()
 	{
-		playerHas.put(ItemID.SHANTAY_PASS, 1);
-		TransportEligibility eligibility = eligibility(
-			new TeleportationItemPolicy(TeleportItemFilter.NONE, TeleportItemFilter.ALL, false));
-		Transport teleport = teleportItem(SHANTAY_GATE.getItemRequirements(), true);
-
-		assertFalse(eligibility.usable(teleport, BankVisitState.CARRIED));
-		assertTrue(eligibility.usable(teleport, BankVisitState.BANKED));
+		for (TeleportItemFilter inventory : TeleportItemFilter.values())
+		{
+			for (TeleportItemFilter bank : TeleportItemFilter.values())
+			{
+				TeleportItemFilter expected = bank.compareTo(inventory) < 0 ? bank : inventory;
+				assertEquals(inventory + " + " + bank, expected,
+					new TeleportationItemPolicy(inventory, bank, false).getBank());
+			}
+		}
 	}
 
 	private static boolean allowed(TeleportItemFilter filter, boolean consumable)

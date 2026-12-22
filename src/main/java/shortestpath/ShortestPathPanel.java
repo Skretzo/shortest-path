@@ -89,7 +89,7 @@ public class ShortestPathPanel extends PluginPanel
 		"Bank items are remembered from the last time you opened it on this account.";
 	static final String RESTRICTIONS_DISABLED_HINT =
 		"Teleportation items are disabled. Turn on Teleportation Items or Teleportation Tablets under Transports, "
-			+ "with Inventory Items or Bank Items not None in the plugin configuration, to restrict individual items.";
+			+ "with Inventory Items not None in the plugin configuration, to restrict individual items.";
 
 	static final BufferedImage CHEVRON = ImageUtil.luminanceOffset(
 		ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/expand.png"), -121);
@@ -219,7 +219,6 @@ public class ShortestPathPanel extends PluginPanel
 		}
 		registerConfigListener("blockedTeleportItems", this::refreshTiles);
 		registerConfigListener("inventoryTeleportItems", this::refreshTiles);
-		registerConfigListener("bankTeleportItems", this::refreshTiles);
 		showHome();
 	}
 

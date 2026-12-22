@@ -812,7 +812,7 @@ public class PathfinderTest
 	}
 
 	@Test
-	public void testBankItemsOnlyRoutesThroughABankForTheTeleportItem()
+	public void testBankItemsWithoutInventoryItemsDoNotRouteThroughABank()
 	{
 		setupInventory();
 		setupEquipment();
@@ -825,12 +825,9 @@ public class PathfinderTest
 			WorldPointUtil.packWorldPoint(3105, 9315, 0));
 
 		assertTrue(pathfinder.getResult() != null && pathfinder.getResult().isReached());
-		assertTrue(
-			"expected the route to visit a bank",
+		assertFalse(
+			"the bank may not supply what the inventory filter excludes",
 			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
-		assertTrue(
-			"banked camulet should be used after banking",
-			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Camulet: Enakhra's Temple"));
 	}
 
 	@Test

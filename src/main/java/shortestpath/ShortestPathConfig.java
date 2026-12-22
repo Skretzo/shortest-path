@@ -65,7 +65,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "unownedTeleportItems",
 		name = "Include Unowned Items",
 		description = "Also use teleport items you do not have,<br>" +
-			"of the kinds Inventory Items and Bank Items allow.",
+			"of the kinds Inventory Items allows.",
 		position = 103,
 		section = sectionRouting
 	)
@@ -111,7 +111,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "bankTeleportItems",
 		name = "Bank Items",
 		description = "Which teleport items from your bank to use.<br>" +
-			"Unless None, routes may visit a bank for any items they need.",
+			"No more than Inventory Items allows. Unless None, routes may visit a bank.",
 		position = 201,
 		section = sectionBanking
 	)
