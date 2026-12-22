@@ -1,6 +1,7 @@
 package shortestpath.requirement;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
@@ -1280,6 +1281,31 @@ public class RequirementsTest
 	// ------------------------------------------------------------------
 	// Gate 11: quests.
 	// ------------------------------------------------------------------
+
+	@Test
+	public void everythingSkipsTheSkillQuestAndVariableChecksOfTeleportItemsOnly()
+	{
+		List<Transport> itemTeleports = List.of(
+			transport(TransportType.TELEPORTATION_ITEM).skillLevels("99 Cooking").build(),
+			transport(TransportType.TELEPORTATION_ITEM).quests(Set.of(Quest.THE_GRAND_TREE)).build(),
+			transport(TransportType.TELEPORTATION_ITEM).varbits("4481=1").build(),
+			transport(TransportType.TELEPORTATION_ITEM).varPlayers("4130>1999").build());
+		// The fixture player is maxed unless told otherwise
+		RequirementContext context = RequirementTestFixtures.context()
+			.boostedSkillLevelsAndMore(new int[RequirementTestFixtures.SKILL_SLOTS]).build();
+
+		for (Transport teleport : itemTeleports)
+		{
+			assertNotEquals(RejectionReason.NONE, requirements(context,
+				RequirementTestFixtures.policy(TeleportationItem.UNLOCKED)).gates(teleport));
+			assertEquals(RejectionReason.NONE, requirements(context,
+				RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(teleport));
+		}
+		// Any other transport is checked as before.
+		assertEquals(RejectionReason.QUEST, requirements(context,
+			RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(
+			transport(TransportType.TRANSPORT).quests(Set.of(Quest.THE_GRAND_TREE)).build()));
+	}
 
 	@Test
 	public void unfinishedQuestRejectsTheTransport()

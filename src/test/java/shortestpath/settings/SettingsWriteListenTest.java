@@ -26,6 +26,7 @@ import org.junit.Test;
 
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.poh.PohNexusPortal;
 
@@ -259,10 +260,10 @@ public class SettingsWriteListenTest
 	{
 		TestShortestPathConfig config = new TestShortestPathConfig();
 		Settings settings = Settings.wrap(config);
-		assertFalse(settings.configured("unownedTeleportItems"));
+		assertEquals(TeleportItemCheck.CARRIED, settings.configured("teleportItemCheck"));
 
 		config.setUseTeleportationItemsValue(TeleportationItem.ALL);
-		assertTrue(settings.configured("unownedTeleportItems"));
+		assertEquals(TeleportItemCheck.EVERYTHING, settings.configured("teleportItemCheck"));
 	}
 
 	@Test

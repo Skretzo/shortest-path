@@ -183,7 +183,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 		return new TeleportationItemPolicy(
 			(TeleportItemFilter) values.get("inventoryTeleportItems"),
 			(TeleportItemFilter) values.get("bankTeleportItems"),
-			(Boolean) values.get("unownedTeleportItems"));
+			(TeleportItemCheck) values.get("teleportItemCheck"));
 	}
 
 	public Object value(String keyName)
@@ -202,7 +202,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 				return collisionAwareBlockedTargets;
 			case "inventoryTeleportItems":
 			case "bankTeleportItems":
-			case "unownedTeleportItems":
+			case "teleportItemCheck":
 				TeleportationItem mode = teleportationItemMode();
 				return mode != null ? mode.settings().get(keyName) : null;
 			case "costBankVisit":
@@ -259,9 +259,9 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	}
 
 	@Override
-	public boolean unownedTeleportItems()
+	public TeleportItemCheck teleportItemCheck()
 	{
-		return (Boolean) def("unownedTeleportItems");
+		return (TeleportItemCheck) def("teleportItemCheck");
 	}
 
 	public boolean useTeleportationMinigames()

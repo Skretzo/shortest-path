@@ -25,7 +25,7 @@ public enum TeleportationItem
 	/** The key the old setting was stored and sent under. */
 	public static final String KEY = "useTeleportationItems";
 
-	/** Each mode's label, inventory filter, bank filter and include unowned flag, by constant name. */
+	/** Each mode's label, inventory filter, bank filter and item check, by constant name. */
 	private static final Map<String, String[]> ROWS = new HashMap<>();
 
 	static
@@ -46,7 +46,7 @@ public enum TeleportationItem
 		String[] row = ROWS.get(name());
 		return Map.of("inventoryTeleportItems", TeleportItemFilter.valueOf(row[2]),
 			"bankTeleportItems", TeleportItemFilter.valueOf(row[3]),
-			"unownedTeleportItems", Boolean.valueOf(row[4]));
+			"teleportItemCheck", TeleportItemCheck.valueOf(row[4]));
 	}
 
 	/** The {@link #settings} of the mode a stored enum name or display label names; empty for anything else. */

@@ -149,7 +149,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
   `postTransports`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
-  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `unownedTeleportItems`, `usePoh`,
+  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
   `useTeleportationTablets`, and each transport type's `use...` key: `useAgilityShortcuts`,
   `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`,
@@ -168,6 +168,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   - `inventoryTeleportItems`, `bankTeleportItems`: `None`, `Permanent`, `All`. `Permanent` skips
     consumables such as tablets. `bankTeleportItems` is limited to what `inventoryTeleportItems`
     allows. Routes may visit a bank unless either is `None`.
+  - `teleportItemCheck`: `Carried`, `Unlocked`, `Everything`. `Everything` skips the skill, quest and
+    game variable checks of teleport items; declared unlocks still apply.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
@@ -176,21 +178,21 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     accepted: `true` means `Prifddinas` unless `respawnPoint` is also sent.
 
 Still accepted: the string `useTeleportationItems`, which `inventoryTeleportItems`,
-`bankTeleportItems` and `unownedTeleportItems` replaced. Any of those three sent with it wins.
+`bankTeleportItems` and `teleportItemCheck` replaced. Any of those three sent with it wins.
 `includeBankPath` is accepted and ignored, because `bankTeleportItems` decides bank visits.
 
-| `useTeleportationItems` | `inventoryTeleportItems` | `bankTeleportItems` | `unownedTeleportItems` |
+| `useTeleportationItems` | `inventoryTeleportItems` | `bankTeleportItems` | `teleportItemCheck` |
 | --- | --- | --- | --- |
-| `None` | `None` | `None` | `false` |
-| `Inventory` | `All` | `None` | `false` |
-| `Inventory (perm)` | `Permanent` | `None` | `false` |
-| `Inventory and Bank` | `All` | `All` | `false` |
-| `Inventory and Bank (perm)` | `Permanent` | `Permanent` | `false` |
-| `Inventory (all) and Bank (perm)` | `All` | `Permanent` | `false` |
-| `Unlocked` | `All` | `None` | `true` |
-| `Unlocked (perm)` | `Permanent` | `None` | `true` |
-| `All` | `All` | `None` | `true` |
-| `All (perm)` | `Permanent` | `None` | `true` |
+| `None` | `None` | `None` | `Carried` |
+| `Inventory` | `All` | `None` | `Carried` |
+| `Inventory (perm)` | `Permanent` | `None` | `Carried` |
+| `Inventory and Bank` | `All` | `All` | `Carried` |
+| `Inventory and Bank (perm)` | `Permanent` | `Permanent` | `Carried` |
+| `Inventory (all) and Bank (perm)` | `All` | `Permanent` | `Carried` |
+| `Unlocked` | `All` | `None` | `Unlocked` |
+| `Unlocked (perm)` | `Permanent` | `None` | `Unlocked` |
+| `All` | `All` | `None` | `Everything` |
+| `All (perm)` | `Permanent` | `None` | `Everything` |
 
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 

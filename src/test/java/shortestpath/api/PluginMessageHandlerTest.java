@@ -31,6 +31,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.PluginMessage;
 
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.LogCapture;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
@@ -173,7 +174,7 @@ public class PluginMessageHandlerTest
 			Map.of("start", packed(3200, 3200), "target", Set.of(packed(3300, 3300)), "config", sent)));
 		assertEquals(TeleportItemFilter.PERMANENT, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
 		assertEquals(TeleportItemFilter.PERMANENT, settings.get(ConfigKey.BANK_TELEPORT_ITEMS));
-		assertFalse(settings.bool(ConfigKey.UNOWNED_TELEPORT_ITEMS));
+		assertEquals(TeleportItemCheck.CARRIED, settings.get(ConfigKey.TELEPORT_ITEM_CHECK));
 
 		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "getTarget", Map.of("id", "g9")));
 		assertEquals(sent, singlePost().getData().get("config"));

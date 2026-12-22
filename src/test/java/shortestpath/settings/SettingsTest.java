@@ -26,6 +26,7 @@ import org.junit.Test;
 
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigManager;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.TileCounter;
@@ -71,27 +72,27 @@ public class SettingsTest
 
 	/**
 	 * The old combined modes, which stored profiles and plugin messages may still name,
-	 * with what each means: enum name, label, inventory filter, bank filter, include unowned.
+	 * with what each means: enum name, label, inventory filter, bank filter, item check.
 	 */
 	private static final Object[][] OLD_MODES = {
-		{"NONE", "None", TeleportItemFilter.NONE, TeleportItemFilter.NONE, false},
-		{"INVENTORY", "Inventory", TeleportItemFilter.ALL, TeleportItemFilter.NONE, false},
-		{"INVENTORY_NON_CONSUMABLE", "Inventory (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, false},
-		{"INVENTORY_AND_BANK", "Inventory and Bank", TeleportItemFilter.ALL, TeleportItemFilter.ALL, false},
+		{"NONE", "None", TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY", "Inventory", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY_NON_CONSUMABLE", "Inventory (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY_AND_BANK", "Inventory and Bank", TeleportItemFilter.ALL, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED},
 		{"INVENTORY_AND_BANK_NON_CONSUMABLE", "Inventory and Bank (perm)",
-			TeleportItemFilter.PERMANENT, TeleportItemFilter.PERMANENT, false},
+			TeleportItemFilter.PERMANENT, TeleportItemFilter.PERMANENT, TeleportItemCheck.CARRIED},
 		{"INVENTORY_ALL_AND_BANK_NON_CONSUMABLE", "Inventory (all) and Bank (perm)",
-			TeleportItemFilter.ALL, TeleportItemFilter.PERMANENT, false},
-		{"UNLOCKED", "Unlocked", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true},
-		{"UNLOCKED_NON_CONSUMABLE", "Unlocked (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, true},
-		{"ALL", "All", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true},
-		{"ALL_NON_CONSUMABLE", "All (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, true}};
+			TeleportItemFilter.ALL, TeleportItemFilter.PERMANENT, TeleportItemCheck.CARRIED},
+		{"UNLOCKED", "Unlocked", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.UNLOCKED},
+		{"UNLOCKED_NON_CONSUMABLE", "Unlocked (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.UNLOCKED},
+		{"ALL", "All", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.EVERYTHING},
+		{"ALL_NON_CONSUMABLE", "All (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.EVERYTHING}};
 
-	private void assertTeleportItemSettings(String message, Object inventory, Object bank, Object unowned)
+	private void assertTeleportItemSettings(String message, Object inventory, Object bank, Object check)
 	{
 		assertEquals(message + " inventory", inventory, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
 		assertEquals(message + " bank", bank, settings.get(ConfigKey.BANK_TELEPORT_ITEMS));
-		assertEquals(message + " unowned", unowned, settings.get(ConfigKey.UNOWNED_TELEPORT_ITEMS));
+		assertEquals(message + " check", check, settings.get(ConfigKey.TELEPORT_ITEM_CHECK));
 	}
 
 	@Test
@@ -118,7 +119,7 @@ public class SettingsTest
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and bank (perm)"));
 		assertTeleportItemSettings("a differently cased label is not a mode",
-			TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
+			TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
 	}
 
 	@Test
@@ -126,7 +127,7 @@ public class SettingsTest
 	{
 		Map<String, Object> payload = Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "None");
 		settings.applyOverrides(payload);
-		assertTeleportItemSettings("mixed payload", TeleportItemFilter.ALL, TeleportItemFilter.NONE, false);
+		assertTeleportItemSettings("mixed payload", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
 		assertEquals("the echo is the payload as sent", payload, settings.getOverrides());
 	}
 
@@ -136,7 +137,7 @@ public class SettingsTest
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		// The display label is "None", so the constant name is not a value of the key
 		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "NONE"));
-		assertTeleportItemSettings("invalid new key", TeleportItemFilter.ALL, TeleportItemFilter.ALL, false);
+		assertTeleportItemSettings("invalid new key", TeleportItemFilter.ALL, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED);
 	}
 
 	@Test
@@ -145,7 +146,7 @@ public class SettingsTest
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.applyOverrides(Map.of("useTeleportationItems", "All"));
 		settings.clearOverrides();
-		assertTeleportItemSettings("cleared", TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
+		assertTeleportItemSettings("cleared", TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
 	}
 
 	/** Settings over a config manager whose profile is {@link #profile}. */
@@ -186,12 +187,12 @@ public class SettingsTest
 			// RuneLite stores the defaults of the new keys before the plugin starts.
 			profile.put("inventoryTeleportItems", TeleportItemFilter.ALL);
 			profile.put("bankTeleportItems", TeleportItemFilter.ALL);
-			profile.put("unownedTeleportItems", false);
+			profile.put("teleportItemCheck", TeleportItemCheck.CARRIED);
 
 			stored.loadFromProfile();
 
 			assertEquals("the whole profile after moving " + row[0],
-				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "unownedTeleportItems", row[4]),
+				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "teleportItemCheck", row[4]),
 				profile);
 		}
 	}

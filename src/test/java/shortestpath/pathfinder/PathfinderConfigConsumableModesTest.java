@@ -15,6 +15,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
@@ -191,7 +192,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory();
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1), new Item(AMULET_OF_ETERNAL_GLORY, 1));
-		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, false);
+		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED);
 
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
@@ -203,7 +204,7 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory(new Item(AMULET_OF_ETERNAL_GLORY, 1));
 		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
-		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, false);
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED);
 
 		assertFalse(teleportUsable(ETERNAL_GLORY, true));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
@@ -214,22 +215,22 @@ public class PathfinderConfigConsumableModesTest
 	{
 		setupInventory();
 		setupBank();
-		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, true);
+		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, TeleportItemCheck.UNLOCKED);
 		assertTrue(teleportUsable(ETERNAL_GLORY, false));
 		assertTrue(teleportUsable(ETERNAL_GLORY, true));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 
-		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, true);
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, TeleportItemCheck.UNLOCKED);
 		assertFalse(teleportUsable(ETERNAL_GLORY, false));
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
 	}
 
-	private void refresh(TeleportItemFilter inventoryFilter, TeleportItemFilter bankFilter, boolean unowned)
+	private void refresh(TeleportItemFilter inventoryFilter, TeleportItemFilter bankFilter, TeleportItemCheck check)
 	{
 		config.set("inventoryTeleportItems", inventoryFilter);
 		config.set("bankTeleportItems", bankFilter);
-		config.set("unownedTeleportItems", unowned);
+		config.set("teleportItemCheck", check);
 		refresh(TeleportationItem.NONE);
 	}
 

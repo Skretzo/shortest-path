@@ -448,7 +448,7 @@ public class PathfinderConfig
 		boolean tabletsOn = settings.bool(ConfigKey.USE_TELEPORTATION_TABLETS);
 		teleportItems = itemsOn || tabletsOn
 			? new TeleportationItemPolicy(settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS),
-				settings.get(ConfigKey.BANK_TELEPORT_ITEMS), settings.bool(ConfigKey.UNOWNED_TELEPORT_ITEMS))
+				settings.get(ConfigKey.BANK_TELEPORT_ITEMS), settings.get(ConfigKey.TELEPORT_ITEM_CHECK))
 			: TeleportationItemPolicy.NONE;
 		enabledTypes.clear();
 		for (TransportType type : TransportType.values())

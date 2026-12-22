@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.ItemVariations;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
@@ -447,12 +448,12 @@ public class TransportEligibilityTest
 	}
 
 	// ------------------------------------------------------------------
-	// Inventory filter x bank filter x include unowned x consumable x state
+	// Inventory filter x bank filter x item check x consumable x state
 	// ------------------------------------------------------------------
 
 	/**
-	 * The bank supplies no more than the inventory filter allows. With unowned items
-	 * included, a kind the inventory filter allows is usable without owning it.
+	 * The bank supplies no more than the inventory filter allows. Unless only carried
+	 * items count, a kind the inventory filter allows is usable without owning it.
 	 * Otherwise a banked state reads carried and bank items when both filters allow the
 	 * kind, and every other case reads carried items only when the inventory filter
 	 * allows it.
@@ -482,17 +483,17 @@ public class TransportEligibilityTest
 				for (Transport transport : byKind)
 				{
 					boolean consumable = transport.isConsumable();
-					for (boolean unowned : new boolean[]{false, true})
+					for (TeleportItemCheck check : TeleportItemCheck.values())
 					{
 						String expected = row(table, allowed(inventory, consumable),
-							allowed(inventory, consumable) && allowed(bank, consumable), unowned);
-						TeleportationItemPolicy policy = new TeleportationItemPolicy(inventory, bank, unowned);
+							allowed(inventory, consumable) && allowed(bank, consumable), check != TeleportItemCheck.CARRIED);
+						TeleportationItemPolicy policy = new TeleportationItemPolicy(inventory, bank, check);
 						for (boolean carries : new boolean[]{false, true})
 						{
 							for (boolean banks : new boolean[]{false, true})
 							{
 								TransportEligibility eligibility = shantayEligibility(policy, carries, banks);
-								String cell = "inventory " + inventory + ", bank " + bank + ", unowned " + unowned
+								String cell = "inventory " + inventory + ", bank " + bank + ", check " + check
 									+ ", consumable " + consumable + ", carries " + carries + ", banks " + banks;
 								assertEquals(cell + ", carried state", holds(expected.charAt(0), carries, banks),
 									eligibility.usable(transport, BankVisitState.CARRIED));
@@ -505,7 +506,7 @@ public class TransportEligibilityTest
 				}
 			}
 		}
-		assertEquals("every combination ran", 3 * 3 * 2 * 2 * 2 * 2, cells);
+		assertEquals("every combination ran", 3 * 3 * 2 * 3 * 2 * 2, cells);
 	}
 
 	@Test
@@ -518,11 +519,11 @@ public class TransportEligibilityTest
 		for (TeleportItemFilter inventory : TeleportItemFilter.values())
 		{
 			assertFalse("the bank may not supply",
-				eligibility(new TeleportationItemPolicy(inventory, TeleportItemFilter.NONE, false))
+				eligibility(new TeleportationItemPolicy(inventory, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED))
 					.usable(two, BankVisitState.BANKED));
 			for (TeleportItemFilter bank : new TeleportItemFilter[]{TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL})
 			{
-				TransportEligibility both = eligibility(new TeleportationItemPolicy(inventory, bank, false));
+				TransportEligibility both = eligibility(new TeleportationItemPolicy(inventory, bank, TeleportItemCheck.CARRIED));
 				assertEquals(inventory + " + " + bank, inventory != TeleportItemFilter.NONE,
 					both.usable(two, BankVisitState.BANKED));
 				assertFalse(inventory + " + " + bank, both.usable(two, BankVisitState.CARRIED));
@@ -539,7 +540,7 @@ public class TransportEligibilityTest
 			{
 				TeleportItemFilter expected = bank.compareTo(inventory) < 0 ? bank : inventory;
 				assertEquals(inventory + " + " + bank, expected,
-					new TeleportationItemPolicy(inventory, bank, false).getBank());
+					new TeleportationItemPolicy(inventory, bank, TeleportItemCheck.CARRIED).getBank());
 			}
 		}
 	}

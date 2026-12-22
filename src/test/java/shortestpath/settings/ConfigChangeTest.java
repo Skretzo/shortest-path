@@ -90,7 +90,7 @@ public class ConfigChangeTest
 		assertRouteInvalidating("useSeasonalTransports");
 		assertRouteInvalidating("useSpiritTrees");
 		assertRouteInvalidating("inventoryTeleportItems");
-		assertRouteInvalidating("unownedTeleportItems");
+		assertRouteInvalidating("teleportItemCheck");
 		assertRouteInvalidating("useTeleportationLevers");
 		assertRouteInvalidating("useTeleportationMinigames");
 		assertRouteInvalidating("useTeleportationPortals");

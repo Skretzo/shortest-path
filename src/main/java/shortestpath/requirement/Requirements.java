@@ -5,6 +5,7 @@ import java.util.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
 
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.*;
 import shortestpath.pathfinder.BankVisitState;
@@ -111,12 +112,15 @@ public final class Requirements
 		if (reason == RejectionReason.NONE) reason = pohVariant(transport);
 		if (reason == RejectionReason.NONE) reason = teleportationItem(transport);
 		if (reason == RejectionReason.NONE) reason = respawn(transport);
+		// Declared unlocks, world and configuration gates hold even when Everything counts
+		boolean checked = policy.teleportItems().getCheck() != TeleportItemCheck.EVERYTHING
+			|| !TeleportRestriction.isItemTeleportType(transport.getType());
 		if (reason == RejectionReason.NONE) reason = unlockGate(transport);
 		if (reason == RejectionReason.NONE) reason = jewelleryBoxTier(transport);
-		if (reason == RejectionReason.NONE) reason = skillLevel(transport);
-		if (reason == RejectionReason.NONE) reason = quest(transport);
-		if (reason == RejectionReason.NONE) reason = varbit(transport);
-		if (reason == RejectionReason.NONE) reason = varplayer(transport);
+		if (reason == RejectionReason.NONE && checked) reason = skillLevel(transport);
+		if (reason == RejectionReason.NONE && checked) reason = quest(transport);
+		if (reason == RejectionReason.NONE && checked) reason = varbit(transport);
+		if (reason == RejectionReason.NONE && checked) reason = varplayer(transport);
 		if (reason == RejectionReason.NONE) reason = plantedSpiritTree(transport);
 		return reason;
 	}

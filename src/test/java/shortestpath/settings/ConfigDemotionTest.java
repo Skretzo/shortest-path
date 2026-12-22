@@ -146,7 +146,7 @@ public class ConfigDemotionTest
 		"unlockXericsHonour",
 		"unreachableTargetDistanceThreshold",
 		"bankTeleportItems",
-		"unownedTeleportItems"
+		"teleportItemCheck"
 	));
 
 	/**

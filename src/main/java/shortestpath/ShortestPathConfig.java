@@ -4,6 +4,7 @@ import java.awt.Color;
 import net.runelite.client.config.*;
 import shortestpath.settings.PreferredBank;
 import shortestpath.settings.RespawnPoint;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.settings.TeleportItemFilter;
 
 @ConfigGroup(ShortestPathPlugin.CONFIG_GROUP)
@@ -62,16 +63,17 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "unownedTeleportItems",
-		name = "Include Unowned Items",
-		description = "Also use teleport items you do not have,<br>" +
-			"of the kinds Inventory Items allows.",
+		keyName = "teleportItemCheck",
+		name = "Item Check",
+		description = "Carried: items you have.<br>" +
+			"Unlocked: also items you lack but meet the requirements for.<br>" +
+			"Everything: all items, without skill or quest checks.",
 		position = 103,
 		section = sectionRouting
 	)
-	default boolean unownedTeleportItems()
+	default TeleportItemCheck teleportItemCheck()
 	{
-		return false;
+		return TeleportItemCheck.CARRIED;
 	}
 
 	@ConfigItem(

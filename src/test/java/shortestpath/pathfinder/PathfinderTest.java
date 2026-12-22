@@ -427,7 +427,7 @@ public class PathfinderTest
 	}
 
 	@Test
-	public void slepeRequiresTheTabletUnlockInEveryItemMode()
+	public void slepeRequiresTheTabletUnlockUnlessEverythingCounts()
 	{
 		for (TeleportationItem mode : TeleportationItem.values())
 		{
@@ -437,7 +437,8 @@ public class PathfinderTest
 				setupConfig(QuestState.FINISHED, 99, mode,
 					Map.of(VarbitID.SLEPE_TELEPORT_UNLOCKED, unlocked));
 				assertEquals("Slepe under " + mode + " with unlock " + unlocked,
-					unlocked == 1 && mode != TeleportationItem.NONE,
+					mode != TeleportationItem.NONE && (unlocked == 1
+						|| mode == TeleportationItem.ALL || mode == TeleportationItem.ALL_NON_CONSUMABLE),
 					hasUsableTeleport("Drakan's medallion: Slepe"));
 				assertEquals("Ver Sinhaza remains independent of the Slepe unlock under " + mode,
 					mode != TeleportationItem.NONE,
@@ -585,7 +586,8 @@ public class PathfinderTest
 						VarbitID.CA_TELEPORT_COUNT_MORULREK, uses,
 						VarbitID.INFERNO_SACRIFICED_FIRECAPE, access));
 					assertTrue("Trollheim under " + context, hasUsableTeleport(GHOMMALS_TROLLHEIM));
-					assertEquals("Mor Ul Rek under " + context, access > 0, hasUsableTeleport(GHOMMALS_MOR_UL_REK));
+					assertEquals("Mor Ul Rek under " + context, mode == TeleportationItem.ALL || access > 0,
+						hasUsableTeleport(GHOMMALS_MOR_UL_REK));
 				}
 			}
 		}
@@ -2754,8 +2756,10 @@ public class PathfinderTest
 		assertTrue(hasUsableTeleport("Music cape: Falo the Bard"));
 
 		when(client.getIntStack()).thenReturn(new int[]{0});
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.UNLOCKED);
 		assertFalse(hasUsableTeleport("Music cape: Falo the Bard"));
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		assertTrue(hasUsableTeleport("Music cape: Falo the Bard"));
 
 		verify(client, atLeastOnce()).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 7);
 	}

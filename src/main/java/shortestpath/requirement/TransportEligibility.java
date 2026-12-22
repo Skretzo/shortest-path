@@ -6,6 +6,7 @@ import shortestpath.ItemVariations;
 import shortestpath.items.OwnedItems;
 import shortestpath.pathfinder.*;
 import shortestpath.requirement.model.*;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.transport.*;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -224,7 +225,7 @@ public final class TransportEligibility
 	 * Whether the transport's item requirements are met by the carried pool
 	 * ({@link BankVisitState#CARRIED}) or the bank-path pool ({@link BankVisitState#BANKED}).
 	 * A teleportation item transport of a kind the inventory filter excludes is unusable.
-	 * With unowned items included, any other one is usable. Without, it reads the
+	 * Unless only carried items count, any other one is usable. Otherwise it reads the
 	 * bank-path pool after banking when the bank filter allows its kind, else the
 	 * carried pool. Everything else defers to
 	 * {@link TransportItems#isSatisfiedBy} at the configured currency threshold.
@@ -242,7 +243,7 @@ public final class TransportEligibility
 			{
 				return false;
 			}
-			if (teleportItems.isUnowned())
+			if (teleportItems.getCheck() != TeleportItemCheck.CARRIED)
 			{
 				return true;
 			}
