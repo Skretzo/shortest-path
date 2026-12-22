@@ -14,7 +14,7 @@ useMinecarts	Use Minecarts	Whether to include minecarts in the path<br>(e.g. the
 useQuetzals	Use Quetzals	Whether to include quetzals in the path		
 useSpiritTrees	Use Spirit Trees	Whether to include spirit trees in the path		
 inventoryTeleportItems	Inventory Items	Which teleport items you carry or wear to use.<br>Permanent skips consumables, such as tablets.		
-teleportItemCheck	Item Check	Carried: items you have.<br>Unlocked: also items you lack but meet the requirements for.<br>Everything: all items, without skill or quest checks.		
+teleportItemCheck	Item Check	Carried: items you have.<br>Unlocked: also items you lack but meet the requirements for.<br>Everything: all items, without skill, quest or game unlock checks.		
 teleportationItemsEnabled	Use Teleportation Items	Whether to include teleportation items in the path.<br>Which items count is set by Inventory Items and Bank Items in the plugin settings.		
 useTeleportationTablets	Use Teleportation Tablets	Whether to include teleport tablets in the path.<br>Which tablets count is set by Inventory Items and Bank Items in the plugin settings.<br>Tablets are consumable, so Permanent excludes them.		
 useTeleportationLevers	Use Teleportation Levers	Whether to include teleportation levers in the path<br>(e.g. the lever from Edgeville to Wilderness)		
