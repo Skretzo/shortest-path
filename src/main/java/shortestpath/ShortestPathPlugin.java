@@ -425,11 +425,12 @@ public class ShortestPathPlugin extends Plugin
 		// The boat varbits feed the sailing snapshot and may declare a
 		// route-invalidating change through the service.
 		sailing.onVarbitChanged(event.getVarbitId());
-		// The spellbook gates which teleport spells the route may cast.
-		if (event.getVarbitId() == VarbitID.SPELLBOOK)
+		// The spellbook gates which teleport spells the route may cast, and the
+		// penguin suit gates the avalanche and the boat on the Iceberg.
+		if (event.getVarbitId() == VarbitID.SPELLBOOK || event.getVarbitId() == VarbitID.PENG_TRANSMOG)
 		{
 			Player player = client.getLocalPlayer();
-			coordinator.spellbookChanged(player == null ? WorldPointUtil.UNDEFINED
+			coordinator.playerStateChanged(player == null ? WorldPointUtil.UNDEFINED
 				: WorldPointUtil.fromLocalInstance(client, player));
 		}
 	}

@@ -41,9 +41,10 @@
 									
 # Rellekka, Iceberg									
 2707 3736 0	2660 3989 1	Iceberg Boat 21176			Cold War		9	Iceberg	
-2658 3988 1	2706 3735 0	Travel Boat 21175			Cold War		9		
+2658 3988 1	2706 3735 0	Travel Boat 21175			Cold War	3306=0	9		
 2707 3735 0	2660 3989 1	Iceberg Boat 21176			Cold War		9	Iceberg	
-2659 3988 1	2706 3735 0	Travel Boat 21175			Cold War		9		
+2659 3988 1	2706 3735 0	Travel Boat 21175			Cold War	3306=0	9		
+2670 3987 1	2706 3735 0	Tuxedo-time Larry 829			Cold War	3306=1	21	Tuxedo-time	
 2711 3732 0	2660 3989 1	Iceberg Boat 21176			Cold War		9	Iceberg	
 									
 # Rellekka, Weiss									

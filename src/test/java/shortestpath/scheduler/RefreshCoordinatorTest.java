@@ -213,30 +213,30 @@ public class RefreshCoordinatorTest
 	}
 
 	@Test
-	public void spellbookChangedRestartsFromWhereThePlayerStands()
+	public void playerStateChangedRestartsFromWhereThePlayerStands()
 	{
 		runningSearch(11, Targets.at(Set.of(13)));
 
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
-		verify(scheduler).restart("spellbook change", 21, Targets.at(Set.of(13)));
+		verify(scheduler).restart("player state change", 21, Targets.at(Set.of(13)));
 	}
 
 	@Test
-	public void spellbookChangedKeepsAStartThePlayerSet()
+	public void playerStateChangedKeepsAStartThePlayerSet()
 	{
 		runningSearch(11, Targets.at(Set.of(13)));
 		when(scheduler.isStartPointSet()).thenReturn(true);
 
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
-		verify(scheduler).restart("spellbook change", 11, Targets.at(Set.of(13)));
+		verify(scheduler).restart("player state change", 11, Targets.at(Set.of(13)));
 	}
 
 	@Test
-	public void spellbookChangedWithoutASearchDoesNothing()
+	public void playerStateChangedWithoutASearchDoesNothing()
 	{
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any());
 	}

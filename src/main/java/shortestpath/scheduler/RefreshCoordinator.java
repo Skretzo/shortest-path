@@ -206,12 +206,13 @@ public class RefreshCoordinator
 	}
 
 	/**
-	 * The player switched spellbook, which changes which teleport spells the
-	 * route may cast. The running search restarts from where the player
-	 * stands now — the swap happens there, and the old start may be far
-	 * behind — unless the player set the start themselves.
+	 * The player did something that changes which transports the route may
+	 * use: switched spellbook, or put on or took off the penguin suit. The
+	 * running search restarts from where the player stands now — the change
+	 * happens there, and the old start may be far behind — unless the player
+	 * set the start themselves.
 	 */
-	public void spellbookChanged(int playerLocation)
+	public void playerStateChanged(int playerLocation)
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		if (pathfinder == null)
@@ -220,7 +221,7 @@ public class RefreshCoordinator
 		}
 		int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
 			? pathfinder.getStart() : playerLocation;
-		scheduler.restart("spellbook change", start, pathfinder.getTargets());
+		scheduler.restart("player state change", start, pathfinder.getTargets());
 	}
 
 	/**
