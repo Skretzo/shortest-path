@@ -161,7 +161,7 @@ public interface ShortestPathConfig extends Config
 	@Range(min = 0, max = 10000)
 	default int costBankVisit()
 	{
-		return 0;
+		return 10;
 	}
 
 	@ConfigSection(
