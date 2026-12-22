@@ -296,8 +296,9 @@ public class ShortestPathPlugin extends Plugin
 			return;
 		}
 
-		activeConfigProfileId = profileId;
+		// Moving old settings writes to the profile; onConfigChanged ignores that until the id below is set
 		settings.loadFromProfile();
+		activeConfigProfileId = profileId;
 		respawn.loadFromProfile();
 		// The new profile may carry a different sidebar-visibility value —
 		// re-resolve the nav button.

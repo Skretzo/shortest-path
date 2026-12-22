@@ -1,8 +1,13 @@
 package shortestpath;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.google.inject.Inject;
@@ -11,11 +16,14 @@ import java.util.HashMap;
 import java.util.Map;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.ConfigProfile;
+import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.util.AsyncBufferedImage;
 import org.junit.Before;
 import org.junit.Test;
+import shortestpath.pathfinder.PathfinderConfig;
+import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.Settings;
 import shortestpath.settings.SettingsTest;
@@ -80,5 +88,41 @@ public class ShortestPathPluginSettingsTest
 		plugin.onProfileChanged(new ProfileChanged());
 
 		assertEquals(TeleportItemFilter.NONE, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+	}
+
+	@Test
+	public void switchingConfigProfileRestartsRoutingOnceAndNotForEachMovedSetting() throws ReflectiveOperationException
+	{
+		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+		inject("coordinator", coordinator);
+		inject("pathfinderConfig", mock(PathfinderConfig.class));
+		profile.put("costBankVisit", "0");
+		postConfigChangesToThePlugin();
+
+		plugin.onProfileChanged(new ProfileChanged());
+
+		verify(coordinator, never()).configChanged(any());
+		verify(coordinator).profileChanged();
+
+		configManager.setConfiguration(Settings.CONFIG_GROUP, "costBankVisit", (Object) 5);
+		verify(coordinator).configChanged(any());
+	}
+
+	/** RuneLite posts a change event on the calling thread for every stored or removed value. */
+	private void postConfigChangesToThePlugin()
+	{
+		doAnswer(i -> postConfigChange(i.getArgument(1), profile.put(i.getArgument(1), i.getArgument(2))))
+			.when(configManager).setConfiguration(anyString(), anyString(), (Object) any());
+		doAnswer(i -> postConfigChange(i.getArgument(1), profile.remove(i.<String>getArgument(1))))
+			.when(configManager).unsetConfiguration(anyString(), anyString());
+	}
+
+	private Object postConfigChange(String key, Object oldValue)
+	{
+		ConfigChanged event = new ConfigChanged();
+		event.setGroup(Settings.CONFIG_GROUP);
+		event.setKey(key);
+		plugin.onConfigChanged(event);
+		return oldValue;
 	}
 }
