@@ -93,6 +93,15 @@ public class RefreshCoordinator
 	}
 
 	/**
+	 * What the player's house has changed. Re-plans on the next tick like an item change, since the
+	 * house is read while the player stands in it, far from where the route started.
+	 */
+	public void houseChanged()
+	{
+		itemReplanPending |= scheduler.getActiveSearch() != null;
+	}
+
+	/**
 	 * Tracks open item panels. Opening any of them also re-plans the route, since that's when its
 	 * contents become known.
 	 */

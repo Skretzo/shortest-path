@@ -40,7 +40,7 @@ public class ConfigDemotionTest
 {
 	/**
 	 * The exact set of keyNames that may exist only as keyed registry rows —
-	 * the panel-owned route options plus the internal state keys. 64 names;
+	 * the panel-owned route options plus the internal state keys. 65 names;
 	 * the write-pair keys
 	 * ({@code builtTeleportationBoxes}/{@code builtTeleportationPortalsPoh})
 	 * appear once even though each is declared on both a getter and a
@@ -94,6 +94,7 @@ public class ConfigDemotionTest
 		"useMagicMushtrees",
 		"useMinecarts",
 		"usePoh",
+		"usePohApi",
 		"usePohFairyRing",
 		"usePohMountedItems",
 		"usePohObelisk",
@@ -157,7 +158,7 @@ public class ConfigDemotionTest
 	@Test
 	public void exactlyThePanelOwnedKeysAreHidden()
 	{
-		assertEquals("the pinned boundary is 64 keyNames", 64, PANEL_OWNED_KEYS.size());
+		assertEquals("the pinned boundary is 65 keyNames", 65, PANEL_OWNED_KEYS.size());
 
 		// The hidden-key surface lives in the keyed registry, not on the
 		// interface: no @ConfigItem may carry hidden=true any more, and every

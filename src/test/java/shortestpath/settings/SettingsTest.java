@@ -137,6 +137,29 @@ public class SettingsTest
 	}
 
 	@Test
+	public void detectedValuesGoBetweenOverridesAndStored()
+	{
+		config.set("usePohFairyRing", false);
+		assertTrue(settings.setDetected(Map.of(ConfigKey.USE_POH_FAIRY_RING, true)));
+		assertFalse("the same values are no change", settings.setDetected(Map.of(ConfigKey.USE_POH_FAIRY_RING, true)));
+		assertTrue(settings.bool(ConfigKey.USE_POH_FAIRY_RING));
+		assertEquals("the panel shows the stored value", false, settings.configured("usePohFairyRing"));
+		settings.applyOverrides(Map.of("usePohFairyRing", false));
+		assertFalse(settings.bool(ConfigKey.USE_POH_FAIRY_RING));
+		settings.clearOverrides();
+		assertTrue(settings.setDetected(Map.of()));
+		assertFalse(settings.bool(ConfigKey.USE_POH_FAIRY_RING));
+	}
+
+	@Test
+	public void detectedValuesOfAnotherTypeAreIgnored()
+	{
+		config.set("usePohFairyRing", true);
+		settings.setDetected(Map.of(ConfigKey.USE_POH_FAIRY_RING, "no"));
+		assertTrue(settings.bool(ConfigKey.USE_POH_FAIRY_RING));
+	}
+
+	@Test
 	public void transportTypeKeysHaveRows()
 	{
 		for (TransportType type : TransportType.values())

@@ -16,6 +16,12 @@ Draws the shortest path to a chosen destination on the map (right click a spot o
 
 Read the [plugin wiki](../../wiki) for info about features, examples and plugin options.
 
+## Detecting your house
+
+With the optional [POH API](https://runelite.net/plugin-hub/show/poh-api) plugin installed, routes use the
+teleports that are built in your own house, per account. Turn on **Enable POH Teleports** in the sidebar and
+visit your house once. Without it, routes use the house settings in the sidebar.
+
 ## Using Shortest Path from other plugins
 
 Other plugins can show paths, query routes and require items at a destination (a spade for a

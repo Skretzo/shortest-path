@@ -24,7 +24,7 @@ import shortestpath.api.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.overlay.*;
 import shortestpath.pathfinder.PathfinderConfig;
-import shortestpath.poh.PohService;
+import shortestpath.poh.*;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.requirement.*;
 import shortestpath.sailing.SailingService;
@@ -74,6 +74,8 @@ public class ShortestPathPlugin extends Plugin
 	private KeyManager keyManager;
 	@Inject
 	private PohService pohService;
+	@Inject
+	private PohApiClient pohApi;
 	@Inject
 	private SpiritTreeService spiritTrees;
 	@Inject
@@ -261,6 +263,10 @@ public class ShortestPathPlugin extends Plugin
 		{
 			syncSidebarButton();
 		}
+		else if (ConfigKey.USE_POH_API.getKey().equals(change.getKey()))
+		{
+			pohApi.refresh();
+		}
 
 		coordinator.configChanged(change);
 	}
@@ -345,12 +351,24 @@ public class ShortestPathPlugin extends Plugin
 		// profile's record replaces the previous account's.
 		itemState.loadFromProfile();
 		respawn.loadFromProfile();
+		pohApi.refresh();
+	}
+
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		// This plugin's own start is announced once it can receive the answer, unlike in startUp
+		if (event.getPlugin() == this || "POH API".equals(event.getPlugin().getName()))
+		{
+			pohApi.refresh();
+		}
 	}
 
 	@Subscribe
 	public void onPluginMessage(PluginMessage event)
 	{
 		apiHandler.onPluginMessage(event);
+		pohApi.onPluginMessage(event);
 	}
 
 	@Subscribe
