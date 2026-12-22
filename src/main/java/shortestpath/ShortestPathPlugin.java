@@ -346,7 +346,6 @@ public class ShortestPathPlugin extends Plugin
 		// The last-seen bank snapshot is scoped per account — the new
 		// profile's record replaces the previous account's.
 		itemState.loadFromProfile();
-		settings.loadFromProfile();
 		respawn.loadFromProfile();
 	}
 
