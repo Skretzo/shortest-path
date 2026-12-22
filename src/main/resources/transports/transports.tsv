@@ -6001,6 +6001,64 @@
 2783 2938 0	2773 9341 0	Search Mossy rock 2900	50 Agility				139>0	5	
 2773 9341 0	2781 2934 0	Walk through Cave entrance 2903						1	
 2772 9341 0	2781 2934 0	Walk through Cave entrance 2904						1	
+# Shaman Caves: the Charge Orb gate by the winch, the marked walls, and the boulders to the death wings (52 Mining)
+# The Charge Orb gate: cast any Charge Orb spell on it with an unpowered orb, from the standard spellbook or through Spellbook Swap, once Legends' Quest is past the gem puzzle and the Ungadulu fight (varp 139 stage 15, when Quest Helper first sends players through); free on the way back
+2762 9319 0	2762 9312 0	Open Ancient Gate 2930							
+2763 9319 0	2762 9312 0	Open Ancient Gate 2930							
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	56 Magic	567=1&&COSMIC_RUNE=3&&WATER_RUNE=30		4070=0	139>14		Cast Charge Water Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	60 Magic	567=1&&COSMIC_RUNE=3&&EARTH_RUNE=30		4070=0	139>14		Cast Charge Earth Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	63 Magic	567=1&&COSMIC_RUNE=3&&FIRE_RUNE=30		4070=0	139>14		Cast Charge Fire Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	66 Magic	567=1&&COSMIC_RUNE=3&&AIR_RUNE=30		4070=0	139>14		Cast Charge Air Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&WATER_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Water Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&EARTH_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Earth Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&FIRE_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Fire Orb on the gate
+2762 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&AIR_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Air Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	56 Magic	567=1&&COSMIC_RUNE=3&&WATER_RUNE=30		4070=0	139>14		Cast Charge Water Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	60 Magic	567=1&&COSMIC_RUNE=3&&EARTH_RUNE=30		4070=0	139>14		Cast Charge Earth Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	63 Magic	567=1&&COSMIC_RUNE=3&&FIRE_RUNE=30		4070=0	139>14		Cast Charge Fire Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	66 Magic	567=1&&COSMIC_RUNE=3&&AIR_RUNE=30		4070=0	139>14		Cast Charge Air Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&WATER_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Water Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&EARTH_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Earth Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&FIRE_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Fire Orb on the gate
+2763 9312 0	2762 9319 0	Open Ancient Gate 2930	96 Magic	567=1&&COSMIC_RUNE=5&&AIR_RUNE=30&&ASTRAL_RUNE=3&&LAW_RUNE=1&&UNLOCK_SPELLBOOK_SWAP=1	Dream Mentor	4070=2	139>14		Spellbook Swap (Standard): Cast Charge Air Orb on the gate
+2780 9305 0	2776 9302 0	Use Marked wall 2927							
+2779 9306 0	2776 9302 0	Use Marked wall 2927							
+2776 9302 0	2780 9305 0	Use Marked wall 2927							
+2775 9303 0	2780 9305 0	Use Marked wall 2927							
+2809 9318 0	2809 9321 0	Smash-to-bits Boulder 2921	52 Mining	PICKAXE=1					
+2809 9321 0	2809 9318 0	Smash-to-bits Boulder 2921	52 Mining	PICKAXE=1					
+2809 9322 0	2809 9325 0	Smash-to-bits Boulder 2920	52 Mining	PICKAXE=1					
+2809 9325 0	2809 9322 0	Smash-to-bits Boulder 2920	52 Mining	PICKAXE=1					
+2809 9326 0	2809 9329 0	Smash-to-bits Boulder 2919	52 Mining	PICKAXE=1					
+2809 9329 0	2809 9326 0	Smash-to-bits Boulder 2919	52 Mining	PICKAXE=1					
+# Shaman Caves: the bookcase crevice (50 Agility, can fail) into the tunnel, the crevice back, and the lockpick gate (50 Thieving) to the boulders, free on the way back
+2795 9338 0	2799 9340 0	Search Bookcase 2911	50 Agility						
+2799 9340 0	2795 9338 0	Search Crevice 2918						2	
+2809 9332 0	2809 9331 0	Search Ancient Gate 2913	50 Thieving	1523=1					
+2810 9332 0	2810 9331 0	Search Ancient Gate 2912	50 Thieving	1523=1					
+2809 9331 0	2809 9332 0	Open Ancient Gate 2913							
+2810 9331 0	2810 9332 0	Open Ancient Gate 2912							
+# The Strength gate (2922/2923) below the boulders: 50 Strength, free on the way back
+2809 9314 0	2809 9313 0	Open Ancient Gate 2923	50 Strength						
+2810 9314 0	2810 9313 0	Open Ancient Gate 2922	50 Strength						
+2809 9313 0	2809 9314 0	Open Ancient Gate 2923							
+2810 9313 0	2810 9314 0	Open Ancient Gate 2922							
+# Viyeldi caves: the winch at the end of the Shaman Caves, the climbing rope back up, and the rocky ledges to the main cave									
+2764 9330 0	2377 4712 0	Search Winch 2934			Legends' Quest				
+2764 9331 0	2377 4712 0	Search Winch 2934			Legends' Quest				
+2377 4712 0	2764 9330 0	Climb Climbing rope 2958							
+2378 4717 0	2376 4717 0	Climb-over Rocky Ledge 2959							
+2376 4717 0	2378 4717 0	Climb-over Rocky Ledge 2959							
+2377 4727 0	2378 4728 0	Climb-over Rocky Ledge 2960							
+2378 4728 0	2377 4727 0	Climb-over Rocky Ledge 2960							
+2382 4730 0	2382 4728 0	Climb-over Rocky Ledge 2961							
+2382 4728 0	2382 4730 0	Climb-over Rocky Ledge 2961							
+2387 4727 0	2388 4728 0	Climb-over Rocks 2962							
+2388 4728 0	2387 4727 0	Climb-over Rocks 2962							
+2390 4725 0	2390 4723 0	Climb-over Rocks 2963							
+2390 4723 0	2390 4725 0	Climb-over Rocks 2963							
+2390 4719 0	2390 4717 0	Climb-over Rocks 2964							
+2390 4717 0	2390 4719 0	Climb-over Rocks 2964							
 									
 # Ice Queen's lair - Rock formations									
 2840 3516 0	2837 3517 0	Mine Rock slide 2634	50 Mining	PICKAXE=1				10	
