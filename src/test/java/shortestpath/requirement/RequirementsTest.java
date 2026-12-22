@@ -1286,26 +1286,44 @@ public class RequirementsTest
 	@Test
 	public void everythingSkipsTheSkillQuestAndVariableChecksOfTeleportItemsOnly()
 	{
-		List<Transport> itemTeleports = List.of(
-			transport(TransportType.TELEPORTATION_ITEM).skillLevels("99 Cooking").build(),
-			transport(TransportType.TELEPORTATION_ITEM).quests(Set.of(Quest.THE_GRAND_TREE)).build(),
-			transport(TransportType.TELEPORTATION_ITEM).varbits("4481=1").build(),
-			transport(TransportType.TELEPORTATION_ITEM).varPlayers("4130>1999").build());
-		// The fixture player is maxed unless told otherwise
-		RequirementContext context = RequirementTestFixtures.context()
+		List<Transport> itemTeleports = new ArrayList<>();
+		for (TransportType type : List.of(
+			TransportType.TELEPORTATION_ITEM, TransportType.QUETZAL_WHISTLE, TransportType.SEASONAL_TRANSPORTS))
+		{
+			itemTeleports.add(transport(type).origin(POH).destination(POH).skillLevels("99 Cooking").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).quests(Set.of(Quest.THE_GRAND_TREE)).build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).varbits("4481=1").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).varPlayers("4130>1999").build());
+		}
+		// The fixture player is maxed unless told otherwise. Seasonal transports exist only on
+		// seasonal worlds, and the house is in no league region.
+		RequirementContext context = RequirementTestFixtures.context().leagueModeState(seasonal())
 			.boostedSkillLevelsAndMore(new int[RequirementTestFixtures.SKILL_SLOTS]).build();
 
 		for (Transport teleport : itemTeleports)
 		{
-			assertNotEquals(RejectionReason.NONE, requirements(context,
+			assertNotEquals(teleport.toString(), RejectionReason.NONE, requirements(context,
 				RequirementTestFixtures.policy(TeleportationItem.UNLOCKED)).gates(teleport));
-			assertEquals(RejectionReason.NONE, requirements(context,
+			assertEquals(teleport.toString(), RejectionReason.NONE, requirements(context,
 				RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(teleport));
 		}
 		// Any other transport is checked as before.
 		assertEquals(RejectionReason.QUEST, requirements(context,
 			RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(
-			transport(TransportType.TRANSPORT).quests(Set.of(Quest.THE_GRAND_TREE)).build()));
+			transport(TransportType.TRANSPORT).origin(POH).destination(POH).quests(Set.of(Quest.THE_GRAND_TREE)).build()));
+	}
+
+	@Test
+	public void everythingStillRejectsTeleportsToLockedLeagueRegionsAndUnplantedSpiritTrees()
+	{
+		RoutingPolicy everything = RequirementTestFixtures.policy(TeleportationItem.ALL);
+
+		assertEquals(RejectionReason.LEAGUE_REGION,
+			requirements(RequirementTestFixtures.context().leagueModeState(seasonal()).build(), everything).gates(
+				transport(TransportType.TELEPORTATION_ITEM).origin(POH).destination(BRIMHAVEN_PATCH).build()));
+		assertEquals(RejectionReason.PLANTED_SPIRIT_TREE,
+			requirements(RequirementTestFixtures.context().availableSpiritTrees(Set.of()).build(), everything).gates(
+				transport(TransportType.TELEPORTATION_ITEM).destination(PORT_SARIM_PATCH).build()));
 	}
 
 	@Test
