@@ -20,7 +20,8 @@ Read the [plugin wiki](../../wiki) for info about features, examples and plugin 
 
 With the optional [POH API](https://runelite.net/plugin-hub/show/poh-api) plugin installed, routes use the
 teleports that are built in your own house, per account. Turn on **Enable POH Teleports** in the sidebar and
-visit your house once. Without it, routes use the house settings in the sidebar.
+visit your house once. While you are in your house, POH API also shows the way to the teleport the route uses,
+which can be turned off in its own settings. Without it, routes use the house settings in the sidebar.
 
 ## Using Shortest Path from other plugins
 

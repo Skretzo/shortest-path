@@ -19,6 +19,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.PluginMessage;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.scheduler.PathScheduler;
 import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.Settings;
@@ -52,7 +53,7 @@ public class PohApiClientTest
 			((Runnable) i.getArgument(0)).run();
 			return null;
 		}).when(clientThread).invoke(any(Runnable.class));
-		client = new PohApiClient(eventBus, clientThread, settings, coordinator);
+		client = new PohApiClient(eventBus, clientThread, settings, coordinator, mock(PathScheduler.class));
 		doAnswer(i ->
 		{
 			PluginMessage request = i.getArgument(0);

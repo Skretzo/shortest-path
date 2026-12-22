@@ -217,6 +217,7 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		scheduler.shutdown();
+		pohApi.refresh();
 
 		keyManager.unregisterKeyListener(clearPathKeylistener);
 
@@ -321,6 +322,10 @@ public class ShortestPathPlugin extends Plugin
 	public void onGameStateChanged(GameStateChanged event)
 	{
 		coordinator.gameStateChanged(event.getGameState(), client.getTickCount());
+		if (event.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			pohApi.refresh();
+		}
 	}
 
 	/**
@@ -393,6 +398,7 @@ public class ShortestPathPlugin extends Plugin
 		// resolved change is declared to the coordinator, which owns the
 		// restart decision.
 		spiritTrees.onGameTick();
+		pohApi.update(localPlayer == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, localPlayer));
 
 		if (localPlayer == null || scheduler.getActiveSearch() == null)
 		{

@@ -68,6 +68,7 @@ SKIP_FILES = {
     "config-keys.tsv",
     "item-variations.tsv",
     "moorings.tsv",
+    "poh-api-targets.tsv",
     "poh-name-aliases.tsv",
     "respawn-signals.tsv",
     "spell-widget-ids.tsv",

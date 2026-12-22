@@ -165,7 +165,7 @@ final class PluginApiHarness implements AutoCloseable
 		scheduler.attach(pathfinderConfig, sailing, apiHandler);
 		set("scheduler", scheduler);
 		set("coordinator", coordinator);
-		set("pohApi", new shortestpath.poh.PohApiClient(eventBus, clientThread, settingsService, coordinator));
+		set("pohApi", new shortestpath.poh.PohApiClient(eventBus, clientThread, settingsService, coordinator, scheduler));
 		// The A* backend's static data takes seconds to build, so the harness injects the
 		// provider that already memoized it for the whole JVM rather than building its own.
 		set("aStarRoutingStatic", TestWorldData.routingStaticProvider());
