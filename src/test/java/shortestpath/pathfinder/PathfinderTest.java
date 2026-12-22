@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Item;
@@ -2944,6 +2945,47 @@ public class PathfinderTest
 		assertEquals(181, withVarrockTeleport.getPath().size());
 		assertTrue("GE Varrock Teleport should be used on the route to Grand Exchange",
 			usedTransportWithDisplayInfo(withVarrockTeleport, TransportType.TELEPORTATION_SPELL, "Varrock Teleport: Grand Exchange"));
+	}
+
+	@Test
+	public void penguinSuitLeadsThroughLarryThenTheAvalanche()
+	{
+		int rellekkaDock = WorldPointUtil.packWorldPoint(2707, 3735, 0);
+		int rellekkaLanding = WorldPointUtil.packWorldPoint(2706, 3735, 0);
+		int larry = WorldPointUtil.packWorldPoint(2670, 3987, 1);
+		int avalanche = WorldPointUtil.packWorldPoint(2637, 4011, 1);
+		int hall = WorldPointUtil.packWorldPoint(2658, 10371, 0);
+		int pingAndPong = WorldPointUtil.packWorldPoint(2671, 10396, 0);
+		config.set("useBoats", true);
+
+		setupInventory(new Item(ItemID.PENG_SUIT_UNWOUND, 1));
+		setupEquipment();
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.PENG_TRANSMOG, 0));
+		Pathfinder carried = runScenario(rellekkaDock, pingAndPong);
+		assertTrue(carried.getResult().isReached());
+		assertTrue(usesStep(carried, larry, hall));
+
+		// The suit leaves the inventory while it is worn
+		setupInventory();
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.PENG_TRANSMOG, 1));
+		Pathfinder worn = runScenario(larry, pingAndPong);
+		assertTrue(worn.getResult().isReached());
+		assertTrue(usesStep(worn, avalanche, hall));
+		// The boat doesn't take penguins, so the suit comes off at Larry first
+		assertTrue(usesStep(runScenario(pingAndPong, rellekkaDock), larry, rellekkaLanding));
+
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.NONE, Map.of(VarbitID.PENG_TRANSMOG, 0));
+		Pathfinder home = runScenario(larry, rellekkaDock);
+		assertTrue(home.getResult().isReached());
+		assertFalse(usesStep(home, larry, rellekkaLanding));
+		assertFalse("no suit", runScenario(larry, pingAndPong).getResult().isReached());
+	}
+
+	private static boolean usesStep(Pathfinder pathfinder, int origin, int destination)
+	{
+		List<PathStep> path = pathfinder.getPath();
+		return IntStream.range(1, path.size()).anyMatch(i ->
+			path.get(i - 1).getPackedPosition() == origin && path.get(i).getPackedPosition() == destination);
 	}
 
 	@Test
