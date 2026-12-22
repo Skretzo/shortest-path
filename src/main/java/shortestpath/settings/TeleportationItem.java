@@ -44,7 +44,7 @@ public enum TeleportationItem
 	{
 		for (TeleportationItem mode : values())
 		{
-			if (mode == value || mode.name().equals(value) || mode.type.equals(value))
+			if (mode == value || mode.name().equals(value) || mode.toString().equals(value))
 			{
 				return mode.settings();
 			}
