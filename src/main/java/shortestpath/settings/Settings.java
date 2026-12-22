@@ -132,8 +132,9 @@ public class Settings
 	 * Moves a stored old teleport item mode to the three settings that replaced it. It
 	 * overwrites them, because their defaults are stored before the plugin starts.
 	 * The old default was stored the same way, so it is dropped rather than moved.
-	 * So was a Bank Visit Threshold of 0, which is dropped for a mode without bank
-	 * items: that player takes the current default with bank routing.
+	 * So was a Bank Visit Threshold of 0, which becomes the current default for a mode
+	 * without bank items. That default is stored, because RuneLite's settings page shows
+	 * a missing number as 0.
 	 */
 	public void loadFromProfile()
 	{
@@ -148,7 +149,7 @@ public class Settings
 		if (replaced.get("bankTeleportItems") == TeleportItemFilter.NONE
 			&& "0".equals(configManager.getConfiguration(CONFIG_GROUP, threshold)))
 		{
-			configManager.unsetConfiguration(CONFIG_GROUP, threshold);
+			configManager.setConfiguration(CONFIG_GROUP, threshold, ConfigKey.COST_BANK_VISIT.getDef());
 		}
 		configManager.unsetConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
 		configManager.unsetConfiguration(CONFIG_GROUP, "includeBankPath");

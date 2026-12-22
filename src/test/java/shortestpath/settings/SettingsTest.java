@@ -198,8 +198,9 @@ public class SettingsTest
 	}
 
 	@Test
-	public void theStoredZeroBankVisitThresholdIsDroppedForModesWithoutBankItems()
+	public void theStoredZeroBankVisitThresholdBecomesTheStoredDefaultForModesWithoutBankItems()
 	{
+		// Stored, not removed: RuneLite's settings page shows a missing number as 0
 		Settings stored = profileSettings();
 		for (Object[] row : OLD_MODES)
 		{
@@ -208,7 +209,7 @@ public class SettingsTest
 
 			stored.loadFromProfile();
 
-			assertEquals((String) row[0], row[3] == TeleportItemFilter.NONE ? null : "0",
+			assertEquals((String) row[0], row[3] == TeleportItemFilter.NONE ? (Object) 10 : "0",
 				profile.get("costBankVisit"));
 		}
 
