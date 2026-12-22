@@ -13,8 +13,8 @@ Both live in the Settings section, under **Include Path To Bank**:
 
 - **Preferred Bank** (`preferredBank`): None, the default, keeps the old
   behaviour exactly. The other options are the banks a teleport lands next to:
-  Castle Wars, Crafting Guild, Deepfin Point, Hallowed Sepulchre, Seers' Village
-  and Shantay Pass.
+  Castle Wars, Crafting Guild, Deepfin Point, Farming Guild, Hallowed Sepulchre,
+  Seers' Village and Shantay Pass.
 - **Other Bank Threshold** (`costOtherBanks`, default 5 tiles): once a bank is
   preferred, a visit to any other bank costs this much more. The preferred bank
   costs the Bank Visit Threshold alone, and any other bank costs Bank Visit
