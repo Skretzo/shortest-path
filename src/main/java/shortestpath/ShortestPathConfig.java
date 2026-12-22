@@ -67,7 +67,8 @@ public interface ShortestPathConfig extends Config
 		name = "Item Check",
 		description = "Carried: items you have.<br>" +
 			"Unlocked: also items you lack but meet the requirements for.<br>" +
-			"Everything: all items, without skill, quest or game unlock checks.",
+			"Everything: all items, without skill, quest or game unlock checks.<br>" +
+			"Unlocked and Everything ignore Bank Items for teleport items.",
 		position = 103,
 		section = sectionRouting
 	)

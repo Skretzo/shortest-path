@@ -170,7 +170,10 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     allows. Routes may visit a bank unless either is `None`.
   - `teleportItemCheck`: `Carried`, `Unlocked`, `Everything`. `Everything` skips the skill, quest and
     game variable checks of teleport items; declared unlocks still apply, and a teleport to the
-    player's house still leads only to the town the house is in.
+    player's house still leads only to the town the house is in. With `Unlocked` or `Everything` a
+    teleport item counts at once, whether carried, banked or not owned, so `bankTeleportItems` does
+    not limit teleport items and a route need not visit a bank for them. It still decides whether
+    routes may visit a bank for coins, runes and staves.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
