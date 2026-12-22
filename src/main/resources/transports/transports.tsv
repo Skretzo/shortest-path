@@ -6043,9 +6043,9 @@
 2810 9314 0	2810 9313 0	Open Ancient Gate 2922	50 Strength						
 2809 9313 0	2809 9314 0	Open Ancient Gate 2923							
 2810 9313 0	2810 9314 0	Open Ancient Gate 2922							
-# Viyeldi caves: the winch at the end of the Shaman Caves, the climbing rope back up, and the rocky ledges to the main cave									
-2764 9330 0	2377 4712 0	Search Winch 2934			Legends' Quest				
-2764 9331 0	2377 4712 0	Search Winch 2934			Legends' Quest				
+# Viyeldi caves: the winch at the end of the Shaman Caves (once Legends' Quest is past the first climb down, stage 16), the climbing rope back up, and the rocky ledges to the main cave									
+2764 9330 0	2377 4712 0	Search Winch 2934					139>15		
+2764 9331 0	2377 4712 0	Search Winch 2934					139>15		
 2377 4712 0	2764 9330 0	Climb Climbing rope 2958							
 2378 4717 0	2376 4717 0	Climb-over Rocky Ledge 2959							
 2376 4717 0	2378 4717 0	Climb-over Rocky Ledge 2959							
