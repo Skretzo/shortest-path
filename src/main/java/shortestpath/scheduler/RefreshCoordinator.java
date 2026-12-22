@@ -56,8 +56,6 @@ public class RefreshCoordinator
 	private static final Set<Integer> ITEM_PANELS = Set.of(InterfaceID.BANKMAIN, InterfaceID.BANK_DEPOSITBOX,
 		InterfaceID.SHARED_BANK, InterfaceID.SHOPMAIN, InterfaceID.GE_OFFERS, InterfaceID.GE_COLLECT);
 
-	private static final int POH_LANDING = WorldPointUtil.packWorldPoint(PohService.POH_LANDING_X, PohService.POH_LANDING_Y, 0);
-
 	private final PathScheduler scheduler;
 	private final Settings settings;
 
@@ -340,8 +338,7 @@ public class RefreshCoordinator
 		// Routes model the whole house as its landing tile, so inside the house the player counts as
 		// standing there: arriving by tablet is on the route, and a re-plan never starts from a house
 		// tile that would send the search back through the house
-		int location = PohService.isInsidePoh(WorldPointUtil.unpackWorldX(currentLocation),
-			WorldPointUtil.unpackWorldY(currentLocation)) ? POH_LANDING : currentLocation;
+		int location = PohService.routeLocation(currentLocation);
 
 		if (itemReplan)
 		{
