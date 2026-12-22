@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
 
@@ -102,38 +103,35 @@ public class PathfinderConfigItemQuantitiesTest
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
 	}
 
-	/**
-	 * includeBankPath is forced on only by the modes that gather banked
-	 * items; every other mode leaves the configured value alone.
-	 */
 	@Test
-	public void bankCapableModesForceBankPath()
+	public void theBankPathIsOnExactlyWhenBankItemsIsNotNone()
 	{
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		for (TeleportationItem mode : TeleportationItem.values())
+		for (TeleportItemFilter inventoryFilter : TeleportItemFilter.values())
 		{
-			boolean bankCapable = mode == TeleportationItem.INVENTORY_AND_BANK
-				|| mode == TeleportationItem.INVENTORY_AND_BANK_NON_CONSUMABLE
-				|| mode == TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE;
+			for (TeleportItemFilter bankFilter : TeleportItemFilter.values())
+			{
+				config.set("inventoryTeleportItems", inventoryFilter);
+				config.set("bankTeleportItems", bankFilter);
+				refresh(false, TeleportationItem.NONE);
 
-			refresh(false, mode);
-
-			assertEquals("includeBankPath for " + mode,
-				bankCapable, pathfinderConfig.isBankPathEnabled());
+				assertEquals("bank path for " + inventoryFilter + " + " + bankFilter,
+					bankFilter != TeleportItemFilter.NONE, pathfinderConfig.isBankPathEnabled());
+			}
 		}
 	}
 
 	@Test
-	public void configuredBankPathStaysOnRegardlessOfMode()
+	public void theRemovedToggleNoLongerEnablesTheBankPath()
 	{
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
 
 		refresh(true, TeleportationItem.NONE);
 
-		assertTrue(pathfinderConfig.isBankPathEnabled());
+		assertFalse(pathfinderConfig.isBankPathEnabled());
 	}
 
 	private void setupInventory(Item... items)

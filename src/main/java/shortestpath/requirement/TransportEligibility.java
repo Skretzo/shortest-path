@@ -6,7 +6,6 @@ import shortestpath.ItemVariations;
 import shortestpath.items.OwnedItems;
 import shortestpath.pathfinder.*;
 import shortestpath.requirement.model.*;
-import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.*;
 import lombok.Getter;
 import lombok.experimental.Accessors;
@@ -18,7 +17,7 @@ import lombok.experimental.Accessors;
  * <ul>
  * <li>{@link #usable} — the pathfinding verdict over the carried pool ({@code banked}
  * false) or the bank-path pool ({@code banked} true), honouring the teleportation-item
- * setting, the fairy-ring staff rule and the currency threshold.</li>
+ * settings, the fairy-ring staff rule and the currency threshold.</li>
  * <li>{@link #satisfiedByPlayer} — the carried-pool-only check the overlays use, with no
  * currency threshold (the player already owns the items, so none would be spent).</li>
  * <li>{@link #bankPickupPlan} and {@link #targetPickupPlan} — the items the bank must
@@ -27,7 +26,7 @@ import lombok.experimental.Accessors;
  *
  * <p>The pools are fixed at construction: {@code carriedItems} is inventory + worn +
  * rune pouch in hand, {@code bankPathItems} additionally contains the bank contents when
- * bank paths are enabled (otherwise it is the carried pool), {@code bankHas} is the raw
+ * bank items are in use (otherwise it is the carried pool), {@code bankHas} is the raw
  * bank contents and {@code bankPouchRunes} the runes inside a banked rune pouch.
  *
  * <p>Pickup witnesses are resolved in a canonical order shared by phrase and highlight:
@@ -56,7 +55,7 @@ public final class TransportEligibility
 	private final int bankPouchId;
 	private final Map<Integer, Integer> bankPouchRunes;
 	private final boolean fairyRingStaffRequired;
-	private final TeleportationItem teleportationItemSetting;
+	private final TeleportationItemPolicy teleportationItemPolicy;
 	private final int currencyThreshold;
 	private final Set<Unlock> unlocks;
 	/**
@@ -80,7 +79,7 @@ public final class TransportEligibility
 		int bankPouchId,
 		Map<Integer, Integer> bankPouchRunes,
 		boolean fairyRingStaffRequired,
-		TeleportationItem teleportationItemSetting,
+		TeleportationItemPolicy teleportationItemPolicy,
 		int currencyThreshold,
 		Set<Unlock> unlocks,
 		boolean bankSeen,
@@ -92,7 +91,7 @@ public final class TransportEligibility
 		this.bankPouchId = bankPouchId;
 		this.bankPouchRunes = Map.copyOf(bankPouchRunes);
 		this.fairyRingStaffRequired = fairyRingStaffRequired;
-		this.teleportationItemSetting = teleportationItemSetting;
+		this.teleportationItemPolicy = teleportationItemPolicy;
 		this.currencyThreshold = currencyThreshold;
 		this.unlocks = Set.copyOf(unlocks);
 		this.balloonLogBasketDestinations = Set.copyOf(balloonLogBasketDestinations);
@@ -111,8 +110,8 @@ public final class TransportEligibility
 
 	/**
 	 * Builds a snapshot whose bank-path pool is the carried pool merged with the bank
-	 * contents, with no fairy-ring staff requirement, a {@link TeleportationItem#NONE}
-	 * setting, no currency threshold and no declared unlocks.
+	 * contents, with no fairy-ring staff requirement, the {@link TeleportationItemPolicy#NONE}
+	 * policy, no currency threshold and no declared unlocks.
 	 */
 	public static TransportEligibility forPlayerAndBank(
 		Map<Integer, Integer> playerItems,
@@ -123,13 +122,13 @@ public final class TransportEligibility
 		Map<Integer, Integer> bankPathItems = new HashMap<>(playerItems);
 		bankHas.forEach((itemId, quantity) -> bankPathItems.merge(itemId, quantity, Integer::sum));
 		return new TransportEligibility(playerItems, bankPathItems, bankHas, bankPouchId, bankPouchRunes,
-			false, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
+			false, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
 	}
 
 	/**
 	 * Captures the client state both the pathfinding verdicts and the bank-pickup plans
 	 * read: the carried pool (inventory + worn + rune pouch in hand), the bank-path pool
-	 * (which adds the bank contents when bank paths are enabled), the bank contents
+	 * (which adds the bank contents when bank items are in use), the bank contents
 	 * themselves, the runes inside a banked rune pouch, the fairy-ring staff gate and
 	 * the currency threshold. {@code balloonLogBasketDestinations} additionally
 	 * captures the packed destinations of the balloon routes whose log basket the
@@ -141,16 +140,14 @@ public final class TransportEligibility
 	public static TransportEligibility collect(
 		PlayerStateSource source,
 		Map<Integer, Integer> bank,
-		TeleportationItem teleportationItemSetting,
+		TeleportationItemPolicy teleportationItemPolicy,
 		int currencyThreshold,
-		boolean includeBankPath,
 		Set<Unlock> unlocks,
 		Set<Integer> balloonLogBasketDestinations)
 	{
-		Map<Integer, Integer> carriedItems = collectItems(source, bank,
-			teleportationItemSetting, true, true, false, true);
-		Map<Integer, Integer> bankPathItems = includeBankPath
-			? collectItems(source, bank, teleportationItemSetting, true, true, true, true)
+		Map<Integer, Integer> carriedItems = collectItems(source, null);
+		Map<Integer, Integer> bankPathItems = teleportationItemPolicy.usesBank()
+			? collectItems(source, bank)
 			: carriedItems;
 		Map<Integer, Integer> bankHas = bank == null ? new HashMap<>() : new HashMap<>(bank);
 		int bankPouchId = -1;
@@ -168,45 +165,24 @@ public final class TransportEligibility
 		boolean fairyRingStaffRequired =
 			source.varbit(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE) != 1;
 		return new TransportEligibility(carriedItems, bankPathItems, bankHas, bankPouchId, bankPouchRunes,
-			fairyRingStaffRequired, teleportationItemSetting, currencyThreshold,
+			fairyRingStaffRequired, teleportationItemPolicy, currencyThreshold,
 			unlocks, bank != null, balloonLogBasketDestinations);
 	}
 
 	/**
-	 * Item id to quantity over the selected containers, summed across containers.
+	 * Item id to quantity over the inventory, the worn items, {@code bank} when not null and
+	 * the rune pouch, summed across them.
 	 */
-	private static Map<Integer, Integer> collectItems(
-		PlayerStateSource source,
-		Map<Integer, Integer> bank,
-		TeleportationItem teleportationItemSetting,
-		boolean checkInventory,
-		boolean checkEquipment,
-		boolean checkBank,
-		boolean checkRunePouch)
+	private static Map<Integer, Integer> collectItems(PlayerStateSource source, Map<Integer, Integer> bank)
 	{
 		Map<Integer, Integer> itemsAndQuantities = new HashMap<>(28 + 11 + 500);
-
-		if (checkInventory)
-		{
-			OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.INV));
-		}
-
-		if (checkEquipment)
-		{
-			OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.WORN));
-		}
-
-		if (checkBank && bank != null
-			&& TeleportationItemPolicy.includesBank(teleportationItemSetting))
+		OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.INV));
+		OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.WORN));
+		if (bank != null)
 		{
 			bank.forEach((itemId, quantity) -> itemsAndQuantities.merge(itemId, quantity, Integer::sum));
 		}
-
-		if (checkRunePouch)
-		{
-			source.addRunePouchContents(itemsAndQuantities);
-		}
-
+		source.addRunePouchContents(itemsAndQuantities);
 		return itemsAndQuantities;
 	}
 
@@ -249,10 +225,11 @@ public final class TransportEligibility
 	/**
 	 * Whether the transport's item requirements are met by the carried pool
 	 * ({@link BankVisitState#CARRIED}) or the bank-path pool ({@link BankVisitState#BANKED}).
-	 * Teleportation item transports are first bypassed or blocked by the
-	 * teleportation-item setting; everything else defers to
+	 * A teleportation item transport of a kind neither filter allows is unusable. With
+	 * unowned items included, any other one is usable. Without, it reads the bank-path
+	 * pool after banking when the bank filter allows its kind, else the carried pool
+	 * when the inventory filter does. Everything else defers to
 	 * {@link TransportItems#isSatisfiedBy} at the configured currency threshold.
-	 * The mixed mode evaluates consumables against the carried pool in both layers.
 	 * Fairy rings reaching this point already carry the injected staff
 	 * requirement — see {@link #wrapFairyRingStaff}.
 	 */
@@ -260,22 +237,26 @@ public final class TransportEligibility
 	{
 		Map<Integer, Integer> ownedItems = banked == BankVisitState.BANKED ? bankPathItems : carriedItems;
 
-		// Mirror the requirement chain's teleportation-item gate: the shared
-		// policy verdict bypasses the pools or rejects outright, and
-		// item evaluation falls through to the selected pool below.
 		if (TeleportRestriction.isItemTeleportType(transport.getType()))
 		{
-			switch (TeleportationItemPolicy.verdict(teleportationItemSetting, transport.isConsumable()))
+			boolean consumable = transport.isConsumable();
+			if (teleportationItemPolicy.isUnowned())
 			{
-				case BYPASS:
-					return true;
-				case REJECT:
+				return teleportationItemPolicy.allows(consumable);
+			}
+			// The bank filter wins over the inventory filter after banking, so an item
+			// withdrawn from the bank stays usable.
+			if (banked != BankVisitState.BANKED || !teleportationItemPolicy.getBank().allows(consumable))
+			{
+				if (!teleportationItemPolicy.getInventory().allows(consumable))
+				{
 					return false;
-				case EVALUATE_CARRIED_ITEMS:
+				}
+				// A policy that takes other kinds from the bank has them in the bank-path pool.
+				if (teleportationItemPolicy.usesBank())
+				{
 					ownedItems = carriedItems;
-					break;
-				default:
-					break;
+				}
 			}
 		}
 

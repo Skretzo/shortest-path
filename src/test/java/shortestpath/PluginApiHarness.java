@@ -72,6 +72,12 @@ final class PluginApiHarness implements AutoCloseable
 		int calculationCutoff = 50;
 
 		@Override
+		protected TeleportationItem teleportationItemMode()
+		{
+			return teleportationItems;
+		}
+
+		@Override
 		public Object value(String keyName)
 		{
 			switch (keyName)
@@ -80,8 +86,6 @@ final class PluginApiHarness implements AutoCloseable
 					return includeBankPath;
 				case "costBankVisit":
 					return costBankVisit;
-				case "useTeleportationItems":
-					return teleportationItems;
 				case "calculationCutoff":
 					return calculationCutoff;
 				default:

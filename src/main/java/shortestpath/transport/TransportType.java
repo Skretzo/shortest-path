@@ -223,7 +223,7 @@ public enum TransportType
 
 	/**
 	 * Whether this type's transports are teleport items the player carries or banks: teleport
-	 * items and teleport tablets, which share the item mode, consumable cost and item highlighting.
+	 * items and teleport tablets, which share the item filters, consumable cost and item highlighting.
 	 */
 	public boolean isItemTeleport()
 	{

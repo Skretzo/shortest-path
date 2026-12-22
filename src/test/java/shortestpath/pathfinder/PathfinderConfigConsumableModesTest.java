@@ -18,6 +18,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 
 import static org.junit.Assert.assertFalse;
@@ -183,6 +184,61 @@ public class PathfinderConfigConsumableModesTest
 		refresh(TeleportationItem.NONE, true);
 		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
 		assertFalse(teleportUsable(ETERNAL_GLORY, false));
+	}
+
+	@Test
+	public void permanentInventoryWithAllBankItemsUsesABankedConsumableOnlyAfterBanking()
+	{
+		setupInventory();
+		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, false);
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
+
+		setupInventory(new Item(NECKLACE_OF_PASSAGE_1, 1), new Item(AMULET_OF_ETERNAL_GLORY, 1));
+		setupBank();
+		refresh(TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL, false);
+		assertFalse("the inventory filter skips a carried consumable", teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertTrue("after banking the bank filter admits it", teleportUsable(NECKLACE_OF_PASSAGE, true));
+		assertTrue(teleportUsable(ETERNAL_GLORY, false));
+		assertTrue(teleportUsable(ETERNAL_GLORY, true));
+	}
+
+	@Test
+	public void bankItemsOnlyUsesCarriedAndBankedItemsAfterBanking()
+	{
+		setupInventory(new Item(AMULET_OF_ETERNAL_GLORY, 1));
+		setupBank(new Item(NECKLACE_OF_PASSAGE_1, 1));
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.ALL, false);
+
+		assertFalse(teleportUsable(ETERNAL_GLORY, false));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertTrue("a withdrawn item stays usable", teleportUsable(ETERNAL_GLORY, true));
+		assertTrue(teleportUsable(NECKLACE_OF_PASSAGE, true));
+	}
+
+	@Test
+	public void unownedItemsOfTheKindsAFilterAllowsNeedNoCopy()
+	{
+		setupInventory();
+		setupBank();
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.PERMANENT, true);
+		assertTrue(teleportUsable(ETERNAL_GLORY, false));
+		assertTrue(teleportUsable(ETERNAL_GLORY, true));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, false));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
+
+		refresh(TeleportItemFilter.NONE, TeleportItemFilter.NONE, true);
+		assertFalse(teleportUsable(ETERNAL_GLORY, false));
+		assertFalse(teleportUsable(NECKLACE_OF_PASSAGE, true));
+	}
+
+	private void refresh(TeleportItemFilter inventoryFilter, TeleportItemFilter bankFilter, boolean unowned)
+	{
+		config.set("inventoryTeleportItems", inventoryFilter);
+		config.set("bankTeleportItems", bankFilter);
+		config.set("unownedTeleportItems", unowned);
+		refresh(TeleportationItem.NONE, false);
 	}
 
 	private void setupInventory(Item... items)

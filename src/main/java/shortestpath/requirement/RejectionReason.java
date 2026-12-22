@@ -63,8 +63,8 @@ public enum RejectionReason
 	BLOCKED_ITEM,
 
 	/**
-	 * A teleportation-item-family transport excluded by the configured
-	 * teleportation-item mode.
+	 * A teleportation-item-family transport of a kind neither
+	 * teleportation-item filter allows.
 	 */
 	TELEPORT_MODE,
 

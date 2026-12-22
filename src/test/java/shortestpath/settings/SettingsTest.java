@@ -60,33 +60,46 @@ public class SettingsTest
 		assertEquals(TileCounter.DISABLED, settings.get(ConfigKey.SHOW_TILE_COUNTER));
 	}
 
-	@Test
-	public void mixedTeleportModeLabelOverrides()
+	/**
+	 * The old combined modes, which stored profiles and plugin messages may still name,
+	 * with what each means: enum name, label, inventory filter, bank filter, include unowned.
+	 */
+	private static final Object[][] OLD_MODES = {
+		{"NONE", "None", TeleportItemFilter.NONE, TeleportItemFilter.NONE, false},
+		{"INVENTORY", "Inventory", TeleportItemFilter.ALL, TeleportItemFilter.NONE, false},
+		{"INVENTORY_NON_CONSUMABLE", "Inventory (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, false},
+		{"INVENTORY_AND_BANK", "Inventory and Bank", TeleportItemFilter.ALL, TeleportItemFilter.ALL, false},
+		{"INVENTORY_AND_BANK_NON_CONSUMABLE", "Inventory and Bank (perm)",
+			TeleportItemFilter.PERMANENT, TeleportItemFilter.PERMANENT, false},
+		{"INVENTORY_ALL_AND_BANK_NON_CONSUMABLE", "Inventory (all) and Bank (perm)",
+			TeleportItemFilter.ALL, TeleportItemFilter.PERMANENT, false},
+		{"UNLOCKED", "Unlocked", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true},
+		{"UNLOCKED_NON_CONSUMABLE", "Unlocked (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, true},
+		{"ALL", "All", TeleportItemFilter.ALL, TeleportItemFilter.NONE, true},
+		{"ALL_NON_CONSUMABLE", "All (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, true}};
+
+	private void assertTeleportItemSettings(String message, Object inventory, Object bank, Object unowned)
 	{
-		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and Bank (perm)"));
-		assertEquals(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+		assertEquals(message + " inventory", inventory, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+		assertEquals(message + " bank", bank, settings.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertEquals(message + " unowned", unowned, settings.get(ConfigKey.UNOWNED_TELEPORT_ITEMS));
 	}
 
-	/** The labels callers send as overrides, as documented in docs/Cross-plugin-communication.md. */
-	private static final String[] TELEPORT_MODE_LABELS = {
-		"None", "Inventory", "Inventory (perm)", "Inventory and Bank", "Inventory and Bank (perm)",
-		"Inventory (all) and Bank (perm)", "Unlocked", "Unlocked (perm)", "All", "All (perm)"};
-
 	@Test
-	public void everyTeleportModeLabelRoundTripsAsAnOverride() throws Exception
+	public void everyOldModeLabelSetsTheThreeSettingsAsAnOverride() throws Exception
 	{
-		TeleportationItem[] modes = TeleportationItem.values();
-		assertEquals("a new mode needs its label listed here and in the docs",
-			TELEPORT_MODE_LABELS.length, modes.length);
+		assertEquals("every old mode needs a row here and in the docs",
+			OLD_MODES.length, TeleportationItem.values().length);
 		String docs = Files.readString(Paths.get("docs", "Cross-plugin-communication.md"));
-		for (int i = 0; i < modes.length; i++)
+		for (Object[] row : OLD_MODES)
 		{
-			assertEquals("label of " + modes[i], TELEPORT_MODE_LABELS[i], modes[i].toString());
-			assertTrue(TELEPORT_MODE_LABELS[i] + " is documented", docs.contains("`" + TELEPORT_MODE_LABELS[i] + "`"));
-			// The stored value differs from the mode, so a label that fails to resolve cannot pass.
-			config.setUseTeleportationItemsValue(modes[i] == TeleportationItem.NONE ? TeleportationItem.ALL : TeleportationItem.NONE);
-			settings.applyOverrides(Map.of("useTeleportationItems", TELEPORT_MODE_LABELS[i]));
-			assertEquals(TELEPORT_MODE_LABELS[i], modes[i], settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+			String label = (String) row[1];
+			assertEquals("label of " + row[0], label, TeleportationItem.valueOf((String) row[0]).toString());
+			assertTrue(label + " is documented", docs.contains("`" + label + "`"));
+			// The stored values differ from the row, so a label that fails to resolve cannot pass.
+			config.setUseTeleportationItemsValue("NONE".equals(row[0]) ? TeleportationItem.ALL : TeleportationItem.NONE);
+			settings.applyOverrides(Map.of("useTeleportationItems", label));
+			assertTeleportItemSettings(label, row[2], row[3], row[4]);
 		}
 	}
 
@@ -95,8 +108,26 @@ public class SettingsTest
 	{
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and bank (perm)"));
-		assertEquals("a differently cased label is not a mode",
-			TeleportationItem.NONE, settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+		assertTeleportItemSettings("a differently cased label is not a mode",
+			TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
+	}
+
+	@Test
+	public void aNewKeySentWithTheOldOneWins()
+	{
+		Map<String, Object> payload = Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "None");
+		settings.applyOverrides(payload);
+		assertTeleportItemSettings("mixed payload", TeleportItemFilter.ALL, TeleportItemFilter.NONE, false);
+		assertEquals("the echo is the payload as sent", payload, settings.getOverrides());
+	}
+
+	@Test
+	public void clearingOverridesDropsTheExpandedSettings()
+	{
+		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
+		settings.applyOverrides(Map.of("useTeleportationItems", "All"));
+		settings.clearOverrides();
+		assertTeleportItemSettings("cleared", TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
 	}
 
 	@Test

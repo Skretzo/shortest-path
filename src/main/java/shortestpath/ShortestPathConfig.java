@@ -4,7 +4,7 @@ import java.awt.Color;
 import net.runelite.client.config.*;
 import shortestpath.settings.PreferredBank;
 import shortestpath.settings.RespawnPoint;
-import shortestpath.settings.TeleportationItem;
+import shortestpath.settings.TeleportItemFilter;
 
 @ConfigGroup(ShortestPathPlugin.CONFIG_GROUP)
 public interface ShortestPathConfig extends Config
@@ -49,18 +49,29 @@ public interface ShortestPathConfig extends Config
 	}
 
 	@ConfigItem(
-		keyName = "useTeleportationItems",
-		name = "Use Teleportation Items",
-		description = "Which teleportation items and tablets to use.<br>" +
-			"(perm) options skip consumables, such as tablets.<br>" +
-			"Inventory (all) and Bank (perm) allows carried consumables, but banked permanent items only.<br>" +
-			"The All options do not check skill, quest or item requirements.",
+		keyName = "inventoryTeleportItems",
+		name = "Inventory Items",
+		description = "Which teleport items you carry or wear to use.<br>" +
+			"Permanent skips consumables, such as tablets.",
 		position = 102,
 		section = sectionRouting
 	)
-	default TeleportationItem useTeleportationItems()
+	default TeleportItemFilter inventoryTeleportItems()
 	{
-		return TeleportationItem.INVENTORY_NON_CONSUMABLE;
+		return TeleportItemFilter.PERMANENT;
+	}
+
+	@ConfigItem(
+		keyName = "unownedTeleportItems",
+		name = "Include Unowned Items",
+		description = "Also use teleport items you do not have,<br>" +
+			"of the kinds Inventory Items and Bank Items allow.",
+		position = 103,
+		section = sectionRouting
+	)
+	default boolean unownedTeleportItems()
+	{
+		return false;
 	}
 
 	@ConfigItem(
@@ -68,7 +79,7 @@ public interface ShortestPathConfig extends Config
 		name = "Currency Threshold",
 		description = "The maximum amount of currency to use on a single transportation method.<br>" +
 			"The currencies affected by the threshold are coins, trading sticks, ecto-tokens and warrior guild tokens.",
-		position = 103,
+		position = 104,
 		section = sectionRouting
 	)
 	default int currencyThreshold()
@@ -81,7 +92,7 @@ public interface ShortestPathConfig extends Config
 		keyName = "boatRecoveryThreshold",
 		name = "Boat Recovery Limit",
 		description = "Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.",
-		position = 104,
+		position = 105,
 		section = sectionRouting
 	)
 	default int boatRecoveryThreshold()
@@ -97,16 +108,16 @@ public interface ShortestPathConfig extends Config
 	String sectionBanking = "sectionBanking";
 
 	@ConfigItem(
-		keyName = "includeBankPath",
-		name = "Include Path To Bank",
-		description = "Whether to include the path to the closest bank<br>" +
-			"when suggesting teleports from the bank",
+		keyName = "bankTeleportItems",
+		name = "Bank Items",
+		description = "Which teleport items from your bank to use.<br>" +
+			"Unless None, routes may visit a bank for any items they need.",
 		position = 201,
 		section = sectionBanking
 	)
-	default boolean includeBankPath()
+	default TeleportItemFilter bankTeleportItems()
 	{
-		return false;
+		return TeleportItemFilter.NONE;
 	}
 
 	@ConfigItem(

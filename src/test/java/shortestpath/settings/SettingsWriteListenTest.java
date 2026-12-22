@@ -259,10 +259,10 @@ public class SettingsWriteListenTest
 	{
 		TestShortestPathConfig config = new TestShortestPathConfig();
 		Settings settings = Settings.wrap(config);
-		assertFalse(settings.configured("includeBankPath"));
+		assertFalse(settings.configured("unownedTeleportItems"));
 
-		config.setIncludeBankPathValue(true);
-		assertTrue(settings.configured("includeBankPath"));
+		config.setUseTeleportationItemsValue(TeleportationItem.ALL);
+		assertTrue(settings.configured("unownedTeleportItems"));
 	}
 
 	@Test

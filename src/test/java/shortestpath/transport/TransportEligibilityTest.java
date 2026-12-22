@@ -9,9 +9,12 @@ import java.util.Set;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 import shortestpath.ItemVariations;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.BankVisitState;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
@@ -444,6 +447,150 @@ public class TransportEligibilityTest
 	}
 
 	// ------------------------------------------------------------------
+	// Inventory filter x bank filter x include unowned x consumable x state
+	// ------------------------------------------------------------------
+
+	/**
+	 * With unowned items included, a kind either filter allows is usable without owning
+	 * it. Otherwise a banked state reads carried and bank items when the bank filter
+	 * allows the kind, and every other case reads carried items only when the inventory
+	 * filter allows it.
+	 */
+	@Test
+	public void filtersDecideWhichItemsMaySupplyAnItemTeleport()
+	{
+		// Each row: inventory allows the kind, bank allows it, unowned, then the result for
+		// (carried state, banked state) as N = never, A = always, C = needs a carried copy,
+		// B = needs a carried or banked copy.
+		String[][] table = {
+			{"no", "no", "off", "NN"},
+			{"no", "no", "on", "NN"},
+			{"yes", "yes", "on", "AA"},
+			{"yes", "no", "on", "AA"},
+			{"no", "yes", "on", "AA"},
+			{"yes", "yes", "off", "CB"},
+			{"yes", "no", "off", "CC"},
+			{"no", "yes", "off", "NB"},
+		};
+		Transport[] byKind = {
+			teleportItem(SHANTAY_GATE.getItemRequirements(), false),
+			teleportItem(SHANTAY_GATE.getItemRequirements(), true)};
+		int cells = 0;
+		for (TeleportItemFilter inventory : TeleportItemFilter.values())
+		{
+			for (TeleportItemFilter bank : TeleportItemFilter.values())
+			{
+				for (Transport transport : byKind)
+				{
+					boolean consumable = transport.isConsumable();
+					for (boolean unowned : new boolean[]{false, true})
+					{
+						String expected = row(table, allowed(inventory, consumable), allowed(bank, consumable), unowned);
+						TeleportationItemPolicy policy = new TeleportationItemPolicy(inventory, bank, unowned);
+						for (boolean carries : new boolean[]{false, true})
+						{
+							for (boolean banks : new boolean[]{false, true})
+							{
+								TransportEligibility eligibility = shantayEligibility(policy, carries, banks);
+								String cell = "inventory " + inventory + ", bank " + bank + ", unowned " + unowned
+									+ ", consumable " + consumable + ", carries " + carries + ", banks " + banks;
+								assertEquals(cell + ", carried state", holds(expected.charAt(0), carries, banks),
+									eligibility.usable(transport, BankVisitState.CARRIED));
+								assertEquals(cell + ", banked state", holds(expected.charAt(1), carries, banks),
+									eligibility.usable(transport, BankVisitState.BANKED));
+								cells++;
+							}
+						}
+					}
+				}
+			}
+		}
+		assertEquals("every combination ran", 3 * 3 * 2 * 2 * 2 * 2, cells);
+	}
+
+	@Test
+	public void oneCarriedAndOneBankedCopyAddUpOnlyWhenTheBankFilterAllowsIt()
+	{
+		Transport two = teleportItem(THREE_AIR.getItemRequirements(), false);
+		playerHas.put(ItemID.AIRRUNE, 2);
+		bankHas.put(ItemID.AIRRUNE, 1);
+
+		for (TeleportItemFilter inventory : TeleportItemFilter.values())
+		{
+			assertFalse("the bank may not supply",
+				eligibility(new TeleportationItemPolicy(inventory, TeleportItemFilter.NONE, false))
+					.usable(two, BankVisitState.BANKED));
+			for (TeleportItemFilter bank : new TeleportItemFilter[]{TeleportItemFilter.PERMANENT, TeleportItemFilter.ALL})
+			{
+				TransportEligibility both = eligibility(new TeleportationItemPolicy(inventory, bank, false));
+				assertTrue(inventory + " + " + bank, both.usable(two, BankVisitState.BANKED));
+				assertFalse(inventory + " + " + bank, both.usable(two, BankVisitState.CARRIED));
+			}
+		}
+	}
+
+	@Test
+	public void aWithdrawnItemStaysUsableAfterBankingWhenOnlyTheBankMaySupply()
+	{
+		playerHas.put(ItemID.SHANTAY_PASS, 1);
+		TransportEligibility eligibility = eligibility(
+			new TeleportationItemPolicy(TeleportItemFilter.NONE, TeleportItemFilter.ALL, false));
+		Transport teleport = teleportItem(SHANTAY_GATE.getItemRequirements(), true);
+
+		assertFalse(eligibility.usable(teleport, BankVisitState.CARRIED));
+		assertTrue(eligibility.usable(teleport, BankVisitState.BANKED));
+	}
+
+	private static boolean allowed(TeleportItemFilter filter, boolean consumable)
+	{
+		return filter == TeleportItemFilter.ALL || filter == TeleportItemFilter.PERMANENT && !consumable;
+	}
+
+	private static String row(String[][] table, boolean fromInventory, boolean fromBank, boolean unowned)
+	{
+		for (String[] row : table)
+		{
+			if ("yes".equals(row[0]) == fromInventory && "yes".equals(row[1]) == fromBank && "on".equals(row[2]) == unowned)
+			{
+				return row[3];
+			}
+		}
+		throw new AssertionError("no row for " + fromInventory + " " + fromBank + " " + unowned);
+	}
+
+	private static boolean holds(char expected, boolean carries, boolean banks)
+	{
+		return expected == 'A' || expected == 'C' && carries || expected == 'B' && (carries || banks);
+	}
+
+	private TransportEligibility shantayEligibility(TeleportationItemPolicy policy, boolean carries, boolean banks)
+	{
+		playerHas.clear();
+		bankHas.clear();
+		if (carries)
+		{
+			playerHas.put(ItemID.SHANTAY_PASS, 1);
+		}
+		if (banks)
+		{
+			bankHas.put(ItemID.SHANTAY_PASS, 1);
+		}
+		return eligibility(policy);
+	}
+
+	/** A snapshot as collection builds it: the bank-path pool holds the bank only when the policy uses it. */
+	private TransportEligibility eligibility(TeleportationItemPolicy policy)
+	{
+		Map<Integer, Integer> bankPathItems = new HashMap<>(playerHas);
+		if (policy.usesBank())
+		{
+			bankHas.forEach((itemId, quantity) -> bankPathItems.merge(itemId, quantity, Integer::sum));
+		}
+		return new TransportEligibility(playerHas, bankPathItems, bankHas, NO_POUCH, bankPouchRunes,
+			false, policy, Integer.MAX_VALUE, Set.of(), true, Set.of());
+	}
+
+	// ------------------------------------------------------------------
 	// Named divergent-branch cases — the cells that distinguish a bypass
 	// verdict from a deferral that happens to pass.
 	// ------------------------------------------------------------------
@@ -661,7 +808,7 @@ public class TransportEligibilityTest
 		Map<Integer, Integer> bankPathItems = new HashMap<>(playerHas);
 		bankHas.forEach((itemId, quantity) -> bankPathItems.merge(itemId, quantity, Integer::sum));
 		return new TransportEligibility(playerHas, bankPathItems, bankHas, NO_POUCH, bankPouchRunes,
-			staffRequired, setting, threshold, Set.of(), true, Set.of());
+			staffRequired, TestShortestPathConfig.policy(setting), threshold, Set.of(), true, Set.of());
 	}
 
 	private Map<Integer, Long> pickups(Transport transport, int bankPouchId)

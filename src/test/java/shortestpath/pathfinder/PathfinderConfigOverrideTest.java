@@ -47,7 +47,7 @@ public class PathfinderConfigOverrideTest
 			"unreachableTargetDistanceThreshold", 250,
 			"aStarHeuristicWeight", 250,
 			"costBankVisit", 9,
-			"includeBankPath", true,
+			"bankTeleportItems", "All",
 			"unlockCanoeAxe", true));
 
 		pathfinderConfig.refresh();
@@ -57,6 +57,16 @@ public class PathfinderConfigOverrideTest
 		assertEquals(9, pathfinderConfig.getBankVisitCost());
 		assertTrue(pathfinderConfig.isBankPathEnabled());
 		assertTrue(pathfinderConfig.getUnlocks().contains(Unlock.CANOE_AXE));
+	}
+
+	@Test
+	public void theRemovedBankPathOverrideIsIgnored()
+	{
+		settings.applyOverrides(Map.of("includeBankPath", true));
+
+		pathfinderConfig.refresh();
+
+		assertFalse(pathfinderConfig.isBankPathEnabled());
 	}
 
 	@Test

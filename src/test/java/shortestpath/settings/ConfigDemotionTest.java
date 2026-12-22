@@ -119,7 +119,7 @@ public class ConfigDemotionTest
 	 * unchanged (raw {@code ConfigManager} keyed reads), and they keep their
 	 * bundled {@code config-items.tsv} metadata because {@code Settings.item}
 	 * resolves the TSV on every seam, including the descriptor-less wrap seam
-	 * the panel tests run on. 24 names.
+	 * the panel tests run on. 25 names.
 	 */
 	private static final Set<String> DECLARED_KEYED_KEYS = new TreeSet<>(Arrays.asList(
 		"aStarHeuristicWeight",
@@ -133,7 +133,7 @@ public class ConfigDemotionTest
 		"highlightBankPickupItems",
 		"highlightInventoryItems",
 		"highlightSpellbookSpells",
-		"includeBankPath",
+		"inventoryTeleportItems",
 		"recalculateDistance",
 		"respawnPoint",
 		"showBankPickupInfo",
@@ -145,7 +145,8 @@ public class ConfigDemotionTest
 		"unlockDragontoothPassage",
 		"unlockXericsHonour",
 		"unreachableTargetDistanceThreshold",
-		"useTeleportationItems"
+		"bankTeleportItems",
+		"unownedTeleportItems"
 	));
 
 	/**
@@ -202,7 +203,7 @@ public class ConfigDemotionTest
 	@Test
 	public void declaredKeyedRowsStayKeyedAnnotatedAndMetadataComplete()
 	{
-		assertEquals("the declared keyed set is 24 keyNames", 24, DECLARED_KEYED_KEYS.size());
+		assertEquals("the declared keyed set is 25 keyNames", 25, DECLARED_KEYED_KEYS.size());
 
 		Set<String> annotated = new TreeSet<>();
 		for (Method method : ShortestPathConfig.class.getMethods())

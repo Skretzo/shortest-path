@@ -11,6 +11,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Assert;
 import org.junit.Test;
 
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.leagues.LeagueRegion;
@@ -141,7 +142,7 @@ public class GateChainParityTest
 		int currencyThreshold, Set<Unlock> unlocks, Set<Integer> basketDestinations)
 	{
 		return new TransportEligibility(carried, bankPath, Map.of(), -1, Map.of(),
-			staffRequired, mode, currencyThreshold, unlocks, true, basketDestinations);
+			staffRequired, TestShortestPathConfig.policy(mode), currencyThreshold, unlocks, true, basketDestinations);
 	}
 
 	private static LeagueModeState seasonal(LeagueRegion... unlocked)

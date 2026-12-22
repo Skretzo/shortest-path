@@ -22,7 +22,7 @@ import shortestpath.transport.Transport;
  *
  * <p>User routing policy stays out of the snapshot and is applied by the
  * settings filter instead: transport-type enablement, POH toggles, the
- * teleportation-item mode and the currency threshold. The blocked-item
+ * teleportation-item settings and the currency threshold. The blocked-item
  * restrictions are policy too — they say which items the user refuses to
  * route through, not what the player owns — so they never enter the snapshot.
  *
@@ -144,7 +144,7 @@ public final class RequirementContext
 		boostedSkillLevelsAndMore[i] = music.getUnlocked();
 
 		TransportEligibility eligibilitySnapshot = TransportEligibility.collect(source, bank,
-			policy.teleportationItemSetting(), policy.currencyThreshold(), policy.includeBankPath(),
+			policy.teleportationItemPolicy(), policy.currencyThreshold(),
 			unlocks, balloonLogBasketDestinations);
 
 		Map<Quest, QuestState> capturedQuestStates = new HashMap<>();

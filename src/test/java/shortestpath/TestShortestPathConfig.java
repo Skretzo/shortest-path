@@ -4,6 +4,7 @@ import java.util.Set;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.settings.*;
 import shortestpath.transport.BalloonRoute;
 
@@ -172,6 +173,26 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 		set("costQuetzalWhistle", 0);
 	}
 
+	/**
+	 * The combined teleport item mode the test configured. It answers the three settings
+	 * that replaced it, unless the test set one of those itself.
+	 */
+	protected TeleportationItem teleportationItemMode()
+	{
+		Object mode = extras.get(TeleportationItem.KEY);
+		return mode != null ? (TeleportationItem) mode : useTeleportationItems;
+	}
+
+	/** The routing policy a combined teleport item mode stands for. */
+	public static TeleportationItemPolicy policy(TeleportationItem mode)
+	{
+		java.util.Map<String, Object> values = mode.settings();
+		return new TeleportationItemPolicy(
+			(TeleportItemFilter) values.get("inventoryTeleportItems"),
+			(TeleportItemFilter) values.get("bankTeleportItems"),
+			(Boolean) values.get("unownedTeleportItems"));
+	}
+
 	public Object value(String keyName)
 	{
 		if (extras.containsKey(keyName))
@@ -186,8 +207,10 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 				return unreachableTargetDistance;
 			case "collisionAwareBlockedTargets":
 				return collisionAwareBlockedTargets;
-			case "useTeleportationItems":
-				return useTeleportationItems;
+			case "inventoryTeleportItems":
+			case "bankTeleportItems":
+			case "unownedTeleportItems":
+				return teleportationItemMode().settings().get(keyName);
 			case "includeBankPath":
 				return includeBankPath;
 			case "costBankVisit":
@@ -228,7 +251,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 
 	public TeleportationItem useTeleportationItems()
 	{
-		return (TeleportationItem) def("useTeleportationItems");
+		return teleportationItemMode();
 	}
 
 	public boolean useTeleportationMinigames()

@@ -38,6 +38,8 @@ public class Settings
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
+	/** The overrides {@link #get} reads: as received, plus the settings an old teleport item mode stands for. */
+	private volatile Map<String, Object> effectiveOverrides = Map.of();
 	private final Map<String, List<Runnable>> listeners = new ConcurrentHashMap<>();
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
 
@@ -80,7 +82,7 @@ public class Settings
 	@SuppressWarnings("unchecked")
 	public <T> T get(ConfigKey key)
 	{
-		Object value = key.coerce(overrides.get(key.getKey()));
+		Object value = key.coerce(effectiveOverrides.get(key.getKey()));
 		return (T) (value != null ? value : storedOrDefault(key, true));
 	}
 
@@ -127,12 +129,20 @@ public class Settings
 		if (payload != null && !payload.isEmpty())
 		{
 			overrides = Collections.unmodifiableMap(new HashMap<>(payload));
+			Map<String, Object> effective = new HashMap<>(payload);
+			TeleportationItem mode = TeleportationItem.find(payload.get(TeleportationItem.KEY));
+			if (mode != null)
+			{
+				mode.settings().forEach(effective::putIfAbsent);
+			}
+			effectiveOverrides = effective;
 		}
 	}
 
 	public void clearOverrides()
 	{
 		overrides = Map.of();
+		effectiveOverrides = Map.of();
 	}
 
 	/** Panel metadata for a key: the bundled {@code config-items.tsv} row, else the {@code @ConfigItem}. */

@@ -18,6 +18,7 @@ import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
 import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.leagues.LeagueRegion;
@@ -182,7 +183,7 @@ public class RequirementsTest
 	{
 		TransportEligibility staffRequired = new TransportEligibility(
 			Map.of(), Map.of(), Map.of(), -1, Map.of(),
-			true, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
+			true, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
 		return staffRequired.wrapFairyRingStaff(
 			transport(TransportType.FAIRY_RING).origin(ZANARIS_RING).build());
 	}
@@ -222,7 +223,7 @@ public class RequirementsTest
 		RoutingPolicy policy = RequirementTestFixtures.policy(TeleportationItem.NONE, allStaffIds());
 		TransportEligibility eligibility = new TransportEligibility(
 			Map.of(), Map.of(), Map.of(), -1, Map.of(),
-			true, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), false, Set.of());
+			true, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), false, Set.of());
 		Transport pohRing = eligibility.wrapFairyRingStaff(
 			transport(TransportType.FAIRY_RING).origin(POH).build());
 		assertEquals(RejectionReason.BLOCKED_ITEM,
@@ -913,7 +914,7 @@ public class RequirementsTest
 
 		RequirementContext unlocked = RequirementTestFixtures.context()
 			.eligibility(new TransportEligibility(Map.of(), Map.of(), Map.of(), -1, Map.of(),
-				false, TeleportationItem.INVENTORY, Integer.MAX_VALUE, Set.of(Unlock.XERICS_HONOUR), false, Set.of()))
+				false, TestShortestPathConfig.policy(TeleportationItem.INVENTORY), Integer.MAX_VALUE, Set.of(Unlock.XERICS_HONOUR), false, Set.of()))
 			.unlocks(Set.of(Unlock.XERICS_HONOUR))
 			.build();
 		assertEquals(RejectionReason.NONE,
@@ -969,7 +970,7 @@ public class RequirementsTest
 
 		RequirementContext unlocked = RequirementTestFixtures.context()
 			.eligibility(new TransportEligibility(Map.of(), Map.of(), Map.of(), -1, Map.of(),
-				false, TeleportationItem.INVENTORY, Integer.MAX_VALUE, Set.of(Unlock.CANOE_AXE), false, Set.of()))
+				false, TestShortestPathConfig.policy(TeleportationItem.INVENTORY), Integer.MAX_VALUE, Set.of(Unlock.CANOE_AXE), false, Set.of()))
 			.unlocks(Set.of(Unlock.CANOE_AXE))
 			.build();
 		assertEquals(RejectionReason.NONE,

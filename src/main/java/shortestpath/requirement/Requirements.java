@@ -39,7 +39,7 @@ public final class Requirements
 	/**
 	 * Item ids that only exist on Deadman Mode worlds ({@code WorldType.DEADMAN}).
 	 * Transports requiring them are filtered out on every other world type,
-	 * regardless of the teleportation-item setting.
+	 * regardless of the teleportation-item settings.
 	 */
 	private static final Set<Integer> DEADMAN_ONLY_ITEM_IDS = Set.of(
 		ItemID.MAGIC_ROCK_OF_FAIRIES);
@@ -312,11 +312,9 @@ public final class Requirements
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
 		// selects the item pool at the itemRequirement gate below.
-		return TeleportationItemPolicy.verdict(
-			policy.teleportationItemSetting(), transport.isConsumable())
-				== TeleportationItemPolicy.Verdict.REJECT
-			? RejectionReason.TELEPORT_MODE
-			: RejectionReason.NONE;
+		return policy.teleportationItemPolicy().allows(transport.isConsumable())
+			? RejectionReason.NONE
+			: RejectionReason.TELEPORT_MODE;
 	}
 
 

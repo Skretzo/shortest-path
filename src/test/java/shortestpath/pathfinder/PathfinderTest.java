@@ -52,7 +52,9 @@ import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
 import shortestpath.poh.PohService;
 import shortestpath.requirement.ClientPlayerStateSource;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.settings.RespawnPoint;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
@@ -122,7 +124,7 @@ public class PathfinderTest
 							Transport entry = Arrays.stream(pathfinderConfig.getTransportsPacked(BankVisitState.CARRIED).get(outside))
 								.filter(t -> t.getDestination() == inside).findFirst().orElseThrow();
 							TransportEligibility eligibility = new TransportEligibility(Map.of(), Map.of(), Map.of(), -1,
-								Map.of(), false, TeleportationItem.NONE, Integer.MAX_VALUE, pathfinderConfig.getUnlocks(), true, Set.of());
+								Map.of(), false, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, pathfinderConfig.getUnlocks(), true, Set.of());
 							assertTrue(eligibility.satisfiedByPlayer(entry));
 							Pathfinder route = runPathfinder(outside, inside);
 							assertTrue(route.getResult().isReached());
@@ -806,6 +808,28 @@ public class PathfinderTest
 			pathfinder.getResult() != null && pathfinder.getResult().isReached());
 		assertTrue(
 			"INVENTORY_AND_BANK mode should imply bank-path traversal",
+			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
+		assertTrue(
+			"banked camulet should be used after banking",
+			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Camulet: Enakhra's Temple"));
+	}
+
+	@Test
+	public void testBankItemsOnlyRoutesThroughABankForTheTeleportItem()
+	{
+		setupInventory();
+		setupEquipment();
+		config.set("inventoryTeleportItems", TeleportItemFilter.NONE);
+		config.set("bankTeleportItems", TeleportItemFilter.ALL);
+		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK, new Item(ItemID.CAMULET, 1));
+
+		Pathfinder pathfinder = runPathfinder(
+			WorldPointUtil.packWorldPoint(3160, 3486, 0),
+			WorldPointUtil.packWorldPoint(3105, 9315, 0));
+
+		assertTrue(pathfinder.getResult() != null && pathfinder.getResult().isReached());
+		assertTrue(
+			"expected the route to visit a bank",
 			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
 		assertTrue(
 			"banked camulet should be used after banking",
