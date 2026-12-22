@@ -9,7 +9,7 @@ goes next, and players stop trusting it.
 
 ## Settings
 
-Both live in the Settings section, under **Include Path To Bank**:
+Both live in the Banking section of the plugin settings, under **Bank Items**:
 
 - **Preferred Bank** (`preferredBank`): None, the default, keeps the old
   behaviour exactly. The other options are the banks a teleport lands next to:
@@ -33,8 +33,8 @@ Both live in the Settings section, under **Include Path To Bank**:
   preferred one.
 - The threshold applies against *not banking* too: a bank other than the
   preferred one must also save the threshold over a route that skips banking.
-- **It only applies when the route banks**, that is when Include Path To Bank is
-  on, or when the target's items are in the bank.
+- **It only applies when the route banks**, that is when Bank Items is not None,
+  or when the target's items are in the bank.
 - A preferred bank the player can't use (quest, varbit, skill) is never visited,
   like any inaccessible bank.
 

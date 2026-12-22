@@ -45,6 +45,7 @@ import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.transport.Transport;
 
 /**
@@ -161,6 +162,21 @@ public class PluginMessageHandlerTest
 			Map.of("start", start, "target", Set.of(target),
 				"config", Map.of("respawnPrifddinas", true, "respawnPoint", "Ferox Enclave"))));
 		assertEquals(RespawnPoint.FEROX_ENCLAVE, settings.get(ConfigKey.RESPAWN_POINT));
+	}
+
+	@Test
+	public void theOldTeleportItemKeysStillSetTheSettingsAndAreEchoedAsSent()
+	{
+		Map<String, Object> sent = Map.of("useTeleportationItems", "Inventory and Bank (perm)", "includeBankPath", true);
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "path",
+			Map.of("start", packed(3200, 3200), "target", Set.of(packed(3300, 3300)), "config", sent)));
+		assertEquals(TeleportItemFilter.PERMANENT, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.PERMANENT, settings.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertFalse(settings.bool(ConfigKey.UNOWNED_TELEPORT_ITEMS));
+
+		handler.onPluginMessage(new PluginMessage(Settings.CONFIG_GROUP, "getTarget", Map.of("id", "g9")));
+		assertEquals(sent, singlePost().getData().get("config"));
 	}
 
 	@Test

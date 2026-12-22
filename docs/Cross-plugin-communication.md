@@ -147,9 +147,9 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
 - `boolean`: `avoidWilderness`, `collisionAwareBlockedTargets`, `drawClickPoints`,
   `drawCollisionMap`, `drawMap`, `drawMinimap`, `drawTiles`, `drawTransports`,
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
-  `includeBankPath`, `postTransports`, `showBankPickupInfo`,
+  `postTransports`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
-  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
+  `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `unownedTeleportItems`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
   `useTeleportationTablets`, and each transport type's `use...` key: `useAgilityShortcuts`,
   `useBoats`, `useCanoes`, `useCharterShips`, `useFairyRings`, `useGnomeGliders`,
@@ -165,11 +165,8 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `colourPathCalculating`, `colourPathUnreachable`, `colourTeleportPulse`, `colourText`,
   `colourTransports`
 - `String` naming an option as the settings panel shows it:
-  - `useTeleportationItems`: `None`, `Inventory`, `Inventory (perm)`, `Inventory and Bank`,
-    `Inventory and Bank (perm)`, `Inventory (all) and Bank (perm)`, `Unlocked`,
-    `Unlocked (perm)`, `All`, `All (perm)`
-    - `Inventory (all) and Bank (perm)` uses all carried items, including tablets, and only
-      permanent items from the bank. The `(perm)` options skip consumables such as tablets.
+  - `inventoryTeleportItems`, `bankTeleportItems`: `None`, `Permanent`, `All`. `Permanent` skips
+    consumables such as tablets. Routes may visit a bank unless `bankTeleportItems` is `None`.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
@@ -177,13 +174,30 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     `Kourend Castle`, `Civitas illa Fortis`. The older boolean `respawnPrifddinas` is still
     accepted: `true` means `Prifddinas` unless `respawnPoint` is also sent.
 
+Still accepted: the string `useTeleportationItems`, which `inventoryTeleportItems`,
+`bankTeleportItems` and `unownedTeleportItems` replaced. Any of those three sent with it wins.
+`includeBankPath` is accepted and ignored, because `bankTeleportItems` decides bank visits.
+
+| `useTeleportationItems` | `inventoryTeleportItems` | `bankTeleportItems` | `unownedTeleportItems` |
+| --- | --- | --- | --- |
+| `None` | `None` | `None` | `false` |
+| `Inventory` | `All` | `None` | `false` |
+| `Inventory (perm)` | `Permanent` | `None` | `false` |
+| `Inventory and Bank` | `All` | `All` | `false` |
+| `Inventory and Bank (perm)` | `Permanent` | `Permanent` | `false` |
+| `Inventory (all) and Bank (perm)` | `All` | `Permanent` | `false` |
+| `Unlocked` | `All` | `None` | `true` |
+| `Unlocked (perm)` | `Permanent` | `None` | `true` |
+| `All` | `All` | `None` | `true` |
+| `All (perm)` | `Permanent` | `None` | `true` |
+
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
 ```java
 Map<String, Object> configOverride = new HashMap<>();
 configOverride.put("colourPath", new Color(255, 255, 0));
 configOverride.put("showTileCounter", "Disabled");
-configOverride.put("useTeleportationItems", "Inventory (perm)");
+configOverride.put("inventoryTeleportItems", "Permanent");
 data.put("config", configOverride);
 ```
 

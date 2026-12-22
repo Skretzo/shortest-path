@@ -124,6 +124,24 @@ public class Settings
 		return key.flagDefault(withOverrides ? bool(flag) : Boolean.TRUE.equals(storedOrDefault(flag, false)));
 	}
 
+	/**
+	 * Moves a stored old teleport item mode to the three settings that replaced it. It
+	 * overwrites them, because their defaults are stored before the plugin starts.
+	 */
+	public void loadFromProfile()
+	{
+		TeleportationItem mode = TeleportationItem.find(
+			configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY));
+		if (mode != null)
+		{
+			// Not through write(), which runs panel listeners on the calling thread
+			mode.settings().forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
+		}
+		configManager.unsetConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
+		configManager.unsetConfiguration(CONFIG_GROUP, "includeBankPath");
+		cache.clear();
+	}
+
 	public void applyOverrides(Map<String, Object> payload)
 	{
 		if (payload != null && !payload.isEmpty())

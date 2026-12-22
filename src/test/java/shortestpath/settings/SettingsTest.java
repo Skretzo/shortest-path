@@ -4,20 +4,28 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
 import org.junit.Test;
 
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigManager;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.TileCounter;
@@ -30,6 +38,7 @@ public class SettingsTest
 {
 	private final TestShortestPathConfig config = new TestShortestPathConfig();
 	private final Settings settings = Settings.wrap(config);
+	private final Map<String, Object> profile = new HashMap<>();
 
 	@Test
 	public void overrideWinsOverStoredWinsOverDefault()
@@ -128,6 +137,88 @@ public class SettingsTest
 		settings.applyOverrides(Map.of("useTeleportationItems", "All"));
 		settings.clearOverrides();
 		assertTeleportItemSettings("cleared", TeleportItemFilter.NONE, TeleportItemFilter.NONE, false);
+	}
+
+	/** Settings over a config manager whose profile is {@link #profile}. */
+	private Settings profileSettings()
+	{
+		ConfigManager configManager = mock(ConfigManager.class);
+		when(configManager.getConfiguration(anyString(), anyString()))
+			.thenAnswer(i -> (String) profile.get(i.<String>getArgument(1)));
+		when(configManager.getConfiguration(anyString(), anyString(), any(Type.class)))
+			.thenAnswer(i -> profile.get(i.<String>getArgument(1)));
+		doAnswer(i -> profile.put(i.getArgument(1), i.getArgument(2)))
+			.when(configManager).setConfiguration(anyString(), anyString(), (Object) any());
+		doAnswer(i -> profile.remove(i.<String>getArgument(1)))
+			.when(configManager).unsetConfiguration(anyString(), anyString());
+		return new Settings(configManager, new ShortestPathConfig()
+		{
+		});
+	}
+
+	@Test
+	public void everyStoredOldModeMovesToTheThreeSettings()
+	{
+		Settings stored = profileSettings();
+		for (Object[] row : OLD_MODES)
+		{
+			profile.put("useTeleportationItems", row[0]);
+			profile.put("includeBankPath", "true");
+			// RuneLite stores the defaults of the new keys before the plugin starts.
+			profile.put("inventoryTeleportItems", TeleportItemFilter.PERMANENT);
+			profile.put("bankTeleportItems", TeleportItemFilter.NONE);
+			profile.put("unownedTeleportItems", false);
+
+			stored.loadFromProfile();
+
+			assertEquals("the whole profile after moving " + row[0],
+				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "unownedTeleportItems", row[4]),
+				profile);
+		}
+	}
+
+	@Test
+	public void aLaterLoadKeepsWhatThePlayerChangedSince()
+	{
+		Settings stored = profileSettings();
+		profile.put("useTeleportationItems", "INVENTORY");
+		stored.loadFromProfile();
+		profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+
+		stored.loadFromProfile();
+
+		assertEquals(TeleportItemFilter.ALL, profile.get("bankTeleportItems"));
+	}
+
+	@Test
+	public void aProfileWithoutAnOldValueIsLeftAlone()
+	{
+		profileSettings().loadFromProfile();
+
+		assertEquals(Map.of(), profile);
+	}
+
+	@Test
+	public void anUnknownOldValueIsRemovedAndChangesNothing()
+	{
+		profile.put("useTeleportationItems", "EVERYTHING");
+		profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+
+		profileSettings().loadFromProfile();
+
+		assertEquals(Map.of("bankTeleportItems", TeleportItemFilter.ALL), profile);
+	}
+
+	@Test
+	public void aSettingReadBeforeTheMoveReturnsTheMovedValueAfterIt()
+	{
+		Settings stored = profileSettings();
+		profile.put("useTeleportationItems", "INVENTORY_AND_BANK");
+		assertEquals(TeleportItemFilter.NONE, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+
+		stored.loadFromProfile();
+
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 	}
 
 	@Test
