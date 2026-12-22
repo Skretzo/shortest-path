@@ -38,7 +38,7 @@ public class Settings
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
-	/** What an old teleport item mode among the overrides stands for; an override of the same key wins. */
+	/** What an old teleport item mode among the overrides stands for; a valid override of the same key wins. */
 	private volatile Map<String, Object> legacyOverrides = Map.of();
 	private final Map<String, List<Runnable>> listeners = new ConcurrentHashMap<>();
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
@@ -82,7 +82,11 @@ public class Settings
 	@SuppressWarnings("unchecked")
 	public <T> T get(ConfigKey key)
 	{
-		Object value = key.coerce(overrides.getOrDefault(key.getKey(), legacyOverrides.get(key.getKey())));
+		Object value = key.coerce(overrides.get(key.getKey()));
+		if (value == null)
+		{
+			value = key.coerce(legacyOverrides.get(key.getKey()));
+		}
 		return (T) (value != null ? value : storedOrDefault(key, true));
 	}
 

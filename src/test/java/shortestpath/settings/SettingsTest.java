@@ -131,6 +131,15 @@ public class SettingsTest
 	}
 
 	@Test
+	public void anInvalidNewKeyLeavesTheOldOneInForce()
+	{
+		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
+		// The display label is "None", so the constant name is not a value of the key
+		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "NONE"));
+		assertTeleportItemSettings("invalid new key", TeleportItemFilter.ALL, TeleportItemFilter.ALL, false);
+	}
+
+	@Test
 	public void clearingOverridesDropsTheExpandedSettings()
 	{
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
