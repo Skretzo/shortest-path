@@ -264,10 +264,26 @@ public class SailingService
 
 		SailingState previous = state;
 		refresh(new ClientPlayerStateSource(client));
-		SailingChange change = previous.materiallyEquals(state)
+		// Hold back the change while out of sync
+		SailingChange change = previous.materiallyEquals(state) || outOfSync()
 			? null
 			: new SailingChange("varbit:" + varbitId, Set.of(Effect.ROUTE_INVALIDATING));
 		declare(change);
+	}
+
+	/** Checks again each tick while out of sync, and updates the path once SAILING_BOARDED_BOAT and the WorldView match. */
+	public void onGameTick()
+	{
+		if (outOfSync()) onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
+	}
+
+	/**
+	 * SAILING_BOARDED_BOAT (isAboard) changes just before the player moves into or out of the boat's WorldView (hasBoat).
+	 * A path calculated in between starts from the wrong place, so wait until they match.
+	 */
+	private boolean outOfSync()
+	{
+		return state.isAboard() != state.hasBoat();
 	}
 
 	/**
