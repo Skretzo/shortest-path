@@ -3,9 +3,10 @@
 
 The hub's reviewer bot skips automatic review for plugins over 200k tokens. It
 counts plugin source only: comments, resources, test sources and the readme do
-not count. The bot is closed source, so this script estimates its figure: the
-cl100k token count of comment-stripped src/main/java, scaled by 0.967. That
-matches every count the bot has reported for this plugin to within about 1k.
+not count. This script estimates its figure: each .java file under
+src/main/java is reprinted by JavaParser without comments (HubFormat.java does
+this), then counted with o200k_base along with a short header naming the file.
+That came within about 0.3% of the bot's last reported count for this plugin.
 
 Usage:
   hub_tokens.py [REV]                 print the estimate for REV (default HEAD)
@@ -14,58 +15,66 @@ Usage:
   --markdown FILE                     append a markdown report to FILE
   --json FILE                         write the total, the change and the limit to FILE
 
-Needs tiktoken (pip install tiktoken).
+Needs tiktoken (pip install tiktoken) and Java 11 or newer on the PATH. The
+JavaParser jar is downloaded from Maven Central on first use.
 """
 import argparse
+import hashlib
+import io
 import json
+import os
 import subprocess
 import sys
+import tarfile
+import tempfile
+import urllib.request
 
 import tiktoken
 
-SCALE = 0.967
 SOURCE_ROOT = 'src/main/java'
+# Allowance for a per-file header, on top of the path and a newline.
+HEADER_TOKENS = 6
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+JAVAPARSER_VERSION = '3.26.4'
+JAVAPARSER_SHA256 = '3b2d6c4451b2c675d4f4be10784c5681049529d11f3c4e5936f08ba90dd45c27'
+JAVAPARSER_URL = ('https://repo1.maven.org/maven2/com/github/javaparser/javaparser-core/'
+                  f'{JAVAPARSER_VERSION}/javaparser-core-{JAVAPARSER_VERSION}.jar')
 
 
-def strip_comments(src):
-    """Drops // and /* */ comments, leaving string, char and text-block literals intact."""
-    out = []
-    i, n = 0, len(src)
-    while i < n:
-        if src.startswith('"""', i):
-            j = src.find('"""', i + 3)
-            j = n if j < 0 else j + 3
-            out.append(src[i:j])
-            i = j
-        elif src[i] in '"\'':
-            quote, j = src[i], i + 1
-            while j < n and src[j] != quote:
-                j += 2 if src[j] == '\\' else 1
-            out.append(src[i:j + 1])
-            i = j + 1
-        elif src.startswith('//', i):
-            j = src.find('\n', i)
-            i = n if j < 0 else j
-        elif src.startswith('/*', i):
-            j = src.find('*/', i + 2)
-            i = n if j < 0 else j + 2
-        else:
-            out.append(src[i])
-            i += 1
-    return ''.join(out)
+def javaparser_jar():
+    """Path to the JavaParser jar, downloading and checking it on first use."""
+    cache = os.path.join(os.environ.get('XDG_CACHE_HOME', os.path.expanduser('~/.cache')), 'hub-tokens')
+    jar = os.path.join(cache, f'javaparser-core-{JAVAPARSER_VERSION}.jar')
+    if not os.path.exists(jar):
+        data = urllib.request.urlopen(JAVAPARSER_URL).read()
+        if hashlib.sha256(data).hexdigest() != JAVAPARSER_SHA256:
+            sys.exit(f'Checksum mismatch for {JAVAPARSER_URL}')
+        os.makedirs(cache, exist_ok=True)
+        with open(jar + '.tmp', 'wb') as out:
+            out.write(data)
+        os.replace(jar + '.tmp', jar)
+    return jar
 
 
 def count(rev, encoding):
     """Estimated tokens per source file at rev."""
-    files = subprocess.check_output(
+    files = [path[len(SOURCE_ROOT) + 1:] for path in subprocess.check_output(
         ['git', 'ls-tree', '-r', '--name-only', rev, '--', SOURCE_ROOT], text=True).split()
-    result = {}
-    for path in files:
-        if path.endswith('.java'):
-            text = subprocess.check_output(['git', 'show', f'{rev}:{path}'], text=True)
-            tokens = len(encoding.encode(strip_comments(text), disallowed_special=()))
-            result[path[len(SOURCE_ROOT) + 1:]] = tokens * SCALE
-    return result
+        if path.endswith('.java')]
+    with tempfile.TemporaryDirectory() as tmp:
+        archive = subprocess.check_output(['git', 'archive', rev, SOURCE_ROOT])
+        with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+            tar.extractall(os.path.join(tmp, 'in'), filter='data')
+        source = os.path.join(tmp, 'in', SOURCE_ROOT)
+        printed = os.path.join(tmp, 'out')
+        subprocess.check_call(['java', '-cp', javaparser_jar(),
+                               os.path.join(SCRIPT_DIR, 'HubFormat.java'), source, printed] + files)
+        result = {}
+        for path in files:
+            with open(os.path.join(printed, path), encoding='utf-8') as f:
+                text = f'{path}\n' + f.read()
+            result[path] = len(encoding.encode(text, disallowed_special=())) + HEADER_TOKENS
+        return result
 
 
 def k(tokens):
@@ -85,7 +94,7 @@ def main():
     parser.add_argument('--json')
     args = parser.parse_args()
 
-    encoding = tiktoken.get_encoding('cl100k_base')
+    encoding = tiktoken.get_encoding('o200k_base')
     head = count(args.rev, encoding)
     total = sum(head.values())
     lines = ['## Plugin Hub token estimate', '']
@@ -112,8 +121,8 @@ def main():
     if args.limit and total > args.limit:
         lines += ['', f'Over the limit by {k(total - args.limit)}: the Plugin Hub will not review this '
                       'automatically.']
-    lines += ['', '<sub>Estimated from comment-stripped `src/main/java` (cl100k × 0.967); '
-                  'the hub bot reports its own figure.</sub>']
+    lines += ['', '<sub>Estimated from `src/main/java` reprinted by JavaParser without comments '
+                  '(o200k); the hub bot reports its own figure.</sub>']
 
     report = '\n'.join(lines) + '\n'
     print(report)
