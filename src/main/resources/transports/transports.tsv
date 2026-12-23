@@ -5842,6 +5842,12 @@
 1249 3723 0	1249 3722 0	Open Door 34464						1	
 # Intermediate (65 Farming) and advanced (85 Farming) tier passages are enforced server-side only									
 # (no collision wall in the map) so they cannot be modelled as transport gates.									
+# Hespori cave (intermediate tier, 65 Farming)									
+1230 3730 0	1242 10082 0	Enter Cave 34499	65 Farming					4	
+1242 10082 0	1230 3730 0	Exit Cave 34435						4	
+# Redwood platform rope ladder (advanced tier, 85 Farming)									
+1234 3755 0	1232 3755 1	Climb-up Rope ladder 34477	85 Farming					3	
+1232 3755 1	1234 3755 0	Climb-down Rope ladder 34478						2	
 									
 # The Forsaken Tower									
 1382 3824 0	1382 10228 0	Climb-down Ladder 33483						2	
