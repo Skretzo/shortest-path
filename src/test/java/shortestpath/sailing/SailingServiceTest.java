@@ -9,6 +9,7 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -77,6 +78,30 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED)).thenReturn(baseSpeed);
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_SPEEDCAP)).thenReturn(speedCap);
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION)).thenReturn(acceleration);
+	}
+
+	private final WorldView shore = mock(WorldView.class), deck = mock(WorldView.class);
+
+	// The player, on their boat at 3010 3120, or at 3013 3120 when put ashore
+	private Player stubPlayer()
+	{
+		when(shore.getId()).thenReturn(WorldView.TOPLEVEL);
+		when(shore.getBaseX()).thenReturn(3000);
+		when(shore.getBaseY()).thenReturn(3100);
+		when(deck.getId()).thenReturn(BOAT_WORLDVIEW);
+		WorldEntity boat = mock(WorldEntity.class);
+		when(boat.getTargetLocation()).thenReturn(new LocalPoint(10 * 128, 20 * 128, WorldView.TOPLEVEL));
+		@SuppressWarnings("unchecked")
+		IndexedObjectSet<WorldEntity> entities = mock(IndexedObjectSet.class);
+		when(entities.byIndex(BOAT_WORLDVIEW)).thenReturn(boat);
+		doReturn(entities).when(shore).worldEntities();
+		when(client.getTopLevelWorldView()).thenReturn(shore);
+		when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(shore);
+		Player player = mock(Player.class);
+		when(player.getLocalLocation()).thenReturn(new LocalPoint(13 * 128, 20 * 128, WorldView.TOPLEVEL));
+		when(player.getWorldView()).thenReturn(deck);
+		when(client.getLocalPlayer()).thenReturn(player);
+		return player;
 	}
 
 	@Test
@@ -396,6 +421,7 @@ public class SailingServiceTest
 	@Test
 	public void boardingAnotherPersonalBoatInvalidatesTheRoute()
 	{
+		stubPlayer();
 		stubVarbits(1, 192, 384, 96);
 		when(client.getVarbitValue(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED)).thenReturn(1);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
@@ -414,13 +440,13 @@ public class SailingServiceTest
 	@Test
 	public void boardingDeclaresARouteInvalidatingFact()
 	{
+		stubPlayer();
 		stubVarbits(0, 192, 384, 96);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 		SailingService service = SailingTestServices.forTesting(client, coordinator);
 		service.refresh(source());
 
-		// The varbit flips between captures; with no entity chain stubbed the
-		// aboard flag is the only field that moves.
+		// The player is on the boat already, so the aboard flag is the only field that moves.
 		when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(1);
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
@@ -432,8 +458,37 @@ public class SailingServiceTest
 	}
 
 	@Test
+	public void boardingOrLeavingABoatWaitsUntilThePlayerHasMoved()
+	{
+		// The game changes the varbit before it moves the player on or off the boat, seen in game both ways. A route
+		// from in between would start at the wrong end, such as walking from the boat's tile
+		Player player = stubPlayer();
+		for (boolean boarding : new boolean[] {true, false})
+		{
+			stubVarbits(boarding ? 0 : 1, 192, 384, 96);
+			when(player.getWorldView()).thenReturn(boarding ? shore : deck);
+			RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+			SailingService service = SailingTestServices.forTesting(client, coordinator);
+			service.refresh(source());
+
+			when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(boarding ? 1 : 0);
+			service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
+			service.onGameTick();
+			verify(coordinator, never()).sailingChanged(any(), anyInt());
+
+			when(player.getWorldView()).thenReturn(boarding ? deck : shore);
+			service.onGameTick();
+			service.onGameTick();
+			// Once, from the boat or from where the player landed, with the boat read again
+			verify(coordinator).sailingChanged(any(), eq(WorldPointUtil.packWorldPoint(boarding ? 3010 : 3013, 3120, 0)));
+			assertEquals(boarding, service.getState().hasBoat());
+		}
+	}
+
+	@Test
 	public void fittingAPartDeclaresARouteInvalidatingFact()
 	{
+		stubPlayer();
 		stubVarbits(1, 192, 384, 96);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 		SailingService service = SailingTestServices.forTesting(client, coordinator);
@@ -451,6 +506,7 @@ public class SailingServiceTest
 	@Test
 	public void baseSpeedChangeDeclaresARouteInvalidatingFact()
 	{
+		stubPlayer();
 		stubVarbits(1, 192, 384, 96);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 		SailingService service = SailingTestServices.forTesting(client, coordinator);
