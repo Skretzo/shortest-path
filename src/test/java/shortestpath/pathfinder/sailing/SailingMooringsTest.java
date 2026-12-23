@@ -5,7 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-import java.util.List;
+import java.util.*;
 import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import org.junit.Test;
@@ -13,6 +13,7 @@ import shortestpath.sailing.BoatSpeed;
 import shortestpath.Util;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.WorldPointUtil;
+import shortestpath.transport.Transport;
 import shortestpath.transport.parser.*;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.TestWorldData;
@@ -26,7 +27,7 @@ public class SailingMooringsTest
 		// Boarding and docking are transports, and obey their rule: a route walks onto the land tile to board, and off it
 		// once docked, so it is never blocked
 		CollisionMap map = new CollisionMap(TestWorldData.map());
-		List<String> blocked = new java.util.ArrayList<>();
+		List<String> blocked = new ArrayList<>();
 		for (SailingMooring mooring : SailingMoorings.all())
 		{
 			int tile = mooring.landTile();
@@ -34,6 +35,36 @@ public class SailingMooringsTest
 				blocked.add(mooring.name() + " " + WorldPointUtil.unpackWorldX(tile) + " " + WorldPointUtil.unpackWorldY(tile));
 		}
 		assertEquals("blocked land tiles: " + blocked, List.of(), blocked);
+	}
+
+	@Test
+	public void everyLandTileOpensOntoLand()
+	{
+		// A walkable tile can still be cut off by the rocks or water round it, and a route can't walk on from there
+		CollisionMap map = new CollisionMap(TestWorldData.map());
+		for (SailingMooring mooring : SailingMoorings.all())
+		{
+			Set<Integer> reached = new LinkedHashSet<>(Set.of(mooring.landTile()));
+			Deque<Integer> open = new ArrayDeque<>(reached);
+			while (!open.isEmpty() && reached.size() < 30)
+			{
+				int tile = open.remove(), x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile);
+				if (map.n(x, y, 0) && reached.add(point(x, y + 1))) open.add(point(x, y + 1));
+				if (map.s(x, y, 0) && reached.add(point(x, y - 1))) open.add(point(x, y - 1));
+				if (map.e(x, y, 0) && reached.add(point(x + 1, y))) open.add(point(x + 1, y));
+				if (map.w(x, y, 0) && reached.add(point(x - 1, y))) open.add(point(x - 1, y));
+			}
+			assertTrue(mooring.name() + " lands on only " + reached.size() + " tiles", reached.size() >= 30);
+		}
+	}
+
+	@Test
+	public void everyBoatTeleportWithADestinationBringsItToAMooring()
+	{
+		// They are matched by tile, so one that is off by a tile is never offered
+		assertFalse(SailingTransports.SUMMONS_TO.isEmpty());
+		for (Transport teleport : SailingTransports.SUMMONS_TO)
+			assertNotNull(teleport.getDisplayInfo(), SailingMoorings.atLand(teleport.getDestination()));
 	}
 
 	@Test
@@ -91,7 +122,7 @@ public class SailingMooringsTest
 		assertTrue("past the Elid Delta islands", sea.contains(point(3273, 2738)));
 		assertFalse("Lumbridge", sea.contains(point(3222, 3218)));
 		assertFalse("a clue on the Great Conch", sea.contains(point(3143, 2423)));
-		assertFalse("Dognose Island's mooring", sea.contains(point(3060, 2638)));
+		assertFalse("Dognose Island's mooring", sea.contains(point(3060, 2639)));
 		List<SailingMooring> moorings = SailingMoorings.all();
 		SailingVessel raft = SailingVessel.of(SailingVessel.Kind.RAFT, BoatSpeed.ESTIMATED)
 			.withAreas(shortestpath.sailing.SeaArea.ALL);

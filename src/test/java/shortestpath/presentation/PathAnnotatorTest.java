@@ -328,7 +328,7 @@ public class PathAnnotatorTest
 	@Test
 	public void sailingHintIsShownAtBoardingInsteadOfLanding()
 	{
-		int dock = WorldPointUtil.packWorldPoint(3050, 3192, 0);
+		int dock = WorldPointUtil.packWorldPoint(3050, 3193, 0);
 		Transport boat = new Transport.TransportBuilder().origin(dock).destination(LANDING)
 			.type(TransportType.SAILING).displayInfo("Recover boat (4125 gp), then sail").build();
 		for (BankVisitState state : BankVisitState.values())

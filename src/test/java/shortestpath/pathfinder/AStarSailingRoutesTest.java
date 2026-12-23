@@ -47,20 +47,20 @@ import shortestpath.transport.TransportType;
  */
 public class AStarSailingRoutesTest
 {
-	private static final int PORT_SARIM_DOCK = point(3050, 3192);
-	private static final int DOGNOSE_MOORING = point(3060, 2638);
+	private static final int PORT_SARIM_DOCK = point(3050, 3193);
+	private static final int DOGNOSE_MOORING = point(3060, 2639);
 	// An anagram clue inland on the Great Conch, an island only a boat reaches
 	private static final int GREAT_CONCH_CLUE = point(3143, 2423);
-	private static final int WITCHAVEN_DOCK = point(2746, 3304);
+	private static final int WITCHAVEN_DOCK = point(2746, 3305);
 	// Port Sarim's food shop, a short walk from the dock
 	private static final int WYDINS = point(3014, 3206);
-	private static final int SUMMER_SHORE = point(3173, 2368);
+	private static final int SUMMER_SHORE = point(3174, 2368);
 	// Open water in the bay south of Port Sarim
 	private static final int PORT_SARIM_BAY = point(3045, 3180);
 	// The Mudskipper Point dive site, a sea-charting spot
 	private static final int MUDSKIPPER_DIVE = point(2979, 3085);
-	private static final int PANDEMONIUM_DOCK = point(3069, 2986);
-	private static final int PORT_TYRAS_DOCK = point(2143, 3121);
+	private static final int PANDEMONIUM_DOCK = point(3069, 2987);
+	private static final int PORT_TYRAS_DOCK = point(2144, 3121);
 	// A sea-charting sealed crate off Isafdar, in crystal-flecked water
 	private static final int ISAFDAR_CRATE = point(2161, 3203);
 	// Off the Ruins of Unkah, and past the Elid Delta islands: a raft gets up the middle channel, a skiff doesn't
