@@ -5847,7 +5847,7 @@
 1242 10082 0	1230 3730 0	Exit Cave 34435						4	
 # Redwood platform rope ladder (advanced tier, 85 Farming)									
 1234 3755 0	1232 3755 1	Climb-up Rope ladder 34477	85 Farming					3	
-1232 3755 1	1233 3755 0	Climb-down Rope ladder 34478						2	
+1232 3755 1	1234 3755 0	Climb-down Rope ladder 34478						2	
 									
 # The Forsaken Tower									
 1382 3824 0	1382 10228 0	Climb-down Ladder 33483						2	
