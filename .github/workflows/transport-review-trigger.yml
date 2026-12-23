@@ -6,6 +6,7 @@ on:
     paths:
       - "src/main/resources/transports/**"
       - "src/main/resources/destinations/**"
+      - "src/main/resources/sailing/**"
 
 permissions: {}
 
