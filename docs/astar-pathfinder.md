@@ -30,7 +30,8 @@ requirements or reads the client directly.
 - **Prepared account data** (`PreparedRoutingAccount`) is compiled from the
   current account state for each search. The `SiteGraph` built from it is kept
   by `AStarRoutingSession` while the account stays equal: the same transports
-  by type, tiles, cost and wilderness level, the same banks and bank costs.
+  by type, tiles, cost, wilderness level, name and items, the same banks and
+  bank costs.
 - **Per-target data** (`TargetOverlay`, `ReverseLabels`, `PreparedHeuristic`,
   held by `PreparedTarget`) gives an admissible heuristic for one target set;
   see [astar-heuristic.md](astar-heuristic.md). The session keeps recent

@@ -31,13 +31,13 @@ bucket empty, so it is pruned without being expanded.
 | Stage | Lifetime | Class | Produces |
 |---|---|---|---|
 | Sites, components, sparse network | plugin session | `RoutingStaticLoader` → `RoutingStatic` | sites, attachments, `ExactWalks`, `SparseWalkingNetworkBuilder` CSR |
-| Relaxed account graph | account fingerprint | `SiteGraph` | two-layer reverse CSR of explicit edges |
+| Relaxed account graph | while the account stays equal | `SiteGraph` | two-layer reverse CSR of explicit edges |
 | Target overlay | target set | `TargetOverlay` | target nodes and attachment edges |
 | Reverse search | target set | `ReverseLabels` | `label(node, banked)` and generator provenance |
 | Seed and generator tables | target set | `PreparedHeuristic` | per-`(component, banked)` buckets |
 | Lookup | search | `AStarForwardSearch.effectiveHeuristic` | `h` for each pushed state |
 
-`AStarRoutingSession` caches the graph by account fingerprint, and
+`AStarRoutingSession` keeps the graph while the account stays equal, and
 `PreparedTarget` holds the overlay, labels and heuristic. Its cache identity includes each
 unsigned target coordinate and its accepted bank-layer mask, so changing held target items
 can select different preparation without invalidating an otherwise unchanged account graph.
@@ -125,7 +125,7 @@ floods everything within it. On the full benchmark corpus the walk costs about
 Several targets are allowed (multi-target "find closest"). `GoalStates` supplies each
 resolved tile's accepted layers: carried = 1, banked = 2, either = 3. This includes snapped
 fallbacks, shared associations and the existing unknown-item fallback. Overlays own a copy
-of these masks; APIs without masks retain the either-layer default.
+of these masks.
 
 ## 4. Reverse search (`ReverseLabels`)
 
@@ -295,5 +295,5 @@ twin of a bank-dominated state.
   component's finite site labels by `PreparedHeuristic`, including valid bank detours.
 - **Generator lists:** each bucket is a `PrimitiveIntList` of (id, tile, label)
   triples that is de-duplicated by id with a linear scan, so building a bucket is
-  quadratic in its size. The bucket is read in ascending id order through a sort
-  of long keys. This is worth checking if heuristic preparation shows up in profiles.
+  quadratic in its size. This is worth checking if heuristic preparation shows up in
+  profiles. The lookup reads a bucket's tiles and labels in the order they were added.
