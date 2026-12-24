@@ -27,6 +27,7 @@ import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -720,6 +721,30 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull(method + " range", range);
 		assertEquals(method + " min", min, range.min());
 		assertEquals(method + " max", max, range.max());
+	}
+
+	/**
+	 * No setting has two controls in the Transports section: neither a second
+	 * card, nor an extra row that repeats another one or the card's own
+	 * {@code cost*} threshold.
+	 */
+	@Test
+	public void cardTableDrawsEachKeyOnce() throws IOException
+	{
+		Set<String> drawn = new HashSet<>();
+		Util.each("/panel-cards.tsv", (line, cols) ->
+		{
+			assertEquals("columns of " + line, 3, cols.length);
+			List<String> keys = new ArrayList<>(List.of(cols[0], "cost" + cols[0].substring("use".length())));
+			if (!cols[2].isEmpty())
+			{
+				keys.addAll(List.of(cols[2].split(",")));
+			}
+			for (String key : keys)
+			{
+				assertTrue(key + " is drawn twice", drawn.add(key));
+			}
+		});
 	}
 
 	@Test
