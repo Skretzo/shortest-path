@@ -2589,6 +2589,38 @@ public class PathfinderTest
 		assertTrue(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_BOX, "Digsite"));
 	}
 
+	// The house is one tile on the map, so without a walk cost the tablet + house spirit tree
+	// route (19) would beat the Farming cape (21), although it is slower in the game.
+	@Test
+	public void testDirectTeleportBeatsHouseRouteOnceTheWalkThroughTheHouseIsCounted()
+	{
+		int start = WorldPointUtil.packWorldPoint(3222, 3218, 0);
+		int farmingGuildBank = WorldPointUtil.packWorldPoint(1253, 3741, 0);
+		config.set("useSpiritTrees", true);
+		config.set("usePoh", true);
+		config.set("usePohSpiritTree", true);
+		config.set("pohNexusPortals", Set.of());
+		config.set("pohMountedItems", Set.of());
+		config.set("pohJewelleryBoxTier", JewelleryBoxTier.NONE);
+		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1));
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY);
+		pathfinderConfig.getSpiritTrees().setAvailableSpiritTreesForTest(Set.of("Farming Guild"));
+		pathfinderConfig.refresh();
+
+		Pathfinder throughHouse = runScenario(start, farmingGuildBank);
+		assertTrue(throughHouse.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(throughHouse, TransportType.SPIRIT_TREE, "Farming Guild"));
+		assertEquals(27, throughHouse.getResult().getPathCost());
+
+		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), new Item(ItemID.SKILLCAPE_FARMING, 1));
+		pathfinderConfig.refresh();
+
+		Pathfinder withCape = runScenario(start, farmingGuildBank);
+		assertTrue(withCape.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(withCape, TransportType.TELEPORTATION_ITEM, "Farming cape"));
+		assertEquals(21, withCape.getResult().getPathCost());
+	}
+
 	// Issue #668: a transport's destination tile was marked visited the moment the
 	// transport node was queued into the cost-ordered pending heap, so a cheaper
 	// multi-hop route reaching the same tile later via another transport was pruned
@@ -2616,7 +2648,7 @@ public class PathfinderTest
 		assertTrue("path should reach the Lumbridge cellar",
 			pathfinder.getResult().isReached());
 		assertEquals("the tablet + portal chain should win over the ~24-tick home teleport",
-			46, pathfinder.getResult().getPathCost());
+			54, pathfinder.getResult().getPathCost());
 		assertTrue("cheapest route should use the Teleport to House tablet",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_TABLET, "Teleport to House"));
 		assertTrue("cheapest route should exit the POH through the Lumbridge Portal",
@@ -2654,7 +2686,7 @@ public class PathfinderTest
 		assertTrue("path should reach the Lumbridge cellar",
 			pathfinder.getResult().isReached());
 		assertEquals("the tablet + portal chain should win over the ~24-tick home teleport",
-			46, pathfinder.getResult().getPathCost());
+			54, pathfinder.getResult().getPathCost());
 		assertTrue("cheapest route should use the Teleport to House tablet",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_TABLET, "Teleport to House"));
 		assertTrue("cheapest route should exit the POH through the Lumbridge Portal",
@@ -3669,16 +3701,12 @@ public class PathfinderTest
 			{
 				if (transportType.equals(transport.getType()))
 				{
-					int originX = WorldPointUtil.unpackWorldX(transport.getOrigin());
-					int originY = WorldPointUtil.unpackWorldY(transport.getOrigin());
-					int destX = WorldPointUtil.unpackWorldX(transport.getDestination());
-					int destY = WorldPointUtil.unpackWorldY(transport.getDestination());
 					// Skip transports touching the POH interior: they are rejected by
 					// PathfinderConfig unless usePoh is enabled, and the POH ring
 					// destination is unreachable by walking, so a picked sample would
 					// produce an arbitrarily long exhausted-search path instead of 2.
-					if (PohService.isInsidePoh(originX, originY)
-						|| PohService.isInsidePoh(destX, destY))
+					if (PohService.isInsidePoh(transport.getOrigin())
+						|| PohService.isInsidePoh(transport.getDestination()))
 					{
 						continue;
 					}

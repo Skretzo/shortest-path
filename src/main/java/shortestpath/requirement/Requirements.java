@@ -178,9 +178,8 @@ public final class Requirements
 	{
 		if (!policy.usePoh())
 		{
-			int[] endpoints = unpackEndpoints(transport);
-			if (PohService.isInsidePoh(endpoints[0], endpoints[1])
-				|| PohService.isInsidePoh(endpoints[2], endpoints[3]))
+			if (PohService.isInsidePoh(transport.getOrigin())
+				|| PohService.isInsidePoh(transport.getDestination()))
 			{
 				return RejectionReason.POH_DISABLED;
 			}
@@ -242,10 +241,8 @@ public final class Requirements
 	// Handle POH variants for types that have them
 	private RejectionReason pohVariant(Transport transport)
 	{
-		int[] endpoints = unpackEndpoints(transport);
-
-		if (!PohService.isInsidePoh(endpoints[0], endpoints[1])
-			&& !PohService.isInsidePoh(endpoints[2], endpoints[3]))
+		if (!PohService.isInsidePoh(transport.getOrigin())
+			&& !PohService.isInsidePoh(transport.getDestination()))
 		{
 			return RejectionReason.NONE; // Not a POH transport
 		}

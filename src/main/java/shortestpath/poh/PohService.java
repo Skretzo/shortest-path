@@ -18,7 +18,8 @@ import shortestpath.widgets.GameWidgets;
 /**
  * The single public boundary for POH (Player Owned House) domain behavior:
  * geometry (the POH bounds and the canonical landing tile), transport
- * destination remapping, feature enablement, and portal nexus keybinds.
+ * destination remapping, the walk cost to the house furniture, feature
+ * enablement, and portal nexus keybinds.
  * <p>
  * This class owns the geometry contract verbatim — the bounds and landing
  * constants plus the inclusive-bounds {@link #isInsidePoh} predicate that
@@ -46,6 +47,9 @@ public class PohService
 	// Co-ordinates for Basic theme landing tile
 	public static final int POH_LANDING_X = 1858;
 	public static final int POH_LANDING_Y = 7051;
+	// Estimate, not measured: a room is 8 tiles wide, and the teleport furniture
+	// is assumed to be one room from the exit portal.
+	private static final int FURNITURE_WALK_COST = 8;
 
 	/**
 	 * Checks if the given coordinates are inside the POH (Player Owned House) area.
@@ -57,6 +61,24 @@ public class PohService
 	public static boolean isInsidePoh(int x, int y)
 	{
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
+	}
+
+	/** {@link #isInsidePoh(int, int)} for a packed world point. */
+	public static boolean isInsidePoh(int packed)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(packed), WorldPointUtil.unpackWorldY(packed));
+	}
+
+	/**
+	 * Estimated tiles walked through the house to use this transport, always
+	 * counted from the exit portal, where a tablet or spell lands: the house is
+	 * one tile on the map, so where the player stands in it is unknown. The exit
+	 * portal itself costs none.
+	 */
+	public static int walkCost(Transport transport)
+	{
+		return transport.getType() != TransportType.TELEPORTATION_PORTAL
+			&& isInsidePoh(transport.getOrigin()) ? FURNITURE_WALK_COST : 0;
 	}
 
 	/**
@@ -73,9 +95,7 @@ public class PohService
 			for (Transport transport : transportSet)
 			{
 				int destination = transport.getDestination();
-				int destX = WorldPointUtil.unpackWorldX(destination);
-				int destY = WorldPointUtil.unpackWorldY(destination);
-				if (destination != pohLanding && isInsidePoh(destX, destY))
+				if (destination != pohLanding && isInsidePoh(destination))
 				{
 					transport.setDestination(pohLanding);
 				}

@@ -74,9 +74,7 @@ public final class TransportAvailability
 			for (Map.Entry<Integer, Set<Transport>> entry : transportsByOrigin.entrySet())
 			{
 				int origin = entry.getKey();
-				int originX = WorldPointUtil.unpackWorldX(origin);
-				int originY = WorldPointUtil.unpackWorldY(origin);
-				if (PohService.isInsidePoh(originX, originY) && origin != pohLanding)
+				if (PohService.isInsidePoh(origin) && origin != pohLanding)
 				{
 					pohTransports.addAll(entry.getValue());
 					// Kept in the pathfinding view, collapsed out of the display view.

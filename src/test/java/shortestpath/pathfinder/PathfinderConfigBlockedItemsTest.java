@@ -435,6 +435,25 @@ public class PathfinderConfigBlockedItemsTest
 		assertEquals(50, cfg.getAdditionalTransportCost(ARDY_CLOAK));
 	}
 
+	@Test
+	public void walkThroughTheHouseAddsToTheTypeThreshold()
+	{
+		config.set("costSpiritTrees", 5);
+		Transport houseTree = fromHouse(TransportType.SPIRIT_TREE);
+		PathfinderConfig cfg = refreshConfig(TeleportationItem.ALL, "", houseTree);
+
+		assertEquals(13, cfg.getAdditionalTransportCost(houseTree));
+	}
+
+	private static Transport fromHouse(TransportType type)
+	{
+		return new Transport.TransportBuilder()
+			.type(type)
+			.origin("1858 7051 0")
+			.destination("2607 3221 0")
+			.build();
+	}
+
 	private static Transport teleport(String displayInfo, String items)
 	{
 		return teleport(displayInfo, items, false);

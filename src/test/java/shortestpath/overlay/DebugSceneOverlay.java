@@ -245,8 +245,7 @@ public class DebugSceneOverlay extends Overlay
 		for (int index : aStar.getClickPoints())
 		{
 			int point = path.get(index).getPackedPosition();
-			if (!shortestpath.poh.PohService.isInsidePoh(WorldPointUtil.unpackWorldX(point),
-				WorldPointUtil.unpackWorldY(point)))
+			if (!shortestpath.poh.PohService.isInsidePoh(point))
 			{
 				fillTile(graphics, point, COLOR_CLICK_POINT);
 			}

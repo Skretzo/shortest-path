@@ -20,6 +20,7 @@ import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.TestWorldData;
 import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.Effect;
 import shortestpath.transport.Transport;
@@ -66,6 +67,76 @@ public class PohServiceTest
 		assertFalse(PohService.isInsidePoh(2048, 7051));
 		assertFalse(PohService.isInsidePoh(1858, 7039));
 		assertFalse(PohService.isInsidePoh(1858, 7112));
+	}
+
+	private static final Set<TransportType> FURNITURE = Set.of(
+		TransportType.SPIRIT_TREE,
+		TransportType.FAIRY_RING,
+		TransportType.TELEPORTATION_PORTAL_POH,
+		TransportType.TELEPORTATION_BOX,
+		TransportType.WILDERNESS_OBELISK);
+
+	private static Transport startingAt(int origin, TransportType type)
+	{
+		return new Transport.TransportBuilder().type(type).origin(origin).build();
+	}
+
+	@Test
+	public void testTeleportsInsideTheHouseCostTheWalkToTheFurniture()
+	{
+		for (TransportType type : FURNITURE)
+		{
+			assertEquals(type.name(), 8, PohService.walkCost(startingAt(LANDING, type)));
+		}
+	}
+
+	@Test
+	public void testLeavingByTheExitPortalCostsNoWalk()
+	{
+		assertEquals(0, PohService.walkCost(startingAt(LANDING, TransportType.TELEPORTATION_PORTAL)));
+	}
+
+	@Test
+	public void testTeleportsOutsideTheHouseCostNoWalk()
+	{
+		int outside = WorldPointUtil.packWorldPoint(3000, 3300, 0);
+		for (TransportType type : FURNITURE)
+		{
+			assertEquals(type.name(), 0, PohService.walkCost(startingAt(outside, type)));
+		}
+		// A tablet to the house starts wherever the player stands.
+		assertEquals(0, PohService.walkCost(
+			startingAt(Transport.UNDEFINED_ORIGIN, TransportType.TELEPORTATION_TABLET)));
+	}
+
+	@Test
+	public void testEveryLoadedHouseTransportCostsTheWalkExceptTheExitPortal()
+	{
+		int exits = 0;
+		int furniture = 0;
+		for (Set<Transport> transports : TestWorldData.transports().values())
+		{
+			for (Transport transport : transports)
+			{
+				if (!PohService.isInsidePoh(transport.getOrigin()))
+				{
+					continue;
+				}
+				boolean exit = "Home Portal".equals(transport.getDisplayInfo());
+				assertEquals(transport.getType() + " " + transport.getDisplayInfo(),
+					exit ? 0 : 8, PohService.walkCost(transport));
+				if (exit)
+				{
+					exits++;
+				}
+				else
+				{
+					furniture++;
+				}
+			}
+		}
+		assertTrue("the data has house exit portals", exits > 0);
+		assertTrue("the data has house furniture", furniture > 0);
 	}
 
 	@Test

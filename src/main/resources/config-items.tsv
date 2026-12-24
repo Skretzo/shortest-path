@@ -48,7 +48,7 @@ collisionAwareBlockedTargets	Collision-Aware Blocked Targets	When the target til
 useSailingMoves	Sail On Boats	Route with your own boats: sail on from the boat you are on, and board your moored boats<br>to sail between moorings and to targets at sea. Sailing legs are drawn in blue		
 boatRecoveryThreshold	Boat Recovery Limit	Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.	0	2147483647
 costSailingMoves	Sailing Threshold	How many extra tiles sailing your own boat between moorings must save<br>to be preferred over walking or other transports	0	10000
-usePoh	Enable POH Teleports	Master toggle for all Player-Owned House (POH) teleports.<br>When disabled, all POH transports are excluded regardless of individual settings below.		
+usePoh	Enable POH Teleports	Master toggle for all Player-Owned House (POH) teleports.<br>When disabled, all POH transports are excluded regardless of individual settings below.<br>A teleport used inside the house costs 8 extra tiles, for the walk to it.		
 usePohFairyRing	POH Fairy Ring	Whether to include the POH fairy ring in the path.<br>Enable this if you have built a fairy ring in your house (85 Construction or boosted)		
 usePohSpiritTree	POH Spirit Tree	Whether to include the POH spirit tree in the path.<br>Enable this if you have built a spirit tree in your house (75 Construction, 83 Farming or boosted)		
 useTeleportationPortalsPoh				
