@@ -108,13 +108,13 @@ public class Pathfinder implements ActiveSearch
 
 	private static boolean anyInBlockedRegion(LeagueModeState league, Set<Integer> packed)
 	{
-		if (!league.isSeasonal() || packed == null || packed.isEmpty())
+		if (!league.snapshot().isSeasonal() || packed == null || packed.isEmpty())
 		{
 			return false;
 		}
 		for (Integer point : packed)
 		{
-			if (league.isInBlockedRegion(point))
+			if (league.snapshot().isInBlockedRegion(point))
 			{
 				return true;
 			}

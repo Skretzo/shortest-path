@@ -86,7 +86,7 @@ public class RequirementsTest
 		LeagueModeState state = new LeagueModeState();
 		// setForTest translates null to an empty EnumSet; Set.of() is empty
 		// here, which EnumSet.copyOf rejects.
-		state.setForTest(true, unlocked.length == 0 ? null : Set.of(unlocked));
+		state.setForTest(true, Set.of(unlocked));
 		return state;
 	}
 

@@ -58,30 +58,6 @@ public class LeagueModeState
 	};
 
 	/**
-	 * Maps the numeric area id stored in a {@code LEAGUE_AREA_SELECTION_*}
-	 * varbit to its {@link LeagueRegion}. Numbering was found through trial
-	 * and error (id 1 = Misthalin is included for completeness even though
-	 * it is never selectable).
-	 */
-	private static final Map<Integer, LeagueRegion> AREA_VARBIT_TO_REGION;
-
-	static
-	{
-		AREA_VARBIT_TO_REGION = Map.ofEntries(
-			Map.entry(1, LeagueRegion.MISTHALIN),
-			Map.entry(2, LeagueRegion.KARAMJA),
-			Map.entry(3, LeagueRegion.ASGARNIA),
-			Map.entry(4, LeagueRegion.KANDARIN),
-			Map.entry(5, LeagueRegion.MORYTANIA),
-			Map.entry(6, LeagueRegion.DESERT),
-			Map.entry(7, LeagueRegion.TIRANNWN),
-			Map.entry(8, LeagueRegion.FREMENNIK),
-			Map.entry(11, LeagueRegion.WILDERNESS),
-			Map.entry(20, LeagueRegion.KOUREND),
-			Map.entry(21, LeagueRegion.VARLAMORE));
-	}
-
-	/**
 	 * The current facts, replaced wholesale by every {@link #refresh} /
 	 * {@link #setForTest}. Held as one immutable object so a search thread
 	 * reading through this live state always sees a consistent snapshot —
@@ -104,11 +80,6 @@ public class LeagueModeState
 	 */
 	public void refresh(PlayerStateSource source)
 	{
-		if (source == null)
-		{
-			current = LeagueModeSnapshot.NON_SEASONAL;
-			return;
-		}
 		EnumSet<WorldType> worldTypes = source.worldType();
 		boolean seasonal = worldTypes != null && worldTypes.contains(WorldType.SEASONAL);
 		boolean deadman = worldTypes != null && worldTypes.contains(WorldType.DEADMAN);
@@ -118,7 +89,14 @@ public class LeagueModeState
 		{
 			for (int varbitId : AREA_SELECTION_VARBITS)
 			{
-				addRegionFromSlot(source, varbitId, next);
+				int area = source.varbit(varbitId);
+				for (LeagueRegion region : LeagueRegion.values())
+				{
+					if (area > 0 && region.areaValue == area)
+					{
+						next.add(region);
+					}
+				}
 			}
 		}
 		current = new LeagueModeSnapshot(seasonal, deadman, next);
@@ -134,40 +112,6 @@ public class LeagueModeState
 		return current;
 	}
 
-	public boolean isSeasonal()
-	{
-		return current.isSeasonal();
-	}
-
-	/**
-	 * Whether the player is on a Deadman Mode world ({@link WorldType#DEADMAN};
-	 * tournament worlds are flagged DEADMAN too). Tracked here because this
-	 * object already owns world-type detection.
-	 */
-	public boolean isDeadman()
-	{
-		return current.isDeadman();
-	}
-
-	/**
-	 * Whether the supplied region is currently traversable. Outside of
-	 * seasonal mode every region is considered unlocked.
-	 */
-	public boolean isUnlocked(LeagueRegion region)
-	{
-		return current.isUnlocked(region);
-	}
-
-	/**
-	 * Whether the supplied tile is in the always-blocked region while the
-	 * player is on a seasonal world. Returns {@code false} on non-seasonal
-	 * worlds so normal pathfinding is unaffected.
-	 */
-	public boolean isInBlockedRegion(int packedPoint)
-	{
-		return current.isInBlockedRegion(packedPoint);
-	}
-
 	/**
 	 * Test hook: forces the seasonal flag and unlock set without touching
 	 * the client. The Deadman flag keeps its current value, matching the
@@ -176,19 +120,5 @@ public class LeagueModeState
 	public void setForTest(boolean seasonal, Set<LeagueRegion> unlocked)
 	{
 		current = new LeagueModeSnapshot(seasonal, current.isDeadman(), unlocked);
-	}
-
-	private static void addRegionFromSlot(PlayerStateSource source, int varbitId, Set<LeagueRegion> out)
-	{
-		int value = source.varbit(varbitId);
-		if (value <= 0)
-		{
-			return;
-		}
-		LeagueRegion region = AREA_VARBIT_TO_REGION.get(value);
-		if (region != null)
-		{
-			out.add(region);
-		}
 	}
 }

@@ -766,13 +766,13 @@ public class PathfinderConfig implements RequirementHooks
 	 */
 	public boolean avoidBlockedRegion(int packedPosition, int packedNeighborPosition, boolean targetInBlockedRegion)
 	{
-		if (!leagueModeState.isSeasonal())
+		if (!leagueModeState.snapshot().isSeasonal())
 		{
 			return false;
 		}
 		return !targetInBlockedRegion
-			&& !leagueModeState.isInBlockedRegion(packedPosition)
-			&& leagueModeState.isInBlockedRegion(packedNeighborPosition);
+			&& !leagueModeState.snapshot().isInBlockedRegion(packedPosition)
+			&& leagueModeState.snapshot().isInBlockedRegion(packedNeighborPosition);
 	}
 
 	/**

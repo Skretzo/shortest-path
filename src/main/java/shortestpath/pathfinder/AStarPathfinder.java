@@ -105,16 +105,16 @@ public final class AStarPathfinder implements ActiveSearch
 		boolean avoidWilderness = config.isAvoidWilderness() && !WildernessChecker.isInWilderness(targets);
 		LeagueModeState league = config.getLeagueModeState();
 		IntPredicate blockedRegion = null;
-		if (league != null && league.isSeasonal())
+		if (league != null && league.snapshot().isSeasonal())
 		{
 			boolean targetInBlockedRegion = false;
 			for (int target : targets)
 			{
-				targetInBlockedRegion |= league.isInBlockedRegion(target);
+				targetInBlockedRegion |= league.snapshot().isInBlockedRegion(target);
 			}
 			if (!targetInBlockedRegion)
 			{
-				blockedRegion = league::isInBlockedRegion;
+				blockedRegion = league.snapshot()::isInBlockedRegion;
 			}
 		}
 		return SearchRestrictions.of(avoidWilderness, blockedRegion);

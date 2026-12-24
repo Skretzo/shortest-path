@@ -34,18 +34,26 @@ package shortestpath.leagues;
  */
 public enum LeagueRegion
 {
-	VARLAMORE,
-	KARAMJA,
-	ASGARNIA,
-	KANDARIN,
-	FREMENNIK,
-	KOUREND,
-	WILDERNESS,
-	MORYTANIA,
-	DESERT,
-	TIRANNWN,
-	MISTHALIN,
-	NEUTRAL;
+	VARLAMORE(21),
+	KARAMJA(2),
+	ASGARNIA(3),
+	KANDARIN(4),
+	FREMENNIK(8),
+	KOUREND(20),
+	WILDERNESS(11),
+	MORYTANIA(5),
+	DESERT(6),
+	TIRANNWN(7),
+	MISTHALIN(1),
+	NEUTRAL(0);
+
+	/** The value an area-selection varbit holds when this region is chosen; 0 for none. */
+	final int areaValue;
+
+	LeagueRegion(int areaValue)
+	{
+		this.areaValue = areaValue;
+	}
 
 	/**
 	 * Whether this region is reachable regardless of which area unlocks the
