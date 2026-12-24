@@ -5,7 +5,7 @@ import java.util.*;
 
 import lombok.Getter;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.util.ColorUtil;
+import net.runelite.client.util.*;
 import shortestpath.*;
 import shortestpath.poh.*;
 import shortestpath.transport.BalloonRoute;
@@ -214,7 +214,7 @@ public enum ConfigKey
 		{
 			for (Object constant : type.getEnumConstants())
 			{
-				if (constant.toString().equals(value))
+				if (Text.titleCase((Enum) constant).equals(value))
 				{
 					return constant;
 				}
