@@ -57,7 +57,7 @@ public class UnreachableSearchTest
 			AStarForwardSearch.NO_PROGRESS, (tile, banked) -> banked == BankVisitState.BANKED, StartOverlay.none(stat));
 
 		assertFalse("the goal requires a bank visit the account cannot make", result.reached());
-		assertEquals(CostArithmetic.INF, prepared.heuristic().estimate(start, BankVisitState.CARRIED));
+		assertEquals(CostArithmetic.INF, ReverseLabelsOracle.estimate(prepared.heuristic(), start, BankVisitState.CARRIED));
 		assertEquals(0, result.counters().get(STATES_POPPED));
 		System.out.println("Bank-only goal: popped=" + result.counters().get(STATES_POPPED)
 			+ ", discovered=" + result.counters().get(UNIQUE_STATES_REACHED));

@@ -45,11 +45,11 @@ public class SeededTargetHeuristicTest
 			{
 				PreparedTarget single = PreparedTarget.prepare(graph, collision, targets[i]);
 				expected = Math.min(expected, CostArithmetic.add(seeds[i],
-					single.heuristic().estimate(tile(x), BankVisitState.CARRIED)));
+					ReverseLabelsOracle.estimate(single.heuristic(), tile(x), BankVisitState.CARRIED)));
 			}
-			assertEquals("at x=" + x, expected, seeded.estimate(tile(x), BankVisitState.CARRIED));
+			assertEquals("at x=" + x, expected, ReverseLabelsOracle.estimate(seeded, tile(x), BankVisitState.CARRIED));
 		}
-		assertEquals(2, seeded.estimate(tile(25), BankVisitState.CARRIED));
+		assertEquals(2, ReverseLabelsOracle.estimate(seeded, tile(25), BankVisitState.CARRIED));
 	}
 
 	private static int tile(int x)

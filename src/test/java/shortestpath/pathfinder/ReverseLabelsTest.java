@@ -37,14 +37,14 @@ public class ReverseLabelsTest
 		assertEquals(graph.nodeCount() + 1, target.queryNodeCount());
 		assertEquals(5, target.attachmentCount());
 		ReverseLabels reverse = ReverseLabelsOracle.compute(target);
-		assertEquals(0, reverse.targetLabel(BankVisitState.CARRIED));
+		assertEquals(0, reverse.label(reverse.overlay().targetNode(), BankVisitState.CARRIED));
 		assertEquals(1, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
 		assertEquals(1, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_C), BankVisitState.CARRIED));
 		assertEquals(CostArithmetic.INF, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_D), BankVisitState.CARRIED));
 
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, reverse);
-		assertEquals(0, heuristic.estimate(RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED));
-		assertEquals(1, heuristic.estimate(RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED));
+		assertEquals(0, ReverseLabelsOracle.estimate(heuristic, RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED));
+		assertEquals(1, ReverseLabelsOracle.estimate(heuristic, RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED));
 		assertEquals(1, heuristic.estimate(RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED, new int[] {0}));
 		assertEquals(CostArithmetic.INF, heuristic.estimate(20000, BankVisitState.CARRIED, new int[0]));
 	}
@@ -80,7 +80,6 @@ public class ReverseLabelsTest
 		ReverseLabels stale = ReverseLabelsOracle.compute(
 			new TargetOverlay(graph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D));
 		assertEquals(8, stale.label(graph.nodeForTile(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
-		assertTrue(stale.staleCount() > 0);
 
 		PreparedRoutingAccount bankAccount =
 			account(new Transport[] {local(RoutingStaticTestFixture.T3_B, RoutingStaticTestFixture.T3_D, 9)},
@@ -123,7 +122,7 @@ public class ReverseLabelsTest
 				collision(RoutingStaticTestFixture.T3_TARGET), RoutingStaticTestFixture.T3_TARGET);
 		try
 		{
-			heuristic.estimate(otherTarget, RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED);
+			shortestpath.pathfinder.astar.AStarForwardSearch.search(otherTarget, heuristic, RoutingStaticTestFixture.T3_TARGET);
 			fail("another static snapshot must be rejected");
 		}
 		catch (IllegalArgumentException expected)
@@ -146,7 +145,7 @@ public class ReverseLabelsTest
 				RoutingStaticTestFixture.T3_SEARCH_1),
 			RoutingStaticTestFixture.T3_TARGET);
 
-		assertArrayEquals(simpleLabels(target), ReverseLabelsOracle.compute(target).labels());
+		assertArrayEquals(simpleLabels(target), ReverseLabelsOracle.labels(ReverseLabelsOracle.compute(target)));
 	}
 
 	private static int[] simpleLabels(TargetOverlay target)

@@ -115,7 +115,7 @@ public class ExactWalksTest
 		TargetOverlay overlay = new TargetOverlay(new SiteGraph(stat, account()), collision(), C);
 		ReverseLabels sparse = ReverseLabelsOracle.compute(overlay);
 		assertEquals(10, sparse.label(stat.siteIndex(A), BankVisitState.CARRIED));
-		assertArrayEquals(ReverseLabelsOracle.computeClique(overlay).labels(), sparse.labels());
+		assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(overlay)), ReverseLabelsOracle.labels(sparse));
 	}
 
 	private static PreparedRoutingAccount account()

@@ -59,8 +59,8 @@ public class MultiTargetTest
 		assertMinimumOverSingles(graph, t3Collision(), targets, labels, false);
 		for (int i = 0; i < multi.targetCount(); i++)
 		{
-			assertEquals(0, labels.targetLabel(i, BankVisitState.CARRIED));
-			assertEquals(0, labels.targetLabel(i, BankVisitState.BANKED));
+			assertEquals(0, labels.label(labels.overlay().targetNode(i), BankVisitState.CARRIED));
+			assertEquals(0, labels.label(labels.overlay().targetNode(i), BankVisitState.BANKED));
 		}
 	}
 
@@ -75,7 +75,7 @@ public class MultiTargetTest
 
 		ReverseLabels sparse = ReverseLabels.computeSparse(multi);
 
-		assertArrayEquals(ReverseLabelsOracle.computeClique(multi).labels(), sparse.labels());
+		assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(multi)), ReverseLabelsOracle.labels(sparse));
 		assertMinimumOverSingles(graph, collision, targets, sparse, true);
 	}
 
@@ -96,9 +96,9 @@ public class MultiTargetTest
 			{
 				for (int[] components : new int[][] {{0}, {1}, {0, 1}})
 				{
-					int expected = Math.min(first.heuristic().estimateRaw(packed, banked, components),
-						second.heuristic().estimateRaw(packed, banked, components));
-					assertEquals(expected, multi.heuristic().estimateRaw(packed, banked, components));
+					int expected = Math.min(ReverseLabelsOracle.estimateRaw(first.heuristic(), packed, banked, components),
+						ReverseLabelsOracle.estimateRaw(second.heuristic(), packed, banked, components));
+					assertEquals(expected, ReverseLabelsOracle.estimateRaw(multi.heuristic(), packed, banked, components));
 					assertEquals(expected, multi.heuristic().estimate(packed, banked, components));
 				}
 			}
@@ -171,9 +171,9 @@ public class MultiTargetTest
 			{
 				TargetOverlay single = new TargetOverlay(graph, collision, target);
 				ReverseLabels labels = sparse ? ReverseLabels.computeSparse(single) : ReverseLabelsOracle.computeClique(single);
-				expected = Math.min(expected, labels.labels()[state]);
+				expected = Math.min(expected, ReverseLabelsOracle.labels(labels)[state]);
 			}
-			assertEquals("state " + state, expected, multi.labels()[state]);
+			assertEquals("state " + state, expected, ReverseLabelsOracle.labels(multi)[state]);
 		}
 	}
 

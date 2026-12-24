@@ -29,7 +29,6 @@ public final class ReverseLabelsOracle
 	 */
 	public static ReverseLabels computeClique(TargetOverlay overlay)
 	{
-		long started = System.nanoTime();
 		SiteGraph graph = overlay.graph();
 		RoutingStatic stat = overlay.routingStatic();
 		int spatialCount = graph.spatialNodeCount();
@@ -38,7 +37,6 @@ public final class ReverseLabelsOracle
 		AStarMinHeap queue = new AStarMinHeap(Math.max(16, labels.length));
 		ExactWalks exactWalks = stat.exactWalks();
 		Map<Integer, int[][]> pairTables = new HashMap<>();
-		int pushes = 0;
 		for (int target = 0; target < overlay.targetCount(); target++)
 		{
 			for (BankVisitState banked : BankVisitState.values())
@@ -47,28 +45,19 @@ public final class ReverseLabelsOracle
 				int seed = overlay.targetState(target, banked), cost = overlay.seedCost(target);
 				labels[seed] = cost;
 				queue.push(cost, cost, seed);
-				pushes++;
 			}
 		}
-		int settled = 0, stale = 0;
 		while (queue.poll())
 		{
 			int state = queue.state(), cost = queue.cost();
-			if (cost != labels[state])
-			{
-				stale++;
-				continue;
-			}
-			settled++;
+			if (cost != labels[state]) continue;
 			int node = state / 2;
 			BankVisitState banked = (state & 1) != 0 ? BankVisitState.BANKED : BankVisitState.CARRIED;
 			if (node < graph.nodeCount())
 			{
 				for (int edge = graph.reverseEdgeStart(state); edge < graph.reverseEdgeEnd(state); edge++)
 				{
-					if (relax(labels, queue, graph.reverseFromState(edge),
-						CostArithmetic.add(cost, graph.reverseCost(edge))))
-						pushes++;
+					relax(labels, queue, graph.reverseFromState(edge), CostArithmetic.add(cost, graph.reverseCost(edge)));
 				}
 			}
 			if (node < spatialCount)
@@ -85,9 +74,8 @@ public final class ReverseLabelsOracle
 						int other = sites[i];
 						// Relaxing `other` from this site is the walk other -> node.
 						int walk = exact ? pairs[i][self] : distance(stat.siteTile(node), stat.siteTile(other));
-						if (other != node && relax(labels, queue, SiteGraph.stateId(other, banked),
-							CostArithmetic.add(cost, walk)))
-							pushes++;
+						if (other != node)
+							relax(labels, queue, SiteGraph.stateId(other, banked), CostArithmetic.add(cost, walk));
 					}
 				}
 				// Synthetic targets only emit reverse attachments; non-terminal tile estimates
@@ -98,23 +86,55 @@ public final class ReverseLabelsOracle
 				int target = overlay.syntheticTarget(node);
 				for (int i = 0; target >= 0 && i < overlay.attachmentCount(target); i++)
 				{
-					if (relax(labels, queue, SiteGraph.stateId(overlay.attachmentSite(target, i), banked),
-						CostArithmetic.add(cost, overlay.attachmentCost(target, i))))
-						pushes++;
+					relax(labels, queue, SiteGraph.stateId(overlay.attachmentSite(target, i), banked),
+						CostArithmetic.add(cost, overlay.attachmentCost(target, i)));
 				}
 			}
 		}
-		return new ReverseLabels(overlay, labels, null, null, settled, stale, pushes, 0, 0, 0,
-			System.nanoTime() - started);
+		return new ReverseLabels(overlay, Arrays.stream(labels).map(CostArithmetic::twice).toArray(), null, null);
 	}
 
-	private static boolean relax(int[] labels, AStarMinHeap queue, int state, int candidate)
+	/** Every state's label. */
+	public static int[] labels(ReverseLabels reverse)
+	{
+		return Arrays.stream(reverse.doubled).map(CostArithmetic::halve).toArray();
+	}
+
+	/** The estimate at a tile from the components it attaches to. */
+	public static int estimate(PreparedHeuristic heuristic, int packed, BankVisitState banked)
+	{
+		TargetOverlay overlay = heuristic.overlay();
+		return heuristic.estimate(packed, banked, overlay.routingStatic().attachments(packed, overlay.collision()));
+	}
+
+	/** The estimate from every labelled site and target of the components, rather than from their generators. */
+	static int estimateRaw(PreparedHeuristic heuristic, int packed, BankVisitState banked, int[] components)
+	{
+		TargetOverlay overlay = heuristic.overlay();
+		int best = CostArithmetic.INF;
+		for (int node = 0; node < overlay.queryNodeCount(); node++)
+		{
+			if (node >= overlay.graph().spatialNodeCount() && overlay.syntheticTarget(node) < 0) continue;
+			int label = heuristic.reverse.label(node, banked), tile = overlay.nodeTile(node);
+			boolean shared = tile == packed;
+			for (int component : components) shared |= IntArrays.contains(overlay.nodeComponents(node), component);
+			if (shared) best = Math.min(best, CostArithmetic.add(label, distance(packed, tile)));
+		}
+		return best;
+	}
+
+	/** How many states the estimates of every component start at. */
+	static int generatorCount(PreparedHeuristic heuristic)
+	{
+		return Arrays.stream(heuristic.generators).filter(java.util.Objects::nonNull).mapToInt(g -> g.length / 3).sum();
+	}
+
+	private static void relax(int[] labels, AStarMinHeap queue, int state, int candidate)
 	{
 		if (candidate == CostArithmetic.INF || candidate >= labels[state])
-			return false;
+			return;
 		labels[state] = candidate;
 		queue.push(candidate, candidate, state);
-		return true;
 	}
 
 	private static int distance(int left, int right)
