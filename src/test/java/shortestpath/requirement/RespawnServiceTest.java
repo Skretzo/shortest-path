@@ -57,7 +57,7 @@ public class RespawnServiceTest
 		doAnswer(i -> accounts.put(account, i.getArgument(2)))
 			.when(configManager).setRSProfileConfiguration(anyString(), anyString(), (Object) any());
 
-		respawn = new RespawnService(configManager, new Settings(configManager, new TestShortestPathConfig()));
+		respawn = new RespawnService(configManager, new Settings(configManager));
 	}
 
 	private RespawnPoint point()

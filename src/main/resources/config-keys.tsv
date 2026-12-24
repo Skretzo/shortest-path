@@ -1,112 +1,112 @@
-#enum-name	key	type	element	def	effects
-AVOID_WILDERNESS	avoidWilderness	boolean		true	ROUTE_INVALIDATING
-USE_AGILITY_SHORTCUTS	useAgilityShortcuts	boolean		true	ROUTE_INVALIDATING
-USE_GRAPPLE_SHORTCUTS	useGrappleShortcuts	boolean		false	ROUTE_INVALIDATING
-USE_BOATS	useBoats	boolean		true	ROUTE_INVALIDATING
-USE_CANOES	useCanoes	boolean		false	ROUTE_INVALIDATING
-USE_CHARTER_SHIPS	useCharterShips	boolean		false	ROUTE_INVALIDATING
-USE_SHIPS	useShips	boolean		true	ROUTE_INVALIDATING
-USE_FAIRY_RINGS	useFairyRings	boolean		true	ROUTE_INVALIDATING
-USE_GNOME_GLIDERS	useGnomeGliders	boolean		true	ROUTE_INVALIDATING
-USE_HOT_AIR_BALLOONS	useHotAirBalloons	boolean		false	ROUTE_INVALIDATING
-USE_MAGIC_CARPETS	useMagicCarpets	boolean		true	ROUTE_INVALIDATING
-USE_MAGIC_MUSHTREES	useMagicMushtrees	boolean		true	ROUTE_INVALIDATING
-USE_MINECARTS	useMinecarts	boolean		true	ROUTE_INVALIDATING
-USE_QUETZALS	useQuetzals	boolean		true	ROUTE_INVALIDATING
-USE_SPIRIT_TREES	useSpiritTrees	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_ITEMS	useTeleportationItems	TeleportationItem		INVENTORY_NON_CONSUMABLE	ROUTE_INVALIDATING
-TELEPORTATION_ITEMS_ENABLED	teleportationItemsEnabled	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_TABLETS	useTeleportationTablets	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_LEVERS	useTeleportationLevers	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_PORTALS	useTeleportationPortals	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_SPELLS	useTeleportationSpells	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_SPELLS_HOME	useTeleportationSpellsHome	boolean		true	ROUTE_INVALIDATING
-USE_SPELLBOOK_SWAP	useSpellbookSwap	boolean		true	ROUTE_INVALIDATING
-USE_TELEPORTATION_MINIGAMES	useTeleportationMinigames	boolean		true	ROUTE_INVALIDATING
-USE_WILDERNESS_OBELISKS	useWildernessObelisks	boolean		true	ROUTE_INVALIDATING
-USE_SEASONAL_TRANSPORTS	useSeasonalTransports	boolean		false	ROUTE_INVALIDATING
-RESPAWN_POINT	respawnPoint	RespawnPoint		LUMBRIDGE	ROUTE_INVALIDATING
-UNLOCK_CANOE_AXE	unlockCanoeAxe	boolean		false	ROUTE_INVALIDATING
-UNLOCK_XERICS_HONOUR	unlockXericsHonour	boolean		false	ROUTE_INVALIDATING
-UNLOCK_DRAGONTOOTH_PASSAGE	unlockDragontoothPassage	boolean		false	ROUTE_INVALIDATING
-INCLUDE_BANK_PATH	includeBankPath	boolean		false	ROUTE_INVALIDATING
-CURRENCY_THRESHOLD	currencyThreshold	int		100000	ROUTE_INVALIDATING
-CANCEL_INSTEAD	cancelInstead	boolean		false	DISPLAY_ONLY
-RECALCULATE_DISTANCE	recalculateDistance	int		10	DISPLAY_ONLY
-FINISH_DISTANCE	finishDistance	int		5	DISPLAY_ONLY
-UNREACHABLE_TARGET_DISTANCE_THRESHOLD	unreachableTargetDistanceThreshold	int		2	ROUTE_INVALIDATING
-SHOW_UNREACHABLE_TEXT	showUnreachableText	boolean		true	DISPLAY_ONLY
-SHOW_TILE_COUNTER	showTileCounter	TileCounter		DISABLED	DISPLAY_ONLY
-TILE_COUNTER_STEP	tileCounterStep	int		1	DISPLAY_ONLY
-CALCULATION_CUTOFF	calculationCutoff	int		5	ROUTE_INVALIDATING
-A_STAR_HEURISTIC_WEIGHT	aStarHeuristicWeight	int		100	ROUTE_INVALIDATING
-COLLISION_AWARE_BLOCKED_TARGETS	collisionAwareBlockedTargets	boolean		true	ROUTE_INVALIDATING
-USE_SAILING_MOVES	useSailingMoves	boolean		true	ROUTE_INVALIDATING
-BOAT_RECOVERY_THRESHOLD	boatRecoveryThreshold	int		0	ROUTE_INVALIDATING
-COST_SAILING_MOVES	costSailingMoves	int		10	ROUTE_INVALIDATING
-SHOW_TRANSPORT_INFO	showTransportInfo	boolean		true	DISPLAY_ONLY
-SHOW_BANK_PICKUP_INFO	showBankPickupInfo	boolean		false	DISPLAY_ONLY
-HIGHLIGHT_BANK_PICKUP_ITEMS	highlightBankPickupItems	boolean		true	DISPLAY_ONLY
-HIGHLIGHT_SPELLBOOK_SPELLS	highlightSpellbookSpells	boolean		true	DISPLAY_ONLY
-HIGHLIGHT_INVENTORY_ITEMS	highlightInventoryItems	boolean		true	DISPLAY_ONLY
-USE_POH	usePoh	boolean		false	ROUTE_INVALIDATING
-USE_POH_FAIRY_RING	usePohFairyRing	boolean		false	ROUTE_INVALIDATING
-USE_POH_SPIRIT_TREE	usePohSpiritTree	boolean		false	ROUTE_INVALIDATING
-USE_TELEPORTATION_PORTALS_POH	useTeleportationPortalsPoh	boolean		false	ROUTE_INVALIDATING
-POH_NEXUS_PORTALS	pohNexusPortals	Set	PohNexusPortal	flag:useTeleportationPortalsPoh	ROUTE_INVALIDATING
-POH_JEWELLERY_BOX_TIER	pohJewelleryBoxTier	JewelleryBoxTier		ORNATE	ROUTE_INVALIDATING
-POH_MOUNTED_ITEMS	pohMountedItems	Set	PohMountedItem	flag:usePohMountedItems	ROUTE_INVALIDATING
-USE_POH_MOUNTED_ITEMS	usePohMountedItems	boolean		true	ROUTE_INVALIDATING
-USE_POH_OBELISK	usePohObelisk	boolean		false	ROUTE_INVALIDATING
-COST_AGILITY_SHORTCUTS	costAgilityShortcuts	int		0	ROUTE_INVALIDATING
-COST_GRAPPLE_SHORTCUTS	costGrappleShortcuts	int		0	ROUTE_INVALIDATING
-COST_BOATS	costBoats	int		0	ROUTE_INVALIDATING
-COST_CANOES	costCanoes	int		0	ROUTE_INVALIDATING
-COST_CHARTER_SHIPS	costCharterShips	int		0	ROUTE_INVALIDATING
-COST_SHIPS	costShips	int		0	ROUTE_INVALIDATING
-COST_FAIRY_RINGS	costFairyRings	int		0	ROUTE_INVALIDATING
-COST_GNOME_GLIDERS	costGnomeGliders	int		0	ROUTE_INVALIDATING
-COST_HOT_AIR_BALLOONS	costHotAirBalloons	int		0	ROUTE_INVALIDATING
-COST_MAGIC_CARPETS	costMagicCarpets	int		0	ROUTE_INVALIDATING
-COST_MAGIC_MUSHTREES	costMagicMushtrees	int		0	ROUTE_INVALIDATING
-COST_MINECARTS	costMinecarts	int		0	ROUTE_INVALIDATING
-COST_QUETZALS	costQuetzals	int		0	ROUTE_INVALIDATING
-COST_QUETZAL_WHISTLE	costQuetzalWhistle	int		15	ROUTE_INVALIDATING
-COST_SPIRIT_TREES	costSpiritTrees	int		0	ROUTE_INVALIDATING
-COST_NON_CONSUMABLE_TELEPORTATION_ITEMS	costNonConsumableTeleportationItems	int		0	ROUTE_INVALIDATING
-COST_CONSUMABLE_TELEPORTATION_ITEMS	costConsumableTeleportationItems	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_BOXES	costTeleportationBoxes	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_LEVERS	costTeleportationLevers	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_PORTALS	costTeleportationPortals	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_SPELLS	costTeleportationSpells	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_SPELLS_HOME	costTeleportationSpellsHome	int		0	ROUTE_INVALIDATING
-COST_TELEPORTATION_MINIGAMES	costTeleportationMinigames	int		0	ROUTE_INVALIDATING
-COST_WILDERNESS_OBELISKS	costWildernessObelisks	int		0	ROUTE_INVALIDATING
-COST_SEASONAL_TRANSPORTS	costSeasonalTransports	int		0	ROUTE_INVALIDATING
-COST_BANK_VISIT	costBankVisit	int		0	ROUTE_INVALIDATING
-PREFERRED_BANK	preferredBank	PreferredBank		NONE	ROUTE_INVALIDATING
-COST_OTHER_BANKS	costOtherBanks	int		5	ROUTE_INVALIDATING
-DRAW_MAP	drawMap	boolean		true	DISPLAY_ONLY
-DRAW_MINIMAP	drawMinimap	boolean		true	DISPLAY_ONLY
-DRAW_TILES	drawTiles	boolean		true	DISPLAY_ONLY
-DRAW_CLICK_POINTS	drawClickPoints	boolean		false	DISPLAY_ONLY
-PATH_STYLE	pathStyle	TileStyle		TILES	DISPLAY_ONLY
-SHOW_TELEPORT_PULSE	showTeleportPulse	boolean		false	DISPLAY_ONLY
-COLOUR_PATH	colourPath	Color		#ff0000	DISPLAY_ONLY
-COLOUR_PATH_CALCULATING	colourPathCalculating	Color		#0000ff	DISPLAY_ONLY
-COLOUR_PATH_UNREACHABLE	colourPathUnreachable	Color		#c828f0	DISPLAY_ONLY
-COLOUR_TRANSPORTS	colourTransports	Color		#8000ff00	DISPLAY_ONLY
-COLOUR_COLLISION_MAP	colourCollisionMap	Color		#800080ff	DISPLAY_ONLY
-COLOUR_TEXT	colourText	Color		#ffffff	DISPLAY_ONLY
-COLOUR_TELEPORT_PULSE	colourTeleportPulse	Color		#ffaa00	DISPLAY_ONLY
-COLOUR_BANK_PICKUP_HIGHLIGHT	colourBankPickupHighlight	Color		#00ffff	DISPLAY_ONLY
-DRAW_TRANSPORTS	drawTransports	boolean		false	DISPLAY_ONLY
-DRAW_COLLISION_MAP	drawCollisionMap	boolean		false	DISPLAY_ONLY
-POST_TRANSPORTS	postTransports	boolean		false	DISPLAY_ONLY
-UNREACHABLE_TEXT	unreachableText	String		Destination could not be reached	DISPLAY_ONLY
-BUILT_TELEPORTATION_BOXES	builtTeleportationBoxes	String			DISPLAY_ONLY
-BUILT_TELEPORTATION_PORTALS_POH	builtTeleportationPortalsPoh	String			DISPLAY_ONLY
-BLOCKED_TELEPORT_ITEMS	blockedTeleportItems	String			ROUTE_INVALIDATING
-RESTRICTIONS_OWNED_ONLY	restrictionsOwnedOnly	boolean		false	DISPLAY_ONLY
-UNLOCK_BALLOON_LOG_BASKET	unlockBalloonLogBasket	boolean		false	ROUTE_INVALIDATING
-BALLOON_LOG_BASKET_ROUTES	balloonLogBasketRoutes	Set	BalloonRoute	flag:unlockBalloonLogBasket	ROUTE_INVALIDATING
+#enum-name	key	type	element	def	effects	label	description
+AVOID_WILDERNESS	avoidWilderness	boolean		true	ROUTE_INVALIDATING	Avoid Wilderness	Whether the wilderness should be avoided if possible<br>(otherwise, will e.g. use wilderness lever from Edgeville to Ardougne)
+USE_AGILITY_SHORTCUTS	useAgilityShortcuts	boolean		true	ROUTE_INVALIDATING	Use Agility Shortcuts	Whether to include agility shortcuts in the path.<br>You must also have the required agility level
+USE_GRAPPLE_SHORTCUTS	useGrappleShortcuts	boolean		false	ROUTE_INVALIDATING	Use Grapple Shortcuts	Whether to include crossbow grapple agility shortcuts in the path.<br>You must also have the required agility, ranged and strength levels
+USE_BOATS	useBoats	boolean		true	ROUTE_INVALIDATING	Use Boats	Whether to include small boats in the path<br>(e.g. the boat to Fishing Platform)
+USE_CANOES	useCanoes	boolean		false	ROUTE_INVALIDATING	Use Canoes	Whether to include canoes in the path
+USE_CHARTER_SHIPS	useCharterShips	boolean		false	ROUTE_INVALIDATING	Use Charter Ships	Whether to include charter ships in the path
+USE_SHIPS	useShips	boolean		true	ROUTE_INVALIDATING	Use Ships	Whether to include passenger ships in the path<br>(e.g. the customs ships to Karamja)
+USE_FAIRY_RINGS	useFairyRings	boolean		true	ROUTE_INVALIDATING	Use Fairy Rings	Whether to include fairy rings in the path.<br>You must also have completed the required quests or miniquests
+USE_GNOME_GLIDERS	useGnomeGliders	boolean		true	ROUTE_INVALIDATING	Use Gnome Gliders	Whether to include gnome gliders in the path
+USE_HOT_AIR_BALLOONS	useHotAirBalloons	boolean		false	ROUTE_INVALIDATING	Use Hot Air Balloons	Whether to include hot air balloons in the path
+USE_MAGIC_CARPETS	useMagicCarpets	boolean		true	ROUTE_INVALIDATING	Use Magic Carpets	Whether to include magic carpets in the path
+USE_MAGIC_MUSHTREES	useMagicMushtrees	boolean		true	ROUTE_INVALIDATING	Use Magic Mushtrees	Whether to include Fossil Island Magic Mushtrees in the path<br>(e.g. the Mycelium transport network from Verdant Valley to Mushroom Meadow)
+USE_MINECARTS	useMinecarts	boolean		true	ROUTE_INVALIDATING	Use Minecarts	Whether to include minecarts in the path<br>(e.g. the Keldagrim and Lovakengj minecart networks)
+USE_QUETZALS	useQuetzals	boolean		true	ROUTE_INVALIDATING	Use Quetzals	Whether to include quetzals in the path
+USE_SPIRIT_TREES	useSpiritTrees	boolean		true	ROUTE_INVALIDATING	Use Spirit Trees	Whether to include spirit trees in the path
+USE_TELEPORTATION_ITEMS	useTeleportationItems	TeleportationItem		INVENTORY_NON_CONSUMABLE	ROUTE_INVALIDATING	Use Teleportation Items	Which teleportation items and tablets to use.<br>(perm) options skip consumables, such as tablets.<br>Inventory (all) and Bank (perm) allows carried consumables, but banked permanent items only.<br>The All options do not check skill, quest or item requirements.
+TELEPORTATION_ITEMS_ENABLED	teleportationItemsEnabled	boolean		true	ROUTE_INVALIDATING	Use Teleportation Items	Whether to include teleportation items in the path.<br>Which items count is set by Use Teleportation Items in the plugin settings.
+USE_TELEPORTATION_TABLETS	useTeleportationTablets	boolean		true	ROUTE_INVALIDATING	Use Teleportation Tablets	Whether to include teleport tablets in the path.<br>Which tablets count is set by Use Teleportation Items in the plugin settings.<br>Tablets are consumable, so (perm) options exclude them.
+USE_TELEPORTATION_LEVERS	useTeleportationLevers	boolean		true	ROUTE_INVALIDATING	Use Teleportation Levers	Whether to include teleportation levers in the path<br>(e.g. the lever from Edgeville to Wilderness)
+USE_TELEPORTATION_PORTALS	useTeleportationPortals	boolean		true	ROUTE_INVALIDATING	Use Teleportation Portals	Whether to include teleportation portals in the path<br>(e.g. the portal from Ferox Enclave to Castle Wars)
+USE_TELEPORTATION_SPELLS	useTeleportationSpells	boolean		true	ROUTE_INVALIDATING	Use Teleportation Spells	Whether to include teleportation spells in the path
+USE_TELEPORTATION_SPELLS_HOME	useTeleportationSpellsHome	boolean		true	ROUTE_INVALIDATING	Use Home Teleport Spells	Whether to include Home Teleport spells in the path
+USE_SPELLBOOK_SWAP	useSpellbookSwap	boolean		true	ROUTE_INVALIDATING	Use Spellbook Swap	Whether to cast teleport spells from other spellbooks through the Lunar<br>Spellbook Swap spell, including home teleports
+USE_TELEPORTATION_MINIGAMES	useTeleportationMinigames	boolean		true	ROUTE_INVALIDATING	Use Teleportation To Minigames	Whether to include teleportation to minigames/activities/grouping in the path<br>(e.g. the Nightmare Zone minigame teleport). These teleports share a 20 minute cooldown.
+USE_WILDERNESS_OBELISKS	useWildernessObelisks	boolean		true	ROUTE_INVALIDATING	Use Wilderness Obelisks	Whether to include wilderness obelisks in the path
+USE_SEASONAL_TRANSPORTS	useSeasonalTransports	boolean		false	ROUTE_INVALIDATING	Use Seasonal Transports	Whether to include seasonal transports like League teleports in the path
+RESPAWN_POINT	respawnPoint	RespawnPoint		LUMBRIDGE	ROUTE_INVALIDATING	Respawn Point	Your respawn point. Updates when you change it in game
+UNLOCK_CANOE_AXE	unlockCanoeAxe	boolean		false	ROUTE_INVALIDATING	Axe Stored At A Canoe Station	Enable if you have stored an axe at a canoe station.<br>The game does not expose the stored axe to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification
+UNLOCK_XERICS_HONOUR	unlockXericsHonour	boolean		false	ROUTE_INVALIDATING	Xeric's Honour Unlocked	Enable if you have used an ancient tablet on your Xeric's talisman.<br>The game does not expose the tablet unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification
+UNLOCK_DRAGONTOOTH_PASSAGE	unlockDragontoothPassage	boolean		false	ROUTE_INVALIDATING	Dragontooth Island Free Passage	Enable if you have permanently unlocked free boat passage to Dragontooth Island<br>(the one-time Ghosts Ahoy reward paid to the ghost captain).<br>The game does not expose the unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification
+INCLUDE_BANK_PATH	includeBankPath	boolean		false	ROUTE_INVALIDATING	Include Path To Bank	Whether to include the path to the closest bank<br>when suggesting teleports from the bank
+CURRENCY_THRESHOLD	currencyThreshold	int		100000	ROUTE_INVALIDATING	Currency Threshold	The maximum amount of currency to use on a single transportation method.<br>The currencies affected by the threshold are coins, trading sticks, ecto-tokens and warrior guild tokens.
+CANCEL_INSTEAD	cancelInstead	boolean		false	DISPLAY_ONLY	Cancel Instead Of Recalculating	Whether the path should be cancelled rather than recalculated when the recalculate distance limit is exceeded
+RECALCULATE_DISTANCE	recalculateDistance	int		10	DISPLAY_ONLY	Recalculate Distance	Distance from the path the player should be for it to be recalculated (-1 for never)
+FINISH_DISTANCE	finishDistance	int		5	DISPLAY_ONLY	Finish Distance	Distance from the target tile at which the path should be ended (-1 for never)
+UNREACHABLE_TARGET_DISTANCE_THRESHOLD	unreachableTargetDistanceThreshold	int		2	ROUTE_INVALIDATING	Unreachable Target Distance	Distance from the target at which a finished path is considered not to reach the target.<br>Useful for determining if a path is potentially invalid.
+SHOW_UNREACHABLE_TEXT	showUnreachableText	boolean		true	DISPLAY_ONLY	Show Unreachable Text	Whether to display text on the player tile when the destination cannot be reached
+SHOW_TILE_COUNTER	showTileCounter	TileCounter		DISABLED	DISPLAY_ONLY	Show Tile Counter	Whether to display the number of tiles travelled, number of tiles remaining or disable counting
+TILE_COUNTER_STEP	tileCounterStep	int		1	DISPLAY_ONLY	Tile Counter Step	The number of tiles between the displayed tile counter numbers
+CALCULATION_CUTOFF	calculationCutoff	int		5	ROUTE_INVALIDATING	Calculation Cutoff	The cutoff threshold in number of ticks (0.6 seconds) of no progress being<br>made towards the path target before the calculation will be stopped
+A_STAR_HEURISTIC_WEIGHT	aStarHeuristicWeight	int		100	ROUTE_INVALIDATING	A* Heuristic Weight	Makes the A* backend search faster at the price of a suboptimal route.<br>The route costs at most this percentage of the optimal route's cost:<br>100 always finds the optimal route, 300 may find one up to 3x as costly.
+COLLISION_AWARE_BLOCKED_TARGETS	collisionAwareBlockedTargets	boolean		true	ROUTE_INVALIDATING	Collision-Aware Blocked Targets	When the target tile cannot be stood on, limit the fallback goal tiles to tiles<br>connected to it through the collision map (the same side of walls), instead of every<br>walkable tile within the unreachable target distance
+USE_SAILING_MOVES	useSailingMoves	boolean		true	ROUTE_INVALIDATING	Sail On Boats	Route with your own boats: sail on from the boat you are on, and board your moored boats<br>to sail between moorings and to targets at sea. Sailing legs are drawn in blue
+BOAT_RECOVERY_THRESHOLD	boatRecoveryThreshold	int		0	ROUTE_INVALIDATING	Boat Recovery Limit	Maximum coins per boat recovery at a shipwright (0 disables recovery).<br>Recovery can discard cargo.
+COST_SAILING_MOVES	costSailingMoves	int		10	ROUTE_INVALIDATING	Sailing Threshold	How many extra tiles sailing your own boat between moorings must save<br>to be preferred over walking or other transports
+SHOW_TRANSPORT_INFO	showTransportInfo	boolean		true	DISPLAY_ONLY	Show Transport Info	Whether to display transport destination hint info, e.g. which chat option and text to click
+SHOW_BANK_PICKUP_INFO	showBankPickupInfo	boolean		false	DISPLAY_ONLY	Show Transport Hint At Pickup	When standing at a bank on the path, also show the transport hint for the next step requiring an item pickup
+HIGHLIGHT_BANK_PICKUP_ITEMS	highlightBankPickupItems	boolean		true	DISPLAY_ONLY	Highlight Bank Pickup Items	Highlight items in the bank that need to be picked up for the current path
+HIGHLIGHT_SPELLBOOK_SPELLS	highlightSpellbookSpells	boolean		true	DISPLAY_ONLY	Highlight Spellbook Spells	Highlight spells in the spellbook that need to be cast for the current path step
+HIGHLIGHT_INVENTORY_ITEMS	highlightInventoryItems	boolean		true	DISPLAY_ONLY	Highlight Inventory Items	Highlight items in the inventory and equipment that need to be used for the current path step
+USE_POH	usePoh	boolean		false	ROUTE_INVALIDATING	Enable POH Teleports	Master toggle for all Player-Owned House (POH) teleports.<br>When disabled, all POH transports are excluded regardless of individual settings below.
+USE_POH_FAIRY_RING	usePohFairyRing	boolean		false	ROUTE_INVALIDATING	POH Fairy Ring	Whether to include the POH fairy ring in the path.<br>Enable this if you have built a fairy ring in your house (85 Construction or boosted)
+USE_POH_SPIRIT_TREE	usePohSpiritTree	boolean		false	ROUTE_INVALIDATING	POH Spirit Tree	Whether to include the POH spirit tree in the path.<br>Enable this if you have built a spirit tree in your house (75 Construction, 83 Farming or boosted)
+USE_TELEPORTATION_PORTALS_POH	useTeleportationPortalsPoh	boolean		false	ROUTE_INVALIDATING		
+POH_NEXUS_PORTALS	pohNexusPortals	Set	PohNexusPortal	flag:useTeleportationPortalsPoh	ROUTE_INVALIDATING	POH Portal Nexus Teleports	Select the teleports available from your POH Portal Nexus
+POH_JEWELLERY_BOX_TIER	pohJewelleryBoxTier	JewelleryBoxTier		ORNATE	ROUTE_INVALIDATING	POH Jewellery Box Tier	The tier of jewellery box built in your POH<br>(Basic: 1-9, Fancy: A-J, Ornate: K-R). Set to None to disable jewellery box.
+POH_MOUNTED_ITEMS	pohMountedItems	Set	PohMountedItem	flag:usePohMountedItems	ROUTE_INVALIDATING	POH Mounted Items	Select the mounted POH items available in your house
+USE_POH_MOUNTED_ITEMS	usePohMountedItems	boolean		true	ROUTE_INVALIDATING		
+USE_POH_OBELISK	usePohObelisk	boolean		false	ROUTE_INVALIDATING	POH Wilderness Obelisk	Whether to include the POH wilderness obelisk in the path.<br>Enable this if you have built an obelisk in your house (80 Construction or boosted)
+COST_AGILITY_SHORTCUTS	costAgilityShortcuts	int		0	ROUTE_INVALIDATING	Agility Shortcut Threshold	How many extra tiles an agility shortcut must save<br>to be preferred over walking or other transports
+COST_GRAPPLE_SHORTCUTS	costGrappleShortcuts	int		0	ROUTE_INVALIDATING	Grapple Shortcut Threshold	How many extra tiles a grapple shortcut must save<br>to be preferred over walking or other transports
+COST_BOATS	costBoats	int		0	ROUTE_INVALIDATING	Boat Threshold	How many extra tiles a small boat must save<br>to be preferred over walking or other transports
+COST_CANOES	costCanoes	int		0	ROUTE_INVALIDATING	Canoe Threshold	How many extra tiles a canoe must save<br>to be preferred over walking or other transports
+COST_CHARTER_SHIPS	costCharterShips	int		0	ROUTE_INVALIDATING	Charter Ship Threshold	How many extra tiles a charter ship must save<br>to be preferred over walking or other transports
+COST_SHIPS	costShips	int		0	ROUTE_INVALIDATING	Ship Threshold	How many extra tiles a passenger ship must save<br>to be preferred over walking or other transports
+COST_FAIRY_RINGS	costFairyRings	int		0	ROUTE_INVALIDATING	Fairy Ring Threshold	How many extra tiles a fairy ring must save<br>to be preferred over walking or other transports
+COST_GNOME_GLIDERS	costGnomeGliders	int		0	ROUTE_INVALIDATING	Gnome Glider Threshold	How many extra tiles a gnome glider must save<br>to be preferred over walking or other transports
+COST_HOT_AIR_BALLOONS	costHotAirBalloons	int		0	ROUTE_INVALIDATING	Hot Air Balloon Threshold	How many extra tiles a hot air balloon must save<br>to be preferred over walking or other transports
+COST_MAGIC_CARPETS	costMagicCarpets	int		0	ROUTE_INVALIDATING	Magic Carpets Threshold	How many extra tiles a magic carpet must save<br>to be preferred over walking or other transports
+COST_MAGIC_MUSHTREES	costMagicMushtrees	int		0	ROUTE_INVALIDATING	Magic Mushtrees Threshold	How many extra tiles a magic mushtree must save<br>to be preferred over walking or other transports
+COST_MINECARTS	costMinecarts	int		0	ROUTE_INVALIDATING	Minecart Threshold	How many extra tiles a minecart must save<br>to be preferred over walking or other transports
+COST_QUETZALS	costQuetzals	int		0	ROUTE_INVALIDATING	Quetzal Threshold	How many extra tiles a quetzal must save<br>to be preferred over walking or other transports
+COST_QUETZAL_WHISTLE	costQuetzalWhistle	int		15	ROUTE_INVALIDATING	Quetzal Whistle Threshold	How many extra tiles a quetzal whistle teleport must save<br>to be preferred over using a landing site
+COST_SPIRIT_TREES	costSpiritTrees	int		0	ROUTE_INVALIDATING	Spirit Tree Threshold	How many extra tiles a spirit tree must save<br>to be preferred over walking or other transports
+COST_NON_CONSUMABLE_TELEPORTATION_ITEMS	costNonConsumableTeleportationItems	int		0	ROUTE_INVALIDATING	Teleportation Item (Non-Consumable) Threshold	How many extra tiles a non-consumable (permanent) teleportation item<br>must save to be preferred over walking or other transports
+COST_CONSUMABLE_TELEPORTATION_ITEMS	costConsumableTeleportationItems	int		0	ROUTE_INVALIDATING	Teleportation Item (Consumable) Threshold	How many extra tiles a consumable (non-permanent) teleportation item<br>must save to be preferred over walking or other transports
+COST_TELEPORTATION_BOXES	costTeleportationBoxes	int		0	ROUTE_INVALIDATING	Teleportation Box Threshold	How many extra tiles a teleportation box must save<br>to be preferred over walking or other transports
+COST_TELEPORTATION_LEVERS	costTeleportationLevers	int		0	ROUTE_INVALIDATING	Teleportation Lever Threshold	How many extra tiles a teleportation lever must save<br>to be preferred over walking or other transports
+COST_TELEPORTATION_PORTALS	costTeleportationPortals	int		0	ROUTE_INVALIDATING	Teleportation Portal Threshold	How many extra tiles a teleportation portal (including POH<br>nexus portals) must save to be preferred over walking or<br>other transports
+COST_TELEPORTATION_SPELLS	costTeleportationSpells	int		0	ROUTE_INVALIDATING	Teleportation Spell Threshold	How many extra tiles a teleportation spell must save<br>to be preferred over walking or other transports
+COST_TELEPORTATION_SPELLS_HOME	costTeleportationSpellsHome	int		0	ROUTE_INVALIDATING	Home Teleport Spell Threshold	How many extra tiles a Home Teleport spell must save<br>to be preferred over walking or other transports
+COST_TELEPORTATION_MINIGAMES	costTeleportationMinigames	int		0	ROUTE_INVALIDATING	Teleportation To Minigame Threshold	How many extra tiles a minigame teleport must save<br>to be preferred over walking or other transports
+COST_WILDERNESS_OBELISKS	costWildernessObelisks	int		0	ROUTE_INVALIDATING	Wilderness Obelisk Threshold	How many extra tiles a wilderness obelisk must save<br>to be preferred over walking or other transports
+COST_SEASONAL_TRANSPORTS	costSeasonalTransports	int		0	ROUTE_INVALIDATING	Seasonal Transport Threshold	How many extra tiles a seasonal transport must save<br>to be preferred over walking or other transports
+COST_BANK_VISIT	costBankVisit	int		0	ROUTE_INVALIDATING	Bank Visit Threshold	How many extra tiles fetching a teleport item from your bank must save<br>to be preferred over options already at hand (0 treats banking as free)
+PREFERRED_BANK	preferredBank	PreferredBank		NONE	ROUTE_INVALIDATING	Preferred Bank	The bank to use when a route banks.<br>Another bank is only used when it saves more than the Other Bank Threshold
+COST_OTHER_BANKS	costOtherBanks	int		5	ROUTE_INVALIDATING	Other Bank Threshold	How many extra tiles a bank other than your preferred bank must save<br>to be used instead (only applies once you prefer a bank)
+DRAW_MAP	drawMap	boolean		true	DISPLAY_ONLY		
+DRAW_MINIMAP	drawMinimap	boolean		true	DISPLAY_ONLY		
+DRAW_TILES	drawTiles	boolean		true	DISPLAY_ONLY		
+DRAW_CLICK_POINTS	drawClickPoints	boolean		false	DISPLAY_ONLY		
+PATH_STYLE	pathStyle	TileStyle		TILES	DISPLAY_ONLY		
+SHOW_TELEPORT_PULSE	showTeleportPulse	boolean		false	DISPLAY_ONLY		
+COLOUR_PATH	colourPath	Color		#ff0000	DISPLAY_ONLY		
+COLOUR_PATH_CALCULATING	colourPathCalculating	Color		#0000ff	DISPLAY_ONLY		
+COLOUR_PATH_UNREACHABLE	colourPathUnreachable	Color		#c828f0	DISPLAY_ONLY		
+COLOUR_TRANSPORTS	colourTransports	Color		#8000ff00	DISPLAY_ONLY		
+COLOUR_COLLISION_MAP	colourCollisionMap	Color		#800080ff	DISPLAY_ONLY		
+COLOUR_TEXT	colourText	Color		#ffffff	DISPLAY_ONLY		
+COLOUR_TELEPORT_PULSE	colourTeleportPulse	Color		#ffaa00	DISPLAY_ONLY		
+COLOUR_BANK_PICKUP_HIGHLIGHT	colourBankPickupHighlight	Color		#00ffff	DISPLAY_ONLY		
+DRAW_TRANSPORTS	drawTransports	boolean		false	DISPLAY_ONLY		
+DRAW_COLLISION_MAP	drawCollisionMap	boolean		false	DISPLAY_ONLY		
+POST_TRANSPORTS	postTransports	boolean		false	DISPLAY_ONLY		
+UNREACHABLE_TEXT	unreachableText	String		Destination could not be reached	DISPLAY_ONLY		Text shown on the player tile when the destination cannot be reached
+BUILT_TELEPORTATION_BOXES	builtTeleportationBoxes	String			DISPLAY_ONLY		ID=X Y Z;ID=X Y Z;ID=X Y Z
+BUILT_TELEPORTATION_PORTALS_POH	builtTeleportationPortalsPoh	String			DISPLAY_ONLY		ID=X Y Z;ID=X Y Z;ID=X Y Z
+BLOCKED_TELEPORT_ITEMS	blockedTeleportItems	String			ROUTE_INVALIDATING	Blocked Teleport Items	Internal: comma-separated restricted teleport item ids and per-item threshold overrides (id or id:tiles). Managed by the Shortest Path sidebar.
+RESTRICTIONS_OWNED_ONLY	restrictionsOwnedOnly	boolean		false	DISPLAY_ONLY	Owned Filter	Only show teleports for items in your inventory, equipment or bank
+UNLOCK_BALLOON_LOG_BASKET	unlockBalloonLogBasket	boolean		false	ROUTE_INVALIDATING	Balloon Log Basket Stocked	Enable if you have stored logs in the balloon transport baskets.<br>The game does not expose the stored logs to the client,<br>so the plugin cannot detect them automatically.<br>Enabling this declares the unlock without verification
+BALLOON_LOG_BASKET_ROUTES	balloonLogBasketRoutes	Set	BalloonRoute	flag:unlockBalloonLogBasket	ROUTE_INVALIDATING	Balloon Log Basket Routes	The balloon routes whose destination basket is stocked with logs.<br>The game does not expose the stored logs to the client,<br>so the plugin cannot detect them automatically.<br>Managed by the Shortest Path sidebar; defaults to every route<br>when the legacy basket toggle is set, and to none otherwise

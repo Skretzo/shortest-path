@@ -143,6 +143,9 @@ public enum ConfigKey
 	@Getter(lombok.AccessLevel.NONE)
 	private final String flagKey;
 	private final Set<Effect> effects;
+	/** The name and tooltip the sidebar shows; empty for keys it has no row for. */
+	private final String label;
+	private final String description;
 
 	@SuppressWarnings({"unchecked", "rawtypes"})
 	ConfigKey()
@@ -187,6 +190,8 @@ public enum ConfigKey
 			effects.add(Effect.valueOf(effect));
 		}
 		this.effects = Collections.unmodifiableSet(effects);
+		label = cols[6];
+		description = cols[7];
 	}
 
 	public static ConfigKey forKey(String key)
@@ -292,7 +297,7 @@ public enum ConfigKey
 			{
 				Util.each("/config-keys.tsv", (line, cols) ->
 				{
-					if (cols.length != 6 || BY_NAME.put(cols[0], cols) != null || NAMES.put(cols[1], cols[0]) != null)
+					if (cols.length != 8 || BY_NAME.put(cols[0], cols) != null || NAMES.put(cols[1], cols[0]) != null)
 					{
 						throw new IllegalStateException("bad config-keys.tsv row: " + line);
 					}

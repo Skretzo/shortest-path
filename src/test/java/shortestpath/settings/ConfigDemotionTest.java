@@ -17,7 +17,6 @@ import org.junit.Test;
 
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Range;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
 
@@ -184,8 +183,7 @@ public class ConfigDemotionTest
 		missing.removeIf(key ->
 		{
 			ConfigKey row = ConfigKey.forKey(key);
-			return row != null && !annotatedKeys.contains(key)
-				&& ConfigItems.of(key) != null;
+			return row != null && !annotatedKeys.contains(key);
 		});
 		assertTrue("panel-owned keys missing a keyed row or metadata: " + missing,
 			missing.isEmpty());
@@ -227,10 +225,6 @@ public class ConfigDemotionTest
 			{
 				violations.add(key + " lost its @ConfigItem declaration");
 			}
-			if (ConfigItems.of(key) == null)
-			{
-				violations.add(key + " lost its config-items.tsv metadata row");
-			}
 		}
 		assertTrue("declared keyed rows with a broken leg: " + violations,
 			violations.isEmpty());
@@ -254,29 +248,16 @@ public class ConfigDemotionTest
 			{
 				continue;
 			}
-			ConfigItems.Meta meta = ConfigItems.of(item.keyName());
-			if (meta == null)
+			ConfigKey meta = ConfigKey.forKey(item.keyName());
+			if (!item.name().equals(meta.getLabel()))
 			{
-				mismatches.add(item.keyName() + " has no tsv row");
-				continue;
-			}
-			if (!item.name().equals(meta.name()))
-			{
-				mismatches.add(item.keyName() + " name: tsv='" + meta.name()
+				mismatches.add(item.keyName() + " name: tsv='" + meta.getLabel()
 					+ "' annotation='" + item.name() + "'");
 			}
-			if (!item.description().equals(meta.description()))
+			if (!item.description().equals(meta.getDescription()))
 			{
-				mismatches.add(item.keyName() + " description: tsv='" + meta.description()
+				mismatches.add(item.keyName() + " description: tsv='" + meta.getDescription()
 					+ "' annotation='" + item.description() + "'");
-			}
-			Range range = method.getAnnotation(Range.class);
-			Integer min = range == null ? null : range.min();
-			Integer max = range == null ? null : range.max();
-			if (!java.util.Objects.equals(min, meta.min()) || !java.util.Objects.equals(max, meta.max()))
-			{
-				mismatches.add(item.keyName() + " range: tsv=[" + meta.min() + "," + meta.max()
-					+ "] annotation=[" + min + "," + max + "]");
 			}
 		}
 		assertTrue("declared keyed rows with drifting metadata: " + mismatches,

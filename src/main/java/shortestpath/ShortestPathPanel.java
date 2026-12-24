@@ -50,6 +50,8 @@ public class ShortestPathPanel extends PluginPanel
 	static final int CARD_ICON_SIZE = 16;
 	static final int SPINNER_FIELD_WIDTH = 6;
 	static final int SUB_LIST_INDENT = 16;
+	/** The highest threshold every spinner row accepts. */
+	private static final int MAX_THRESHOLD = 10000;
 	/** The {@link CardLayout} name of the landing tile grid. */
 	private static final String HOME_VIEW = "home";
 	private static final int TILE_GAP = 4;
@@ -581,7 +583,7 @@ public class ShortestPathPanel extends PluginPanel
 
 		List<SearchRow> rows = new ArrayList<>();
 		String costKey = "cost" + useKey.substring("use".length());
-		if (settings.item(costKey) != null)
+		if (ConfigKey.forKey(costKey) != null)
 		{
 			rows.add(spinnerRow(costKey));
 		}
@@ -635,21 +637,13 @@ public class ShortestPathPanel extends PluginPanel
 
 	private SearchRow spinnerRow(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		// The declared range is honoured verbatim: keys like
-		// recalculateDistance/finishDistance take a negative min whose
-		// -1 sentinel means "never", so no floor is applied.
-		int min = item == null || item.min() == null ? 0 : item.min();
-		Integer max = item == null || item.max() == null || item.max() == Integer.MAX_VALUE ? null : item.max();
 		// A persisted value can land outside the model's bounds (hand-edited
-		// settings, or keys without a @Range bound the stock panel leaves
-		// unclamped) — SpinnerNumberModel throws on that, so values clamp to
+		// settings) — SpinnerNumberModel throws on that, so values clamp to
 		// the nearest bound, at construction and on every external write.
-		IntUnaryOperator clamp = value -> Math.max(min, Math.min(max == null ? Integer.MAX_VALUE : max, value));
+		IntUnaryOperator clamp = value -> Math.max(0, Math.min(MAX_THRESHOLD, value));
 		Object value = settings.configured(keyName);
 		JSpinner spinner = new JSpinner(new SpinnerNumberModel(
-			Integer.valueOf(clamp.applyAsInt(value instanceof Number ? ((Number) value).intValue() : 0)),
-			Integer.valueOf(min), max, Integer.valueOf(1)));
+			clamp.applyAsInt(value instanceof Number ? ((Number) value).intValue() : 0), 0, MAX_THRESHOLD, 1));
 		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(SPINNER_FIELD_WIDTH);
 		return configRow(keyName, spinner, (control, guard) -> control.addChangeListener(e ->
 			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getValue()))), () ->
@@ -778,14 +772,12 @@ public class ShortestPathPanel extends PluginPanel
 
 	private String configName(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		return item == null ? keyName : item.name();
+		return ConfigKey.forKey(keyName).getLabel();
 	}
 
 	private String description(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		return item == null ? "" : item.description();
+		return ConfigKey.forKey(keyName).getDescription();
 	}
 
 	@SuppressWarnings("unchecked")

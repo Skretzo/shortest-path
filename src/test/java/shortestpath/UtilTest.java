@@ -80,7 +80,7 @@ public class UtilTest
 	@Test
 	public void eachVisitsSameRowsAsHandRolledReader() throws IOException
 	{
-		String path = "/config-items.tsv";
+		String path = "/config-keys.tsv";
 
 		List<String> expectedLines = new ArrayList<>();
 		List<String[]> expectedCols = new ArrayList<>();
@@ -159,7 +159,7 @@ public class UtilTest
 	{
 		IllegalStateException boom = new IllegalStateException("boom");
 		IllegalStateException thrown = Assert.assertThrows(IllegalStateException.class,
-			() -> Util.each("/config-items.tsv", (line, cols) ->
+			() -> Util.each("/config-keys.tsv", (line, cols) ->
 			{
 				throw boom;
 			}));
