@@ -3,6 +3,7 @@ package shortestpath.scheduler;
 import java.util.*;
 import javax.inject.*;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
 import shortestpath.settings.*;
@@ -20,6 +21,7 @@ import shortestpath.poh.PohService;
  * game-state transition memory that moved with the login gate and the open
  * item panels, whose item re-plans it queues for the next tick.
  */
+@Slf4j
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class RefreshCoordinator
@@ -104,6 +106,10 @@ public class RefreshCoordinator
 		if (scheduler.isStartPointSet() || !scheduler.routeStillFits(playerLocation))
 		{
 			replan("sailing varbit", playerLocation);
+		}
+		else
+		{
+			log.debug("Sailing change keeps the route");
 		}
 	}
 
