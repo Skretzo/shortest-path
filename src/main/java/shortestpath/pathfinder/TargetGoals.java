@@ -8,23 +8,13 @@ import shortestpath.WorldPointUtil;
  * Resolves the requested targets into the tiles a search should terminate on.
  * A walkable target terminates on itself; a blocked target can never produce
  * walk-in edges, so it expands to the nearest fallback tiles within the
- * configured unreachable distance — every walkable tile in the square, or only
- * the tiles on the target's enclosed (interior) side when
- * collisionAwareBlockedTargets is on (issue #640). That is
- * {@link #collisionRule}; a search can resolve its targets with another
- * {@link GoalRule}, which can use the ring and wall helpers here.
+ * configured unreachable distance: every walkable tile in the square. That is
+ * {@link #collisionRule}. With collisionAwareBlockedTargets on, the search uses
+ * {@link ReachableGoalRule} instead, which keeps to the tiles on the target's
+ * side of a wall (issue #640) with the ring and wall helpers here.
  */
 public final class TargetGoals
 {
-	// How many walking steps the enclosure check around a blocked target
-	// takes. Must stay short: within a couple of steps a wall still separates
-	// the two sides, while further out both sides connect around wall ends.
-
-	// How far out from a blocked target to score walkable candidates. Tiles
-	// in the innermost ring holding a sufficiently enclosed candidate become
-	// goals, so this bounds the enclosure scan; deeper rings only contribute
-	// transport destinations.
-
 	// Upper bound for the blocked-target expansion scan. The unreachable distance
 	// config allows values up to 20000; scanning a (2r+1)^2 square per blocked
 	// target must stay cheap since it runs per request.
@@ -33,11 +23,6 @@ public final class TargetGoals
 	private final Map<Integer, Set<Integer>> fallbacks = new HashMap<>();
 	private final Set<Integer> viableTargets = new HashSet<>();
 	private final Set<Integer> blockedTargets = new HashSet<>();
-
-	/**
-	 * The termination set: the requested targets plus, for each blocked target,
-	 * the fallback tiles it resolved to.
-	 */
 
 	/**
 	 * Whether any requested target could possibly terminate a search: non-blocked,
@@ -125,13 +110,9 @@ public final class TargetGoals
 			// nearest fallback tiles within the configured unreachable distance
 			// instead: walkable tiles, and blocked tiles that a transport can land
 			// on (a teleport that lands adjacent to the target still gets close
-			// enough). Both modes scan expanding rings and keep only the innermost
-			// ring that yields goals, so the path ends on the tiles closest to the
-			// target rather than whichever radius tile is cheapest for the player.
-			// When collisionAwareBlockedTargets is on, walkable fallback goals are
-			// limited to the target's open side, so the path cannot "reach the
-			// target" from the wrong side of a wall. Transport destinations stay
-			// goals in both modes.
+			// enough). Scans expanding rings and keeps only the innermost ring that
+			// yields goals, so the path ends on the tiles closest to the target
+			// rather than whichever radius tile is cheapest for the player.
 			@Override
 			public Set<Integer> fallbackTiles(int target)
 			{

@@ -137,13 +137,6 @@ public class PathfinderConfig implements RequirementHooks
 	 */
 	private Requirements requirements;
 	/**
-	 * The seam the gate chain reads the protected override hooks through.
-	 * {@link ConfigHooks} delegates to {@link #getQuestState},
-	 * {@link #varbitChecks} and {@link #varPlayerChecks} so subclass overrides
-	 * stay live for transport and bank-destination verdicts alike.
-	 */
-
-	/**
 	 * Reference that points to either allDestinations or filteredDestinations
 	 */
 	private volatile Map<String, Set<Integer>> destinations;
@@ -179,7 +172,6 @@ public class PathfinderConfig implements RequirementHooks
 	 * {@link shortestpath.requirement.Requirements} while the overrides feed
 	 * {@link #getAdditionalTransportCost}.
 	 */
-
 	private volatile Map<Integer, Integer> itemThresholdOverrides = Map.of();
 
 	private volatile int costConsumableTeleportationItems;
@@ -293,11 +285,9 @@ public class PathfinderConfig implements RequirementHooks
 		return includeBankPath;
 	}
 
-	/** Snapshot the already-evaluated account/config state for the A* graph. */
-
 	/**
-	 * As {@link #prepareAStarRoutingAccount(boolean)}; {@code targetsNeedBank} lets the route visit
-	 * a bank even when {@code includeBankPath} is off, for a target whose items are in the bank.
+	 * Snapshots the already-evaluated account and config state for the A* graph.
+	 * {@code targetsNeedBank} lets the route visit a bank even when {@code includeBankPath} is off, for a target whose items are in the bank.
 	 * The banked layer's transports still follow the settings, so that alone unlocks no teleports.
 	 * A bank within the Other Bank Threshold of {@code start} counts as preferred, so a route that
 	 * starts beside a bank never leaves it for a preferred one further away.
@@ -439,8 +429,6 @@ public class PathfinderConfig implements RequirementHooks
 		leagueModeState.refresh(playerStateSource);
 
 		refreshTransportTypes();
-		// POH-specific settings
-
 		currencyThreshold = settings.num(ConfigKey.CURRENCY_THRESHOLD);
 		boatRecoveryThreshold = Math.max(0, settings.num(ConfigKey.BOAT_RECOVERY_THRESHOLD));
 		// Banked teleport items are only usable from the bankVisited path state, so a
@@ -573,9 +561,7 @@ public class PathfinderConfig implements RequirementHooks
 		return kept;
 	}
 
-	/**
-	 * Returns the user-configured additional cost for a given transport
-	 */
+	/** The destinations outside the wilderness, by type. */
 	static Map<String, Set<Integer>> filterDestinations(Map<String, Set<Integer>> allDestinations)
 	{
 		Map<String, Set<Integer>> filtered = new HashMap<>();
@@ -591,6 +577,9 @@ public class PathfinderConfig implements RequirementHooks
 		return filtered;
 	}
 
+	/**
+	 * Returns the user-configured additional cost for a given transport
+	 */
 	public int getAdditionalTransportCost(Transport transport)
 	{
 		// A pinned per-item threshold is the whole additional cost for a

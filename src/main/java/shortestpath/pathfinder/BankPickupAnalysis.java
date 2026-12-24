@@ -73,9 +73,7 @@ public class BankPickupAnalysis
 				edgeAlternatives.removeIf(t -> t.getDestination() != nextPoint);
 			}
 
-			// If at least one alternative requires no items, nothing to pick up for this edge.
-
-			// If any alternative is fully satisfied by the player already, no pickup needed.
+			// Nothing to pick up when an alternative needs no items or the player already has them.
 			if (edgeAlternatives.stream().anyMatch(t -> t.getItemRequirements() == null
 				|| t.getItemRequirements().size() == 0 || eligibility.satisfiedByPlayer(t)))
 			{

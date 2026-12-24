@@ -37,14 +37,6 @@ import shortestpath.widgets.GameWidgets;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class SpiritTreeService
 {
-	/**
-	 * The persisted config group — mirrors the {@code @ConfigGroup} value on
-	 * {@link shortestpath.ShortestPathConfig}. Kept as a literal so this leaf
-	 * package neither reads annotations reflectively nor references the plugin
-	 * class; a divergence would surface as every persisted read/write missing
-	 * its namespace.
-	 */
-
 	private static final String CONFIG_KEY_PREFIX = "spiritTree.";
 
 	private static final String KEY_COLOUR = "<col=735a28>";

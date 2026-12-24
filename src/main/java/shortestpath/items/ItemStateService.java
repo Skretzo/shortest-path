@@ -111,8 +111,7 @@ public class ItemStateService
 	/**
 	 * Hands an admitted fact to the refresh coordinator. Detached
 	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
+	 * no-ops there.
 	 */
 	private void declare(ItemChange change)
 	{
@@ -245,12 +244,6 @@ public class ItemStateService
 				Settings.CONFIG_GROUP, LAST_SEEN_BANK_KEY, value);
 		}
 	}
-
-	/**
-	 * The item-state epoch: bumped by every admitted container/varbit change,
-	 * by {@link #noteBankContainer}, and by {@link #reset}. Readers that cache
-	 * a projection over this state must recompute when it moves.
-	 */
 
 	/**
 	 * Clears the session-scoped state — the live bank reference. The service

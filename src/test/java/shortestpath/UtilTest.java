@@ -1,17 +1,13 @@
 package shortestpath;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Random;
-import javax.annotation.Nonnull;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -20,60 +16,6 @@ import org.junit.Test;
  */
 public class UtilTest
 {
-
-	// --- readAllBytes -----------------------------------------------------
-
-	@Test
-	public void readAllBytesEmptyStream() throws IOException
-	{
-		byte[] data = new ByteArrayInputStream(new byte[0]).readAllBytes();
-		Assert.assertNotNull(data);
-		Assert.assertEquals(0, data.length);
-	}
-
-	@Test
-	public void readAllBytesSmall() throws IOException
-	{
-		byte[] expected = {1, 2, 3, 4, 5};
-		byte[] data = new ByteArrayInputStream(expected).readAllBytes();
-		Assert.assertArrayEquals(expected, data);
-	}
-
-	@Test
-	public void readAllBytesLargerThanBuffer() throws IOException
-	{
-		// Create data larger than the internal 1024 byte buffer to exercise loop logic
-		byte[] expected = new byte[4096];
-		for (int i = 0; i < expected.length; i++)
-		{
-			expected[i] = (byte) (i * 31); // deterministic pattern
-		}
-		byte[] data = new ByteArrayInputStream(expected).readAllBytes();
-		Assert.assertArrayEquals(expected, data);
-	}
-
-	@Test(expected = IOException.class)
-	public void readAllBytesPropagatesIOException() throws IOException
-	{
-		// InputStream that throws after first read
-		InputStream failing = new FilterInputStream(new ByteArrayInputStream(new byte[]{1, 2, 3}))
-		{
-			private boolean first = true;
-
-			@Override
-			public int read(@Nonnull byte[] b, int off, int len) throws IOException
-			{
-				if (first)
-				{
-					first = false;
-					return super.read(b, off, len);
-				}
-				throw new IOException("boom");
-			}
-		};
-		// Should throw on second read attempt
-		failing.readAllBytes();
-	}
 
 	// --- each -------------------------------------------------------------
 
@@ -146,7 +88,7 @@ public class UtilTest
 	}
 
 	@Test
-	public void eachMissingResourceThrowsNpe()
+	public void eachNamesTheMissingResource()
 	{
 		Assert.assertThrows(IllegalStateException.class,
 			() -> Util.each("/no-such-resource.tsv", (line, cols) ->

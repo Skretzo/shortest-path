@@ -163,33 +163,30 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void heavyCollisionsGrowBucketWithoutRehash()
+	public void keysWithTheSameSlotAreAllFound()
 	{
-		// With loadFactor=1.0 and initial size < MINIMUM_SIZE, maxSize becomes 8 and
-		// capacity is 8.
-		// We'll place 6 entries into the SAME bucket so the internal bucket needs to
-		// grow beyond DEFAULT_BUCKET_SIZE (4)
+		// Five keys that all hash to one of the eight slots; a sixth would grow the map
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(1);
 		int mask = 8 - 1; // maxSize for initial map (given MINIMUM_SIZE=8)
 
-		int targetBucket = 0; // any bucket works; pick 0
+		int targetSlot = 0; // any slot works; pick 0
 		List<Integer> collidingKeys = new ArrayList<>();
-		for (int k = 0; collidingKeys.size() < 6 && k < 100_000; k++)
+		for (int k = 0; collidingKeys.size() < 5 && k < 100_000; k++)
 		{
-			int bucket = (testHash(k) & 0x7FFFFFFF) & mask;
-			if (bucket == targetBucket)
+			int slot = (testHash(k) & 0x7FFFFFFF) & mask;
+			if (slot == targetSlot)
 			{
 				collidingKeys.add(k);
 			}
 		}
-		assertEquals(6, collidingKeys.size());
+		assertEquals(5, collidingKeys.size());
 
 		int i = 0;
 		for (int key : collidingKeys)
 		{
 			assertNull(map.put(key, "v" + (i++)));
 		}
-		assertEquals(6, map.size());
+		assertEquals(5, map.size());
 		for (int idx = 0; idx < collidingKeys.size(); idx++)
 		{
 			int key = collidingKeys.get(idx);
@@ -244,10 +241,9 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void zeroLoadFactorCreatesMinimumCapacity()
+	public void smallMapIsUsable()
 	{
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(4);
-		// With loadFactor 0.0, capacity should be 0, but map should still be usable
 		assertNull(map.put(1, "test"));
 		assertEquals("test", map.get(1));
 		assertEquals(1, map.size());
@@ -298,7 +294,7 @@ public class PrimitiveIntHashMapTests
 	@Test
 	public void extremeCollisionScenario()
 	{
-		// Force many collisions by using a small initial size and load factor 1.0
+		// Many entries in a map that starts small
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(2);
 
 		// Add many items that will definitely cause collisions and bucket growth
@@ -418,10 +414,9 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void zeroLoadFactorStress()
+	public void growsPastItsInitialCapacity()
 	{
 		PrimitiveIntHashMap<Integer> map = new PrimitiveIntHashMap<>(8);
-		// Keep this small to avoid exponential rehash growth with loadFactor=0.0
 		for (int i = 0; i < 16; i++)
 		{
 			map.put(i, i);

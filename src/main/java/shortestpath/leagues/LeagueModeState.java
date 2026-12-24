@@ -10,12 +10,12 @@ import shortestpath.requirement.PlayerStateSource;
  * any config-driven recompute).
  *
  * <p>
- * The Pathfinder asks two questions of this object on the hot path:
+ * The pathfinder asks two questions of its {@link #snapshot()} on the hot path:
  * </p>
  * <ul>
- *   <li>{@link #isSeasonal()} — is the player currently on a Leagues world?
+ *   <li>{@link LeagueModeSnapshot#isSeasonal()} — is the player currently on a Leagues world?
  *       When false, all league-specific filtering is bypassed.</li>
- *   <li>{@link #isUnlocked(LeagueRegion)} — has the player unlocked the
+ *   <li>{@link LeagueModeSnapshot#isUnlocked(LeagueRegion)} — has the player unlocked the
  *       supplied region? Always-unlocked regions
  *       ({@link LeagueRegion#isAlwaysUnlocked()}) return {@code true}
  *       regardless of seasonal status; always-blocked regions
@@ -26,8 +26,7 @@ import shortestpath.requirement.PlayerStateSource;
  * <p>
  * The unlock set is rebuilt from the {@code LEAGUE_AREA_SELECTION_*} varbit
  * slots ({@link #AREA_SELECTION_VARBITS}). Each slot stores a numeric area
- * id matching the wiki's enumeration (mapping defined in
- * {@link #AREA_VARBIT_TO_REGION}):
+ * id matching the wiki's enumeration, held by {@link LeagueRegion}:
  * </p>
  * <ul>
  *   <li>Slot 0 ({@code 10662}) — pre-set to Varlamore on a seasonal world.</li>
@@ -71,12 +70,6 @@ public class LeagueModeState
 	 * Re-reads the world type and the area-unlock varbits through the player
 	 * state source. Called from {@code PathfinderConfig.refresh()} which
 	 * already runs on world change, login, and config edits.
-	 *
-	 * <p>
-	 * On a {@code null} source this resets to a non-seasonal state with no
-	 * extra unlocks; this is the safe default because non-seasonal logic
-	 * mirrors normal pathfinding.
-	 * </p>
 	 */
 	public void refresh(PlayerStateSource source)
 	{

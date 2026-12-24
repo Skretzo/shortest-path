@@ -84,8 +84,6 @@ public class RequirementsTest
 	private static LeagueModeState seasonal(LeagueRegion... unlocked)
 	{
 		LeagueModeState state = new LeagueModeState();
-		// setForTest translates null to an empty EnumSet; Set.of() is empty
-		// here, which EnumSet.copyOf rejects.
 		state.setForTest(true, Set.of(unlocked));
 		return state;
 	}

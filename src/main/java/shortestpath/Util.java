@@ -19,15 +19,14 @@ public class Util
 	 * resolved from an absolute classpath path ({@code "/name.tsv"}) anchored
 	 * on {@code Util.class} — identical to each caller's own
 	 * {@code *.class.getResourceAsStream} lookup for {@code /}-prefixed
-	 * paths. A missing resource throws {@link NullPointerException}; an I/O
-	 * failure propagates to the caller so each call site keeps its own error
-	 * posture.
+	 * paths.
 	 *
 	 * @param path the absolute classpath path of the resource to read.
 	 * @param row  consumer invoked once per visited row with the line and its
 	 *             columns.
-	 * @throws IllegalArgumentException if {@code path} is not absolute.
-	 * @throws IOException if an I/O error occurs while reading.
+	 * @throws IllegalStateException if the resource is missing or unreadable, or
+	 *                               {@code row} throws; names {@code path} and
+	 *                               carries the cause.
 	 */
 	public static void each(String path, BiConsumer<String, String[]> row)
 	{
@@ -45,13 +44,12 @@ public class Util
 	/**
 	 * Reads an entire bundled resource into a UTF-8 {@link String}. Absolute
 	 * classpath paths only; a missing resource throws
-	 * {@link NullPointerException} and an I/O failure propagates to the
-	 * caller.
+	 * {@link NullPointerException}.
 	 *
 	 * @param path the absolute classpath path of the resource to read.
 	 * @return the resource contents decoded as UTF-8.
 	 * @throws IllegalArgumentException if {@code path} is not absolute.
-	 * @throws IOException if an I/O error occurs while reading.
+	 * @throws UncheckedIOException if an I/O error occurs while reading.
 	 */
 	public static String resourceString(String path)
 	{
