@@ -548,10 +548,10 @@ public final class ResourceLoader
 	}
 
 	/**
-	 * Deduplicates the requirement objects shared across the loaded transports, so identical
-	 * {@code TransportItems}/{@code VarRequirement} requirements point at one shared instance
-	 * instead of a per-transport copy (issue #491). The interning pools are local and discarded
-	 * once loading finishes.
+	 * Deduplicates the values shared across the loaded transports, so equal item requirements, var
+	 * requirement sets, quest sets and display strings point at one shared instance instead of a
+	 * per-transport copy (issue #491). Different sets don't share the var requirements they have in
+	 * common. The pool is local and discarded once loading finishes.
 	 */
 	private static void internRequirements(Map<Integer, Set<Transport>> transports)
 	{
