@@ -50,14 +50,9 @@ public class CollisionMap
 		return collisionData.getRegionPlaneCounts(regionIndex);
 	}
 
-	private boolean get(int x, int y, int z, int flag)
-	{
-		return collisionData.get(x, y, z, flag);
-	}
-
 	public boolean n(int x, int y, int z)
 	{
-		return get(x, y, z, SplitFlagMap.FLAG_NORTH);
+		return collisionData.get(x, y, z, SplitFlagMap.FLAG_NORTH);
 	}
 
 	public boolean s(int x, int y, int z)
@@ -67,7 +62,7 @@ public class CollisionMap
 
 	public boolean e(int x, int y, int z)
 	{
-		return get(x, y, z, SplitFlagMap.FLAG_EAST);
+		return collisionData.get(x, y, z, SplitFlagMap.FLAG_EAST);
 	}
 
 	public boolean w(int x, int y, int z)
@@ -81,12 +76,12 @@ public class CollisionMap
 	// object's footprint or a tile-level floor/seal block.
 	public boolean wallN(int x, int y, int z)
 	{
-		return get(x, y, z, SplitFlagMap.FLAG_WALL_NORTH);
+		return collisionData.get(x, y, z, SplitFlagMap.FLAG_WALL_NORTH);
 	}
 
 	public boolean wallE(int x, int y, int z)
 	{
-		return get(x, y, z, SplitFlagMap.FLAG_WALL_EAST);
+		return collisionData.get(x, y, z, SplitFlagMap.FLAG_WALL_EAST);
 	}
 
 	private boolean ne(int x, int y, int z)
@@ -148,8 +143,8 @@ public class CollisionMap
 		final int z = WorldPointUtil.unpackWorldPlane(packedPoint);
 		if (!isBlocked(x, y, z))
 		{
-			final int mask = Byte.toUnsignedInt(ordinaryWalkingMask(packedPoint));
-			final int[] result = new int[Integer.bitCount(mask)];
+			final int mask = ordinaryWalkingMask(packedPoint);
+			final int[] result = new int[Integer.bitCount(mask & 0xFF)];
 			int index = 0;
 			for (int bit = 0; bit < 8; bit++)
 			{
@@ -169,21 +164,16 @@ public class CollisionMap
 		{
 			for (int dy = -1; dy <= 1; dy++)
 			{
-				if (dx == 0 && dy == 0 || !isWalkable(x + dx, y + dy, z))
+				if (dx == 0 && dy == 0 || isBlocked(x + dx, y + dy, z))
 				{
 					continue;
 				}
-				if (dx == 0 || dy == 0 || (isWalkable(x + dx, y, z) && isWalkable(x, y + dy, z)))
+				if (dx == 0 || dy == 0 || (!isBlocked(x + dx, y, z) && !isBlocked(x, y + dy, z)))
 				{
 					result[count++] = WorldPointUtil.packWorldPoint(x + dx, y + dy, z);
 				}
 			}
 		}
 		return java.util.Arrays.copyOf(result, count);
-	}
-
-	private boolean isWalkable(int x, int y, int z)
-	{
-		return n(x, y, z) || s(x, y, z) || e(x, y, z) || w(x, y, z);
 	}
 }

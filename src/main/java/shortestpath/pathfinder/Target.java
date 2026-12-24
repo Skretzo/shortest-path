@@ -1,6 +1,6 @@
 package shortestpath.pathfinder;
 
-import java.util.List;
+import java.util.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.model.TransportItems;
 import lombok.*;
@@ -29,18 +29,12 @@ public final class Target
 	/** A target at {@code point} that the player must reach holding {@code requiredItems}. */
 	public static Target requiring(int point, TransportItems requiredItems)
 	{
-		if (requiredItems == null)
-		{
-			throw new NullPointerException("requiredItems");
-		}
-		return new Target(point, requiredItems);
+		return new Target(point, Objects.requireNonNull(requiredItems));
 	}
 
 	/** The packed tile. */
 
-
 	/** Every item group the player must hold on arrival; {@link #NO_ITEMS} when none. */
-
 
 	public boolean hasRequiredItems()
 	{

@@ -42,11 +42,6 @@ public class SplitFlagMap
 	// The zip's other entries, the layers, by name: each in a directory, such as sea/40_47
 	private final Map<String, byte[]> layers;
 
-	public SplitFlagMap(Map<Integer, byte[]> compressedRegions)
-	{
-		this(compressedRegions, Map.of());
-	}
-
 	public SplitFlagMap(Map<Integer, byte[]> compressedRegions, Map<String, byte[]> layers)
 	{
 		this.layers = Map.copyOf(layers);
@@ -62,8 +57,7 @@ public class SplitFlagMap
 		int totalWords = 0;
 		for (Map.Entry<Integer, byte[]> entry : compressedRegions.entrySet())
 		{
-			final int pos = entry.getKey();
-			final int index = getIndex(unpackX(pos), unpackY(pos));
+			final int index = getIndex(unpackX(entry.getKey()), unpackY(entry.getKey()));
 			final BitSet bits = BitSet.valueOf(entry.getValue());
 			// Same plane-count derivation the old FlagMap used.
 			final int planeCount = (bits.size() + BITS_PER_PLANE - 1) / BITS_PER_PLANE;
@@ -232,7 +226,7 @@ public class SplitFlagMap
 
 	private int getIndex(int regionX, int regionY)
 	{
-		return (regionX - regionExtents.getMinX()) + (regionY - regionExtents.getMinY()) * widthInclusive;
+		return regionX - regionExtents.minX + (regionY - regionExtents.minY) * widthInclusive;
 	}
 
 	@RequiredArgsConstructor
@@ -260,8 +254,8 @@ public class SplitFlagMap
 		/** The index of region (regionX, regionY) among them, a row at a time from the south-west, or -1 outside. */
 		public int index(int regionX, int regionY)
 		{
-			int x = regionX - minX, y = regionY - minY;
-			return x < 0 || y < 0 || x > getWidth() || y > getHeight() ? -1 : x + y * (getWidth() + 1);
+			return regionX < minX || regionY < minY || regionX > maxX || regionY > maxY ? -1
+				: regionX - minX + (regionY - minY) * (getWidth() + 1);
 		}
 	}
 }
