@@ -340,8 +340,7 @@ public class SpiritTreeService
 	/**
 	 * Per-tick driver: notes the player's region, samples the in-region
 	 * patch varbit once the region has settled, flushes persistence, and
-	 * declares a route-invalidating fact to the coordinator when the
-	 * resolved set changed.
+	 * tells the coordinator when the resolved set changed.
 	 */
 	public void onGameTick()
 	{
@@ -390,9 +389,8 @@ public class SpiritTreeService
 
 	/**
 	 * Scrapes a freshly opened spirit tree travel menu and applies the
-	 * listed/available snapshot. Declares a route-invalidating fact to the
-	 * coordinator when the resolved set changed; unrelated menus and
-	 * unchanged parses declare nothing.
+	 * listed/available snapshot. Tells the coordinator when the resolved set
+	 * changed; unrelated menus and unchanged parses declare nothing.
 	 */
 	public void onMenuOpened(boolean useNewMenu)
 	{
@@ -474,9 +472,8 @@ public class SpiritTreeService
 
 	/**
 	 * Reloads the persisted observations for the active profile. A profile
-	 * reload always re-resolves state, so the declared fact is
-	 * unconditional, matching the unconditional restart the shell used to
-	 * apply.
+	 * reload always re-resolves state, so the coordinator is told
+	 * unconditionally.
 	 */
 	public void loadFromProfile()
 	{
@@ -502,8 +499,6 @@ public class SpiritTreeService
 		}
 		observedValues = Map.copyOf(observed);
 		lastPersistedValues = Map.copyOf(persisted);
-		// A profile reload always re-resolves state — the declared fact is
-		// unconditional, matching the shell's unconditional restart today.
 		publish(getTravelableTreesOrNull());
 		declareChanged("profile change");
 	}

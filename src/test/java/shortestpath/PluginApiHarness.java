@@ -141,8 +141,8 @@ final class PluginApiHarness implements AutoCloseable
 		// The harness builds the plugin without DI, so the scheduler, the refresh
 		// coordinator and the attach-time bindings are seeded the same way the
 		// shell's startUp wires them. The world map point manager moved into the
-		// scheduler with the marker machinery, and the item-state service declares
-		// its change facts straight to the coordinator.
+		// scheduler with the marker machinery, and the item-state service tells the
+		// coordinator about changes itself.
 		scheduler = new shortestpath.scheduler.PathScheduler(client, clientThread, settingsService,
 			mock(WorldMapPointManager.class), new shortestpath.scheduler.DebugState());
 		shortestpath.scheduler.RefreshCoordinator coordinator =

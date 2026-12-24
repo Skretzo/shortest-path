@@ -226,21 +226,17 @@ public class PohService
 	private String lastSaved = "";
 	private boolean dirty;
 
-	/**
-	 * Detached-coordinator seam for tests that exercise persistence without
-	 * asserting declares — the declare no-ops on the missing coordinator.
-	 */
+	/** For tests that exercise persistence without the nexus dialog. */
 	PohService(ConfigManager configManager)
 	{
 		this(configManager, null);
 	}
 
 	/**
-	 * Reads the current keybind map from the open Portal Nexus dialog and
-	 * declares the resulting fact to the coordinator. Returns whether at
-	 * least one mapping was found — the dialog-retry predicate consumes the
-	 * signal as "something parsed", so an identical re-read still answers
-	 * {@code true} even when its fact carries no effects.
+	 * Reads the current keybind map from the open Portal Nexus dialog.
+	 * Returns whether at least one mapping was found — the dialog-retry
+	 * predicate consumes the signal as "something parsed", so an identical
+	 * re-read still answers {@code true}.
 	 */
 	public boolean refreshFromDialog()
 	{
@@ -307,8 +303,7 @@ public class PohService
 	}
 
 	/**
-	 * Records one teleport menu line as it is created by the client and
-	 * declares the learned-keybind fact to the coordinator. Only an
+	 * Records one teleport menu line as it is created by the client. Only an
 	 * explicit "key : name" prefix in the line text produces a mapping; a
 	 * line without a prefix carries no keybind information and is ignored.
 	 */

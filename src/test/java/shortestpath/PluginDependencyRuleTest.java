@@ -232,11 +232,11 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("presentation -> items",
 			"PathAnnotator reads bank-open state through the injected ItemStateService");
 		LEAF_EDGES.put("presentation -> pathfinder",
-			"PathAnnotator walks edges via PathStep/PathfinderConfig/TransportAvailability; BankPickupRequirements formats the pathfinder-owned BankPickupAnalysis");
+			"PathAnnotator walks edges via PathStep/PathfinderConfig/TransportAvailability and formats the pathfinder-owned BankPickupAnalysis");
 		LEAF_EDGES.put("presentation -> poh",
 			"PathAnnotator reads PohService for POH exit info and inside-POH display policy");
 		LEAF_EDGES.put("presentation -> requirement",
-			"PathAnnotator reads TransportEligibility; BankPickupRequirements keeps its TransportItems read");
+			"RoutePlanner reads TransportEligibility and TransportItems; PathAnnotator names missing ItemRequirements");
 		LEAF_EDGES.put("presentation -> transport",
 			"PathAnnotator reads Transport/TransportType for display formatting and eligibility");
 

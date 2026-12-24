@@ -34,8 +34,8 @@ public final class SailingTestServices
 	}
 
 	/**
-	 * For asserting change declares: the returned instance hands minted facts
-	 * to the given (typically mocked) {@link RefreshCoordinator}.
+	 * For asserting change declares: the returned instance reports to the
+	 * given (typically mocked) {@link RefreshCoordinator}.
 	 */
 	public static SailingService forTesting(RefreshCoordinator coordinator)
 	{
@@ -44,7 +44,7 @@ public final class SailingTestServices
 
 	/**
 	 * For callers that need both sides wired: entity capture through the
-	 * handed client and fact declares to the handed {@link RefreshCoordinator}.
+	 * handed client and change declares to the handed {@link RefreshCoordinator}.
 	 */
 	public static SailingService forTesting(Client client, RefreshCoordinator coordinator)
 	{

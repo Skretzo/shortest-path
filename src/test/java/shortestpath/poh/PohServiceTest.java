@@ -16,7 +16,6 @@ import org.junit.Before;
 import org.junit.Test;
 
 import shortestpath.WorldPointUtil;
-import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.widgets.GameWidgets;
@@ -26,12 +25,10 @@ public class PohServiceTest
 	private static final int LANDING = WorldPointUtil.packWorldPoint(1858, 7051, 0);
 
 	private PohService service;
-	private RefreshCoordinator coordinator;
 
 	@Before
 	public void setUp()
 	{
-		coordinator = mock(RefreshCoordinator.class);
 		service = PohTestServices.forTesting();
 	}
 
@@ -242,8 +239,7 @@ public class PohServiceTest
 	@Test
 	public void testRefreshFromDialogReturnsWhetherItParsed()
 	{
-		// The dialog-retry predicate consumes the boolean as "something
-		// parsed", matching the old non-null fact condition.
+		// The dialog-retry predicate consumes the boolean as "something parsed".
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.TelenexusTeleport.TEXT1, List.of("Y: Lassar")));
 		PohService dialog = new PohService(null, widgets);
@@ -285,9 +281,8 @@ public class PohServiceTest
 	@Test
 	public void testRefreshFromDialogStaysTrueOnAnIdenticalReRead()
 	{
-		// An unchanged re-read still produces a fact — its effect set is
-		// empty, so the coordinator's own guard decides nothing runs — but
-		// the boolean must stay true or the retry loop would spin forever.
+		// The boolean must stay true for an unchanged re-read, or the retry
+		// loop would keep reading until its attempt cap.
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.TelenexusTeleport.TEXT1, List.of("Y: Lassar")));
 		PohService dialog = new PohService(null, widgets);

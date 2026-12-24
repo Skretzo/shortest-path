@@ -309,7 +309,7 @@ public class ShortestPathPlugin extends Plugin
 		pohService.loadFromProfile();
 		// The new profile may carry different persisted trees, so an in-flight
 		// path computed against the old account's set must be redone — the
-		// load declares that route-invalidating effect unconditionally.
+		// load restarts it unconditionally.
 		spiritTrees.loadFromProfile();
 		// The last-seen bank snapshot is scoped per account — the new
 		// profile's record replaces the previous account's.
@@ -393,8 +393,8 @@ public class ShortestPathPlugin extends Plugin
 		// Rune pouch contents and the Lumbridge Elite diary feed the eligibility
 		// snapshot but change without firing a container event.
 		itemState.onVarbitChanged(event.getVarbitId());
-		// The boat varbits feed the sailing snapshot and may declare a
-		// route-invalidating change through the service.
+		// The boat varbits feed the sailing snapshot, and a change to it may
+		// restart the route through the service.
 		sailing.onVarbitChanged(event.getVarbitId());
 		// The spellbook gates which teleport spells the route may cast, and the
 		// penguin suit gates the avalanche and the boat on the Iceberg.

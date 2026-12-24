@@ -27,16 +27,13 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.LogCapture;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 
 /**
  * Pins the item-state producer seam contract: which game inputs the service
- * admits, which {@link ItemChange} fact each admitted input declares to the
- * coordinator, and the ownership rules for the live open-bank reference. The
- * coordinator relies on a declared fact meaning "a tracked input changed" and
- * on the declared {@link Effect}s to decide follow-up actions, so silent
- * inputs and declares the old return-null paths guarded are the failure
- * modes these tests guard against. The adversarial half of this file covers
+ * reports to the coordinator, and the ownership rules for the live open-bank
+ * reference. The coordinator relies on a report meaning "a tracked input
+ * changed", so a tracked input that stays silent and a report for any other
+ * input are the failures to catch. The adversarial half of this file covers
  * the collection boundary (null/empty containers, non-positive quantities,
  * banked-pouch selection, bank-path pooling) and the bank-pickup cache's
  * (path identity, index, dirty) contract.

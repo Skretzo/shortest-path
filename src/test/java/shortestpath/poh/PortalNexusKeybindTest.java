@@ -16,17 +16,13 @@ import net.runelite.client.config.ConfigManager;
 import org.junit.Before;
 import org.junit.Test;
 
-import shortestpath.scheduler.RefreshCoordinator;
-
 public class PortalNexusKeybindTest
 {
 	private PohService keybinds;
-	private RefreshCoordinator coordinator;
 
 	@Before
 	public void setUp()
 	{
-		coordinator = mock(RefreshCoordinator.class);
 		keybinds = PohTestServices.forTesting();
 	}
 
@@ -319,8 +315,7 @@ public class PortalNexusKeybindTest
 	public void testBareDialogLineProducesNoKey()
 	{
 		// A plugin rewriting the menu can strip the key prefix entirely; a
-		// bare destination name must not be assigned a positional key — and
-		// declares nothing to the coordinator.
+		// bare destination name must not be assigned a positional key.
 		keybinds.putFromDialogLine("<col=ffffff>Harmony Island");
 		keybinds.putFromDialogLine("Lassar");
 		keybinds.putFromDialogLine(":  Waterbirth Island");

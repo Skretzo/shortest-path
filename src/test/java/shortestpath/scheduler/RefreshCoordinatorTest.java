@@ -34,10 +34,9 @@ import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Settings;
 
 /**
- * Pins the coordinator's channel contract: every declared fact maps to the
- * scheduler verbs the shell used to apply, null facts and missing searches
- * admit nothing, and the restart reasons keep the literals the debug panel's
- * restart log is read against. The {@link PathScheduler} is a Mockito mock —
+ * Pins the coordinator's channel contract: every reported change maps to its
+ * scheduler verbs, a missing search admits nothing, and the restart reasons
+ * keep the literals the debug panel's restart log is read against. The {@link PathScheduler} is a Mockito mock —
  * the class stays non-final for exactly this — so the assertions are on the
  * verb surface, not on search behavior.
  */
@@ -211,7 +210,7 @@ public class RefreshCoordinatorTest
 	}
 
 	// ---------------------------------------------------------------
-	// Null facts and the benign-early guard
+	// Without a running search
 	// ---------------------------------------------------------------
 
 	@Test
@@ -226,10 +225,6 @@ public class RefreshCoordinatorTest
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());
 		verify(scheduler, never()).setTarget(anyInt());
 	}
-
-	// ---------------------------------------------------------------
-	// Reason literals — the restart-log text the fact keys map to
-	// ---------------------------------------------------------------
 
 	// ---------------------------------------------------------------
 	// Deferred work and tick ordering

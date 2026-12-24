@@ -44,8 +44,8 @@ import shortestpath.scheduler.RefreshCoordinator;
  * The publication contract the readers rely on — one immutable
  * {@link SailingState}, {@link SailingState#EMPTY} before the first refresh —
  * is what these tests guard. The event-arm cases pin the declare contract:
- * only the four sailing varbits re-capture, and only a material diff mints a
- * fact — untracked events, identical snapshots, positional-only movement and
+ * only the four sailing varbits re-capture, and only a material diff reaches
+ * the coordinator — untracked events, identical snapshots, positional-only movement and
  * detached instances all declare nothing.
  */
 @RunWith(MockitoJUnitRunner.Silent.class)
@@ -409,7 +409,7 @@ public class SailingServiceTest
 		SailingService service = SailingTestServices.forTesting(client, coordinator);
 		service.refresh(source());
 
-		// The re-capture produces an identical snapshot, so the event mints no fact.
+		// The re-capture produces an identical snapshot, so the event declares nothing.
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_SPEEDCAP);
 
 		verify(coordinator, never()).sailingChanged(anyInt());

@@ -465,7 +465,7 @@ public class SpiritTreeServiceTest
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
-	// --- Producer-seam contract: publication + facts through the absorbed
+	// --- Producer-seam contract: publication and declares through the
 	// entry points (tick, menu, refresh, profile load). ---
 
 	@Test

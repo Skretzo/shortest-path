@@ -11,8 +11,8 @@ import shortestpath.pathfinder.*;
 import shortestpath.poh.PohService;
 
 /**
- * Owns the "state changed, so what recomputes" policy: producer-declared change
- * facts and client events arrive on the typed channels below and are mapped to
+ * Owns the "state changed, so what recomputes" policy: state changes the services
+ * report and client events arrive on the typed channels below and are mapped to
  * scheduler verbs. This is the scheduler's sole policy caller — the verbs it
  * invokes are package-private so the rule is compiler-enforced. The
  * coordinator holds no lock; every channel runs on the client thread where the
