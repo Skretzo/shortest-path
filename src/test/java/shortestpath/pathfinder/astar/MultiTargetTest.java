@@ -206,8 +206,8 @@ public class MultiTargetTest
 
 	private static PreparedRoutingAccount account(Transport... local)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(local),
-			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(local),
+			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int duration)

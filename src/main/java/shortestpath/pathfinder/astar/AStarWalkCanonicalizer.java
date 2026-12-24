@@ -2,10 +2,12 @@ package shortestpath.pathfinder.astar;
 
 import java.util.*;
 import java.util.function.IntPredicate;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
+import shortestpath.transport.Transport;
 
 /**
  * Rewrites the walking legs of an A* route into the tiles the game's own walking takes when the
@@ -171,7 +173,7 @@ public final class AStarWalkCanonicalizer
 		int direction = direction(dx, dy);
 		if ((map.ordinaryWalkingMask(a) & 1 << GameWalkOrder.ORDER_BITS[direction]) != 0) return true;
 		// The A* search also steps onto a blocked transport origin next to it, to take the transport.
-		return direction < 4 && map.isBlocked(bx, by, plane) && hasLocalOrigin(b, from.getBankVisitState());
+		return direction < 4 && map.isBlocked(bx, by, plane) && account.localView(from.getBankVisitState()).leaves(b);
 	}
 
 	/**
@@ -197,45 +199,28 @@ public final class AStarWalkCanonicalizer
 		if (next.getBankVisitState() != last.getBankVisitState()) return null;
 		int[] origins = actionOrigins(tile, next.getPackedPosition(), route.cost(end + 1) - route.cost(end),
 			last.getBankVisitState());
-		return origins == null ? null : other -> contains(origins, other);
-	}
-
-	private static boolean contains(int[] values, int value)
-	{
-		for (int candidate : values)
-			if (candidate == value) return true;
-		return false;
+		return origins == null ? null : other -> IntArrays.contains(origins, other);
 	}
 
 	/**
 	 * The origins of the local transport action from {@code origin} to {@code destination} that cost
-	 * {@code cost}, or {@code null} unless exactly one action class matches.
+	 * {@code cost}, or {@code null} unless exactly one action matches.
 	 */
 	private int[] actionOrigins(int origin, int destination, int cost, BankVisitState banked)
 	{
-		PreparedRoutingAccount.View view = account.localView(banked);
-		int actionClass = Integer.MIN_VALUE;
-		for (int i = IntArrays.lowerBound(view.origins, origin); i < view.destinations.length && view.origins[i] == origin; i++)
-		{
-			if (view.destinations[i] != destination || view.costs[i] != cost) continue;
-			if (actionClass != Integer.MIN_VALUE && actionClass != view.actionClasses[i]) return null;
-			actionClass = view.actionClasses[i];
-		}
-		if (actionClass == Integer.MIN_VALUE) return null;
-		PrimitiveIntList origins = new PrimitiveIntList(4);
-		for (int i = 0; i < view.destinations.length; i++)
-		{
-			if (view.actionClasses[i] != actionClass) continue;
-			origins.add(view.origins[i]);
-		}
-		return origins.column(1, 0);
+		PreparedRoutingAccount.Row[] alike = Arrays.stream(account.localView(banked).rows)
+			.filter(row -> row.destination == destination && row.cost == cost).toArray(PreparedRoutingAccount.Row[]::new);
+		List<List<Object>> actions = Arrays.stream(alike).filter(row -> row.origin == origin)
+			.map(row -> action(row.transport)).distinct().collect(Collectors.toList());
+		// An action without an object description is never grouped with others
+		return actions.size() != 1 || actions.get(0).get(0) == null ? null : Arrays.stream(alike)
+			.filter(row -> actions.contains(action(row.transport))).mapToInt(row -> row.origin).toArray();
 	}
 
-	private boolean hasLocalOrigin(int tile, BankVisitState banked)
+	private static List<Object> action(Transport transport)
 	{
-		PreparedRoutingAccount.View view = account.localView(banked);
-		int index = IntArrays.lowerBound(view.origins, tile);
-		return index < view.destinations.length && view.origins[index] == tile;
+		return Arrays.asList(transport.getObjectInfo(), transport.getType(), transport.getMaxWildernessLevel(),
+			transport.getDisplayInfo(), transport.isConsumable(), transport.getItemRequirements());
 	}
 
 	private static int direction(int dx, int dy)

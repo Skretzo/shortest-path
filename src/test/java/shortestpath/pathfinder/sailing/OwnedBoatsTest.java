@@ -1,5 +1,6 @@
 package shortestpath.pathfinder.sailing;
 
+import shortestpath.WorldPointUtil;
 import shortestpath.sailing.SailingTestServices;
 import shortestpath.items.ItemStateTestServices;
 import java.util.ArrayList;
@@ -198,7 +199,7 @@ public class OwnedBoatsTest
 		items.onContainerChanged(InventoryID.BANK, bank);
 		pathfinderConfig.setItemStateService(items);
 		pathfinderConfig.refresh();
-		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 		assertTrue(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
 		Transport recovery = sailing(BankVisitState.CARRIED).stream()
 			.filter(t -> t.getDisplayInfo() != null && t.getDisplayInfo().startsWith("Recover")).findFirst().get();
@@ -442,7 +443,7 @@ public class OwnedBoatsTest
 		config.set("boatRecoveryThreshold", 4125);
 		pathfinderConfig.refresh();
 		assertTrue(canBoardAt("Port Roberts"));
-		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 	}
 
 	@Test
@@ -467,7 +468,7 @@ public class OwnedBoatsTest
 	public void noBoatToRecoverNoBankRouting()
 	{
 		pathfinderConfig.refresh();
-		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 	}
 
 	private boolean canBoardAt(String name)

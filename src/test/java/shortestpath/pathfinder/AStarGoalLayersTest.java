@@ -104,10 +104,10 @@ public class AStarGoalLayersTest
 
 	private void bankAccess(boolean accessible)
 	{
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), true, accessible ? Set.of(BANK) : Set.of(), 5, Set.of(), 0, true, ignored -> 0);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt())).thenReturn(account);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(true), anyInt())).thenReturn(account);
+		PreparedRoutingAccount account = new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), true, accessible ? Set.of(BANK) : Set.of(), 5, Set.of(), 0, ignored -> 0);
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt())).thenReturn(account);
+		when(config.prepareAStarRoutingAccount(eq(true), anyInt())).thenReturn(account);
 	}
 
 	private AStarPathfinder search(HeldItems items, AStarRoutingSession session)

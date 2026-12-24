@@ -121,7 +121,7 @@ public class ExactWalksTest
 
 	private static PreparedRoutingAccount account()
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 }

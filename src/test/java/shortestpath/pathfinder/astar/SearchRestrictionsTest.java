@@ -136,8 +136,8 @@ public class SearchRestrictionsTest
 
 	private static PreparedRoutingAccount account(Transport... transports)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(transports),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(transports),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int cost)

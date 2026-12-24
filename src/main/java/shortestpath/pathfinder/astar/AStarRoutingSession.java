@@ -10,15 +10,14 @@ import shortestpath.pathfinder.CollisionMap;
  *
  * <pre>
  * static   RoutingStatic                 owned by the caller
- * account  SiteGraph                     reused while the routing fingerprint is unchanged
+ * account  SiteGraph                     reused while the account routes alike
  * target   PreparedTarget                reused for the same target set while its SiteGraph and
  *                                        collision map are
  * search   AStarForwardSearch            per query
  * </pre>
  *
- * <p>The account key is the {@link PreparedRoutingAccount#fingerprint() routing fingerprint}
- * rather than object identity, because the plugin recompiles the account before every query even
- * when nothing routing-relevant changed. Changing the graph drops every prepared target.
+ * <p>Accounts are compared by what they route rather than by identity, because the plugin recompiles
+ * the account before every query even when nothing routing-relevant changed. Changing the graph drops every prepared target.
  *
  * <p>Prepared targets keep the collision map they were built with and the forward search reads
  * it, so they are only reused with that same collision map instance.
@@ -38,11 +37,11 @@ public final class AStarRoutingSession
 	private SiteGraph graph;
 	private CollisionMap targetCollision;
 
-	/** The account-lifetime graph for {@code account}, rebuilt only when its fingerprint changes. */
+	/** The account-lifetime graph for {@code account}, rebuilt only when it routes differently. */
 	public synchronized Lookup<SiteGraph> graph(RoutingStatic stat, PreparedRoutingAccount account)
 	{
 		if (graph != null && graph.routingStatic() == stat
-			&& graph.preparedAccount().fingerprint() == account.fingerprint())
+			&& graph.preparedAccount().equals(account))
 		{
 			return new Lookup<>(graph, true);
 		}

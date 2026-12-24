@@ -2,6 +2,7 @@ package shortestpath.pathfinder;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -36,7 +37,7 @@ public class PreparedRoutingAccountTest
 		builder.add(poh);
 		builder.remapPohTransports();
 		PreparedRoutingAccount account =
-			PreparedRoutingAccount.compile(builder.build(), availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+			new PreparedRoutingAccount(builder.build(), availability(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, account);
 		int destination = graph.routingStatic().siteIndex(RoutingStaticTestFixture.C);
 
@@ -49,11 +50,11 @@ public class PreparedRoutingAccountTest
 	@Test
 	public void graphHasTwoLayersDirectedEdgesBankHubAndSeparators()
 	{
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(
+		PreparedRoutingAccount account = new PreparedRoutingAccount(
 			availability(local(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK, 2)),
 			availability(local(RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.C, 3),
 				global(RoutingStaticTestFixture.D, 5, 29), global(RoutingStaticTestFixture.D, 2, 30)),
-			true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true, ignored -> penalty);
+			true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, ignored -> penalty);
 		SiteGraph graph = new SiteGraph(stat, account);
 		int bank = graph.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
 		int destination = graph.routingStatic().siteIndex(RoutingStaticTestFixture.D);
@@ -80,39 +81,39 @@ public class PreparedRoutingAccountTest
 	{
 		int bank = RoutingStaticTestFixture.BANK;
 		int highPlane = WorldPointUtil.packWorldPoint(1000, 1000, 3);
-		PreparedRoutingAccount none = PreparedRoutingAccount.compile(
-			availability(), availability(), true, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
-		PreparedRoutingAccount some = PreparedRoutingAccount.compile(
-			availability(), availability(), true, java.util.List.of(highPlane, bank, highPlane), 0, java.util.Set.of(), 0, true, ignored -> 0);
-		PreparedRoutingAccount reordered = PreparedRoutingAccount.compile(
-			availability(), availability(), true, java.util.List.of(bank, highPlane), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount none = new PreparedRoutingAccount(
+			availability(), availability(), true, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
+		PreparedRoutingAccount some = new PreparedRoutingAccount(
+			availability(), availability(), true, java.util.List.of(highPlane, bank, highPlane), 0, java.util.Set.of(), 0, ignored -> 0);
+		PreparedRoutingAccount reordered = new PreparedRoutingAccount(
+			availability(), availability(), true, java.util.List.of(bank, highPlane), 0, java.util.Set.of(), 0, ignored -> 0);
 
 		assertFalse(none.bankAccessible(bank));
 		assertTrue(some.bankAccessible(bank));
 		assertTrue(some.bankAccessible(highPlane));
 		assertFalse(some.bankAccessible(RoutingStaticTestFixture.C));
-		assertTrue(none.fingerprint() != some.fingerprint());
-		assertEquals(some.fingerprint(), reordered.fingerprint());
+		assertNotEquals(none, some);
+		assertEquals(some, reordered);
 	}
 
 	@Test
 	public void bankVisitCostIsInTheFingerprintAndOnTheBankEdges()
 	{
 		Transport bankedGlobal = global(RoutingStaticTestFixture.D, 5, 30);
-		PreparedRoutingAccount free = PreparedRoutingAccount.compile(availability(), availability(bankedGlobal), true,
-			Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true, ignored -> 0);
-		PreparedRoutingAccount costed = PreparedRoutingAccount.compile(availability(), availability(bankedGlobal),
-			true, Set.of(RoutingStaticTestFixture.BANK), 7, java.util.Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount free = new PreparedRoutingAccount(availability(), availability(bankedGlobal), true,
+			Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, ignored -> 0);
+		PreparedRoutingAccount costed = new PreparedRoutingAccount(availability(), availability(bankedGlobal),
+			true, Set.of(RoutingStaticTestFixture.BANK), 7, java.util.Set.of(), 0, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, costed);
 		int bank = graph.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
 
 		assertEquals(7, costed.bankVisitCost());
-		assertTrue(free.fingerprint() != costed.fingerprint());
+		assertNotEquals(free, costed);
 		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 7));
 		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(AStarTesting.hub(graph), BankVisitState.BANKED), 7));
 		try
 		{
-			PreparedRoutingAccount.compile(availability(), availability(), true, Set.of(), -1, java.util.Set.of(), 0, true, ignored -> 0);
+			new PreparedRoutingAccount(availability(), availability(), true, Set.of(), -1, java.util.Set.of(), 0, ignored -> 0);
 			fail("negative bank visit cost must fail");
 		}
 		catch (IllegalArgumentException expected)
@@ -124,10 +125,10 @@ public class PreparedRoutingAccountTest
 	public void siteGraphOnlyBanksWhereTheAccountMay()
 	{
 		Transport bankedGlobal = global(RoutingStaticTestFixture.D, 5, 30);
-		SiteGraph inaccessible = new SiteGraph(stat, PreparedRoutingAccount.compile(
-			availability(), availability(bankedGlobal), true, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0));
-		SiteGraph accessible = new SiteGraph(stat, PreparedRoutingAccount.compile(
-			availability(), availability(bankedGlobal), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true,
+		SiteGraph inaccessible = new SiteGraph(stat, new PreparedRoutingAccount(
+			availability(), availability(bankedGlobal), true, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0));
+		SiteGraph accessible = new SiteGraph(stat, new PreparedRoutingAccount(
+			availability(), availability(bankedGlobal), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0,
 			ignored -> 0));
 		int bank = inaccessible.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
 

@@ -105,8 +105,8 @@ public class WildernessGlobalTeleportTest
 	{
 		TeleportCapability capability = TeleportCapability.at(location);
 		Set<Integer> castable = new HashSet<>();
-		for (int i = 0; i < account.globalCount(capability, BankVisitState.CARRIED); i++)
-			castable.add(account.globalDestination(capability, BankVisitState.CARRIED, i));
+		for (int i = 0; i < account.globalView(capability, BankVisitState.CARRIED).rows.length; i++)
+			castable.add(account.globalView(capability, BankVisitState.CARRIED).rows[i].destination);
 		for (int i = 0; i < expected.length; i++)
 			assertEquals(capability + " destination " + i, expected[i],
 				castable.contains(WorldPointUtil.packWorldPoint(1000 + i, 1000, 0)));
@@ -132,8 +132,8 @@ public class WildernessGlobalTeleportTest
 
 	private static PreparedRoutingAccount account(Transport... transports)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(transports),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(transports),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int cost)

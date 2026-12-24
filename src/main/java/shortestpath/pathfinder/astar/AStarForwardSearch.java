@@ -73,7 +73,9 @@ public final class AStarForwardSearch
 				ctx.best.set(hub, 0);
 				ctx.push(hub, 0, 0, true, PUSH_GLOBAL);
 			}
-			ctx.seedGlobals(startState, 0);
+			// This duplicates the start-capability hub: the hub offers these transports again when
+			// it pops, but seeding them here starts their states without a hub round-trip.
+			ctx.castGlobals(startState, ctx.capability, BankVisitState.CARRIED, 0);
 		}
 
 		while (ctx.queue.poll())
@@ -301,7 +303,10 @@ public final class AStarForwardSearch
 			offerStates = tileStates + HUB_STATES;
 			best = new PagedSearchArray(stateCount, CostArithmetic.INF);
 			previous = new PagedSearchArray(stateCount, 0);
-			restrictedHeuristic = capability != TeleportCapability.ALL && hasGlobals(target.account());
+			// Every capability's globals are among ALL's
+			restrictedHeuristic = capability != TeleportCapability.ALL
+				&& Arrays.stream(BankVisitState.values())
+					.anyMatch(banked -> target.account().globalView(TeleportCapability.ALL, banked).rows.length != 0);
 			globalBounds = restrictedHeuristic ? computeGlobalBounds() : null;
 			queue = new AStarMinHeap(Math.min(stateCount, 32_768));
 		}
@@ -355,7 +360,7 @@ public final class AStarForwardSearch
 			{
 				int next = WorldPointUtil.packWorldPoint(x + GameWalkOrder.ORDER_DX[direction],
 					y + GameWalkOrder.ORDER_DY[direction], plane);
-				if (collision.isBlocked(WorldPointUtil.unpackWorldX(next), WorldPointUtil.unpackWorldY(next), WorldPointUtil.unpackWorldPlane(next)) && space.hasLocalOrigin(next, banked))
+				if (collision.isBlocked(WorldPointUtil.unpackWorldX(next), WorldPointUtil.unpackWorldY(next), WorldPointUtil.unpackWorldPlane(next)) && target.account().localView(banked).leaves(next))
 					relaxWalking(next, banked, from, cost);
 			}
 		}
@@ -380,30 +385,23 @@ public final class AStarForwardSearch
 			// wilderness level allows.
 			if (capability == TeleportCapability.ALL)
 			{
-				TeleportCapability here = capabilityAt(space.tile(node));
-				for (int i = 0; i < target.account().globalCount(here, BankVisitState.BANKED); i++)
-				{
-					int destination = target.account().globalDestination(here, BankVisitState.BANKED, i);
-					if (!space.globalAllowed(here, destination)) continue;
-					if (!optimized || bankedCost <= bestBankCost[0])
-						relaxTransport(from, BankVisitState.BANKED, bankedCost, destination, target.account().globalCost(here, BankVisitState.BANKED, i), target.account().globalTransport(here, BankVisitState.BANKED, i), PUSH_GLOBAL);
-					else if (space.node(destination) >= 0)
-						count(BANK_GLOBAL_SUPPRESSED);
-				}
+				if (!optimized || bankedCost <= bestBankCost[0])
+					castGlobals(from, capabilityAt(space.tile(node)), BankVisitState.BANKED, bankedCost);
+				else count(BANK_GLOBAL_SUPPRESSED);
 			}
 		}
 
 		private void relaxLocalTransports(int tile, BankVisitState banked, int from, int cost)
 		{
 			PreparedRoutingAccount.View view = target.account().localView(banked);
-			int start = IntArrays.lowerBound(view.origins, tile);
-			for (int i = start; i < view.destinations.length && view.origins[i] == tile; i++)
+			for (int i = view.from(tile); i < view.origins.length && view.origins[i] == tile; i++)
 			{
-				int node = space.node(view.destinations[i]);
+				PreparedRoutingAccount.Row row = view.rows[i];
+				int node = space.node(row.destination);
 				// A transport's landing tile is gated exactly like a walked neighbour: crossing the
 				// wilderness ditch is a transport, and must not bypass the avoid-wilderness gate.
 				if (node < 0 || !space.stepAllowed(from / 2, node)) continue;
-				relaxTransport(from, banked, cost, view.destinations[i], view.costs[i], view.transports[i], PUSH_LOCAL);
+				relaxTransport(from, banked, cost, row.destination, row.cost, row.transport, PUSH_LOCAL);
 			}
 		}
 
@@ -487,28 +485,17 @@ public final class AStarForwardSearch
 			improve(state, from, candidate, transport, priority(candidate, h, heuristicWeight), pushKind);
 		}
 
-		private void seedGlobals(int startState, int startCost)
+		private void castGlobals(int from, TeleportCapability cast, BankVisitState banked, int cost)
 		{
-			int count = target.account().globalCount(capability, BankVisitState.CARRIED);
-			for (int i = 0; i < count; i++)
-			{
-				count(TRANSPORT_CANDIDATES);
-				int destination = target.account().globalDestination(capability, BankVisitState.CARRIED, i);
-				// This duplicates the start-capability hub: the hub offers these transports again when
-				// it pops, but seeding them here starts their states without a hub round-trip.
-				if (!space.globalAllowed(capability, destination)) continue;
-				int node = space.node(destination);
-				if (node < 0) continue;
-				relaxState(startState, stateForNode(node, BankVisitState.CARRIED), startCost,
-					target.account().globalCost(capability, BankVisitState.CARRIED, i),
-					target.account().globalTransport(capability, BankVisitState.CARRIED, i), PUSH_GLOBAL);
-			}
+			for (PreparedRoutingAccount.Row row : target.account().globalView(cast, banked).rows)
+				if (space.globalAllowed(cast, row.destination))
+					relaxTransport(from, banked, cost, row.destination, row.cost, row.transport, PUSH_GLOBAL);
 		}
 
 		private void activateGlobal(int tile, int from, BankVisitState banked, int cost)
 		{
 			TeleportCapability tileCapability = capabilityAt(tile);
-			if (target.account().globalCount(tileCapability, banked) == 0) return;
+			if (target.account().globalView(tileCapability, banked).rows.length == 0) return;
 			int state = hub(tileStates, tileCapability, banked);
 			if (cost < best.get(state)) improve(state, from, cost, null, cost, PUSH_GLOBAL);
 		}
@@ -519,21 +506,15 @@ public final class AStarForwardSearch
 			BankVisitState banked = ((state - tileStates) & 1) != 0 ? BankVisitState.BANKED : BankVisitState.CARRIED;
 			// A hub stands for every tile in its wilderness band, so the capability doubles as the
 			// source position a global teleport is checked against.
-			int count = target.account().globalCount(hubCap, banked);
-			for (int i = 0; i < count; i++)
+			for (PreparedRoutingAccount.Row row : target.account().globalView(hubCap, banked).rows)
 			{
 				count(TRANSPORT_CANDIDATES);
-				int destination = target.account().globalDestination(hubCap, banked, i);
-				if (!space.globalAllowed(hubCap, destination)) continue;
-				int node = space.node(destination);
-				if (node < 0) continue;
-				int stepCost = target.account().globalCost(hubCap, banked, i);
-				int next = stateForNode(node, banked), candidate = CostArithmetic.add(cost, stepCost);
+				int node = space.node(row.destination);
+				if (node < 0 || !space.globalAllowed(hubCap, row.destination)) continue;
+				int next = stateForNode(node, banked), candidate = CostArithmetic.add(cost, row.cost);
 				if (candidate == CostArithmetic.INF) continue;
 				count(TRANSPORT_RELAXATIONS);
-				if (candidate < best.get(next))
-					improve(next, state, candidate, target.account().globalTransport(hubCap, banked, i), candidate,
-						PUSH_GLOBAL);
+				if (candidate < best.get(next)) improve(next, state, candidate, row.transport, candidate, PUSH_GLOBAL);
 			}
 		}
 
@@ -658,12 +639,12 @@ public final class AStarForwardSearch
 			for (int layer = 0; layer < 2; layer++)
 			{
 				BankVisitState banked = layer != 0 ? BankVisitState.BANKED : BankVisitState.CARRIED;
-				for (int i = 0; i < target.account().globalCount(banked); i++)
+				for (PreparedRoutingAccount.Row row : target.account().globalView(TeleportCapability.ALL, banked).rows)
 				{
-					int node = space.node(target.account().globalDestination(banked, i));
+					int node = space.node(row.destination);
 					if (node >= 0)
-						result[layer] = Math.min(result[layer], CostArithmetic.add(target.account().globalCost(banked, i),
-							heuristicValue(stateForNode(node, banked))));
+						result[layer] = Math.min(result[layer],
+							CostArithmetic.add(row.cost, heuristicValue(stateForNode(node, banked))));
 				}
 			}
 			return result;
@@ -686,13 +667,6 @@ public final class AStarForwardSearch
 	static int stateForNode(int node, BankVisitState banked)
 	{
 		return SiteGraph.stateId(node, banked);
-	}
-
-	private static boolean hasGlobals(PreparedRoutingAccount account)
-	{
-		// Every capability's globals are among ALL's.
-		return account.allowTransports() && (account.globalCount(BankVisitState.CARRIED) != 0
-			|| account.globalCount(BankVisitState.BANKED) != 0);
 	}
 
 	private static final int PUSH_INITIAL = 0;
@@ -899,11 +873,8 @@ public final class AStarForwardSearch
 	{ return node < baseCount ? stat.isBankNode(node) : IntArrays.binarySearch(stat.bankTiles, tile(node)) >= 0;
 	}
 		boolean bankGlobalRelevant()
-		{ return account.allowTransports() && account.bankPathEnabled();
+		{ return account.bankPathEnabled();
 		}
-		boolean hasLocalOrigin(int tile, BankVisitState banked)
-	{ PreparedRoutingAccount.View view = account.localView(banked); int index = IntArrays.lowerBound(view.origins, tile); return index < view.destinations.length && view.origins[index] == tile;
-	}
 		/** The node's wilderness/blocked-region status bits, computed on first ask. */
 		private int gateStatus(int node)
 		{

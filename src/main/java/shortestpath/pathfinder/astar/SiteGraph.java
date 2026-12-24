@@ -24,10 +24,9 @@ public final class SiteGraph
 		PrimitiveIntList edges = new PrimitiveIntList(256);
 		for (BankVisitState banked : BankVisitState.values())
 		{
-			PreparedRoutingAccount.View view = account.localView(banked);
-			for (int i = 0; i < view.destinations.length; i++)
-				add(edges, stateId(stat.siteIndex(view.origins[i]), banked),
-					stateId(stat.siteIndex(view.destinations[i]), banked), view.costs[i]);
+			for (PreparedRoutingAccount.Row row : account.localView(banked).rows)
+				add(edges, stateId(stat.siteIndex(row.origin), banked), stateId(stat.siteIndex(row.destination), banked),
+					row.cost);
 			for (int i = 0; i < stat.crossings.length; i++)
 				add(edges, stateId(stat.crossings[i], banked), stateId(stat.crossings[i ^ 1], banked), 1);
 		}
@@ -40,9 +39,8 @@ public final class SiteGraph
 				add(edges, state, state + 1, account.bankVisitCost(bank));
 				add(edges, state, hub, account.bankVisitCost(bank));
 			}
-			PreparedRoutingAccount.View view = account.globalView(BankVisitState.BANKED);
-			for (int i = 0; i < view.destinations.length; i++)
-				add(edges, hub, stateId(stat.siteIndex(view.destinations[i]), BankVisitState.BANKED), view.costs[i]);
+			for (PreparedRoutingAccount.Row row : account.globalView(TeleportCapability.ALL, BankVisitState.BANKED).rows)
+				add(edges, hub, stateId(stat.siteIndex(row.destination), BankVisitState.BANKED), row.cost);
 		}
 		reverse = new ReverseEdges(edges, nodeCount() * 2);
 	}

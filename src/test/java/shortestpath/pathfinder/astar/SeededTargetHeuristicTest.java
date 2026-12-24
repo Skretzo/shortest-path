@@ -29,8 +29,8 @@ public class SeededTargetHeuristicTest
 		SyntheticCollisionMap collision = new SyntheticCollisionMap(walkable,
 			SyntheticCollisionMap.symmetricAdjacency(edges.toArray(new int[0][])), 1);
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(), Set.of(), new int[0], tile(10)).routingStatic;
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount account = new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, Set.of(), 0, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, account);
 		int[] targets = {tile(10), tile(25), tile(40)};
 		int[] seeds = {30, 2, 7};

@@ -107,7 +107,7 @@ public final class AStarPathfinder implements ActiveSearch
 		this.unreachableTargetDistance = config.getUnreachableTargetDistance();
 		this.collisionAwareBlockedTargets = config.isCollisionAwareBlockedTargets();
 		long phaseStarted = System.nanoTime();
-		this.account = config.prepareAStarRoutingAccount(true, GoalStates.needsBank(targets, heldItems), start);
+		this.account = config.prepareAStarRoutingAccount(GoalStates.needsBank(targets, heldItems), start);
 		this.accountPrepareNanos = System.nanoTime() - phaseStarted;
 		// A route starts aboard only from the boat: from anywhere else, such as another plugin's start, it is on foot
 		SailingFleet.Aboard aboard = sailing.fleet().aboard();

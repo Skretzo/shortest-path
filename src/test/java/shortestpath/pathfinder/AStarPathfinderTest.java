@@ -48,7 +48,7 @@ public class AStarPathfinderTest
 		PathfinderConfig config = mock(PathfinderConfig.class);
 		when(config.getMap()).thenReturn(collision);
 		when(config.isTransportDestination(RoutingStaticTestFixture.D)).thenReturn(true);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
 		RoutingStatic stat = RoutingStaticTestFixture.create();
 		AStarPathfinder search = new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
@@ -76,7 +76,7 @@ public class AStarPathfinderTest
 		when(config.getMap()).thenReturn(collision);
 		when(config.isCollisionAwareBlockedTargets()).thenReturn(true);
 		when(config.getUnreachableTargetDistance()).thenReturn(1);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account());
 		RoutingStatic stat = RoutingStaticTestFixture.createT3();
 		return new AStarPathfinder(config, () -> stat, null, start, Targets.at(java.util.Set.of(blocked)), null, 1);
@@ -260,7 +260,7 @@ public class AStarPathfinderTest
 		PathfinderConfig config = mock(PathfinderConfig.class);
 		CollisionMap collision = emptyCollision();
 		when(config.getMap()).thenReturn(collision);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
 		when(config.getCalculationCutoffMillis()).thenReturn(cutoffMillis);
 		return new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
@@ -315,8 +315,8 @@ public class AStarPathfinderTest
 	private static PreparedRoutingAccount account(Transport[] carried, Transport[] banked, boolean bankPath,
 		java.util.Set<Integer> accessibleBanks, int bankVisitCost)
 	{
-		return PreparedRoutingAccount.compile(availability(carried), availability(banked), bankPath,
-			accessibleBanks, bankVisitCost, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(availability(carried), availability(banked), bankPath,
+			accessibleBanks, bankVisitCost, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static TransportAvailability availability(Transport... transports)

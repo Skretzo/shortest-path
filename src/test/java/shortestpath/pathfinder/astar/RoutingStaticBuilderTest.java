@@ -397,8 +397,8 @@ public class RoutingStaticBuilderTest
 
 	private static AStarForwardSearch.Result search(RoutingStatic stat, TransportAvailability availability, int target)
 	{
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(availability, TransportAvailabilityFixture.of(),
-			false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount account = new PreparedRoutingAccount(availability, TransportAvailabilityFixture.of(),
+			false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 		TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(stat, account), seasonalWorld(), target);
 		return AStarTesting.search(overlay, PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay)), A1);
 	}

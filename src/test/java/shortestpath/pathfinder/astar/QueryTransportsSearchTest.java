@@ -52,8 +52,8 @@ public class QueryTransportsSearchTest
 		for (Transport transport : account) byOrigin.put(transport.getOrigin(), Set.of(transport));
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, byOrigin, Set.of(tile(15), tile(20), tile(35)), Set.of(),
 			new int[0], tile(10)).routingStatic;
-		PreparedRoutingAccount prepared = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(account),
-			TransportAvailabilityFixture.of(account), false, Set.of(), 0, Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount prepared = new PreparedRoutingAccount(TransportAvailabilityFixture.of(account),
+			TransportAvailabilityFixture.of(account), false, Set.of(), 0, Set.of(), 0, ignored -> 0);
 		int[] tiles = new int[2 + hinted.length], layers = new int[tiles.length], seeds = new int[tiles.length];
 		tiles[0] = TARGET;
 		tiles[1] = AT_SEA;

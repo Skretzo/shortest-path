@@ -59,7 +59,7 @@ public class PreferredBankTest
 		assertEquals(0, account.bankVisitCost(FAR));
 		assertEquals(10, account.bankVisitCost(NEAR));
 		assertEquals(0, account(Set.of(), 10).bankVisitCost(NEAR));
-		assertNotEquals(account.fingerprint(), account(Set.of(NEAR), 10).fingerprint());
+		assertNotEquals(account, account(Set.of(NEAR), 10));
 	}
 
 	/**
@@ -96,10 +96,10 @@ public class PreferredBankTest
 
 	private static PreparedRoutingAccount account(Set<Integer> preferred, int otherBankCost)
 	{
-		return PreparedRoutingAccount.compile(
+		return new PreparedRoutingAccount(
 			TransportAvailabilityFixture.of(local(A, NEAR, 1), local(A, FAR, 5)),
 			TransportAvailabilityFixture.of(global(D, 1)), true,
-			Set.of(NEAR, FAR), 0, preferred, otherBankCost, true, ignored -> 0);
+			Set.of(NEAR, FAR), 0, preferred, otherBankCost, ignored -> 0);
 	}
 
 	private static RoutingStatic network()
