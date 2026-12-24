@@ -280,15 +280,16 @@ public final class AStarForwardSearch
 		{
 			int mask = stat.walkingMask(node);
 			int south = stat.southNode(node), north = stat.northNode(node);
-			// W, E, S, N, SW, SE, NW, NE: the order GameWalkOrder breaks ties in
+			// W, E, S, N, SW, SE, NW, NE: the order GameWalkOrder breaks ties in. A missing row is -1, and the tile east
+			// of that would be node 0
 			if ((mask & 64) != 0) relaxWalking(node - 1, from, cost);
 			if ((mask & 4) != 0) relaxWalking(node + 1, from, cost);
 			if ((mask & 16) != 0) relaxWalking(south, from, cost);
 			if ((mask & 1) != 0) relaxWalking(north, from, cost);
 			if ((mask & 32) != 0) relaxWalking(south - 1, from, cost);
-			if ((mask & 8) != 0) relaxWalking(south + 1, from, cost);
+			if ((mask & 8) != 0 && south >= 0) relaxWalking(south + 1, from, cost);
 			if ((mask & 128) != 0) relaxWalking(north - 1, from, cost);
-			if ((mask & 2) != 0) relaxWalking(north + 1, from, cost);
+			if ((mask & 2) != 0 && north >= 0) relaxWalking(north + 1, from, cost);
 		}
 		else for (int next : collision.ordinaryWalkingNeighbors(tile)) relaxWalking(node(next), from, cost);
 		// A blocked transport origin beside an open tile is stepped onto to take its transport

@@ -135,6 +135,23 @@ public class AStarForwardSearchHotPathTest
 		}
 	}
 
+	/** A tile whose mask opens the diagonals to rows without a search tile: its node plus one must not become node 0. */
+	@Test
+	public void diagonalStepsOntoAMissingRowLeadNowhere() throws Exception
+	{
+		int first = RoutingStaticTestFixture.A, start = RoutingStaticTestFixture.C;
+		for (int mask : new int[] {2, 8, 32, 128})
+		{
+			RoutingStatic stat = RoutingStaticTestFixture.withNetwork(new int[] {first, start}, new char[2],
+				new byte[] {0, (byte) mask}, new int[] {first, start}, new int[] {0, 1, 2}, new int[] {0, 0}, 1, new int[0]);
+
+			AStarForwardSearch.Result result = search(stat, account(), start, first);
+
+			assertFalse("mask " + mask, result.reached());
+			assertEquals(List.of(start), tiles(result.path()));
+		}
+	}
+
 	@Test
 	public void unreachableTargetKeepsTheRouteToTheClosestReachableTile() throws Exception
 	{
