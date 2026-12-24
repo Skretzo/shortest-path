@@ -26,7 +26,7 @@ public class UtilTest
 	@Test
 	public void readAllBytesEmptyStream() throws IOException
 	{
-		byte[] data = Util.readAllBytes(new ByteArrayInputStream(new byte[0]));
+		byte[] data = new ByteArrayInputStream(new byte[0]).readAllBytes();
 		Assert.assertNotNull(data);
 		Assert.assertEquals(0, data.length);
 	}
@@ -35,7 +35,7 @@ public class UtilTest
 	public void readAllBytesSmall() throws IOException
 	{
 		byte[] expected = {1, 2, 3, 4, 5};
-		byte[] data = Util.readAllBytes(new ByteArrayInputStream(expected));
+		byte[] data = new ByteArrayInputStream(expected).readAllBytes();
 		Assert.assertArrayEquals(expected, data);
 	}
 
@@ -48,7 +48,7 @@ public class UtilTest
 		{
 			expected[i] = (byte) (i * 31); // deterministic pattern
 		}
-		byte[] data = Util.readAllBytes(new ByteArrayInputStream(expected));
+		byte[] data = new ByteArrayInputStream(expected).readAllBytes();
 		Assert.assertArrayEquals(expected, data);
 	}
 
@@ -72,7 +72,7 @@ public class UtilTest
 			}
 		};
 		// Should throw on second read attempt
-		Util.readAllBytes(failing);
+		failing.readAllBytes();
 	}
 
 	// --- each -------------------------------------------------------------
@@ -173,7 +173,7 @@ public class UtilTest
 	{
 		String path = "/item-variations.tsv";
 		String expected = new String(
-			Util.readAllBytes(Objects.requireNonNull(Util.class.getResourceAsStream(path))),
+			Objects.requireNonNull(Util.class.getResourceAsStream(path)).readAllBytes(),
 			StandardCharsets.UTF_8);
 		Assert.assertEquals(expected, Util.resourceString(path));
 	}

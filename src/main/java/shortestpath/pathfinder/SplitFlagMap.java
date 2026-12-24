@@ -8,7 +8,6 @@ import lombok.*;
 
 import static net.runelite.api.Constants.REGION_SIZE;
 
-import shortestpath.Util;
 import shortestpath.transport.ResourceLoader;
 
 public class SplitFlagMap
@@ -125,7 +124,7 @@ public class SplitFlagMap
 				if (entry.isDirectory()) continue;
 				if (entry.getName().indexOf('/') >= 0)
 				{
-					if (entry.getName().startsWith(layerPrefix)) layers.put(entry.getName(), Util.readAllBytes(in));
+					if (entry.getName().startsWith(layerPrefix)) layers.put(entry.getName(), in.readAllBytes());
 					continue;
 				}
 				String[] n = entry.getName().split("_");
@@ -136,7 +135,7 @@ public class SplitFlagMap
 				maxX = Math.max(maxX, x);
 				maxY = Math.max(maxY, y);
 
-				compressedRegions.put(SplitFlagMap.packPosition(x, y), Util.readAllBytes(in));
+				compressedRegions.put(SplitFlagMap.packPosition(x, y), in.readAllBytes());
 			}
 
 			regionExtents = new RegionExtent(minX, minY, maxX, maxY);

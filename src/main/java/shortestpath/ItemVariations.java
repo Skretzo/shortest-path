@@ -15,8 +15,6 @@ import lombok.experimental.Accessors;
 public final class ItemVariations
 {
 	private static final Map<String, ItemVariations> BY_NAME = new HashMap<>();
-	private static final Map<String, int[]> STAVES = new HashMap<>();
-	private static final Map<String, int[]> OFFHANDS = new HashMap<>();
 
 	static
 	{
@@ -24,16 +22,7 @@ public final class ItemVariations
 		{
 			Util.each("/item-variations.tsv", (line, cols) ->
 			{
-				ItemVariations v = new ItemVariations(cols[0], parseIds(cols[1]));
-				BY_NAME.put(v.name, v);
-				if (cols.length > 2 && !cols[2].isEmpty())
-				{
-					STAVES.put(v.name, parseIds(cols[2]));
-				}
-				if (cols.length > 3 && !cols[3].isEmpty())
-				{
-					OFFHANDS.put(v.name, parseIds(cols[3]));
-				}
+				BY_NAME.put(cols[0], new ItemVariations(cols[0], parseIds(cols, 1), parseIds(cols, 2), parseIds(cols, 3)));
 			});
 		}
 		catch (Exception e)
@@ -42,28 +31,25 @@ public final class ItemVariations
 		}
 	}
 
-	private static int[] parseIds(String col)
+	private static int[] parseIds(String[] cols, int index)
 	{
-		String[] parts = col.split(",");
-		int[] out = new int[parts.length];
-		for (int i = 0; i < parts.length; i++)
-		{
-			out[i] = Integer.parseInt(parts[i].trim());
-		}
-		return out;
+		return index >= cols.length || cols[index].isEmpty() ? null
+			: Arrays.stream(cols[index].split(",")).mapToInt(id -> Integer.parseInt(id.trim())).toArray();
 	}
 
 	@Getter @Accessors(fluent = true) private final String name;
 	@Getter private final int[] ids;
+	private final int[] staves;
+	private final int[] offhands;
 
 	public static int[] staves(ItemVariations itemVariation)
 	{
-		return itemVariation == null ? null : STAVES.get(itemVariation.name);
+		return itemVariation == null ? null : itemVariation.staves;
 	}
 
 	public static int[] offhands(ItemVariations itemVariation)
 	{
-		return itemVariation == null ? null : OFFHANDS.get(itemVariation.name);
+		return itemVariation == null ? null : itemVariation.offhands;
 	}
 
 	public static ItemVariations fromName(String name)
@@ -71,8 +57,8 @@ public final class ItemVariations
 		return BY_NAME.get(name);
 	}
 
-	public static java.util.Collection<ItemVariations> values()
+	public static Collection<ItemVariations> values()
 	{
-		return java.util.Collections.unmodifiableCollection(BY_NAME.values());
+		return Collections.unmodifiableCollection(BY_NAME.values());
 	}
 }

@@ -148,7 +148,7 @@ public class ItemStateServiceTest
 		}
 
 		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
-		verify(coordinator, times(OwnedItems.RUNE_POUCH_RUNE_VARBITS.length))
+		verify(coordinator, times(OwnedItems.RUNE_POUCH_RUNE_VARBITS.size()))
 			.itemsChanged(captor.capture());
 		for (ItemChange change : captor.getAllValues())
 		{
@@ -168,7 +168,7 @@ public class ItemStateServiceTest
 		}
 
 		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
-		verify(coordinator, times(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS.length))
+		verify(coordinator, times(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS.size()))
 			.itemsChanged(captor.capture());
 		for (ItemChange change : captor.getAllValues())
 		{
@@ -193,7 +193,7 @@ public class ItemStateServiceTest
 		ItemStateService service = ItemStateTestServices.forTesting();
 		ItemContainer bank = mock(ItemContainer.class);
 
-		service.noteBankContainer(bank);
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 
 		assertSame(bank, service.getBank());
 	}
@@ -328,7 +328,7 @@ public class ItemStateServiceTest
 		service.loadFromProfile();
 		assertEquals(Map.of(4151, 3), service.bankItems());
 
-		service.noteBankContainer(containerWith(new Item(13121, 1)));
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerWith(new Item(13121, 1)));
 		assertEquals(Map.of(13121, 1), service.bankItems());
 	}
 
@@ -446,7 +446,7 @@ public class ItemStateServiceTest
 	public void resetDropsTheLiveBankButKeepsTheLastSeenSnapshot()
 	{
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(mock(ItemContainer.class));
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, mock(ItemContainer.class));
 		service.noteLastSeenBank(containerWith(items(13121)), true);
 
 		service.reset();

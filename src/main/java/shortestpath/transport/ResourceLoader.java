@@ -490,7 +490,7 @@ public final class ResourceLoader
 				log.warn("League regions resource not found at {}; defaulting all tiles to NEUTRAL", LEAGUE_REGIONS_PATH);
 				return new HashMap<>();
 			}
-			String body = new String(Util.readAllBytes(Objects.requireNonNull(in)), StandardCharsets.UTF_8);
+			String body = new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
 			return parseLeagueRegions(body);
 		}
 		catch (IOException e)
@@ -588,7 +588,7 @@ public final class ResourceLoader
 					FAMILY_RESOURCE);
 				return Collections.emptyList();
 			}
-			contents = new String(Util.readAllBytes(stream), StandardCharsets.UTF_8);
+			contents = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 		}
 		catch (IOException e)
 		{
@@ -625,7 +625,7 @@ public final class ResourceLoader
 				}
 				try
 				{
-					records.addAll(tsvParser.parse(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
+					records.addAll(tsvParser.parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8)));
 				}
 				catch (IOException e)
 				{

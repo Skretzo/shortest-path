@@ -89,7 +89,7 @@ public class TargetItemsSearchTest
 		itemState.loadFromProfile();
 		if (banked != null)
 		{
-			itemState.noteBankContainer(bank);
+			itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		}
 		config.refresh();
 		return config;

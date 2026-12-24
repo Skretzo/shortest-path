@@ -2,8 +2,9 @@ package shortestpath;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.Objects;
+import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 /**
  * General utility helpers for I/O and primitive array manipulation used by the
@@ -11,21 +12,6 @@ import java.util.function.BiConsumer;
  */
 public class Util
 {
-	/**
-	 * Reads all bytes from the provided {@link InputStream} until EOF.
-	 * This method does not close the stream; the caller retains responsibility for
-	 * resource management.
-	 *
-	 * @param in the input stream to read from.
-	 * @return a newly allocated byte array containing all bytes read (may be empty,
-	 * never {@code null}).
-	 * @throws IOException if an I/O error occurs while reading.
-	 */
-	public static byte[] readAllBytes(InputStream in) throws IOException
-	{
-		return in.readAllBytes();
-	}
-
 	/**
 	 * Reads a bundled TSV resource line by line, invoking {@code row} for
 	 * every non-empty, non-{@code #}-comment line with the raw line and its
@@ -45,23 +31,8 @@ public class Util
 	 */
 	public static void each(String path, BiConsumer<String, String[]> row) throws IOException
 	{
-		if (!path.startsWith("/"))
-		{
-			throw new IllegalArgumentException("resource path must be absolute: " + path);
-		}
-		try (BufferedReader reader = new BufferedReader(new InputStreamReader(
-			Objects.requireNonNull(Util.class.getResourceAsStream(path)), StandardCharsets.UTF_8)))
-		{
-			String line;
-			while ((line = reader.readLine()) != null)
-			{
-				if (line.isEmpty() || line.startsWith("#"))
-				{
-					continue;
-				}
-				row.accept(line, line.split("\t", -1));
-			}
-		}
+		resourceString(path).lines().filter(line -> !line.isEmpty() && !line.startsWith("#"))
+			.forEach(line -> row.accept(line, line.split("\t", -1)));
 	}
 
 	/**
@@ -81,9 +52,10 @@ public class Util
 		{
 			throw new IllegalArgumentException("resource path must be absolute: " + path);
 		}
-		return new String(
-			readAllBytes(Objects.requireNonNull(Util.class.getResourceAsStream(path))),
-			StandardCharsets.UTF_8);
+		try (InputStream in = Objects.requireNonNull(Util.class.getResourceAsStream(path)))
+		{
+			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
 	}
 
 	/**
@@ -100,27 +72,7 @@ public class Util
 	 */
 	public static int[] concatenate(int[][] arrays)
 	{
-		int n = 0;
-		for (int[] value : arrays)
-		{
-			n += (value == null) ? 0 : value.length;
-		}
-		if (n == 0)
-		{
-			return null;
-		}
-		int[] array = new int[n];
-		int k = 0;
-		for (int[] ints : arrays)
-		{
-			if (ints != null)
-			{
-				for (int anInt : ints)
-				{
-					array[k++] = anInt;
-				}
-			}
-		}
-		return array;
+		int[] array = Stream.of(arrays).filter(Objects::nonNull).flatMapToInt(Arrays::stream).toArray();
+		return array.length == 0 ? null : array;
 	}
 }

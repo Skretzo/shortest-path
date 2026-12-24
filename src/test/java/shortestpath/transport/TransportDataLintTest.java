@@ -714,8 +714,8 @@ public class TransportDataLintTest
 	public void testBalloonLogBasketUnlockPlacement() throws IOException
 	{
 		String tsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv"))),
+			Objects.requireNonNull(
+				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv")).readAllBytes(),
 			StandardCharsets.UTF_8);
 
 		int unlockRows = 0;
@@ -815,8 +815,8 @@ public class TransportDataLintTest
 			for (String path : type.getResourcePath().split(","))
 			{
 				String tsv = new String(
-					Util.readAllBytes(Objects.requireNonNull(
-						TransportDataLintTest.class.getResourceAsStream(path), path)),
+					Objects.requireNonNull(
+						TransportDataLintTest.class.getResourceAsStream(path), path).readAllBytes(),
 					StandardCharsets.UTF_8);
 				for (TransportRecord record : parser.parse(tsv))
 				{

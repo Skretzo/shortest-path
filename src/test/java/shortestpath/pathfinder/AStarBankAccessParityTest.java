@@ -218,7 +218,7 @@ public class AStarBankAccessParityTest
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
 		shortestpath.items.ItemStateService itemState = shortestpath.items.ItemStateTestServices.forTesting();
 		config.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		config.refresh();
 		return config;
 	}

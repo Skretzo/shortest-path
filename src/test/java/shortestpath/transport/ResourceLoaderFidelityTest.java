@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 import org.junit.Assert;
 import org.junit.Test;
 import shortestpath.ShortestPathPlugin;
-import shortestpath.Util;
 import shortestpath.WorldPointUtil;
 import shortestpath.transport.parser.ItemRequirementParser;
 import shortestpath.transport.parser.QuestParser;
@@ -120,7 +119,7 @@ public class ResourceLoaderFidelityTest
 	private static String readResource(String path) throws IOException
 	{
 		return new String(
-			Util.readAllBytes(Objects.requireNonNull(ShortestPathPlugin.class.getResourceAsStream(path))),
+			Objects.requireNonNull(ShortestPathPlugin.class.getResourceAsStream(path)).readAllBytes(),
 			StandardCharsets.UTF_8);
 	}
 

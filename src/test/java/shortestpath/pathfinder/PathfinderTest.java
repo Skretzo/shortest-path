@@ -2642,7 +2642,7 @@ public class PathfinderTest
 		// includeBankPath alone exercises bank visits.
 		when(bank.getItems()).thenReturn(new Item[0]);
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 
 		int evilDavesBasement = WorldPointUtil.packWorldPoint(3080, 9892, 0);
@@ -3789,7 +3789,7 @@ public class PathfinderTest
 		config.set("usePoh", false);
 		doReturn(bankItems).when(bank).getItems();
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 	}
 
