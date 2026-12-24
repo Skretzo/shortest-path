@@ -200,6 +200,20 @@ public class PlayerStateSourceTest
 	}
 
 	@Test
+	public void aQuestWithoutAStateCountsAsUnfinished()
+	{
+		Transport quested = new Transport.TransportBuilder().type(TransportType.TRANSPORT)
+			.quests(Set.of(Quest.TREE_GNOME_VILLAGE)).build();
+		RequirementContext context = RequirementContext.capture(new MapPlayerStateSource(),
+			new TestRequirementHooks().questState(null), RequirementTestFixtures.policy(MODE), 0L,
+			List.of(quested), List.of(), null, Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
+
+		assertEquals(Map.of(), context.getQuestStates());
+		assertEquals(RejectionReason.QUEST, RequirementTestFixtures.requirements(context,
+			RequirementTestFixtures.policy(MODE)).check(quested));
+	}
+
+	@Test
 	public void captureReflectsTheSailingVarbit()
 	{
 		MapPlayerStateSource ashore = new MapPlayerStateSource();

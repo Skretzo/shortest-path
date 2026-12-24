@@ -116,11 +116,12 @@ public final class RequirementContext
 		{
 			try
 			{
-				questStates.put(quest, hooks.getQuestState(quest));
+				questStates.computeIfAbsent(quest, hooks::getQuestState);
 			}
 			catch (NullPointerException ignored)
 			{
-				// A quest the hook cannot answer fails closed. Any other exception should fail the refresh
+				// A quest the hook cannot answer fails closed, as one it answers with null does.
+				// Any other exception should fail the refresh
 			}
 		}
 		Map<Integer, Integer> varbits = new HashMap<>();
