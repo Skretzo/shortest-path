@@ -106,11 +106,8 @@ public class PreferredBankTest
 	{
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-				new char[0], new char[0],
-				new int[] {A, X, NEAR, FAR, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6},
-				new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {0, 4, 6},
-				new int[] {0, 1, 2, 3, 4, 5}, new int[] {NEAR, FAR}, new int[0], new int[0], new int[0]);
+			return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				new int[] {A, X, NEAR, FAR, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6}, new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {NEAR, FAR});
 		}
 		catch (Exception error)
 		{

@@ -29,13 +29,18 @@ public final class ReverseLabelsOracle
 	 */
 	public static ReverseLabels computeClique(TargetOverlay overlay)
 	{
+		return computeClique(overlay, false);
+	}
+
+	/** @param exactWalks whether the static data's small components are joined by exact walks, as derived data's are */
+	static ReverseLabels computeClique(TargetOverlay overlay, boolean exactWalks)
+	{
 		SiteGraph graph = overlay.graph();
 		RoutingStatic stat = overlay.routingStatic();
-		int spatialCount = graph.spatialNodeCount();
+		int spatialCount = graph.routingStatic().siteCount();
 		int[] labels = new int[overlay.queryNodeCount() * 2];
 		Arrays.fill(labels, CostArithmetic.INF);
 		AStarMinHeap queue = new AStarMinHeap(Math.max(16, labels.length));
-		ExactWalks exactWalks = stat.exactWalks();
 		Map<Integer, int[][]> pairTables = new HashMap<>();
 		for (int target = 0; target < overlay.targetCount(); target++)
 		{
@@ -55,9 +60,9 @@ public final class ReverseLabelsOracle
 			BankVisitState banked = (state & 1) != 0 ? BankVisitState.BANKED : BankVisitState.CARRIED;
 			if (node < graph.nodeCount())
 			{
-				for (int edge = graph.reverseEdgeStart(state); edge < graph.reverseEdgeEnd(state); edge++)
+				for (int edge = graph.reverse.offsets[state]; edge < graph.reverse.offsets[state + 1]; edge++)
 				{
-					relax(labels, queue, graph.reverseFromState(edge), CostArithmetic.add(cost, graph.reverseCost(edge)));
+					relax(labels, queue, graph.reverse.from[edge], CostArithmetic.add(cost, graph.reverse.costs[edge]));
 				}
 			}
 			if (node < spatialCount)
@@ -65,9 +70,9 @@ public final class ReverseLabelsOracle
 				for (int component : stat.siteComponents(node))
 				{
 					int[] sites = stat.componentSites(component);
-					boolean exact = exactWalks != null && exactWalks.isExact(component);
+					boolean exact = exactWalks && sites.length >= 2 && sites.length <= ExactWalks.MAX_SITES;
 					int[][] pairs = exact ? pairTables.computeIfAbsent(component,
-						c -> ExactWalks.pairDistances(stat, c)) : null;
+						c -> new ExactWalks(stat).pairDistances(c)) : null;
 					int self = exact ? Arrays.binarySearch(sites, node) : -1;
 					for (int i = 0; i < sites.length; i++)
 					{
@@ -114,7 +119,7 @@ public final class ReverseLabelsOracle
 		int best = CostArithmetic.INF;
 		for (int node = 0; node < overlay.queryNodeCount(); node++)
 		{
-			if (node >= overlay.graph().spatialNodeCount() && overlay.syntheticTarget(node) < 0) continue;
+			if (node >= overlay.graph().routingStatic().siteCount() && overlay.syntheticTarget(node) < 0) continue;
 			int label = heuristic.reverse.label(node, banked), tile = overlay.nodeTile(node);
 			boolean shared = tile == packed;
 			for (int component : components) shared |= IntArrays.contains(overlay.nodeComponents(node), component);

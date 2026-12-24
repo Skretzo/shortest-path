@@ -39,7 +39,7 @@ public class MultiTargetTest
 			assertEquals(i, overlay.targetIndex(overlay.packedTarget(i)));
 			assertEquals(overlay.packedTarget(i), overlay.nodeTile(overlay.targetNode(i)));
 		}
-		assertEquals(graph.nodeForTile(T3_B), overlay.targetNode(overlay.targetIndex(T3_B)));
+		assertEquals(graph.routingStatic().siteIndex(T3_B), overlay.targetNode(overlay.targetIndex(T3_B)));
 		assertTrue(overlay.synthetic(overlay.targetIndex(T3_TARGET)));
 		assertTrue(overlay.synthetic(overlay.targetIndex(SECOND_SYNTHETIC)));
 		assertFalse(overlay.isTarget(T3_F));
@@ -163,7 +163,7 @@ public class MultiTargetTest
 	private static void assertMinimumOverSingles(SiteGraph graph, CollisionMap collision, int[] targets,
 		ReverseLabels multi, boolean sparse)
 	{
-		for (int state = 0; state < graph.stateCount(); state++)
+		for (int state = 0; state < graph.nodeCount() * 2; state++)
 		{
 			int expected = CostArithmetic.INF;
 			for (int target : targets)
@@ -228,11 +228,8 @@ public class MultiTargetTest
 
 		static RoutingStatic create() throws Exception
 		{
-			return RoutingStatic.takeOwnership(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
-				new char[2], new char[2], new int[] {A, B, C, OTHER_PLANE},
-				new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 1}, 2, new int[] {0, 3, 4},
-				new int[] {0, 1, 2, 3}, new int[0], new int[0], new int[0], new int[0], 4, 5, 1, 3, 6,
-				new int[] {0, 1, 2, 3, 3, 6}, new int[] {4, 4, 4, 0, 1, 2}, new int[] {6, 0, 8, 6, 0, 8});
+			return RoutingStaticTestFixture.withNetwork(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
+				new int[] {A, B, C, OTHER_PLANE}, new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 1}, 2, new int[0]);
 		}
 
 		static CollisionMap collision()

@@ -69,6 +69,28 @@ public final class AStarTesting
 			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
 	}
 
+	/** The bank tiles of the static data. */
+	public static int[] banks(RoutingStatic stat)
+	{
+		return stat.bankTiles;
+	}
+
+	/** The node banked globals are cast from. */
+	public static int hub(SiteGraph graph)
+	{
+		return graph.routingStatic().siteCount();
+	}
+
+	/** Every edge of the graph as (from state, to state, cost). */
+	public static java.util.List<int[]> edges(SiteGraph graph)
+	{
+		java.util.List<int[]> result = new java.util.ArrayList<>();
+		for (int to = 0; to < graph.nodeCount() * 2; to++)
+			for (int edge = graph.reverse.offsets[to]; edge < graph.reverse.offsets[to + 1]; edge++)
+				result.add(new int[] {graph.reverse.from[edge], to, graph.reverse.costs[edge]});
+		return result;
+	}
+
 	private static int[] either(int[] targets)
 	{
 		int[] layers = new int[targets.length];

@@ -94,12 +94,8 @@ public class SparseManhattanTest
 	{
 		int[] sites = {A, B, C, OTHER_PLANE};
 		int[] offsets = {0, 1, 2, 3, 4}, components = {0, 0, 0, 1};
-		SparseWalkingNetworkBuilder.Result network = SparseWalkingNetworkBuilder.build(sites, offsets, components);
-		return RoutingStatic.takeOwnership(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
-			new char[2], new char[2], sites, offsets, components, 2, new int[] {0, 3, 4},
-			new int[] {0, 1, 2, 3}, new int[0], new int[0], new int[0], new int[0], network.originalCount,
-			network.vertexCount, network.steinerCount, network.undirectedEdgeCount, network.adjacencyCount(),
-			network.offsets, network.destinations, network.weights);
+		return RoutingStaticTestFixture.withNetwork(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
+				sites, offsets, components, 2, new int[0]);
 	}
 
 	private static CollisionMap attachments(int... sites)

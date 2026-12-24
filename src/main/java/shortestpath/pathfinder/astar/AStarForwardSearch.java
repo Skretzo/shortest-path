@@ -896,7 +896,7 @@ public final class AStarForwardSearch
 	{ return isBankNode(node) && account.bankAccessible(tile(node));
 	}
 		boolean isBankNode(int node)
-	{ return node < baseCount ? stat.isBankNode(node) : stat.isBankSite(extraSites[node - baseCount]);
+	{ return node < baseCount ? stat.isBankNode(node) : IntArrays.binarySearch(stat.bankTiles, tile(node)) >= 0;
 	}
 		boolean bankGlobalRelevant()
 		{ return account.allowTransports() && account.bankPathEnabled();

@@ -25,6 +25,7 @@ import org.junit.Test;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarRoutingSession;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.pathfinder.astar.RoutingStatic;
@@ -154,8 +155,8 @@ public class AStarBankAccessParityTest
 
 	private static boolean isStaticBank(int tile)
 	{
-		for (int i = 0; i < routingStatic.reachableBankCount(); i++)
-			if (routingStatic.reachableBankTile(i) == tile) return true;
+		for (int i = 0; i < AStarTesting.banks(routingStatic).length; i++)
+			if (AStarTesting.banks(routingStatic)[i] == tile) return true;
 		return false;
 	}
 

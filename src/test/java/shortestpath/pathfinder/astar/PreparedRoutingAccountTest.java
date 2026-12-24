@@ -102,7 +102,7 @@ public class PreparedRoutingAccountTest
 					availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0));
 			fail("missing endpoint must fail");
 		}
-		catch (IllegalStateException expected)
+		catch (IllegalArgumentException expected)
 		{
 		}
 

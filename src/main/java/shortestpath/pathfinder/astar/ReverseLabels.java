@@ -19,8 +19,9 @@ public final class ReverseLabels
 		SiteGraph graph = overlay.graph();
 		RoutingStatic stat = overlay.routingStatic();
 		int routingNodes = overlay.queryNodeCount();
-		int originalCount = stat.sparseOriginalCount();
-		int stateCount = (routingNodes + stat.sparseSteinerCount()) * 2;
+		int originalCount = stat.siteCount(), shift = routingNodes - originalCount;
+		ReverseEdges explicit = graph.reverse, sparse = stat.sparse;
+		int stateCount = (sparse.offsets.length - 1 + shift) * 2;
 		ReverseLabels all = new ReverseLabels(overlay, new int[stateCount], new int[stateCount], new int[stateCount]);
 		Arrays.fill(all.doubled, CostArithmetic.INF);
 		AStarMinHeap queue = new AStarMinHeap(Math.max(16, stateCount));
@@ -40,18 +41,19 @@ public final class ReverseLabels
 			int vertex = state / 2, layer = state & 1;
 			if (vertex < graph.nodeCount())
 			{
-				for (int edge = graph.reverseEdgeStart(state); edge < graph.reverseEdgeEnd(state); edge++)
-					all.relax(queue, state, graph.reverseFromState(edge), CostArithmetic.twice(graph.reverseCost(edge)),
-						graph.reverseStartsGenerator(edge));
+				// What a bank teleports to stands for the hub that casts it; every other edge starts a generator
+				for (int edge = explicit.offsets[state]; edge < explicit.offsets[state + 1]; edge++)
+					all.relax(queue, state, explicit.from[edge], CostArithmetic.twice(explicit.costs[edge]),
+						explicit.from[edge] / 2 < originalCount);
 			}
 			if (vertex < originalCount || vertex >= routingNodes)
 			{
-				int sparseVertex = vertex < originalCount ? vertex : originalCount + vertex - routingNodes;
-				for (int edge = stat.sparseOffset(sparseVertex); edge < stat.sparseOffset(sparseVertex + 1); edge++)
+				int sparseVertex = vertex < originalCount ? vertex : vertex - shift;
+				for (int edge = sparse.offsets[sparseVertex]; edge < sparse.offsets[sparseVertex + 1]; edge++)
 				{
-					int next = stat.sparseDestination(edge);
-					if (next >= originalCount) next += routingNodes - originalCount;
-					all.relax(queue, state, next * 2 + layer, stat.sparseWeight(edge), false);
+					int next = sparse.from[edge];
+					if (next >= originalCount) next += shift;
+					all.relax(queue, state, next * 2 + layer, sparse.costs[edge], false);
 				}
 			}
 			// Synthetic targets only emit reverse attachments; PreparedHeuristic also estimates

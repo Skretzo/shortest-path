@@ -24,7 +24,7 @@ public final class PreparedHeuristic
 		for (int node = 0; node < overlay.queryNodeCount(); node++)
 		{
 			// The banked global hub is no place
-			if (node >= overlay.graph().spatialNodeCount() && overlay.syntheticTarget(node) < 0) continue;
+			if (node == overlay.routingStatic().siteCount() && overlay.syntheticTarget(node) < 0) continue;
 			for (BankVisitState banked : BankVisitState.values()) addNode(reduced, reverse, overlay, node, banked);
 		}
 		int[][] generators = new int[bucketCount][];

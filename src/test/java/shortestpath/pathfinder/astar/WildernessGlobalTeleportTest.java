@@ -159,11 +159,10 @@ public class WildernessGlobalTeleportTest
 		for (int i = 0; i < n; i++) members[i] = i;
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-				new char[0], new char[0], sites, offsets,
-				ids, 1, new int[] {0, n}, members, new int[0], new int[0], new int[0], new int[0]);
+			return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				sites, offsets, ids, 1, new int[0]);
 		}
-		catch (java.io.IOException e)
+		catch (RuntimeException e)
 		{
 			throw new AssertionError(e);
 		}

@@ -56,15 +56,15 @@ public final class TargetOverlay
 		this.graph = graph;
 		this.collision = collision;
 		this.key = key;
+		RoutingStatic stat = routingStatic();
 		int count = key.tiles.length;
 		nodes = new int[count];
 		components = new int[count][];
 		attachmentSites = new int[count][];
 		attachmentCosts = new int[count][];
-		RoutingStatic stat = routingStatic();
 		for (int target = 0; target < count; target++)
 		{
-			int tile = key.tiles[target], site = graph.nodeForTile(tile);
+			int tile = key.tiles[target], site = stat.siteIndex(tile);
 			if (site >= 0)
 			{
 				nodes[target] = site;
@@ -173,7 +173,7 @@ public final class TargetOverlay
 	int nodeTile(int node)
 	{
 		int target = syntheticTarget(node);
-		return target >= 0 ? key.tiles[target] : graph.siteTile(node);
+		return target >= 0 ? key.tiles[target] : routingStatic().siteTile(node);
 	}
 	/** Routing components of a spatial site node or a synthetic target node. */
 	int[] nodeComponents(int node)

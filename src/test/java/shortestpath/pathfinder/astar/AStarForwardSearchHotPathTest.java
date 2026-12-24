@@ -72,8 +72,6 @@ public class AStarForwardSearchHotPathTest
 					new int[] {stat.routingComponent(node)}), heuristic.estimateBaseNode(stat.searchTile(node),
 					banked, stat.routingComponent(node)));
 		}
-		for (int site = 0; site < stat.siteCount(); site++)
-			assertEquals(isBankTile(stat, stat.siteTile(site)), stat.isBankSite(site));
 	}
 
 	@Test
@@ -185,8 +183,8 @@ public class AStarForwardSearchHotPathTest
 
 	private static boolean isBankTile(RoutingStatic stat, int tile)
 	{
-		for (int i = 0; i < stat.reachableBankCount(); i++)
-			if (stat.reachableBankTile(i) == tile) return true;
+		for (int i = 0; i < AStarTesting.banks(stat).length; i++)
+			if (AStarTesting.banks(stat)[i] == tile) return true;
 		return false;
 	}
 
@@ -227,10 +225,8 @@ public class AStarForwardSearchHotPathTest
 
 	private static RoutingStatic wildernessStatic() throws Exception
 	{
-		return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-			new char[0], new char[0],
-			new int[] {OUTSIDE, TARGET, DEEP_WILDERNESS}, new int[] {0, 1, 2, 3}, new int[] {0, 0, 0},
-			1, new int[] {0, 3}, new int[] {0, 1, 2}, new int[0], new int[0], new int[0], new int[0]);
+		return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				new int[] {OUTSIDE, TARGET, DEEP_WILDERNESS}, new int[] {0, 1, 2, 3}, new int[] {0, 0, 0}, 1, new int[0]);
 	}
 
 	private static CollisionMap emptyCollision()

@@ -9,6 +9,7 @@ import java.util.Set;
 import org.junit.Before;
 import org.junit.Test;
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
@@ -37,12 +38,12 @@ public class PreparedRoutingAccountTest
 		PreparedRoutingAccount account =
 			PreparedRoutingAccount.compile(builder.build(), availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, account);
-		int destination = graph.nodeForTile(RoutingStaticTestFixture.C);
+		int destination = graph.routingStatic().siteIndex(RoutingStaticTestFixture.C);
 
-		assertTrue(has(graph, SiteGraph.stateId(graph.nodeForTile(RoutingStaticTestFixture.POH_ORIGIN), BankVisitState.CARRIED),
-			SiteGraph.stateId(destination, BankVisitState.CARRIED), 1, SiteGraph.EdgeKind.LOCAL));
-		assertTrue(has(graph, SiteGraph.stateId(graph.nodeForTile(RoutingStaticTestFixture.POH_LANDING), BankVisitState.CARRIED),
-			SiteGraph.stateId(destination, BankVisitState.CARRIED), 1, SiteGraph.EdgeKind.LOCAL));
+		assertTrue(has(graph, SiteGraph.stateId(graph.routingStatic().siteIndex(RoutingStaticTestFixture.POH_ORIGIN), BankVisitState.CARRIED),
+			SiteGraph.stateId(destination, BankVisitState.CARRIED), 1));
+		assertTrue(has(graph, SiteGraph.stateId(graph.routingStatic().siteIndex(RoutingStaticTestFixture.POH_LANDING), BankVisitState.CARRIED),
+			SiteGraph.stateId(destination, BankVisitState.CARRIED), 1));
 	}
 
 	@Test
@@ -54,28 +55,24 @@ public class PreparedRoutingAccountTest
 				global(RoutingStaticTestFixture.D, 5, 29), global(RoutingStaticTestFixture.D, 2, 30)),
 			true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true, ignored -> penalty);
 		SiteGraph graph = new SiteGraph(stat, account);
-		int bank = graph.nodeForTile(RoutingStaticTestFixture.BANK);
-		int destination = graph.nodeForTile(RoutingStaticTestFixture.D);
-		int hub = graph.bankedGlobalHubNode();
+		int bank = graph.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
+		int destination = graph.routingStatic().siteIndex(RoutingStaticTestFixture.D);
+		int hub = AStarTesting.hub(graph);
 
 		assertEquals(7, graph.nodeCount());
-		assertEquals(14, graph.stateCount());
+		assertEquals(14, graph.nodeCount() * 2);
 		assertEquals(bank * 2, SiteGraph.stateId(bank, BankVisitState.CARRIED));
 		assertEquals(bank * 2 + 1, SiteGraph.stateId(bank, BankVisitState.BANKED));
-		assertTrue(graph.hasBankedGlobalHub());
-		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(hub, BankVisitState.BANKED), 0,
-			SiteGraph.EdgeKind.BANK_GLOBAL_ENTRY));
-		assertTrue(has(graph, SiteGraph.stateId(hub, BankVisitState.BANKED), SiteGraph.stateId(destination, BankVisitState.BANKED), 6,
-			SiteGraph.EdgeKind.BANK_GLOBAL_DESTINATION));
-		assertFalse(has(graph, SiteGraph.stateId(bank, BankVisitState.BANKED), SiteGraph.stateId(bank, BankVisitState.CARRIED), 0, null));
-		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0,
-			SiteGraph.EdgeKind.BANK_TRANSITION));
+		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(hub, BankVisitState.BANKED), 0));
+		assertTrue(has(graph, SiteGraph.stateId(hub, BankVisitState.BANKED), SiteGraph.stateId(destination, BankVisitState.BANKED), 6));
+		assertFalse(has(graph, SiteGraph.stateId(bank, BankVisitState.BANKED), SiteGraph.stateId(bank, BankVisitState.CARRIED), 0));
+		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0));
 		assertTrue(
-			has(graph, SiteGraph.stateId(0, BankVisitState.CARRIED), SiteGraph.stateId(2, BankVisitState.CARRIED), 1, SiteGraph.EdgeKind.SEPARATOR));
+			has(graph, SiteGraph.stateId(0, BankVisitState.CARRIED), SiteGraph.stateId(2, BankVisitState.CARRIED), 1));
 		assertTrue(
-			has(graph, SiteGraph.stateId(2, BankVisitState.CARRIED), SiteGraph.stateId(0, BankVisitState.CARRIED), 1, SiteGraph.EdgeKind.SEPARATOR));
+			has(graph, SiteGraph.stateId(2, BankVisitState.CARRIED), SiteGraph.stateId(0, BankVisitState.CARRIED), 1));
 		assertTrue(
-			has(graph, SiteGraph.stateId(0, BankVisitState.BANKED), SiteGraph.stateId(2, BankVisitState.BANKED), 1, SiteGraph.EdgeKind.SEPARATOR));
+			has(graph, SiteGraph.stateId(0, BankVisitState.BANKED), SiteGraph.stateId(2, BankVisitState.BANKED), 1));
 	}
 
 	@Test
@@ -107,14 +104,12 @@ public class PreparedRoutingAccountTest
 		PreparedRoutingAccount costed = PreparedRoutingAccount.compile(availability(), availability(bankedGlobal),
 			true, Set.of(RoutingStaticTestFixture.BANK), 7, java.util.Set.of(), 0, true, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, costed);
-		int bank = graph.nodeForTile(RoutingStaticTestFixture.BANK);
+		int bank = graph.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
 
 		assertEquals(7, costed.bankVisitCost());
 		assertTrue(free.fingerprint() != costed.fingerprint());
-		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 7,
-			SiteGraph.EdgeKind.BANK_TRANSITION));
-		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(graph.bankedGlobalHubNode(), BankVisitState.BANKED), 7,
-			SiteGraph.EdgeKind.BANK_GLOBAL_ENTRY));
+		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 7));
+		assertTrue(has(graph, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(AStarTesting.hub(graph), BankVisitState.BANKED), 7));
 		try
 		{
 			PreparedRoutingAccount.compile(availability(), availability(), true, Set.of(), -1, java.util.Set.of(), 0, true, ignored -> 0);
@@ -134,26 +129,16 @@ public class PreparedRoutingAccountTest
 		SiteGraph accessible = new SiteGraph(stat, PreparedRoutingAccount.compile(
 			availability(), availability(bankedGlobal), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true,
 			ignored -> 0));
-		int bank = inaccessible.nodeForTile(RoutingStaticTestFixture.BANK);
+		int bank = inaccessible.routingStatic().siteIndex(RoutingStaticTestFixture.BANK);
 
-		assertTrue("the static data still has the bank", stat.isBankSite(stat.siteIndex(RoutingStaticTestFixture.BANK)));
-		assertFalse(inaccessible.hasBankedGlobalHub());
-		assertFalse(has(inaccessible, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0,
-			SiteGraph.EdgeKind.BANK_TRANSITION));
-		assertTrue(accessible.hasBankedGlobalHub());
-		assertTrue(has(accessible, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0,
-			SiteGraph.EdgeKind.BANK_TRANSITION));
+		assertEquals("the static data still has the bank", RoutingStaticTestFixture.BANK, AStarTesting.banks(stat)[0]);
+		assertFalse(has(inaccessible, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0));
+		assertTrue(has(accessible, SiteGraph.stateId(bank, BankVisitState.CARRIED), SiteGraph.stateId(bank, BankVisitState.BANKED), 0));
 	}
 
-	private static boolean has(SiteGraph graph, int from, int to, int cost, SiteGraph.EdgeKind kind)
+	private static boolean has(SiteGraph graph, int from, int to, int cost)
 	{
-		for (int edge = graph.reverseEdgeStart(to); edge < graph.reverseEdgeEnd(to); edge++)
-		{
-			if (graph.reverseFromState(edge) == from && graph.reverseCost(edge) == cost
-				&& (kind == null || graph.reverseKind(edge) == kind))
-				return true;
-		}
-		return false;
+		return AStarTesting.edges(graph).stream().anyMatch(edge -> edge[0] == from && edge[1] == to && edge[2] == cost);
 	}
 
 	private static TransportAvailability availability(Transport... transports)

@@ -170,13 +170,10 @@ public class SearchRestrictionsTest
 		siteOffsets[n] = n;
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(tiles, new TileComponents(n, 1),
-				new byte[] {4, 68, 64, 0, 0},
-				new char[5], new char[5], tiles, siteOffsets,
-				new int[n], 1, new int[] {0, n}, componentMembers, new int[0], new int[0], new int[0],
-				new int[0]);
+			return RoutingStaticTestFixture.withNetwork(tiles, new char[n], new byte[] {4, 68, 64, 0, 0},
+				tiles, siteOffsets, new int[n], 1, new int[0]);
 		}
-		catch (java.io.IOException e)
+		catch (RuntimeException e)
 		{
 			throw new AssertionError(e);
 		}
