@@ -190,6 +190,32 @@ public class WorldPointUtilTest
 		assertEquals(0, WorldPointUtil.unpackWorldPlane(packed));
 	}
 
+	@Test
+	public void fromLocalInstanceIsUndefinedOutsideAnInstancedScene()
+	{
+		Client client = Mockito.mock(Client.class);
+		WorldView view = Mockito.mock(WorldView.class);
+		Mockito.when(client.getWorldView(0)).thenReturn(view);
+		Mockito.when(view.isInstance()).thenReturn(true);
+		int[][][] chunks = new int[1][13][13];
+		chunks[0][0][0] = (400 << 14) | (500 << 3);
+		chunks[0][12][12] = (401 << 14) | (501 << 3);
+		Mockito.when(view.getInstanceTemplateChunks()).thenReturn(chunks);
+
+		assertEquals(WorldPointUtil.packWorldPoint(3200, 4000, 0), fromScene(client, 0, 0));
+		assertEquals(WorldPointUtil.packWorldPoint(3215, 4015, 0), fromScene(client, 103, 103));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, -1, 0));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 0, -8));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 104, 0));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 0, 104));
+	}
+
+	private static int fromScene(Client client, int sceneX, int sceneY)
+	{
+		return WorldPointUtil.fromLocalInstance(client,
+			new LocalPoint(sceneX << LOCAL_COORD_BITS, sceneY << LOCAL_COORD_BITS, 0));
+	}
+
 	// --- Tests merged from WorldPointTests.java ---
 
 	@SuppressWarnings("ConstantValue")
