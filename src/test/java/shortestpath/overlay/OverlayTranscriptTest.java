@@ -364,6 +364,24 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void sailingLegRunsThroughWhereTheBoatSitsInItsTile()
+	{
+		// A leg from tile 20,20 to 24,21 in the scene, then a walk to 26,21. The boat sits 32 units east and 64 south of
+		// its tile's centre. The level camera puts a point at x = 382 + 800 * east / north, both seen from the camera:
+		// the leg runs from 382 + 800 * 32 / 960 = 408 to 382 + 800 * 544 / 1088 = 782. The walk starts and ends at
+		// tile centres: from 382 + 800 * 512 / 1152 = 737 to 382 + 800 * 768 / 1152 = 915.
+		override("pathStyle", "Lines");
+		when(scheduler.getSailingPivotX()).thenReturn(32);
+		when(scheduler.getSailingPivotY()).thenReturn(-64);
+		when(search.getPath()).thenReturn(List.of(
+			PathStep.sailing(packed(BASE + 20, BASE + 20), BankVisitState.CARRIED),
+			PathStep.sailing(packed(BASE + 24, BASE + 21), BankVisitState.CARRIED),
+			new PathStep(packed(BASE + 26, BASE + 21), BankVisitState.CARRIED)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(BASE + 26, BASE + 21))));
+		checkTileOverlay("sailing-leg-boat-offset");
+	}
+
+	@Test
 	public void arrowLine()
 	{
 		// ArrowHead.draw's graphics.create()/dispose() tunnel lands here.
