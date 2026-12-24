@@ -7785,3 +7785,18 @@
 2658 9892 0	2658 3492 0	Climb-up Ladder 17385						3	
 2658 3492 0	2658 9892 0	Climb-down Ladder 17384			Temple of Ikov			2	
 									
+# Poison Waste Dungeon: the sewer entrance west of the Poison Waste spirit tree, its exit, and the ladders between levels									
+2321 3100 0	1473 4238 0	Enter Sewer entrance 49868			The Path of Glouphrie				
+2321 3101 0	1473 4238 0	Enter Sewer entrance 49868			The Path of Glouphrie				
+1473 4237 0	2321 3100 0	Exit Sewer exit 49753							
+1473 4238 0	2321 3100 0	Exit Sewer exit 49753							
+1479 4239 0	1479 4240 1	Climb-up Ladder 49700						3	
+1479 4240 1	1479 4239 0	Climb-down Ladder 49701						2	
+1486 4282 0	1486 4283 1	Climb-up Ladder 49700						3	
+1486 4283 1	1486 4282 0	Climb-down Ladder 49701						2	
+1499 4282 0	1499 4283 1	Climb-up Ladder 49700						3	
+1499 4283 1	1499 4282 0	Climb-down Ladder 49701						2	
+1529 4236 0	1530 4236 1	Climb-up Ladder 49700						3	
+1530 4236 1	1529 4236 0	Climb-down Ladder 49701						2	
+1529 4253 0	1530 4253 1	Climb-up Ladder 49700						3	
+1530 4253 1	1529 4253 0	Climb-down Ladder 49701						2	
