@@ -90,7 +90,7 @@ import shortestpath.transport.BalloonRoute;
  * filtering per section.
  *
  * <p>The harness wraps {@link TestShortestPathConfig} through the
- * {@link Settings#wrap} seam — reads and listeners work, writes are inert.</p>
+ * {@link TestSettings#wrap} seam — reads and listeners work, writes are inert.</p>
  */
 public class ShortestPathPanelLayoutTest
 {
