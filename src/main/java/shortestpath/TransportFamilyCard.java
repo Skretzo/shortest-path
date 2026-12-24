@@ -18,7 +18,6 @@ class TransportFamilyCard extends ExpandableSurface
 	private static final int ICON_LABEL_GAP = 4;
 	private static final int DETAIL_INDENT = ShortestPathPanel.CARD_ICON_SIZE + ICON_LABEL_GAP;
 
-	private final ShortestPathPanel panel;
 	@Getter(AccessLevel.PACKAGE) private final String keyName;
 	// True when the card drops the collapsible chrome entirely — no
 	// expander, no framed well, detail always expanded. A card that is a
@@ -32,16 +31,12 @@ class TransportFamilyCard extends ExpandableSurface
 	@Getter private final JLabel nameLabel;
 	private final JPanel headerControls;
 	@Getter(AccessLevel.PACKAGE) private final JCheckBox masterControl;
-	// Held while a config sync mirrors values into the controls, so the
-	// programmatic selection changes do not write back to config.
-	private final PanelRows.SyncGuard syncing = new PanelRows.SyncGuard();
 
 	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, Integer iconItemId,
 		boolean flat)
 	{
 		// Indented under the icon column so detail rows line up with the name.
 		super(new EmptyBorder(4, DETAIL_INDENT, 4, 0));
-		this.panel = panel;
 		this.keyName = keyName;
 		this.flat = flat;
 
@@ -73,14 +68,8 @@ class TransportFamilyCard extends ExpandableSurface
 		headerControls.setLayout(new BoxLayout(headerControls, BoxLayout.X_AXIS));
 
 		masterControl = new JCheckBox();
-		masterControl.setSelected(Boolean.TRUE.equals(panel.settings.configured(keyName)));
 		masterControl.setToolTipText(ShortestPathPanel.html(description));
-		masterControl.addActionListener(e ->
-		{
-			PanelRows.guardedWrite(syncing,
-				() -> panel.settings.write(keyName, masterControl.isSelected()));
-			applyEnabled(masterControl.isSelected());
-		});
+		masterControl.addActionListener(e -> panel.write(keyName, masterControl.isSelected()));
 		headerControls.add(masterControl);
 		header.add(headerControls, BorderLayout.EAST);
 		add(header);
@@ -104,8 +93,11 @@ class TransportFamilyCard extends ExpandableSurface
 			ShortestPathPanel.styleExpandable(header, detail);
 		}
 
-		applyEnabled(isMasterOn());
-		panel.registerConfigListener(keyName, this::syncFromConfig);
+		panel.bind(() ->
+		{
+			masterControl.setSelected(panel.settings.configured(keyName));
+			applyEnabled(isMasterOn());
+		}, keyName);
 	}
 
 	/**
@@ -145,17 +137,4 @@ class TransportFamilyCard extends ExpandableSurface
 		iconLabel.setEnabled(enabled);
 		ShortestPathPanel.applyRowDisabledState(detail, enabled);
 	}
-
-	/**
-	 * Re-reads the configured master value and mirrors it into the master
-	 * control + dim state. The {@link #syncing} guard stops the programmatic
-	 * selection change from writing back to config.
-	 */
-	void syncFromConfig()
-	{
-		PanelRows.resync(syncing,
-			() -> masterControl.setSelected(Boolean.TRUE.equals(panel.settings.configured(keyName))),
-			() -> applyEnabled(isMasterOn()));
-	}
-
 }

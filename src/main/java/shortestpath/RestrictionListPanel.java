@@ -71,9 +71,6 @@ class RestrictionListPanel extends JPanel
 	// in one tick (a bank open changes BANK, INV and WORN) reads them once.
 	private final AtomicBoolean ownedReadQueued = new AtomicBoolean();
 	private String lastQuery = "";
-	// Set while a config sync mirrors the blocked/threshold model into the
-	// controls, so the programmatic selection changes do not write back.
-	private boolean syncing;
 
 	RestrictionListPanel(ShortestPathPanel panel, Settings settings, Client client,
 		ClientThread clientThread, ItemStateService itemState, String categoryMatchText)
@@ -112,11 +109,9 @@ class RestrictionListPanel extends JPanel
 		reset.addActionListener(e -> confirmReset());
 		footer.add(reset, BorderLayout.CENTER);
 
-		// External edits to either key rebuild the checklist state in place.
-		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
-		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
-		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
-		panel.registerConfigListener("useTeleportationTablets", this::syncFromConfig);
+		// External edits to a key rebuild the checklist state in place.
+		panel.bind(this::syncFromConfig, "blockedTeleportItems", "useTeleportationItems",
+			"teleportationItemsEnabled", "useTeleportationTablets");
 
 		addHierarchyListener(event ->
 		{
@@ -125,7 +120,6 @@ class RestrictionListPanel extends JPanel
 				updateOwnedRefresh();
 			}
 		});
-		applyFilter("");
 	}
 
 	/**
@@ -352,25 +346,13 @@ class RestrictionListPanel extends JPanel
 
 	/**
 	 * Re-reads the hidden CSV key + the teleportation-items mode and mirrors
-	 * them into every row. Runs under the {@link #syncing} guard, so the
-	 * setValue / setSelected calls this triggers never write back to config.
+	 * them into every row.
 	 */
 	private void syncFromConfig()
 	{
 		clearModel();
 		loadModel();
-		syncing = true;
-		try
-		{
-			for (RestrictionRow row : rows)
-			{
-				row.syncFromModel();
-			}
-		}
-		finally
-		{
-			syncing = false;
-		}
+		rows.forEach(RestrictionRow::syncFromModel);
 		applyFilter(lastQuery);
 		updateOwnedRefresh();
 	}
@@ -378,8 +360,8 @@ class RestrictionListPanel extends JPanel
 	/** Whether teleport items are off: both panel switches (items, tablets) are off, or the mode is None. */
 	static boolean teleportItemsOff(Settings settings)
 	{
-		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
-			&& !Boolean.TRUE.equals(settings.configured("useTeleportationTablets"))
+		return !settings.<Boolean>configured("teleportationItemsEnabled")
+			&& !settings.<Boolean>configured("useTeleportationTablets")
 			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 
@@ -396,7 +378,7 @@ class RestrictionListPanel extends JPanel
 				serializableBlocks.put(entry.getKey(), entry.getValue());
 			}
 		}
-		settings.write("blockedTeleportItems",
+		panel.write("blockedTeleportItems",
 			TeleportRestriction.toCsv(blocked, thresholds, serializableBlocks));
 	}
 
@@ -426,8 +408,7 @@ class RestrictionListPanel extends JPanel
 
 	private void loadModel()
 	{
-		Object csv = settings.configured("blockedTeleportItems");
-		TeleportRestriction.parseBlocked(csv instanceof String ? (String) csv : "", blocked, thresholds, optionBlocks);
+		TeleportRestriction.parseBlocked(settings.configured("blockedTeleportItems"), blocked, thresholds, optionBlocks);
 		itemsDisabled = teleportItemsOff(settings);
 	}
 
@@ -513,28 +494,20 @@ class RestrictionListPanel extends JPanel
 			controls.add(expander);
 
 			allow = new JCheckBox();
-			// Selected state is set before the listener is attached so
-			// construction never fires a spurious config write.
-			allow.setSelected(!isBlocked());
 			allow.setToolTipText(ShortestPathPanel.html("Uncheck to never route via " + family.name()));
 			allow.addActionListener(e ->
 			{
-				boolean allowed = allow.isSelected();
-				applyAllowedState(allowed);
-				if (!syncing)
+				if (allow.isSelected())
 				{
-					if (allowed)
-					{
-						family.memberItemIds().forEach(blocked::remove);
-					}
-					else
-					{
-						blocked.addAll(family.memberItemIds());
-						// Blocking supersedes any per-item threshold override.
-						family.memberItemIds().forEach(thresholds::remove);
-					}
-					writeCsv();
+					blocked.removeAll(family.memberItemIds());
 				}
+				else
+				{
+					blocked.addAll(family.memberItemIds());
+					// Blocking supersedes any per-item threshold override.
+					thresholds.keySet().removeAll(family.memberItemIds());
+				}
+				writeCsv();
 			});
 			controls.add(allow);
 			header.add(controls, BorderLayout.EAST);
@@ -550,8 +523,6 @@ class RestrictionListPanel extends JPanel
 			ShortestPathPanel.styleExpandable(header, detail);
 
 			add(detail);
-
-			syncFromModel();
 		}
 
 		/**
@@ -578,21 +549,15 @@ class RestrictionListPanel extends JPanel
 			thresholdSpinner.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
 			thresholdSpinner.addChangeListener(e ->
 			{
-				if (syncing)
+				if (panel.mirroring)
 				{
 					return;
 				}
-				int value = ((Number) thresholdSpinner.getValue()).intValue();
+				int value = (Integer) thresholdSpinner.getValue();
+				thresholds.keySet().removeAll(family.memberItemIds());
 				if (value > 0)
 				{
-					for (int id : family.memberItemIds())
-					{
-						thresholds.put(id, value);
-					}
-				}
-				else
-				{
-					family.memberItemIds().forEach(thresholds::remove);
+					family.memberItemIds().forEach(id -> thresholds.put(id, value));
 				}
 				writeCsv();
 			});
@@ -637,16 +602,9 @@ class RestrictionListPanel extends JPanel
 				}
 				JCheckBox optionBox = new JCheckBox(ShortestPathPanel.html(label));
 				optionBox.setFont(FontManager.getRunescapeSmallFont());
-				// Selected state is set before the listener attaches, so
-				// construction never fires a spurious config write — the
-				// same discipline the master allow checkbox uses.
 				optionBox.setSelected(!isOptionBlocked(rep, dest));
 				optionBox.addActionListener(e ->
 				{
-					if (syncing)
-					{
-						return;
-					}
 					if (optionBox.isSelected())
 					{
 						clearOptionBlock(rep, dest);
@@ -689,8 +647,7 @@ class RestrictionListPanel extends JPanel
 
 		/**
 		 * Mirrors the blocked/threshold/option-block model into the
-		 * controls. Safe under the syncing guard: suppressed listeners skip
-		 * the config write.
+		 * controls.
 		 */
 		void syncFromModel()
 		{

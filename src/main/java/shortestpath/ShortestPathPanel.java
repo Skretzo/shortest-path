@@ -130,6 +130,8 @@ public class ShortestPathPanel extends PluginPanel
 	 * on teardown so a dead panel neither keeps firing nor stays reachable.
 	 */
 	private final List<Runnable> unlisteners = new CopyOnWriteArrayList<>();
+	/** Set while {@link #bind} copies stored values into controls. */
+	boolean mirroring;
 
 	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private RestrictionListPanel restrictionListPanel;
 	/**
@@ -212,15 +214,6 @@ public class ShortestPathPanel extends PluginPanel
 			body.add(category, category.categoryName());
 		}
 		add(body, BorderLayout.CENTER);
-
-		// Tile count lines track the keys they summarize: every card
-		// master plus the restriction checklist's record store.
-		for (TransportFamilyCard card : transportCards)
-		{
-			registerConfigListener(card.getKeyName(), this::refreshTiles);
-		}
-		registerConfigListener("blockedTeleportItems", this::refreshTiles);
-		registerConfigListener("useTeleportationItems", this::refreshTiles);
 		showHome();
 	}
 
@@ -290,15 +283,13 @@ public class ShortestPathPanel extends PluginPanel
 		owned.setToolTipText(html(OWNED_FILTER_TOOLTIP));
 		// Saved like the other settings, so the filter stays on after a restart. A click writes
 		// the key, and the write's listener echo applies it.
-		Runnable applyOwned = () ->
+		owned.addActionListener(e -> write(OWNED_FILTER_KEY, owned.isSelected()));
+		bind(() ->
 		{
-			owned.setSelected(Boolean.TRUE.equals(settings.configured(OWNED_FILTER_KEY)));
+			owned.setSelected(settings.configured(OWNED_FILTER_KEY));
 			owned.setForeground(owned.isSelected() ? ColorScheme.BRAND_ORANGE : Color.WHITE);
 			restrictionListPanel.setOwnedOnly(owned.isSelected());
-		};
-		owned.addActionListener(e -> settings.write(OWNED_FILTER_KEY, owned.isSelected()));
-		registerConfigListener(OWNED_FILTER_KEY, applyOwned);
-		applyOwned.run();
+		}, OWNED_FILTER_KEY);
 		restrictionsCategory.setTrailing(owned);
 	}
 
@@ -605,79 +596,53 @@ public class ShortestPathPanel extends PluginPanel
 		label.setForeground(Color.WHITE);
 		label.setToolTipText(html(description));
 		row.add(label, BorderLayout.CENTER);
-		if (control != null)
-		{
-			row.add(control, BorderLayout.EAST);
-		}
+		row.add(control, BorderLayout.EAST);
 		return new SearchRow(row, name, searchable(name));
 	}
 
 	/**
-	 * A labelled control bound to a config key: the key's name and description
-	 * label it, {@code installListener} writes the key (held off while a sync
-	 * mirrors a value in), and {@code reapply} re-reads the key into the control
-	 * whenever it changes.
+	 * A control bound to a config key: the key's name and description label it,
+	 * and {@code mirror} copies the stored value into it. The control's own
+	 * listener stores edits through {@link #write}.
 	 */
-	private <C extends JComponent> SearchRow configRow(String keyName, C control,
-		BiConsumer<C, PanelRows.SyncGuard> installListener, Runnable reapply)
+	private SearchRow configRow(String keyName, JComponent control, Runnable mirror)
 	{
 		control.setToolTipText(html(description(keyName)));
-		PanelRows.controlRow(this, keyName, control, installListener, reapply);
+		bind(mirror, keyName);
 		return labeledRow(configName(keyName), description(keyName), control);
 	}
 
 	private SearchRow checkRow(String keyName)
 	{
 		JCheckBox checkBox = new JCheckBox();
-		Runnable reapply = () -> checkBox.setSelected(Boolean.TRUE.equals(settings.configured(keyName)));
-		reapply.run();
-		return configRow(keyName, checkBox, (control, guard) -> control.addActionListener(e ->
-			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.isSelected()))), reapply);
+		checkBox.addActionListener(e -> write(keyName, checkBox.isSelected()));
+		return configRow(keyName, checkBox, () -> checkBox.setSelected(settings.configured(keyName)));
 	}
 
 	private SearchRow spinnerRow(String keyName)
 	{
-		// A persisted value can land outside the model's bounds (hand-edited
-		// settings) — SpinnerNumberModel throws on that, so values clamp to
-		// the nearest bound, at construction and on every external write.
-		IntUnaryOperator clamp = value -> Math.max(0, Math.min(MAX_THRESHOLD, value));
-		Object value = settings.configured(keyName);
-		JSpinner spinner = new JSpinner(new SpinnerNumberModel(
-			clamp.applyAsInt(value instanceof Number ? ((Number) value).intValue() : 0), 0, MAX_THRESHOLD, 1));
+		JSpinner spinner = new JSpinner(new SpinnerNumberModel(0, 0, MAX_THRESHOLD, 1));
 		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(SPINNER_FIELD_WIDTH);
-		return configRow(keyName, spinner, (control, guard) -> control.addChangeListener(e ->
-			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getValue()))), () ->
-		{
-			Object updated = settings.configured(keyName);
-			if (updated instanceof Number)
-			{
-				spinner.setValue(clamp.applyAsInt(((Number) updated).intValue()));
-			}
-		});
+		spinner.addChangeListener(e -> write(keyName, spinner.getValue()));
+		// A hand-edited stored value can lie outside the bounds, which the spinner's model rejects.
+		return configRow(keyName, spinner, () -> spinner.setValue(
+			Math.max(0, Math.min(MAX_THRESHOLD, settings.<Integer>configured(keyName)))));
 	}
 
 	private SearchRow comboRow(String keyName)
 	{
-		Object value = settings.configured(keyName);
-		if (!(value instanceof Enum))
-		{
-			// A null or corrupt persisted value gives no enum type to derive
-			// the constants from — render a label-only row rather than
-			// throwing during panel construction.
-			return labeledRow(configName(keyName), description(keyName), null);
-		}
-		@SuppressWarnings("unchecked")
-		Class<? extends Enum> type = (Class<? extends Enum>) ((Enum<?>) value).getClass();
-		JComboBox<Enum<?>> combo = new JComboBox<Enum<?>>(type.getEnumConstants()); // NOPMD: UseDiamondOperator
-		combo.setSelectedItem(value);
-		PanelComboStyle.apply(combo);
-		return configRow(keyName, combo, (control, guard) -> control.addItemListener(e ->
+		Enum<?> value = settings.configured(keyName);
+		JComboBox<Enum<?>> combo = new JComboBox<>(value.getDeclaringClass().getEnumConstants());
+		combo.addItemListener(e ->
 		{
 			if (e.getStateChange() == ItemEvent.SELECTED)
 			{
-				PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getSelectedItem()));
+				write(keyName, combo.getSelectedItem());
 			}
-		}), () -> combo.setSelectedItem(settings.configured(keyName)));
+		});
+		SearchRow row = configRow(keyName, combo, () -> combo.setSelectedItem(settings.configured(keyName)));
+		PanelComboStyle.apply(combo);
+		return row;
 	}
 
 	/**
@@ -747,14 +712,41 @@ public class ShortestPathPanel extends PluginPanel
 	// ---- Config access ------------------------------------------------------
 
 	/**
-	 * Register a {@link Settings#listen} callback owned by this panel; the
-	 * unlisten handle is retained for {@link #dispose()}. Sub-components
-	 * (family cards, the restriction list) register through here too so one
-	 * teardown drops the whole graph.
+	 * Runs {@code mirror}, which copies stored values into controls, now and
+	 * whenever one of {@code keys} changes. {@link Settings#write} runs the
+	 * key's listeners inside the write, so without the {@link #mirroring}
+	 * guard a control's own listener would write the mirrored value back.
+	 * The home tiles count the same keys, so they refresh along.
 	 */
-	void registerConfigListener(String key, Runnable listener)
+	void bind(Runnable mirror, String... keys)
 	{
-		unlisteners.add(settings.listen(key, listener));
+		Runnable guarded = () ->
+		{
+			mirroring = true;
+			try
+			{
+				mirror.run();
+			}
+			finally
+			{
+				mirroring = false;
+			}
+			refreshTiles();
+		};
+		guarded.run();
+		for (String key : keys)
+		{
+			unlisteners.add(settings.listen(key, guarded));
+		}
+	}
+
+	/** Stores what the player set in a control; a control that only mirrors the stored value writes nothing back. */
+	void write(String key, Object value)
+	{
+		if (!mirroring)
+		{
+			settings.write(key, value);
+		}
 	}
 
 	/**
