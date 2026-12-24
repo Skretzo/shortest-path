@@ -94,16 +94,6 @@ public class PathRenderStateTest
 	}
 
 	@Test
-	public void sailingPivotsDelegateToTheScheduler()
-	{
-		when(scheduler.getSailingPivotX()).thenReturn(-64);
-		when(scheduler.getSailingPivotY()).thenReturn(32);
-
-		assertEquals(-64, renderState.getSailingPivotX());
-		assertEquals(32, renderState.getSailingPivotY());
-	}
-
-	@Test
 	public void isOnSailingBoatReadsThePublishedSnapshot()
 	{
 		// The never-refreshed snapshot is EMPTY: not aboard.

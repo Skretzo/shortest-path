@@ -1,7 +1,7 @@
 package shortestpath.scheduler;
 
 import javax.inject.*;
-import lombok.Getter;
+import lombok.*;
 import shortestpath.pathfinder.ActiveSearch;
 
 /**
@@ -21,20 +21,13 @@ public final class DebugState
 	 * One restart attempt: a request plus the outcome it eventually got. Kept as a single
 	 * immutable snapshot so the render thread never reads a torn reason/tick/outcome mix.
 	 */
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Restart
 	{
 		public final int count;
 		public final String reason;
 		public final int tick;
 		public final String outcome;
-
-		private Restart(int count, String reason, int tick, String outcome)
-		{
-			this.count = count;
-			this.reason = reason;
-			this.tick = tick;
-			this.outcome = outcome;
-		}
 
 		private Restart withOutcome(String newOutcome)
 		{
@@ -57,11 +50,6 @@ public final class DebugState
 	private volatile int searchErrorCount;
 	private volatile String searchError;
 	private volatile int searchErrorTick = -1;
-
-	@Inject
-	public DebugState()
-	{
-	}
 
 	void restartRequested(String reason, int tick)
 	{

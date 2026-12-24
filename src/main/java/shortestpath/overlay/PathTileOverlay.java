@@ -69,7 +69,7 @@ public class PathTileOverlay extends Overlay
 			{
 				if (PathStep.sailedInto(path, i))
 				{
-					drawLine(graphics, path.get(i - 1), path.get(i), renderState.getSailingPivotX(), renderState.getSailingPivotY(),
+					drawLine(graphics, path.get(i - 1), path.get(i), scheduler.getSailingPivotX(), scheduler.getSailingPivotY(),
 						sailingColor, -1, false, search);
 				}
 			}
