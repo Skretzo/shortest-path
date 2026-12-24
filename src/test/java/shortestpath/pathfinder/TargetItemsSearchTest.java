@@ -110,7 +110,7 @@ public class TargetItemsSearchTest
 	private static PathfinderResult aStar(PathfinderConfig config, Target... targets)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, null, START,
-			Targets.of(List.of(targets)), null, 1);
+			Targets.of(List.of(targets)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder.getResult();
 	}

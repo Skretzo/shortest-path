@@ -56,7 +56,7 @@ public class GoalResolutionTimingTest
 	public void aStarResolvesGoalsWhenItRuns()
 	{
 		assertResolvesGoalsWhenItRuns(new AStarPathfinder(config, TestWorldData::routingStatic, null, START,
-			Targets.at(Set.of(BOOTH)), null));
+			Targets.at(Set.of(BOOTH)), null, config.getAStarHeuristicWeight(), shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE));
 	}
 
 	private void assertResolvesGoalsWhenItRuns(ActiveSearch search)

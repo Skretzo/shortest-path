@@ -179,7 +179,7 @@ public class AStarBankAccessParityTest
 	private static AStarPathfinder aStar(PathfinderConfig config, AStarRoutingSession session)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, session, START,
-			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1);
+			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}
