@@ -11,7 +11,6 @@ import net.runelite.client.util.Text;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.requirement.*;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 import shortestpath.widgets.GameWidgets;
 
 /**
@@ -195,14 +194,13 @@ public class SpiritTreeService
 	 * Applies an in-region varbit sample for one patch. The caller must only
 	 * call this while the player is inside the patch's mapped region — the
 	 * varbits are region-scoped and mean different patches elsewhere.
-	 * Returns a route-invalidating fact when the resolved set of travelable
-	 * trees changed, null otherwise.
+	 * Returns whether the resolved set of travelable trees changed.
 	 */
-	TreeChange applyVarbitSample(String patchName, int varbitValue)
+	boolean applyVarbitSample(String patchName, int varbitValue)
 	{
 		if (!SpiritTreePatches.isPatch(patchName))
 		{
-			return null;
+			return false;
 		}
 		boolean before = isTravelable(patchName);
 		Integer previous = observedValues.get(patchName);
@@ -213,23 +211,20 @@ public class SpiritTreeService
 			observedValues = Collections.unmodifiableMap(next);
 			dirty = true;
 		}
-		return isTravelable(patchName) != before
-			? new TreeChange("varbit:" + patchName, Set.of(Effect.ROUTE_INVALIDATING))
-			: null;
+		return isTravelable(patchName) != before;
 	}
 
 	/**
 	 * Applies a travel-menu parse. The menu is authoritative for the patches it
 	 * lists (greyed or not); patches it does not list keep their existing
 	 * state — a partial snapshot never shrinks unvisited entries.
-	 * Returns a route-invalidating fact when the resolved set of travelable
-	 * trees changed, null otherwise.
+	 * Returns whether the resolved set of travelable trees changed.
 	 */
-	TreeChange applyMenuSnapshot(Set<String> listedTreeNames, Set<String> availableTreeNames)
+	boolean applyMenuSnapshot(Set<String> listedTreeNames, Set<String> availableTreeNames)
 	{
 		if (listedTreeNames == null || availableTreeNames == null)
 		{
-			return null;
+			return false;
 		}
 		boolean changed = false;
 		for (String name : listedTreeNames)
@@ -238,11 +233,9 @@ public class SpiritTreeService
 			{
 				continue;
 			}
-			changed |= applyVarbitSample(name, availableTreeNames.contains(name) ? 20 : 0) != null;
+			changed |= applyVarbitSample(name, availableTreeNames.contains(name) ? 20 : 0);
 		}
-		return changed
-			? new TreeChange("menu", Set.of(Effect.ROUTE_INVALIDATING))
-			: null;
+		return changed;
 	}
 
 	/**
@@ -361,7 +354,7 @@ public class SpiritTreeService
 		WorldPoint worldLocation = localPlayer == null ? null : localPlayer.getWorldLocation();
 		int playerRegion = worldLocation == null ? -1 : worldLocation.getRegionID();
 		notePlayerRegion(playerRegion, client.getTickCount());
-		TreeChange change = null;
+		boolean changed = false;
 		if (localPlayer != null
 			// Varbits are not transmitted while a modal widget is open; a stale
 			// read of the shared slot could carry another patch's value.
@@ -376,9 +369,9 @@ public class SpiritTreeService
 			String spiritTreePatch = SpiritTreePatches.patchNameForRegion(playerRegion);
 			if (spiritTreePatch != null)
 			{
-				change = applyVarbitSample(spiritTreePatch,
+				changed = applyVarbitSample(spiritTreePatch,
 					client.getVarbitValue(SpiritTreePatches.varbitForPatch(spiritTreePatch)));
-				if (change != null)
+				if (changed)
 				{
 					publish(getTravelableTrees());
 				}
@@ -389,7 +382,10 @@ public class SpiritTreeService
 		// on this tick rather than waiting for the next one.
 		persistIfDirty();
 
-		declare(change);
+		if (changed)
+		{
+			declareChanged("spirit tree varbit");
+		}
 	}
 
 	/**
@@ -430,12 +426,11 @@ public class SpiritTreeService
 
 		// The menu is authoritative for the patches it lists; persisted and
 		// in-region-varbit observations fill the patches the menu never covered.
-		TreeChange change = applyMenuSnapshot(snapshot.listed, snapshot.available);
-		if (change != null)
+		if (applyMenuSnapshot(snapshot.listed, snapshot.available))
 		{
 			publish(getTravelableTrees());
+			declareChanged("spirit trees");
 		}
-		declare(change);
 	}
 
 	/**
@@ -510,7 +505,7 @@ public class SpiritTreeService
 		// A profile reload always re-resolves state — the declared fact is
 		// unconditional, matching the shell's unconditional restart today.
 		publish(getTravelableTreesOrNull());
-		declare(new TreeChange("profile", Set.of(Effect.ROUTE_INVALIDATING)));
+		declareChanged("profile change");
 	}
 
 	public void persistIfDirty()
@@ -554,17 +549,12 @@ public class SpiritTreeService
 		lastPersistedValues = Map.copyOf(persisted);
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(TreeChange change)
+	/** Tells the refresh coordinator the tree set changed and why; detached instances have none. */
+	private void declareChanged(String reason)
 	{
-		if (change != null && coordinator != null)
+		if (coordinator != null)
 		{
-			coordinator.treeSetChanged(change);
+			coordinator.treeSetChanged(reason);
 		}
 	}
 

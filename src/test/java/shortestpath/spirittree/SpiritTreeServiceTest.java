@@ -150,7 +150,7 @@ public class SpiritTreeServiceTest
 	@Test
 	public void varbitSampleMarksGrownTreeTravelable()
 	{
-		assertNotNull(state.applyVarbitSample("Port Sarim", 20));
+		assertTrue(state.applyVarbitSample("Port Sarim", 20));
 		assertEquals(Set.of("Port Sarim"), state.getTravelableTrees());
 	}
 
@@ -159,7 +159,7 @@ public class SpiritTreeServiceTest
 	{
 		// First observation is recorded (null → empty resolved) but the
 		// travelable set itself did not change, so no change is reported.
-		assertNull(state.applyVarbitSample("Port Sarim", 21));
+		assertFalse(state.applyVarbitSample("Port Sarim", 21));
 		assertTrue(state.getTravelableTrees().isEmpty());
 		assertEquals(Set.of(), state.getTravelableTreesOrNull());
 	}
@@ -170,7 +170,7 @@ public class SpiritTreeServiceTest
 		state.applyVarbitSample("Port Sarim", 20);
 		assertEquals(Set.of("Port Sarim"), state.getTravelableTrees());
 
-		assertNotNull(state.applyVarbitSample("Port Sarim", 32)); // dead
+		assertTrue(state.applyVarbitSample("Port Sarim", 32)); // dead
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
@@ -178,9 +178,9 @@ public class SpiritTreeServiceTest
 	public void repeatedSameSampleReportsNoChange()
 	{
 		state.applyVarbitSample("Port Sarim", 20);
-		assertNull(state.applyVarbitSample("Port Sarim", 20)); // identical read → no change
-		assertNotNull(state.applyVarbitSample("Port Sarim", 21));  // travelable → diseased: change
-		assertNull(state.applyVarbitSample("Port Sarim", 8));  // still not travelable → no change
+		assertFalse(state.applyVarbitSample("Port Sarim", 20)); // identical read → no change
+		assertTrue(state.applyVarbitSample("Port Sarim", 21));  // travelable → diseased: change
+		assertFalse(state.applyVarbitSample("Port Sarim", 8));  // still not travelable → no change
 	}
 
 	@Test
@@ -245,7 +245,7 @@ public class SpiritTreeServiceTest
 	{
 		state.applyVarbitSample("Port Sarim", 20);
 		// Menu lists Port Sarim greyed out: authoritative unavailable for a covered patch.
-		assertNotNull(state.applyMenuSnapshot(Set.of("Port Sarim"), Set.of()));
+		assertTrue(state.applyMenuSnapshot(Set.of("Port Sarim"), Set.of()));
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
@@ -464,7 +464,7 @@ public class SpiritTreeServiceTest
 		assertTrue(snapshot.available.isEmpty());
 
 		state.applyVarbitSample("Port Sarim", 20);
-		assertNotNull(state.applyMenuSnapshot(snapshot.listed, snapshot.available));
+		assertTrue(state.applyMenuSnapshot(snapshot.listed, snapshot.available));
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
@@ -489,10 +489,7 @@ public class SpiritTreeServiceTest
 		service.loadFromProfile();
 
 		// A profile reload re-resolves state, so the declare is unconditional.
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("profile", captor.getValue().getKey());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).treeSetChanged("profile change");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 
@@ -614,9 +611,7 @@ public class SpiritTreeServiceTest
 
 		service.onGameTick();
 
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("varbit:Port Sarim", captor.getValue().getKey());
+		verify(coordinator).treeSetChanged("spirit tree varbit");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 
@@ -647,9 +642,7 @@ public class SpiritTreeServiceTest
 			new SpiritTreeService(mock(ConfigManager.class), null, coordinator, widgets);
 		service.onMenuOpened(false);
 
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("menu", captor.getValue().getKey());
+		verify(coordinator).treeSetChanged("spirit trees");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 

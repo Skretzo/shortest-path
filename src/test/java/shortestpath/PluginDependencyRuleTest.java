@@ -156,8 +156,6 @@ public class PluginDependencyRuleTest
 			"PathfinderConfig holds the SpiritTreeService reference");
 		LEAF_EDGES.put("spirittree -> requirement",
 			"SpiritTreeService reads PlayerStateSource for the availability refresh and SpiritTreePatches for the travel-menu rows");
-		LEAF_EDGES.put("spirittree -> settings",
-			"TreeChange/SpiritTreeService read Effect facts and the teleportation settings");
 		LEAF_EDGES.put("spirittree -> widgets",
 			"SpiritTreeService reads the travel-menu row texts through the injected GameWidgets seam");
 
@@ -183,8 +181,6 @@ public class PluginDependencyRuleTest
 		// the engine inputs and the attach seam; the inbound edge lets the route overlays read scheduler state.
 		LEAF_EDGES.put("overlay -> scheduler",
 			"Route overlays read the active search and render state");
-		LEAF_EDGES.put("scheduler -> items",
-			"PathScheduler.attach takes the ItemStateService for refresh routing");
 		LEAF_EDGES.put("scheduler -> pathfinder",
 			"PathScheduler drives Pathfinder/ActiveSearch/PathfinderConfig/PathStep");
 		// The coordinator extraction adds the declared-fact channels:
@@ -192,16 +188,12 @@ public class PluginDependencyRuleTest
 		// reads the fact types it translates (outbound).
 		LEAF_EDGES.put("items -> scheduler",
 			"ItemStateService declares ItemChange facts to the injected RefreshCoordinator");
-		LEAF_EDGES.put("poh -> scheduler",
-			"PohService declares PohChange facts to the injected RefreshCoordinator");
 		LEAF_EDGES.put("spirittree -> scheduler",
 			"SpiritTreeService declares TreeChange facts to the injected RefreshCoordinator");
 		LEAF_EDGES.put("scheduler -> poh",
 			"RefreshCoordinator reads PohChange/PohService through the poh channel");
 		LEAF_EDGES.put("scheduler -> settings",
 			"RefreshCoordinator reads ConfigChange/ShortestPathConfig through the config channel");
-		LEAF_EDGES.put("scheduler -> spirittree",
-			"RefreshCoordinator reads TreeChange through the spirit-tree channel");
 		// sailing package — the sailing service's seams. The outbound edges
 		// are the producer channel plus the service's reads of sibling leaf
 		// types; the inbound edges are the coordinator/scheduler/config
@@ -212,8 +204,6 @@ public class PluginDependencyRuleTest
 			"SailingService declares SailingChange facts to the injected RefreshCoordinator");
 		LEAF_EDGES.put("sailing -> requirement",
 			"SailingService reads PlayerStateSource and builds a ClientPlayerStateSource on the event arm");
-		LEAF_EDGES.put("sailing -> settings",
-			"SailingChange carries Effect values");
 		LEAF_EDGES.put("scheduler -> sailing",
 			"RefreshCoordinator admits SailingChange; PathScheduler/PathRenderState read SailingService/SailingState");
 

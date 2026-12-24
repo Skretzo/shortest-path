@@ -10,7 +10,6 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.util.Text;
 
 import shortestpath.*;
-import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.*;
 import shortestpath.transport.*;
 import shortestpath.widgets.GameWidgets;
@@ -222,7 +221,6 @@ public class PohService
 	static final String CONFIG_KEY = "portalNexusKeybinds";
 
 	private final ConfigManager configManager;
-	private final RefreshCoordinator coordinator;
 	private final GameWidgets gameWidgets;
 	private volatile Map<String, String> keysByNormalizedName = Map.of();
 	private String lastSaved = "";
@@ -234,7 +232,7 @@ public class PohService
 	 */
 	PohService(ConfigManager configManager)
 	{
-		this(configManager, null, null);
+		this(configManager, null);
 	}
 
 	/**
@@ -250,13 +248,7 @@ public class PohService
 		{
 			return false;
 		}
-		PohChange change = refreshFromTeleportMenu();
-		if (change == null)
-		{
-			change = refreshFromConfigurationSlots();
-		}
-		declare(change);
-		return change != null;
+		return refreshFromTeleportMenu() || refreshFromConfigurationSlots();
 	}
 
 	public String apply(String displayInfo)
@@ -284,10 +276,8 @@ public class PohService
 	 */
 	public void dialogOpened()
 	{
-		boolean changed = !keysByNormalizedName.isEmpty();
 		keysByNormalizedName = Map.of();
 		dirty = true;
-		declare(new PohChange("dialogOpen", changed ? Set.of(Effect.DISPLAY_ONLY) : Set.of()));
 	}
 
 	/**
@@ -334,7 +324,6 @@ public class PohService
 		putMapping(learned, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
 		keysByNormalizedName = learned;
 		dirty = true;
-		declare(new PohChange("dialogLine", Set.of(Effect.DISPLAY_ONLY)));
 	}
 
 	/**
@@ -357,7 +346,6 @@ public class PohService
 		deserialize(stored, loaded);
 		keysByNormalizedName = loaded;
 		lastSaved = serialize(loaded);
-		declare(new PohChange("profile", Set.of(Effect.DISPLAY_ONLY)));
 	}
 
 	public void persistIfDirty()
@@ -370,21 +358,7 @@ public class PohService
 		saveToProfile();
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(PohChange change)
-	{
-		if (change != null && coordinator != null)
-		{
-			coordinator.pohChanged(change);
-		}
-	}
-
-	PohChange refreshFromTeleportMenu()
+	boolean refreshFromTeleportMenu()
 	{
 		Map<String, String> parsed = new HashMap<>();
 		// Primary labels are TEXT1; diary/alternate names (GE, Seers, Yanille) are EXTRAS.
@@ -393,7 +367,7 @@ public class PohService
 		return replaceIfPresent(parsed);
 	}
 
-	PohChange refreshFromConfigurationSlots()
+	boolean refreshFromConfigurationSlots()
 	{
 		List<String> names = new ArrayList<>();
 		collectSlotNames(gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.SLOTTED_LIST), names);
@@ -431,39 +405,27 @@ public class PohService
 		return NAME_ALIASES.getOrDefault(stripped, stripped);
 	}
 
-	PohChange replaceIfPresent(Map<String, String> parsed)
+	boolean replaceIfPresent(Map<String, String> parsed)
 	{
 		if (parsed.isEmpty())
 		{
-			return null;
+			return false;
 		}
 		Map<String, String> current = keysByNormalizedName;
 		if (current.isEmpty() || parsed.size() >= current.size())
 		{
-			Set<Effect> effects = current.equals(parsed)
-				? Set.of()
-				: Set.of(Effect.DISPLAY_ONLY);
 			keysByNormalizedName = Map.copyOf(parsed);
 			dirty = false;
 			saveToProfile();
-			return new PohChange("dialog", effects);
+			return true;
 		}
 
 		// A partially-built dialog can contain only some rows. Keep cached keys for
 		// destinations that are not in this snapshot and do not persist a shrink.
-		boolean changed = false;
-		for (Map.Entry<String, String> entry : parsed.entrySet())
-		{
-			if (!entry.getValue().equals(current.get(entry.getKey())))
-			{
-				changed = true;
-				break;
-			}
-		}
 		Map<String, String> merged = new HashMap<>(current);
 		merged.putAll(parsed);
 		keysByNormalizedName = merged;
-		return new PohChange("dialog", changed ? Set.of(Effect.DISPLAY_ONLY) : Set.of());
+		return true;
 	}
 
 	static Map<String, String> parseSlotLabels(List<String> names)

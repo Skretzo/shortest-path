@@ -401,7 +401,7 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.FAIRY2_QUEENCURE_QUEST);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -415,7 +415,7 @@ public class SailingServiceTest
 		// The re-capture produces an identical snapshot, so the event mints no fact.
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_SPEEDCAP);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -432,9 +432,7 @@ public class SailingServiceTest
 		service.onVarbitChanged(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
 
 		assertEquals(2, service.getState().getBoardedSlot());
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -450,11 +448,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(1);
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		SailingChange change = captor.getValue();
-		assertEquals("varbit:" + VarbitID.SAILING_BOARDED_BOAT, change.getKey());
-		assertTrue(change.getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -474,13 +468,13 @@ public class SailingServiceTest
 			when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(boarding ? 1 : 0);
 			service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 			service.onGameTick();
-			verify(coordinator, never()).sailingChanged(any(), anyInt());
+			verify(coordinator, never()).sailingChanged(anyInt());
 
 			when(player.getWorldView()).thenReturn(boarding ? deck : shore);
 			service.onGameTick();
 			service.onGameTick();
 			// Once, from the boat or from where the player landed, with the boat read again
-			verify(coordinator).sailingChanged(any(), eq(WorldPointUtil.packWorldPoint(boarding ? 3010 : 3013, 3120, 0)));
+			verify(coordinator).sailingChanged(eq(WorldPointUtil.packWorldPoint(boarding ? 3010 : 3013, 3120, 0)));
 			assertEquals(boarding, service.getState().hasBoat());
 		}
 	}
@@ -498,9 +492,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT)).thenReturn(1);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -516,9 +508,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED)).thenReturn(160);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -537,7 +527,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION)).thenReturn(64);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -584,7 +574,7 @@ public class SailingServiceTest
 		when(boat.getTargetLocation()).thenReturn(new LocalPoint(11 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW));
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -595,6 +585,6 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 }

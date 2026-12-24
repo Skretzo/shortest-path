@@ -3,16 +3,12 @@ package shortestpath.scheduler;
 import java.util.*;
 import javax.inject.*;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
 import shortestpath.settings.*;
 import shortestpath.WorldPointUtil;
-import shortestpath.items.ItemChange;
 import shortestpath.pathfinder.*;
-import shortestpath.poh.*;
-import shortestpath.sailing.SailingChange;
-import shortestpath.spirittree.TreeChange;
+import shortestpath.poh.PohService;
 
 /**
  * Owns the "state changed, so what recomputes" policy: producer-declared change
@@ -24,30 +20,10 @@ import shortestpath.spirittree.TreeChange;
  * game-state transition memory that moved with the login gate and the open
  * item panels, whose item re-plans it queues for the next tick.
  */
-@Slf4j
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class RefreshCoordinator
 {
-	/**
-	 * The restart reasons the tree channel reproduces, keyed by the
-	 * {@link TreeChange} key. {@code "varbit:<patch>"} keys match by prefix in
-	 * {@link #treeRestartReason}, not by this map.
-	 */
-	private static final Map<String, String> TREE_RESTART_REASONS = Map.of(
-		"profile", "profile change",
-		"menu", "spirit trees");
-
-	/**
-	 * The log labels the POH channel reproduces, keyed by the {@link PohChange}
-	 * key. The channel is log-only — the labels feed the debug/warn lines, not
-	 * restarts.
-	 */
-	private static final Map<String, String> POH_LOG_LABELS = Map.of(
-		"profile", "profile load",
-		"dialog", "nexus dialog",
-		"dialogLine", "nexus dialog line");
-
 	/**
 	 * While one of these is open, any item change re-plans the route on the next tick, since the
 	 * route may rely on items that were put away or could use ones taken out. Opening one re-plans
@@ -74,16 +50,9 @@ public class RefreshCoordinator
 	 * snapshot, and any item change while an item panel is open queues a re-plan
 	 * for the next tick. {@code null} facts admit nothing and map to no action.
 	 */
-	public void itemsChanged(ItemChange change)
+	public void itemsChanged()
 	{
-		if (change == null)
-		{
-			return;
-		}
-		if (change.getEffects().contains(Effect.ELIGIBILITY_STALE))
-		{
-			scheduler.invalidateEligibility();
-		}
+		scheduler.invalidateEligibility();
 		if (!openItemPanels.isEmpty() && scheduler.getActiveSearch() != null)
 		{
 			itemReplanPending = true;
@@ -117,12 +86,9 @@ public class RefreshCoordinator
 	 * running search's own start and targets. {@code null} facts admit nothing
 	 * and map to no action, and with no search running the declare is a no-op.
 	 */
-	public void treeSetChanged(TreeChange change)
+	public void treeSetChanged(String reason)
 	{
-		if (change != null && change.getEffects().contains(Effect.ROUTE_INVALIDATING))
-		{
-			replan(treeRestartReason(change.getKey()), WorldPointUtil.UNDEFINED);
-		}
+		replan(reason, WorldPointUtil.UNDEFINED);
 	}
 
 	/**
@@ -135,49 +101,15 @@ public class RefreshCoordinator
 	 * null} facts admit nothing and map to no action, and with no search
 	 * running the declare is a no-op.
 	 */
-	public void sailingChanged(SailingChange change, int playerLocation)
+	public void sailingChanged(int playerLocation)
 	{
-		if (change != null
-			&& change.getEffects().contains(Effect.ROUTE_INVALIDATING)
-			&& scheduler.getActiveSearch() != null)
+		// A boat-state change is not an off-route drift, so the
+		// cancelInstead config does not gate this channel — the restart
+		// mapping mirrors treeSetChanged exactly.
+		// Boarding the boat the route sails, where it boards, or leaving it where the route lands, keeps the route
+		if (scheduler.isStartPointSet() || !scheduler.routeStillFits(playerLocation))
 		{
-			// A boat-state change is not an off-route drift, so the
-			// cancelInstead config does not gate this channel — the restart
-			// mapping mirrors treeSetChanged exactly.
-			// Boarding the boat the route sails, where it boards, or leaving it where the route lands, keeps the route
-			if (!scheduler.isStartPointSet() && scheduler.routeStillFits(playerLocation))
-			{
-				log.debug("Sailing change keeps the route: {}", change.getKey());
-				return;
-			}
-			replan(sailingRestartReason(change.getKey()), playerLocation);
-		}
-	}
-
-	/**
-	 * Maps a POH change fact to its follow-up actions. {@link
-	 * Effect#DISPLAY_ONLY} carries no action — the keybind map is read lazily
-	 * by the display path, which sees it hot by reference — so it is logged and
-	 * nothing else runs; any other effect violates the service contract and is
-	 * surfaced rather than silently swallowed.
-	 */
-	public void pohChanged(PohChange change)
-	{
-		if (change == null || change.getEffects().isEmpty())
-		{
-			return;
-		}
-		String why = POH_LOG_LABELS.getOrDefault(change.getKey(), change.getKey());
-		for (Effect effect : change.getEffects())
-		{
-			if (Effect.DISPLAY_ONLY.equals(effect))
-			{
-				log.debug("POH display refresh: {}", why);
-			}
-			else
-			{
-				log.warn("Unhandled POH change effect {} ({})", effect, why);
-			}
+			replan("sailing varbit", playerLocation);
 		}
 	}
 
@@ -352,25 +284,5 @@ public class RefreshCoordinator
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		boolean useOld = targets.isEmpty() && pathfinder != null;
 		scheduler.restart("plugin message", start, useOld ? pathfinder.getTargets() : targets, useOld);
-	}
-
-	/**
-	 * The restart reason for a spirit-tree fact: the literal the shell used to
-	 * supply at the declare site, derived from the fact's key so the debug
-	 * panel's restart log keeps its familiar text.
-	 */
-	private static String treeRestartReason(String key)
-	{
-		return key.startsWith("varbit:") ? "spirit tree varbit" : TREE_RESTART_REASONS.getOrDefault(key, key);
-	}
-
-	/**
-	 * The restart reason for a sailing fact: the literal the debug panel's
-	 * restart log is read against, derived from the fact's key so the log
-	 * keeps its familiar text.
-	 */
-	private static String sailingRestartReason(String key)
-	{
-		return key.startsWith("varbit:") ? "sailing varbit" : key;
 	}
 }

@@ -30,7 +30,7 @@ public class PortalNexusKeybindTest
 	public void setUp()
 	{
 		coordinator = mock(RefreshCoordinator.class);
-		keybinds = PohTestServices.forTesting(coordinator);
+		keybinds = PohTestServices.forTesting();
 	}
 
 	@Test
@@ -188,12 +188,11 @@ public class PortalNexusKeybindTest
 			"shortestpath", PohService.CONFIG_KEY))
 			.thenReturn("2|lassar=Y|waterbirth island=F3");
 
-		PohService persisted = new PohService(configManager, coordinator, null);
+		PohService persisted = new PohService(configManager, null);
 		persisted.loadFromProfile();
 
 		// A consulted store always declares — the load is not conditional
 		// on what it found.
-		verify(coordinator).pohChanged(argThat(c -> "profile".equals(c.getKey())));
 		assertEquals("Y: Lassar Portal", persisted.apply("Lassar Portal"));
 		assertEquals("F3: Waterbirth Island Portal", persisted.apply("Waterbirth Island Portal"));
 	}
@@ -331,7 +330,6 @@ public class PortalNexusKeybindTest
 		keybinds.putFromDialogLine("Lassar");
 		keybinds.putFromDialogLine(":  Waterbirth Island");
 
-		verify(coordinator, never()).pohChanged(any());
 		assertEquals("Harmony Island Portal", keybinds.apply("Harmony Island Portal"));
 		assertEquals("Lassar Portal", keybinds.apply("Lassar Portal"));
 	}
