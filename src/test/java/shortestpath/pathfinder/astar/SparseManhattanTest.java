@@ -83,7 +83,7 @@ public class SparseManhattanTest
 
 		for (BankVisitState banked : BankVisitState.values())
 		{
-			assertNull(heuristic.generators[SiteGraph.stateId(1, banked)]);
+			assertNull(heuristic.tiles[SiteGraph.stateId(1, banked)]);
 			assertEquals(CostArithmetic.INF, heuristic.estimate(OTHER_PLANE, banked, new int[] {1}));
 			assertEquals(1, heuristic.estimate(A, banked, new int[] {0}));
 			assertEquals(0, heuristic.estimate(TARGET, banked, new int[] {0}));

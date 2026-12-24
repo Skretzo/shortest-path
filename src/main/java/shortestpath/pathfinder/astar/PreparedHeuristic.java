@@ -11,11 +11,9 @@ public final class PreparedHeuristic
 {
 	@Getter @Accessors(fluent = true) private final TargetOverlay overlay;
 	final ReverseLabels reverse;
-	/**
-	 * By component and layer, (state, tile, label) triples: the states its estimates start at and what is left from
-	 * each; null where there are none.
-	 */
-	final int[][] generators;
+	/** By component and layer: the tiles its estimates start at, and what is left from each; null where there are none. */
+	final int[][] tiles;
+	private final int[][] labels;
 
 	public static PreparedHeuristic prepare(TargetOverlay overlay, ReverseLabels reverse)
 	{
@@ -27,10 +25,14 @@ public final class PreparedHeuristic
 			if (node == overlay.routingStatic().siteCount() && overlay.syntheticTarget(node) < 0) continue;
 			for (BankVisitState banked : BankVisitState.values()) addNode(reduced, reverse, overlay, node, banked);
 		}
-		int[][] generators = new int[bucketCount][];
+		int[][] tiles = new int[bucketCount][], labels = new int[bucketCount][];
 		for (int bucket = 0; bucket < bucketCount; bucket++)
-			if (reduced[bucket] != null) generators[bucket] = reduced[bucket].column(1, 0);
-		return new PreparedHeuristic(overlay, reverse, generators);
+		{
+			if (reduced[bucket] == null) continue;
+			tiles[bucket] = reduced[bucket].column(3, 1);
+			labels[bucket] = reduced[bucket].column(3, 2);
+		}
+		return new PreparedHeuristic(overlay, reverse, tiles, labels);
 	}
 
 	public int estimate(int packed, BankVisitState banked, int[] components)
@@ -55,11 +57,10 @@ public final class PreparedHeuristic
 
 	private int estimateComponent(int packed, BankVisitState banked, int component)
 	{
-		int[] triples = generators[SiteGraph.stateId(component, banked)];
-		int best = CostArithmetic.INF;
-		for (int i = 0; triples != null && i < triples.length; i += 3)
-			best = Math.min(best, CostArithmetic.add(triples[i + 2],
-				WorldPointUtil.distanceBetween(packed, triples[i + 1])));
+		int key = SiteGraph.stateId(component, banked), best = CostArithmetic.INF;
+		int[] from = tiles[key], left = labels[key];
+		for (int i = 0; from != null && i < from.length; i++)
+			best = Math.min(best, CostArithmetic.add(left[i], WorldPointUtil.distanceBetween(packed, from[i])));
 		return best;
 	}
 

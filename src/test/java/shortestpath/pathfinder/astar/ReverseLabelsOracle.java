@@ -131,7 +131,7 @@ public final class ReverseLabelsOracle
 	/** How many states the estimates of every component start at. */
 	static int generatorCount(PreparedHeuristic heuristic)
 	{
-		return Arrays.stream(heuristic.generators).filter(java.util.Objects::nonNull).mapToInt(g -> g.length / 3).sum();
+		return Arrays.stream(heuristic.tiles).filter(java.util.Objects::nonNull).mapToInt(g -> g.length).sum();
 	}
 
 	private static void relax(int[] labels, AStarMinHeap queue, int state, int candidate)
