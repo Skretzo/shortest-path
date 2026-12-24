@@ -259,7 +259,7 @@ public class ResourceLoaderFidelityTest
 			if (records.size() != raw.dataFields.size())
 			{
 				failures.add(String.format(
-					"%s: TsvParser produced %d records from %d data rows",
+					"%s: Tsv.rows produced %d records from %d data rows",
 					path, records.size(), raw.dataFields.size()));
 			}
 
@@ -348,9 +348,9 @@ public class ResourceLoaderFidelityTest
 
 	/**
 	 * Header coverage: every header cell of every file must be one of the
-	 * canonical column names. The parser maps columns
-	 * by exact header text, so a misspelled or padded header silently drops
-	 * the entire column.
+	 * canonical column names, without padding. The parser maps columns by
+	 * trimmed header text, so a misspelled header silently drops the entire
+	 * column.
 	 */
 	@Test
 	public void testHeadersAreCanonical() throws IOException
