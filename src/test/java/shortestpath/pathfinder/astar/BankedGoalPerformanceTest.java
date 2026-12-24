@@ -62,7 +62,7 @@ public class BankedGoalPerformanceTest
 					new int[] {destination}, new int[] {bankedOnly ? 2 : 3});
 				PreparedTarget target = lookup.value();
 				long forwardStarted = System.nanoTime();
-				result = target.search(start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
+				result = AStarTesting.search(target, start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
 					(tile, banked) -> !bankedOnly || banked == BankVisitState.BANKED,
 					StartOverlay.none(target.overlay().routingStatic()), QueryTransports.NONE);
 				long finished = System.nanoTime();

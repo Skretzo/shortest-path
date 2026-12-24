@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.astar;
 
-import java.util.function.BooleanSupplier;
 import shortestpath.pathfinder.CollisionMap;
 import lombok.*;
 import lombok.experimental.Accessors;
@@ -29,20 +28,5 @@ public final class PreparedTarget
 		heuristic = PreparedHeuristic.prepare(overlay, reverse);
 		reverseSearchNanos = labelled - started;
 		heuristicPrepareNanos = System.nanoTime() - labelled;
-	}
-
-	/**
-	 * {@code restrictions} gates individual steps; they only remove edges, so the prepared
-	 * heuristic stays admissible and this target may be reused. {@code progressed} runs each time
-	 * the closest-reached-tile record improves. The search finishes only at target states
-	 * {@code goal} accepts (see {@link GoalTest}), and also walks the land {@code startOverlay}
-	 * adds around the start and takes this query's own transports, {@code extra}.
-	 */
-	public AStarForwardSearch.Result search(int start, BooleanSupplier cancelled, double heuristicWeight,
-		SearchRestrictions restrictions, Runnable progressed, GoalTest goal, StartOverlay startOverlay,
-		QueryTransports extra)
-	{
-		return AStarForwardSearch.search(overlay, heuristic, start, cancelled, true, heuristicWeight,
-			restrictions, progressed, goal, startOverlay, extra);
 	}
 }

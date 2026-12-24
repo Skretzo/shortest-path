@@ -415,8 +415,8 @@ public final class AStarPathfinder implements ActiveSearch
 					heuristicPrepareNanos = prepared.value().heuristicPrepareNanos();
 				}
 				phaseStarted = System.nanoTime();
-				AStarForwardSearch.Result current = prepared.value().search(start,
-					() ->
+				AStarForwardSearch.Result current = new AStarForwardSearch(prepared.value().heuristic(), start, true,
+					heuristicWeight, restrictions, startOverlay, sea.transports()).run(() ->
 					{
 						if (cancelled) return true;
 						if (deadline.expired())
@@ -425,8 +425,7 @@ public final class AStarPathfinder implements ActiveSearch
 							return true;
 						}
 						return false;
-					}, heuristicWeight, restrictions, deadline::progressed,
-					(tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked), startOverlay, sea.transports());
+					}, deadline::progressed, (tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked));
 				forwardSearchNanos = System.nanoTime() - phaseStarted;
 				stats.nodesChecked += current.counters().get(AStarForwardSearch.Counter.STATES_POPPED);
 				stats.transportsChecked += current.counters().get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES);
@@ -440,8 +439,8 @@ public final class AStarPathfinder implements ActiveSearch
 				else if (timedOut.get() && !cancelled)
 				{
 					// A cut-off search still routes to the tile it got closest to.
-					found = current.closestRoute();
-					partialCost = current.closestCost();
+					found = current.route();
+					partialCost = current.cost();
 				}
 				if (found != null)
 				{

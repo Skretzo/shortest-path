@@ -96,7 +96,7 @@ public final class AStarWalkCanonicalizer
 	private static boolean isWalk(AStarRoute route, int index)
 	{
 		PathStep to = route.steps().get(index);
-		return route.arrival(index) == AStarRoute.FROM_STEP && to.getTransport() == null
+		return route.casts[index] == null && to.getTransport() == null
 			&& route.steps().get(index - 1).getBankVisitState() == to.getBankVisitState();
 	}
 
@@ -110,18 +110,17 @@ public final class AStarWalkCanonicalizer
 		PathStep last = steps.get(end);
 		int tile = last.getPackedPosition();
 		if (end + 1 == steps.size()) return null;
-		byte arrival = route.arrival(end + 1);
-		if (arrival != AStarRoute.FROM_STEP)
+		TeleportCapability capability = route.casts[end + 1];
+		if (capability != null)
 		{
 			// A global teleport: castable anywhere its hub's capability is.
-			TeleportCapability capability = AStarRoute.hubCapability(arrival);
 			return TeleportCapability.at(tile).allows(capability)
 				? other -> TeleportCapability.at(other).allows(capability) : null;
 		}
 		PathStep next = steps.get(end + 1);
 		// A bank visit, or a transport taken with banked items straight after it, stays where it is.
 		if (next.getBankVisitState() != last.getBankVisitState()) return null;
-		int[] origins = actionOrigins(tile, next.getPackedPosition(), route.cost(end + 1) - route.cost(end),
+		int[] origins = actionOrigins(tile, next.getPackedPosition(), route.costs[end + 1] - route.costs[end],
 			last.getBankVisitState());
 		return origins == null ? null : other -> IntArrays.contains(origins, other);
 	}

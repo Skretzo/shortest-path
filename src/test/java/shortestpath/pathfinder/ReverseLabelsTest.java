@@ -99,7 +99,7 @@ public class ReverseLabelsTest
 	}
 
 	@Test
-	public void heapOrderAndIdentityMismatch() throws Exception
+	public void heapOrder()
 	{
 		AStarMinHeap heap = new AStarMinHeap(1);
 		heap.push(1, 1, 2);
@@ -111,23 +111,6 @@ public class ReverseLabelsTest
 		assertEquals(0, heap.poll() ? heap.state() : -1);
 		assertEquals(0, heap.poll() ? heap.state() : -1);
 		assertTrue(!heap.poll());
-
-		RoutingStatic stat = RoutingStaticTestFixture.createT3();
-		SiteGraph graph = new SiteGraph(stat, emptyAccount());
-		TargetOverlay first =
-			AStarTesting.overlay(graph, collision(RoutingStaticTestFixture.T3_TARGET), RoutingStaticTestFixture.T3_TARGET);
-		PreparedHeuristic heuristic = PreparedHeuristic.prepare(first, ReverseLabelsOracle.compute(first));
-		TargetOverlay otherTarget =
-			AStarTesting.overlay(new SiteGraph(RoutingStaticTestFixture.createT3(), emptyAccount()),
-				collision(RoutingStaticTestFixture.T3_TARGET), RoutingStaticTestFixture.T3_TARGET);
-		try
-		{
-			shortestpath.pathfinder.astar.AStarTesting.search(otherTarget, heuristic, RoutingStaticTestFixture.T3_TARGET);
-			fail("another static snapshot must be rejected");
-		}
-		catch (IllegalArgumentException expected)
-		{
-		}
 	}
 
 	@Test

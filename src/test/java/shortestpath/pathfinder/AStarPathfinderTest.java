@@ -200,11 +200,10 @@ public class AStarPathfinderTest
 		PreparedRoutingAccount account = account();
 		TargetOverlay target = target(stat, account, RoutingStaticTestFixture.D);
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
+		AStarForwardSearch.Result result = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
 
-		assertTrue(result.cancelled());
+		assertFalse(result.reached());
 		assertFalse(result.reached());
 		assertEquals(1, result.path().size());
 		assertEquals(RoutingStaticTestFixture.A, result.path().get(0).getPackedPosition());

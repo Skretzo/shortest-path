@@ -195,7 +195,7 @@ public class AStarWalkCanonicalizerTest
 		route.add(new PathStep(pack(102, 101), BankVisitState.BANKED));
 		int[] costs = {0, 1, 2, 2, 5, 6, 7};
 
-		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), plain(route, costs));
 
 		List<PathStep> expected = new ArrayList<>(steps(0, 0, 1, 0, 2, 1));
 		expected.add(new PathStep(pack(2, 1), BankVisitState.BANKED));
@@ -215,7 +215,7 @@ public class AStarWalkCanonicalizerTest
 
 		route.set(3, new PathStep(route.get(3).getPackedPosition(), BankVisitState.CARRIED,
 			new Transport.TransportBuilder().type(TransportType.TRANSPORT).build()));
-		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), plain(route, costs(route.size())));
 
 		assertEquals(List.of(2, 5), result.clickPoints());
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 1)), describe(result.path()));
@@ -240,7 +240,7 @@ public class AStarWalkCanonicalizerTest
 			List<PathStep> raw = new ArrayList<>(steps(e[0], e[1]));
 			for (int tile : walk) raw.add(new PathStep(tile, BankVisitState.CARRIED));
 
-			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(raw, costs(raw.size())));
+			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), plain(raw, costs(raw.size())));
 
 			assertEquals(raw.size(), result.path().size());
 			assertEquals(describe(raw.subList(0, 1)), describe(result.path().subList(0, 1)));
@@ -263,7 +263,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = steps(0, 0, 1, 0);
 		SearchRestrictions restrictions = SearchRestrictions.of(false, tile -> tile == pack(1, 0));
 
-		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, AStarRoute.of(route, costs(route.size())));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, plain(route, costs(route.size())));
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(), result.clickPoints());
@@ -279,7 +279,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 1, 3, 1);
 		SearchRestrictions restrictions = SearchRestrictions.of(false, tile -> tile == pack(2, 0));
 
-		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, AStarRoute.of(route, costs(route.size())));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, plain(route, costs(route.size())));
 
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 1, 3, 1)), describe(result.path()));
 		assertEquals(List.of(3), result.clickPoints());
@@ -472,8 +472,8 @@ public class AStarWalkCanonicalizerTest
 		int searchEnd = route.get(20).getPackedPosition();
 		int destination = WorldPointUtil.packWorldPoint(3213, 3424, 0);
 		route.add(new PathStep(destination, BankVisitState.CARRIED));
-		byte[] arrivals = new byte[route.size()];
-		arrivals[route.size() - 1] = AStarRoute.fromHub(TeleportCapability.OVER_20);
+		TeleportCapability[] arrivals = new TeleportCapability[route.size()];
+		arrivals[route.size() - 1] = TeleportCapability.OVER_20;
 		int[] costs = new int[route.size()];
 		for (int i = 0; i < 21; i++) costs[i] = i;
 		costs[21] = 20 + 4;
@@ -506,8 +506,8 @@ public class AStarWalkCanonicalizerTest
 		for (int i = 26; i <= 50; i++)
 			route.add(new PathStep(WorldPointUtil.packWorldPoint(2975, 3809 - i, 0), BankVisitState.CARRIED));
 		route.add(new PathStep(WorldPointUtil.packWorldPoint(3213, 3424, 0), BankVisitState.CARRIED));
-		byte[] arrivals = new byte[route.size()];
-		arrivals[route.size() - 1] = AStarRoute.fromHub(TeleportCapability.OVER_20);
+		TeleportCapability[] arrivals = new TeleportCapability[route.size()];
+		arrivals[route.size() - 1] = TeleportCapability.OVER_20;
 		int[] costs = new int[route.size()];
 		for (int i = 0; i < 51; i++) costs[i] = i;
 		costs[51] = 50 + 4;
@@ -535,8 +535,8 @@ public class AStarWalkCanonicalizerTest
 		for (int i = 0; i <= 14; i++)
 			route.add(new PathStep(WorldPointUtil.packWorldPoint(3000, 3770 - i, 0), BankVisitState.CARRIED));
 		route.add(new PathStep(WorldPointUtil.packWorldPoint(3213, 3424, 0), BankVisitState.CARRIED));
-		byte[] arrivals = new byte[route.size()];
-		arrivals[route.size() - 1] = AStarRoute.fromHub(TeleportCapability.OVER_20);
+		TeleportCapability[] arrivals = new TeleportCapability[route.size()];
+		arrivals[route.size() - 1] = TeleportCapability.OVER_20;
 		int[] costs = new int[route.size()];
 		for (int i = 0; i < 15; i++) costs[i] = i;
 		costs[15] = 14 + 4;
@@ -691,7 +691,7 @@ public class AStarWalkCanonicalizerTest
 			raw.add(new PathStep(from, BankVisitState.CARRIED));
 			for (int tile : walk) raw.add(new PathStep(tile, BankVisitState.CARRIED));
 
-			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(raw, costs(raw.size())));
+			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), plain(raw, costs(raw.size())));
 
 			assertEquals(raw.size(), result.path().size());
 			assertEquals(from, result.path().get(0).getPackedPosition());
@@ -716,7 +716,7 @@ public class AStarWalkCanonicalizerTest
 		// The search went NE then E; the game expands E before NE, so it walks E then NE, on plane 2.
 		List<PathStep> route = List.of(plane2(0, 0), plane2(1, 1), plane2(2, 1));
 
-		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), plain(route, costs(route.size())));
 
 		assertEquals(describe(List.of(plane2(0, 0), plane2(1, 0), plane2(2, 1))), describe(result.path()));
 		for (PathStep step : result.path())
@@ -752,8 +752,8 @@ public class AStarWalkCanonicalizerTest
 		for (int i = 11; i <= 20; i++)
 			route.add(new PathStep(WorldPointUtil.packWorldPoint(3010, 3779 - i, 0), BankVisitState.CARRIED));
 		route.add(new PathStep(WorldPointUtil.packWorldPoint(3213, 3424, 0), BankVisitState.CARRIED));
-		byte[] arrivals = new byte[route.size()];
-		arrivals[route.size() - 1] = AStarRoute.fromHub(TeleportCapability.OVER_20);
+		TeleportCapability[] arrivals = new TeleportCapability[route.size()];
+		arrivals[route.size() - 1] = TeleportCapability.OVER_20;
 		int[] costs = new int[route.size()];
 		for (int i = 0; i < 21; i++) costs[i] = i;
 		costs[21] = 20 + 4;
@@ -843,12 +843,12 @@ public class AStarWalkCanonicalizerTest
 	{
 		assertEquals("the leg is the whole route", List.of(0, route.size() - 1), List.of(from, to));
 		return new AStarWalkCanonicalizer(grid, NO_TRANSPORTS, SearchRestrictions.none(),
-			AStarRoute.of(route, costs(route.size())));
+			plain(route, costs(route.size())));
 	}
 
 	private static AStarWalkCanonicalizer canonicalize(Grid grid, PreparedRoutingAccount account, List<PathStep> route)
 	{
-		return canonicalize(grid, account, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
+		return canonicalize(grid, account, SearchRestrictions.none(), plain(route, costs(route.size())));
 	}
 
 	/** Canonicalizes a route whose steps that are no walk have a transport, as the search's do. */
@@ -856,12 +856,12 @@ public class AStarWalkCanonicalizerTest
 		SearchRestrictions restrictions, AStarRoute route)
 	{
 		List<PathStep> steps = new ArrayList<>(route.steps());
-		byte[] arrivals = new byte[steps.size()];
+		TeleportCapability[] arrivals = new TeleportCapability[steps.size()];
 		int[] costs = new int[steps.size()];
 		for (int i = 0; i < steps.size(); i++)
 		{
-			arrivals[i] = route.arrival(i);
-			costs[i] = route.cost(i);
+			arrivals[i] = route.casts[i];
+			costs[i] = route.costs[i];
 			PathStep to = steps.get(i);
 			if (i > 0 && to.getTransport() == null && steps.get(i - 1).getBankVisitState() == to.getBankVisitState()
 				&& !walks(grid, account, steps.get(i - 1), to))
@@ -1022,6 +1022,12 @@ public class AStarWalkCanonicalizerTest
 		List<Integer> tiles = new ArrayList<>();
 		for (int i = from + 1; i <= to; i++) tiles.add(path.get(i).getPackedPosition());
 		return tiles;
+	}
+
+	/** A route without a teleport from a hub. */
+	private static AStarRoute plain(List<PathStep> steps, int[] costs)
+	{
+		return new AStarRoute(steps, new TeleportCapability[steps.size()], costs);
 	}
 
 	private static int[] costs(int size)

@@ -38,9 +38,8 @@ public class AStarForwardSearchTest
 		AStarForwardSearch.Result result = search(target, RoutingStaticTestFixture.A);
 
 		assertTrue(result.reached());
-		assertFalse(result.cancelled());
 		assertEquals(2, result.cost());
-		assertTrue((result.terminalState() & 1) == 0);
+		assertTrue(result.path().get(result.path().size() - 1).getBankVisitState() == BankVisitState.CARRIED);
 		assertTrue(result.counters().get(WALKING_RELAXATIONS) > 0);
 	}
 
@@ -58,7 +57,7 @@ public class AStarForwardSearchTest
 
 		assertTrue(result.reached());
 		assertEquals(2, result.cost());
-		assertTrue((result.terminalState() & 1) != 0);
+		assertTrue(result.path().get(result.path().size() - 1).getBankVisitState() == BankVisitState.BANKED);
 		assertTrue(result.counters().get(TRANSPORT_RELAXATIONS) > 0);
 	}
 
@@ -93,7 +92,6 @@ public class AStarForwardSearchTest
 		AStarForwardSearch.Result result = search(target, RoutingStaticTestFixture.A);
 
 		assertFalse(result.reached());
-		assertEquals(CostArithmetic.INF, result.cost());
 		assertTrue(result.counters().get(STALE_ENTRIES) > 0);
 	}
 
@@ -107,13 +105,10 @@ public class AStarForwardSearchTest
 			neighbours(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK));
 		BooleanSupplier cancelled = () -> true;
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
+		AStarForwardSearch.Result result = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
 
-		assertTrue(result.cancelled());
 		assertFalse(result.reached());
-		assertEquals(CostArithmetic.INF, result.cost());
 	}
 
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)

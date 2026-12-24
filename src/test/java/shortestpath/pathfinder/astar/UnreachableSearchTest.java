@@ -53,7 +53,7 @@ public class UnreachableSearchTest
 			TransportAvailabilityFixture.of(), true, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 		PreparedTarget prepared = AStarTesting.prepare(new SiteGraph(stat, account), collision,
 			new int[] {target}, new int[] {2});
-		AStarForwardSearch.Result result = prepared.search(start, () -> false, 1, SearchRestrictions.none(),
+		AStarForwardSearch.Result result = AStarTesting.search(prepared, start, () -> false, 1, SearchRestrictions.none(),
 			AStarTesting.NO_PROGRESS, (tile, banked) -> banked == BankVisitState.BANKED, StartOverlay.none(stat), QueryTransports.NONE);
 
 		assertFalse("the goal requires a bank visit the account cannot make", result.reached());
@@ -63,8 +63,8 @@ public class UnreachableSearchTest
 			+ ", discovered=" + result.counters().get(UNIQUE_STATES_REACHED));
 		PreparedRoutingAccount enabled = new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
 			TransportAvailabilityFixture.of(), true, Set.of(middle), 0, java.util.Set.of(), 0, ignored -> 0);
-		assertTrue(AStarTesting.prepare(new SiteGraph(stat, enabled), collision, new int[] {target}, new int[] {2})
-			.search(start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
+		assertTrue(AStarTesting.search(AStarTesting.prepare(new SiteGraph(stat, enabled), collision,
+			new int[] {target}, new int[] {2}), start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
 				(tile, banked) -> banked == BankVisitState.BANKED, StartOverlay.none(stat), QueryTransports.NONE).reached());
 	}
 

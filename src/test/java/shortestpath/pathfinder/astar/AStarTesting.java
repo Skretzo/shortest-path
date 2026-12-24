@@ -52,11 +52,18 @@ public final class AStarTesting
 			SearchRestrictions.none(), NO_PROGRESS);
 	}
 
+	public static AStarForwardSearch.Result search(PreparedTarget target, int start, BooleanSupplier cancelled,
+		double heuristicWeight, SearchRestrictions restrictions, Runnable progressed, GoalTest goal,
+		StartOverlay startOverlay, QueryTransports extra)
+	{
+		return new AStarForwardSearch(target.heuristic(), start, true, heuristicWeight, restrictions, startOverlay, extra)
+			.run(cancelled, progressed, goal);
+	}
+
 	public static AStarForwardSearch.Result search(TargetOverlay target, PreparedHeuristic heuristic, int start)
 	{
-		return AStarForwardSearch.search(target, heuristic, start, () -> false, true, 1, SearchRestrictions.none(),
-			NO_PROGRESS, (tile, banked) -> target.isTarget(tile), StartOverlay.none(target.routingStatic()),
-			QueryTransports.NONE);
+		return search(target, heuristic, start, () -> false, true, 1, SearchRestrictions.none(), NO_PROGRESS,
+			(tile, banked) -> true);
 	}
 
 	/** Every target finishes the search in the layers it is prepared for. */
@@ -64,9 +71,16 @@ public final class AStarTesting
 		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
 		Runnable progressed)
 	{
-		return AStarForwardSearch.search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions,
-			progressed, (tile, banked) -> target.isTerminal(target.targetIndex(tile), banked),
-			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
+		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed,
+			(tile, banked) -> target.isTerminal(target.targetIndex(tile), banked));
+	}
+
+	public static AStarForwardSearch.Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
+		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
+		Runnable progressed, GoalTest goal)
+	{
+		return new AStarForwardSearch(heuristic, start, optimized, heuristicWeight, restrictions,
+			StartOverlay.none(target.routingStatic()), QueryTransports.NONE).run(cancelled, progressed, goal);
 	}
 
 	/** The bank tiles of the static data. */

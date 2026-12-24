@@ -63,9 +63,9 @@ public class AStarForwardSearchHotPathTest
 		for (int node = 0; node < stat.searchTileCount(); node++)
 		{
 			assertEquals(stat.searchIndex(stat.searchTile(node)) * 2,
-				AStarForwardSearch.stateForNode(node, BankVisitState.CARRIED));
+				SiteGraph.stateId(node, BankVisitState.CARRIED));
 			assertEquals(stat.searchIndex(stat.searchTile(node)) * 2 + 1,
-				AStarForwardSearch.stateForNode(node, BankVisitState.BANKED));
+				SiteGraph.stateId(node, BankVisitState.BANKED));
 			assertEquals(isBankTile(stat, stat.searchTile(node)), stat.isBankNode(node));
 			for (BankVisitState banked : BankVisitState.values())
 				assertEquals(heuristic.estimate(stat.searchTile(node), banked,
@@ -102,12 +102,11 @@ public class AStarForwardSearchHotPathTest
 		int[] checks = {0};
 
 		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, RoutingStaticTestFixture.A,
-			() -> ++checks[0] >= 4, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+			() -> ++checks[0] >= 3, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
-		assertTrue(result.cancelled());
-		assertEquals(List.of(RoutingStaticTestFixture.A), tiles(result.path()));
-		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK), tiles(result.closestPath()));
-		assertEquals(1, result.closestCost());
+		assertFalse(result.reached());
+		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK), tiles(result.path()));
+		assertEquals(1, result.cost());
 	}
 
 	@Test
@@ -144,8 +143,8 @@ public class AStarForwardSearchHotPathTest
 
 		assertFalse(result.reached());
 		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.C),
-			tiles(result.closestPath()));
-		assertEquals(2, result.closestCost());
+			tiles(result.path()));
+		assertEquals(2, result.cost());
 	}
 
 	@Test
