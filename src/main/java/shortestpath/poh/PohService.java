@@ -65,7 +65,7 @@ public class PohService
 	 * are remapped so chaining with other POH transports is possible.
 	 * Called once at load time since Transport objects in allTransports are shared references.
 	 */
-	public static void remapPohDestinations(Map<Integer, Set<Transport>> transports)
+	public static Map<Integer, Set<Transport>> remapPohDestinations(Map<Integer, Set<Transport>> transports)
 	{
 		int pohLanding = WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0);
 		for (Set<Transport> transportSet : transports.values())
@@ -81,6 +81,7 @@ public class PohService
 				}
 			}
 		}
+		return transports;
 	}
 
 	public static boolean isNexusPortalEnabled(Set<PohNexusPortal> enabledPortals, String displayInfo)

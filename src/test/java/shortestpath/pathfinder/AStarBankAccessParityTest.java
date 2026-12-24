@@ -54,8 +54,8 @@ public class AStarBankAccessParityTest
 	@Test
 	public void preparedAccountsShareStaticBanksButDifferInAccess()
 	{
-		PreparedRoutingAccount without = config(84).prepareAStarRoutingAccount(true);
-		PreparedRoutingAccount with = config(85).prepareAStarRoutingAccount(true);
+		PreparedRoutingAccount without = config(84).prepareAStarRoutingAccount(true, false, shortestpath.WorldPointUtil.UNDEFINED);
+		PreparedRoutingAccount with = config(85).prepareAStarRoutingAccount(true, false, shortestpath.WorldPointUtil.UNDEFINED);
 
 		assertTrue("the static data knows the bank", isStaticBank(FARMING_GUILD_BANK));
 		assertFalse(without.bankAccessible(FARMING_GUILD_BANK));
