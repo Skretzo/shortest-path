@@ -240,7 +240,7 @@ final class PluginApiHarness implements AutoCloseable
 
 	void send(String name, Map<String, Object> data)
 	{
-		plugin.onPluginMessage(new PluginMessage(ShortestPathPlugin.CONFIG_GROUP, name, data));
+		plugin.onPluginMessage(new PluginMessage(shortestpath.settings.Settings.CONFIG_GROUP, name, data));
 	}
 
 	/** Sends a {@code path} message and waits for the displayed search it starts to finish. */

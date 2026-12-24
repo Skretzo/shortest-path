@@ -41,8 +41,6 @@ import shortestpath.widgets.*;
 	"navigation"})
 public class ShortestPathPlugin extends Plugin
 {
-	protected static final String CONFIG_GROUP = "shortestpath";
-
 	@Inject
 	private Client client;
 	@Inject
