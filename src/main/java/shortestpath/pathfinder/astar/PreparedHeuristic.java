@@ -22,7 +22,7 @@ public final class PreparedHeuristic
 		for (int node = 0; node < overlay.queryNodeCount(); node++)
 		{
 			// The banked global hub is no place
-			if (node == overlay.routingStatic().siteCount() && overlay.syntheticTarget(node) < 0) continue;
+			if (node == overlay.routingStatic().siteCount()) continue;
 			for (BankVisitState banked : BankVisitState.values()) addNode(reduced, reverse, overlay, node, banked);
 		}
 		int[][] tiles = new int[bucketCount][], labels = new int[bucketCount][];
