@@ -162,7 +162,7 @@ public class PlayerStateSourceTest
 			.build();
 		DestinationRequirements bankGated = RequirementTestFixtures.bankRequirements(
 			null, Set.of(Quest.BONE_VOYAGE), null,
-			Tsv.vars(VarRequirement.VarType.VARPLAYER, "4130>1999"));
+			Tsv.vars(Map.of("VarPlayers", "4130>1999")));
 
 		RequirementContext context = RequirementContext.capture(source, hooks,
 			RequirementTestFixtures.policy(MODE), 0L,
@@ -298,8 +298,8 @@ public class PlayerStateSourceTest
 
 	// ------------------------------------------------------------------
 	// Snapshot immutability: a chain built before a mutation keeps the
-	// frozen verdict — the policy copies its sets, the context copies its
-	// maps.
+	// frozen verdict — the policy copies its sets, and capture builds the
+	// context's maps itself.
 	// ------------------------------------------------------------------
 
 	@Test
@@ -342,31 +342,5 @@ public class PlayerStateSourceTest
 		// The sets the policy hands out are themselves immutable.
 		assertThrows(UnsupportedOperationException.class, policy.enabledPohNexusPortals()::clear);
 		assertThrows(UnsupportedOperationException.class, policy.enabledPohMountedItems()::clear);
-	}
-
-	@Test
-	public void aBuiltContextIsUnmovedByMutatingTheSourceMaps()
-	{
-		Map<Quest, QuestState> questStates = new HashMap<>();
-		questStates.put(Quest.TREE_GNOME_VILLAGE, QuestState.FINISHED);
-		Map<Integer, Integer> varbits = new HashMap<>();
-		varbits.put(4481, 1);
-
-		RequirementContext context = RequirementTestFixtures.context()
-			.questStates(questStates).varbitValues(varbits).build();
-		Requirements requirements = new Requirements(context,
-			RequirementTestFixtures.policy(MODE), new TestRequirementHooks());
-
-		Transport gated = new Transport.TransportBuilder()
-			.type(TransportType.TRANSPORT).origin(FALADOR).destination(VARROCK)
-			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
-			.varRequirements(TransportCells.vars("4481=1", null))
-			.build();
-		assertEquals(RejectionReason.NONE, requirements.check(gated));
-
-		questStates.put(Quest.TREE_GNOME_VILLAGE, QuestState.NOT_STARTED);
-		varbits.put(4481, 0);
-
-		assertEquals(RejectionReason.NONE, requirements.check(gated));
 	}
 }

@@ -1,6 +1,7 @@
 package shortestpath.transport;
 
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.TransportItems;
@@ -26,8 +27,9 @@ public final class TransportCells
 
 	public static Set<VarRequirement> vars(String varbits, String varPlayers)
 	{
-		Set<VarRequirement> vars = new HashSet<>(Tsv.vars(VarRequirement.VarType.VARBIT, varbits));
-		vars.addAll(Tsv.vars(VarRequirement.VarType.VARPLAYER, varPlayers));
-		return vars;
+		Map<String, String> row = new HashMap<>();
+		row.put("Varbits", varbits);
+		row.put("VarPlayers", varPlayers);
+		return Tsv.vars(row);
 	}
 }

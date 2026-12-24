@@ -2,7 +2,7 @@ package shortestpath.pathfinder.sailing;
 
 import java.util.*;
 import shortestpath.Util;
-import shortestpath.requirement.model.*;
+import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.transport.parser.Tsv;
 
 /**
@@ -70,7 +70,7 @@ public final class SailingMoorings
 			moorings.add(new SailingMooring(moorings.size(), row.get("Name"), Tsv.worldPoint(row.get("Land")),
 				Tsv.worldPoint(row.get("Berth")),
 				new DestinationRequirements(Tsv.skills(row.get("Skills")), Tsv.quests(row.get("Quests")),
-					Tsv.vars(VarRequirement.VarType.VARBIT, row.get("Varbits")), null), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
+					Tsv.vars(row)), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
 				"yes".equals(row.get("Shipwright"))));
 		}
 		return List.copyOf(moorings);

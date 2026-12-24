@@ -134,14 +134,24 @@ public final class Tsv
 		return SkillLevels.of(levels);
 	}
 
-	/** {@code <id><check><value>} separated by semicolons, as {@code 1234=1;5678>10}; for the checks see {@link VarCheckType}. */
-	public static Set<VarRequirement> vars(VarRequirement.VarType varType, String cell)
+	/**
+	 * The Varbits and VarPlayers cells: {@code <id><check><value>} separated by semicolons, as {@code 1234=1;5678>10}.
+	 * For the checks see {@link VarCheckType}.
+	 */
+	public static Set<VarRequirement> vars(Map<String, String> row)
 	{
-		if (cell == null || cell.isEmpty())
+		Set<VarRequirement> vars = new HashSet<>();
+		addVars(vars, VarRequirement.VarType.VARBIT, row.get("Varbits"));
+		addVars(vars, VarRequirement.VarType.VARPLAYER, row.get("VarPlayers"));
+		return vars.isEmpty() ? Set.of() : vars;
+	}
+
+	private static void addVars(Set<VarRequirement> vars, VarRequirement.VarType varType, String cell)
+	{
+		if (cell == null)
 		{
-			return Set.of();
+			return;
 		}
-		Set<VarRequirement> result = new HashSet<>();
 		try
 		{
 			for (String requirement : cell.split(";"))
@@ -152,7 +162,7 @@ public final class Tsv
 					String[] parts = requirement.split(checkType.getCode());
 					if (parts.length == 2)
 					{
-						result.add(new VarRequirement(varType, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), checkType));
+						vars.add(new VarRequirement(varType, Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), checkType));
 						parsed = true;
 						break;
 					}
@@ -167,7 +177,6 @@ public final class Tsv
 		{
 			log.error("Invalid var requirement: {}", cell);
 		}
-		return result;
 	}
 
 	/**

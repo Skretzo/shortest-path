@@ -1,7 +1,7 @@
 package shortestpath.requirement;
 
 import java.util.*;
-import lombok.Getter;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.*;
 import shortestpath.leagues.*;
@@ -34,72 +34,28 @@ import shortestpath.transport.Transport;
  * {@code refreshSpiritTreeAvailability()} has settled the planted-tree set, so
  * the whole refresh shares one consistent view of the player.
  */
+@Getter
+@AllArgsConstructor
 public final class RequirementContext
 {
-	@Getter
 	private final long evaluationTimeMinutes;
-	@Getter private final SkillLevels boostedSkillLevelsAndMore;
-	@Getter
+	private final SkillLevels boostedSkillLevelsAndMore;
 	private final int currentMaxQuestPoints;
-	@Getter
 	private final int currentMaxMusicTracks;
-	@Getter
 	private final Map<Quest, QuestState> questStates;
-	@Getter
 	private final Map<Integer, Integer> varbitValues;
-	@Getter
 	private final Map<Integer, Integer> varPlayerValues;
-	@Getter
 	private final TransportEligibility eligibility;
-	@Getter
 	private final Set<Unlock> unlocks;
-	@Getter
 	private final RespawnPoint respawnPoint;
-	@Getter
 	private final boolean isOnSailingBoat;
 	/**
 	 * The league facts frozen at capture time. Retaining a
 	 * {@link LeagueModeSnapshot} rather than the live {@link LeagueModeState}
 	 * keeps this context from tracking a later refresh's in-place writes.
 	 */
-	@Getter
 	private final LeagueModeSnapshot leagueModeSnapshot;
-	@Getter
 	private final Set<String> availableSpiritTrees;
-
-	public RequirementContext(
-		long evaluationTimeMinutes,
-		int[] boostedSkillLevelsAndMore,
-		int currentMaxQuestPoints,
-		int currentMaxMusicTracks,
-		Map<Quest, QuestState> questStates,
-		Map<Integer, Integer> varbitValues,
-		Map<Integer, Integer> varPlayerValues,
-		TransportEligibility eligibility,
-		Set<Unlock> unlocks,
-		RespawnPoint respawnPoint,
-		boolean isOnSailingBoat,
-		LeagueModeState leagueModeState,
-		Set<String> availableSpiritTrees)
-	{
-		this.evaluationTimeMinutes = evaluationTimeMinutes;
-		this.boostedSkillLevelsAndMore = SkillLevels.of(boostedSkillLevelsAndMore);
-		this.currentMaxQuestPoints = currentMaxQuestPoints;
-		this.currentMaxMusicTracks = currentMaxMusicTracks;
-		this.questStates = Map.copyOf(questStates);
-		this.varbitValues = Map.copyOf(varbitValues);
-		this.varPlayerValues = Map.copyOf(varPlayerValues);
-		this.eligibility = eligibility;
-		this.unlocks = Set.copyOf(unlocks);
-		this.respawnPoint = respawnPoint;
-		this.isOnSailingBoat = isOnSailingBoat;
-		this.leagueModeSnapshot = leagueModeState == null
-			? LeagueModeSnapshot.NON_SEASONAL
-			: leagueModeState.snapshot();
-		this.availableSpiritTrees = availableSpiritTrees == null
-			? null
-			: Set.copyOf(availableSpiritTrees);
-	}
 
 	/**
 	 * Captures the immutable snapshot the requirement checks read this
@@ -126,98 +82,65 @@ public final class RequirementContext
 		Set<String> availableSpiritTrees,
 		Set<Integer> balloonLogBasketDestinations)
 	{
-		int[] boostedSkillLevelsAndMore = new int[SkillLevels.LENGTH];
-		boolean onSailingBoat = source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0;
-		int i = 0;
-		for (; i < Skill.values().length; i++)
+		int[] levels = new int[SkillLevels.LENGTH];
+		for (Skill skill : Skill.values())
 		{
-			boostedSkillLevelsAndMore[i] = source.boostedSkillLevel(Skill.values()[i]);
+			levels[skill.ordinal()] = source.boostedSkillLevel(skill);
 		}
 		// The Herblore transport requirement (Mastering Mixology) checks the base level.
-		boostedSkillLevelsAndMore[Skill.HERBLORE.ordinal()] = source.realSkillLevel(Skill.HERBLORE);
-		boostedSkillLevelsAndMore[i++] = source.totalLevel(); // skill total level
-		boostedSkillLevelsAndMore[i++] = source.combatLevel(); // combat level
-		boostedSkillLevelsAndMore[i++] = source.varp(VarPlayerID.QP); // quest points
-
-		int currentMaxQuestPoints = source.maximumQuestPoints();
+		levels[Skill.HERBLORE.ordinal()] = source.realSkillLevel(Skill.HERBLORE);
+		levels[SkillLevels.TOTAL_LEVEL_INDEX] = source.totalLevel();
+		levels[SkillLevels.COMBAT_LEVEL_INDEX] = source.combatLevel();
+		levels[SkillLevels.QUEST_POINTS_INDEX] = source.varp(VarPlayerID.QP);
 		MusicTracks music = source.musicTracks();
-		boostedSkillLevelsAndMore[i] = music.getUnlocked();
-
-		TransportEligibility eligibilitySnapshot = TransportEligibility.collect(source, bank,
-			policy.teleportationItemSetting(), policy.currencyThreshold(), policy.includeBankPath(),
-			unlocks, balloonLogBasketDestinations);
-
-		Map<Quest, QuestState> capturedQuestStates = new HashMap<>();
-		Map<Integer, Integer> capturedVarbitValues = new HashMap<>();
-		Map<Integer, Integer> capturedVarPlayerValues = new HashMap<>();
-		Set<Quest> refreshedQuests = new HashSet<>();
-		for (Transport transport : transports)
-		{
-			captureQuestStates(hooks, transport.getQuests(), refreshedQuests, capturedQuestStates);
-			for (VarRequirement varRequirement : transport.getVarRequirements())
-			{
-				if (varRequirement.isVarbit())
-				{
-					capturedVarbitValues.put(varRequirement.getId(), source.varbit(varRequirement.getId()));
-				}
-				else
-				{
-					capturedVarPlayerValues.put(varRequirement.getId(), source.varp(varRequirement.getId()));
-				}
-			}
-		}
+		levels[SkillLevels.MUSIC_TRACKS_INDEX] = music.getUnlocked();
 
 		// Banks and moorings can carry quest and var ids that no transport
 		// declares; they must land in the same snapshot, because a var or
 		// quest missing from these maps fails closed when the shared
 		// evaluator looks it up.
+		Set<Quest> quests = EnumSet.noneOf(Quest.class);
+		Set<VarRequirement> vars = new HashSet<>();
+		for (Transport transport : transports)
+		{
+			quests.addAll(transport.getQuests());
+			vars.addAll(transport.getVarRequirements());
+		}
 		for (DestinationRequirements requirements : destinationRequirements)
 		{
-			captureQuestStates(hooks, requirements.getQuests(), refreshedQuests, capturedQuestStates);
-			for (VarRequirement varRequirement : requirements.getVarbits())
-			{
-				capturedVarbitValues.put(varRequirement.getId(), source.varbit(varRequirement.getId()));
-			}
-			for (VarRequirement varRequirement : requirements.getVarPlayers())
-			{
-				capturedVarPlayerValues.put(varRequirement.getId(), source.varp(varRequirement.getId()));
-			}
+			quests.addAll(requirements.getQuests());
+			vars.addAll(requirements.getVarRequirements());
 		}
-
-		return new RequirementContext(evaluationTimeMinutes, boostedSkillLevelsAndMore,
-			currentMaxQuestPoints, music.getRequired(), capturedQuestStates, capturedVarbitValues, capturedVarPlayerValues,
-			eligibilitySnapshot, unlocks, respawnPoint, onSailingBoat,
-			leagueModeState, availableSpiritTrees);
-	}
-
-	/**
-	 * Captures each quest's state through the {@code hooks} seam, skipping
-	 * quests already captured this refresh and tolerating a hook that
-	 * returns null or throws {@link NullPointerException} for a quest it
-	 * cannot answer. Any other exception propagates — an unexpected hook
-	 * failure should fail the refresh loudly, not silently drop the quest.
-	 */
-	private static void captureQuestStates(RequirementHooks hooks, Collection<Quest> quests,
-		Set<Quest> refreshedQuests, Map<Quest, QuestState> capturedQuestStates)
-	{
+		Map<Quest, QuestState> questStates = new HashMap<>();
 		for (Quest quest : quests)
 		{
-			if (!refreshedQuests.add(quest))
-			{
-				continue;
-			}
 			try
 			{
-				QuestState state = hooks.getQuestState(quest);
-				if (state != null)
-				{
-					capturedQuestStates.put(quest, state);
-				}
+				questStates.put(quest, hooks.getQuestState(quest));
 			}
 			catch (NullPointerException ignored)
 			{
+				// A quest the hook cannot answer fails closed. Any other exception should fail the refresh
 			}
 		}
+		Map<Integer, Integer> varbits = new HashMap<>();
+		Map<Integer, Integer> varPlayers = new HashMap<>();
+		for (VarRequirement var : vars)
+		{
+			if (var.isVarbit())
+			{
+				varbits.put(var.getId(), source.varbit(var.getId()));
+			}
+			else
+			{
+				varPlayers.put(var.getId(), source.varp(var.getId()));
+			}
+		}
+		return new RequirementContext(evaluationTimeMinutes, SkillLevels.of(levels), source.maximumQuestPoints(),
+			music.getRequired(), questStates, varbits, varPlayers,
+			TransportEligibility.collect(source, bank, policy.teleportationItemSetting(), policy.currencyThreshold(),
+				policy.includeBankPath(), unlocks, balloonLogBasketDestinations),
+			Set.copyOf(unlocks), respawnPoint, source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0,
+			leagueModeState.snapshot(), availableSpiritTrees == null ? null : Set.copyOf(availableSpiritTrees));
 	}
-
 }

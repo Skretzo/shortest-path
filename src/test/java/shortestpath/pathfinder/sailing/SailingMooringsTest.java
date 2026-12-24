@@ -77,7 +77,7 @@ public class SailingMooringsTest
 		SailingMooring summerShore = byName(moorings, "The Summer Shore");
 		assertEquals(45, summerShore.requirements().getSkillLevels().get(Skill.SAILING));
 		// Troubled Tortugans started: its progress varbit above 0
-		VarRequirement started = summerShore.requirements().getVarbits().iterator().next();
+		VarRequirement started = summerShore.requirements().getVarRequirements().iterator().next();
 		assertEquals(net.runelite.api.gameval.VarbitID.TT, started.getId());
 		assertEquals(0, started.getValue());
 		assertTrue(byName(moorings, "Corsair Cove").requirements().getQuests().contains(Quest.THE_CORSAIR_CURSE));
@@ -86,7 +86,7 @@ public class SailingMooringsTest
 		assertEquals(60, cavern.dock());
 		assertTrue(cavern.fits(SailingVessel.of(SailingVessel.Kind.SKIFF, 256)));
 		assertFalse(cavern.fits(SailingVessel.of(SailingVessel.Kind.SLOOP, 256)));
-		assertEquals(net.runelite.api.gameval.VarbitID.FFG, cavern.requirements().getVarbits().iterator().next().getId());
+		assertEquals(net.runelite.api.gameval.VarbitID.FFG, cavern.requirements().getVarRequirements().iterator().next().getId());
 		for (int i = 0; i < moorings.size(); i++) assertEquals(i, moorings.get(i).id());
 	}
 

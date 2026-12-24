@@ -157,8 +157,7 @@ public class Transport
 			.isConsumable("T".equals(consumable) || "yes".equalsIgnoreCase(consumable))
 			.maxWildernessLevel(parseInt("wilderness level", row.get("Wilderness level"), -1))
 			.objectInfo(Strings.emptyToNull(row.get("menuOption menuTarget objectID")))
-			.varRequirements(union(Tsv.vars(VarRequirement.VarType.VARBIT, row.get("Varbits")),
-				Tsv.vars(VarRequirement.VarType.VARPLAYER, row.get("VarPlayers"))))
+			.varRequirements(Tsv.vars(row))
 			.regionOverride(parseRegion(row.get("Region override")))
 			.build();
 	}

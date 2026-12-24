@@ -308,9 +308,9 @@ final class RequirementTestFixtures
 
 		RequirementContext build()
 		{
-			return new RequirementContext(evaluationTimeMinutes, boostedSkillLevelsAndMore,
+			return new RequirementContext(evaluationTimeMinutes, SkillLevels.of(boostedSkillLevelsAndMore),
 				currentMaxQuestPoints, SkillLevels.MAX_LEVEL, questStates, varbitValues, varPlayerValues, eligibility,
-				unlocks, respawnPoint, onSailingBoat, leagueModeState, availableSpiritTrees);
+				unlocks, respawnPoint, onSailingBoat, leagueModeState.snapshot(), availableSpiritTrees);
 		}
 	}
 
@@ -335,6 +335,10 @@ final class RequirementTestFixtures
 		Set<Quest> quests, Set<VarRequirement> varbits,
 		Set<VarRequirement> varPlayers)
 	{
-		return new DestinationRequirements(skillLevels, quests, varbits, varPlayers);
+		Set<VarRequirement> vars = new HashSet<>();
+		if (varbits != null) vars.addAll(varbits);
+		if (varPlayers != null) vars.addAll(varPlayers);
+		return new DestinationRequirements(skillLevels == null ? SkillLevels.NONE : skillLevels,
+			quests == null ? Set.of() : quests, vars);
 	}
 }

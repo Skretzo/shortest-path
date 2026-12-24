@@ -568,17 +568,5 @@ public class PathfinderConfigBlockedItemsTest
 		{
 			return QuestState.FINISHED;
 		}
-
-		@Override
-		public boolean varbitChecks(Transport transport, long evaluationTimeMinutes)
-		{
-			return false;
-		}
-
-		@Override
-		public boolean varPlayerChecks(Transport transport, long evaluationTimeMinutes)
-		{
-			return false;
-		}
 	}
 }

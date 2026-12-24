@@ -447,7 +447,7 @@ public class ResourceLoaderFidelityTest
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = Tsv.vars(VarRequirement.VarType.VARBIT, clause);
+						Set<VarRequirement> parsed = Tsv.vars(Map.of("Varbits", clause));
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(
@@ -465,7 +465,7 @@ public class ResourceLoaderFidelityTest
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = Tsv.vars(VarRequirement.VarType.VARPLAYER, clause);
+						Set<VarRequirement> parsed = Tsv.vars(Map.of("VarPlayers", clause));
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(

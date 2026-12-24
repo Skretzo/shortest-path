@@ -154,7 +154,7 @@ public final class Requirements
 			return RejectionReason.JEWELLERY_BOX_TIER;
 		}
 		RejectionReason access = access(transport.getSkillLevels(), transport.getQuests(),
-			transport.getVarRequirements(), transport.getVarRequirements());
+			transport.getVarRequirements());
 		if (access != RejectionReason.NONE)
 		{
 			return access;
@@ -182,12 +182,12 @@ public final class Requirements
 	RejectionReason check(DestinationRequirements requirements)
 	{
 		return requirements == null ? RejectionReason.NONE : access(requirements.getSkillLevels(),
-			requirements.getQuests(), requirements.getVarbits(), requirements.getVarPlayers());
+			requirements.getQuests(), requirements.getVarRequirements());
 	}
 
 	// The gates transports and destinations share, in their fixed order
 	private RejectionReason access(SkillLevels skills, Set<Quest> quests,
-		Set<VarRequirement> varbits, Set<VarRequirement> varPlayers)
+		Set<VarRequirement> vars)
 	{
 		// In leagues some skills are disabled so the max total level is lower than
 		// the standard maximum. Holding the item (e.g. Max cape) already proves the
@@ -206,12 +206,12 @@ public final class Requirements
 				return RejectionReason.QUEST;
 			}
 		}
-		if (hooks.varChecks(varbits, context.getVarbitValues(),
+		if (hooks.varChecks(vars, context.getVarbitValues(),
 			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT))
 		{
 			return RejectionReason.VARBIT;
 		}
-		return hooks.varChecks(varPlayers, context.getVarPlayerValues(),
+		return hooks.varChecks(vars, context.getVarPlayerValues(),
 			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER)
 			? RejectionReason.VARPLAYER : RejectionReason.NONE;
 	}

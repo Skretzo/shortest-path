@@ -69,29 +69,11 @@ public class TestPathfinderConfig extends PathfinderConfig
 	}
 
 	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
+	public boolean varChecks(Collection<VarRequirement> requirements,
+		Map<Integer, Integer> values, long evaluationTimeMinutes, VarRequirement.VarType kind)
 	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, values, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, values, evaluationTimeMinutes);
+		return !(kind == VarRequirement.VarType.VARBIT ? bypassVarbitChecks : bypassVarPlayerChecks)
+			&& super.varChecks(requirements, values, evaluationTimeMinutes, kind);
 	}
 
 	/**

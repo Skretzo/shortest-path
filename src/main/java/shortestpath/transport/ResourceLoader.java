@@ -295,8 +295,7 @@ public final class ResourceLoader
 			{
 				requirements.computeIfAbsent(tile, k -> new ArrayList<>(1)).add(new DestinationRequirements(
 					Tsv.skills(row.get("Skills")), Tsv.quests(row.get("Quests")),
-					Tsv.vars(VarRequirement.VarType.VARBIT, row.get("Varbits")),
-					Tsv.vars(VarRequirement.VarType.VARPLAYER, row.get("VarPlayers"))));
+					Tsv.vars(row)));
 			}
 		}
 		return requirements;
