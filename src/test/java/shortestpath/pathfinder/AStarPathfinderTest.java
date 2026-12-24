@@ -3,6 +3,7 @@ package shortestpath.pathfinder;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.List;
 import org.junit.Test;
@@ -239,6 +240,26 @@ public class AStarPathfinderTest
 
 		assertTrue(search.isShowingProvisionalPath());
 		assertEquals(previous, search.getPath());
+	}
+
+	/** The search does not check its weight: a zero, negative or NaN one would break its priorities. */
+	@Test
+	public void rejectsAHeuristicWeightThatIsNotPositiveAndFinite()
+	{
+		PathfinderConfig config = mock(PathfinderConfig.class);
+		for (double weight : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY})
+		{
+			try
+			{
+				new AStarPathfinder(config, () -> null, null, RoutingStaticTestFixture.A,
+					Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, weight);
+				fail("weight " + weight);
+			}
+			catch (IllegalArgumentException expected)
+			{
+				assertTrue(expected.getMessage(), expected.getMessage().contains("heuristic weight"));
+			}
+		}
 	}
 
 	@Test
