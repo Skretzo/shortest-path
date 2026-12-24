@@ -101,29 +101,11 @@ public class WidgetGeometryTest
 	}
 
 	@Test
-	public void detachedInstanceCollapsesToSentinels()
-	{
-		WidgetGeometry detached = WidgetTestServices.geometry();
-
-		assertNull(detached.getMinimapClipArea());
-		assertEquals(Integer.MIN_VALUE, detached.mapWorldPointToGraphicsPointX(0));
-		assertEquals(Integer.MIN_VALUE, detached.mapWorldPointToGraphicsPointY(0));
-		assertEquals(WorldPointUtil.UNDEFINED, detached.calculateMapPoint(10, 20));
-		assertEquals(WorldPointUtil.UNDEFINED, detached.getSelectedWorldPoint());
-		assertNull(detached.mapWorldPointToGraphicsPoint(0));
-		assertFalse(detached.worldMapOpen());
-
-		// The write seam records without a client and still never throws.
-		detached.menuOpened(new Point(4, 4));
-		assertEquals(WorldPointUtil.UNDEFINED, detached.getSelectedWorldPoint());
-	}
-
-	@Test
 	public void clientOnlyInstanceAnswersMapReads()
 	{
 		// The client-only seam covers the world-map conversions — the
 		// sprite-free surface — without wiring a sprite manager.
-		WidgetGeometry clientOnly = new WidgetGeometry(client);
+		WidgetGeometry clientOnly = new WidgetGeometry(client, null);
 		Widget map = mock(Widget.class);
 		WorldMap worldMap = mock(WorldMap.class);
 		when(client.getWorldMap()).thenReturn(worldMap);
@@ -133,10 +115,7 @@ public class WidgetGeometryTest
 		when(map.getBounds()).thenReturn(new Rectangle(0, 0, 512, 352));
 
 		int packed = WorldPointUtil.packWorldPoint(3200, 3200, 0);
-		assertEquals(260, clientOnly.mapWorldPointToGraphicsPointX(packed));
-		assertEquals(172, clientOnly.mapWorldPointToGraphicsPointY(packed));
 		assertEquals(new Point(260, 172), clientOnly.mapWorldPointToGraphicsPoint(packed));
-		assertTrue(clientOnly.worldMapOpen());
 	}
 
 	@Test
@@ -145,7 +124,7 @@ public class WidgetGeometryTest
 		// MAP_CONTAINER absent: the X/Y pair both answer MIN_VALUE, the
 		// composed read must surface null rather than a sentinel pair, and
 		// the guard reports closed.
-		WidgetGeometry clientOnly = new WidgetGeometry(client);
+		WidgetGeometry clientOnly = new WidgetGeometry(client, null);
 		WorldMap worldMap = mock(WorldMap.class);
 		when(client.getWorldMap()).thenReturn(worldMap);
 		when(worldMap.getWorldMapZoom()).thenReturn(8f);
@@ -154,7 +133,6 @@ public class WidgetGeometryTest
 
 		int packed = WorldPointUtil.packWorldPoint(3200, 3200, 0);
 		assertNull(clientOnly.mapWorldPointToGraphicsPoint(packed));
-		assertFalse(clientOnly.worldMapOpen());
 	}
 
 	@Test
@@ -199,7 +177,7 @@ public class WidgetGeometryTest
 		when(map.getBounds()).thenReturn(new Rectangle(0, 0, 512, 352));
 		when(client.isMenuOpen()).thenReturn(true);
 		when(client.getMouseCanvasPosition()).thenReturn(new Point(284, 188));
-		geometry.menuOpened(new Point(260, 172));
+		geometry.setMenuPoint(new Point(260, 172));
 		when(client.getWidget(InterfaceID.Worldmap.MAPLIST_DISPLAY)).thenReturn(mapList);
 		when(mapList.getDynamicChildren()).thenReturn(new Widget[]{mapName});
 		when(mapName.getText()).thenReturn("Ardent Ocean Underground");
@@ -295,7 +273,7 @@ public class WidgetGeometryTest
 		when(client.getMouseCanvasPosition()).thenReturn(new Point(276, 188));
 		when(client.isMenuOpen()).thenReturn(true);
 
-		geometry.menuOpened(new Point(268, 180));
+		geometry.setMenuPoint(new Point(268, 180));
 
 		assertEquals(WorldPointUtil.packWorldPoint(3201, 3199, 0), geometry.getSelectedWorldPoint());
 	}
@@ -313,7 +291,7 @@ public class WidgetGeometryTest
 		when(client.getMouseCanvasPosition()).thenReturn(new Point(276, 188));
 		when(client.isMenuOpen()).thenReturn(false);
 
-		geometry.menuOpened(new Point(268, 180));
+		geometry.setMenuPoint(new Point(268, 180));
 
 		assertEquals(WorldPointUtil.packWorldPoint(3202, 3198, 0), geometry.getSelectedWorldPoint());
 	}

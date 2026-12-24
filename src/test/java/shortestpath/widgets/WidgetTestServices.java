@@ -24,16 +24,6 @@ public final class WidgetTestServices
 	}
 
 	/**
-	 * A detached {@link WidgetGeometry}. Without a client it collapses to the
-	 * no-op arms (null clip areas and the {@code Integer.MIN_VALUE} and
-	 * {@link shortestpath.WorldPointUtil#UNDEFINED} sentinels) and never throws.
-	 */
-	public static WidgetGeometry geometry()
-	{
-		return new WidgetGeometry(null, null);
-	}
-
-	/**
 	 * A {@link WidgetGeometry} for callers that exercise the widget-backed
 	 * reads: the handed client and sprite manager drive the minimap and
 	 * world-map lookups while the instance stays detached from Guice.

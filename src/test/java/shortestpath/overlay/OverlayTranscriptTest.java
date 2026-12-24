@@ -667,9 +667,8 @@ public class OverlayTranscriptTest
 		withWorldMap();
 		// Cursor inside the first step's map rect -> the tooltip draws with the
 		// POH-exit suffix row.
-		int cx = geometry.mapWorldPointToGraphicsPointX(packed(BASE + 20, BASE + 20));
-		int cy = geometry.mapWorldPointToGraphicsPointY(packed(BASE + 20, BASE + 20));
-		when(client.getMouseCanvasPosition()).thenReturn(new Point(cx, cy));
+		Point cursor = geometry.mapWorldPointToGraphicsPoint(packed(BASE + 20, BASE + 20));
+		when(client.getMouseCanvasPosition()).thenReturn(cursor);
 		Set<Transport> transports = Set.of(
 			transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
 				TransportType.TELEPORTATION_PORTAL_POH, "Portal chamber"));

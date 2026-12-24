@@ -88,7 +88,7 @@ public class PathMapTooltipOverlay extends Overlay
 
 		if (!rows.isEmpty())
 		{
-			canvas.drawTooltip(graphics, bounds, canvas.x(point), canvas.y(point), rows);
+			canvas.drawTooltip(graphics, bounds, canvas.point(point), rows);
 		}
 
 		return null;

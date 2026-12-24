@@ -356,7 +356,7 @@ public class ShortestPathPlugin extends Plugin
 	@Subscribe
 	public void onMenuOpened(MenuOpened event)
 	{
-		geometry.menuOpened(client.getMouseCanvasPosition());
+		geometry.setMenuPoint(client.getMouseCanvasPosition());
 	}
 
 	@Subscribe

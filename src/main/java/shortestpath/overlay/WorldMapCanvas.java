@@ -35,18 +35,6 @@ public class WorldMapCanvas
 		return map == null ? null : map.getBounds();
 	}
 
-	/** The canvas x of a tile's centre, or {@link Integer#MIN_VALUE} when the map is closed. */
-	public int x(int point)
-	{
-		return geometry.mapWorldPointToGraphicsPointX(geometry.drawnMapPoint(point));
-	}
-
-	/** The canvas y of a tile's centre, or {@link Integer#MIN_VALUE} when the map is closed. */
-	public int y(int point)
-	{
-		return geometry.mapWorldPointToGraphicsPointY(geometry.drawnMapPoint(point));
-	}
-
 	/** Where the map draws a tile's centre, or null when the map is closed. */
 	public Point point(int point)
 	{
@@ -79,8 +67,8 @@ public class WorldMapCanvas
 			&& cursor.getY() >= rect.y && cursor.getY() <= rect.y + rect.height;
 	}
 
-	/** Draws a game-style tooltip next to (x, y), kept inside the map's bounds. */
-	public void drawTooltip(Graphics2D graphics, Rectangle bounds, int x, int y, List<String> rows)
+	/** Draws a game-style tooltip next to {@code point}, kept inside the map's bounds. */
+	public void drawTooltip(Graphics2D graphics, Rectangle bounds, Point point, List<String> rows)
 	{
 		graphics.setFont(FontManager.getRunescapeFont());
 		FontMetrics fm = graphics.getFontMetrics();
@@ -92,7 +80,8 @@ public class WorldMapCanvas
 		}
 		int height = rowHeight * rows.size() + 2;
 		int width = rowWidth + 4;
-		x = Math.min(x + TOOLTIP_OFFSET_WIDTH, bounds.x + bounds.width - width);
+		int x = Math.min(point.getX() + TOOLTIP_OFFSET_WIDTH, bounds.x + bounds.width - width);
+		int y = point.getY();
 		if (y + height > bounds.y + bounds.height)
 		{
 			y -= height;
