@@ -245,7 +245,7 @@ public final class ItemRequirement
 	 * A pure-unlock requirement consists only of unlock branches: it is
 	 * satisfied by declaring any one of them and can never be covered by
 	 * items, staves or offhands. Item evaluation is not the only gate for
-	 * such requirements, since teleportation-item modes can skip item
+	 * such requirements, since an Item Check other than Carried skips item
 	 * evaluation entirely.
 	 */
 	public boolean isPureUnlock()

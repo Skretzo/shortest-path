@@ -66,6 +66,7 @@ KNOWN_COLUMNS = {
 SKIP_FILES = {
     "config-items.tsv",
     "config-keys.tsv",
+    "teleport-item-modes.tsv",
     "item-variations.tsv",
     "moorings.tsv",
     "poh-name-aliases.tsv",

@@ -1,9 +1,9 @@
 None/consumable | check=TELEPORT_MODE | carried=false | banked=false | gates=TELEPORT_MODE
 None/permanent | check=TELEPORT_MODE | carried=false | banked=false | gates=TELEPORT_MODE
-Inventory/consumable | check=NONE | carried=false | banked=true | gates=NONE
-Inventory/permanent | check=NONE | carried=false | banked=true | gates=NONE
+Inventory/consumable | check=ITEM_REQUIREMENT | carried=false | banked=false | gates=NONE
+Inventory/permanent | check=ITEM_REQUIREMENT | carried=false | banked=false | gates=NONE
 Inventory (perm)/consumable | check=TELEPORT_MODE | carried=false | banked=false | gates=TELEPORT_MODE
-Inventory (perm)/permanent | check=NONE | carried=false | banked=true | gates=NONE
+Inventory (perm)/permanent | check=ITEM_REQUIREMENT | carried=false | banked=false | gates=NONE
 Inventory and Bank/consumable | check=NONE | carried=false | banked=true | gates=NONE
 Inventory and Bank/permanent | check=NONE | carried=false | banked=true | gates=NONE
 Inventory and Bank (perm)/consumable | check=TELEPORT_MODE | carried=false | banked=false | gates=TELEPORT_MODE

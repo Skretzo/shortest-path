@@ -1,6 +1,7 @@
 package shortestpath.requirement;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
@@ -17,7 +18,9 @@ import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.api.WorldType;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.leagues.LeagueRegion;
@@ -182,7 +185,7 @@ public class RequirementsTest
 	{
 		TransportEligibility staffRequired = new TransportEligibility(
 			Map.of(), Map.of(), Map.of(), -1, Map.of(),
-			true, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
+			true, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
 		return staffRequired.wrapFairyRingStaff(
 			transport(TransportType.FAIRY_RING).origin(ZANARIS_RING).build());
 	}
@@ -222,7 +225,7 @@ public class RequirementsTest
 		RoutingPolicy policy = RequirementTestFixtures.policy(TeleportationItem.NONE, allStaffIds());
 		TransportEligibility eligibility = new TransportEligibility(
 			Map.of(), Map.of(), Map.of(), -1, Map.of(),
-			true, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), false, Set.of());
+			true, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), false, Set.of());
 		Transport pohRing = eligibility.wrapFairyRingStaff(
 			transport(TransportType.FAIRY_RING).origin(POH).build());
 		assertEquals(RejectionReason.BLOCKED_ITEM,
@@ -913,7 +916,7 @@ public class RequirementsTest
 
 		RequirementContext unlocked = RequirementTestFixtures.context()
 			.eligibility(new TransportEligibility(Map.of(), Map.of(), Map.of(), -1, Map.of(),
-				false, TeleportationItem.INVENTORY, Integer.MAX_VALUE, Set.of(Unlock.XERICS_HONOUR), false, Set.of()))
+				false, TestShortestPathConfig.policy(TeleportationItem.INVENTORY), Integer.MAX_VALUE, Set.of(Unlock.XERICS_HONOUR), false, Set.of()))
 			.unlocks(Set.of(Unlock.XERICS_HONOUR))
 			.build();
 		assertEquals(RejectionReason.NONE,
@@ -969,7 +972,7 @@ public class RequirementsTest
 
 		RequirementContext unlocked = RequirementTestFixtures.context()
 			.eligibility(new TransportEligibility(Map.of(), Map.of(), Map.of(), -1, Map.of(),
-				false, TeleportationItem.INVENTORY, Integer.MAX_VALUE, Set.of(Unlock.CANOE_AXE), false, Set.of()))
+				false, TestShortestPathConfig.policy(TeleportationItem.INVENTORY), Integer.MAX_VALUE, Set.of(Unlock.CANOE_AXE), false, Set.of()))
 			.unlocks(Set.of(Unlock.CANOE_AXE))
 			.build();
 		assertEquals(RejectionReason.NONE,
@@ -1279,6 +1282,67 @@ public class RequirementsTest
 	// ------------------------------------------------------------------
 	// Gate 11: quests.
 	// ------------------------------------------------------------------
+
+	@Test
+	public void everythingSkipsTheSkillQuestAndVariableChecksOfTeleportItemsOnly()
+	{
+		List<Transport> itemTeleports = new ArrayList<>();
+		for (TransportType type : List.of(
+			TransportType.TELEPORTATION_ITEM, TransportType.QUETZAL_WHISTLE, TransportType.SEASONAL_TRANSPORTS))
+		{
+			itemTeleports.add(transport(type).origin(POH).destination(POH).skillLevels("99 Cooking").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).quests(Set.of(Quest.THE_GRAND_TREE)).build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).varbits("4481=1").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH).varPlayers("4130>1999").build());
+		}
+		// The fixture player is maxed unless told otherwise. Seasonal transports exist only on
+		// seasonal worlds, and the house is in no league region.
+		RequirementContext context = RequirementTestFixtures.context().leagueModeState(seasonal())
+			.boostedSkillLevelsAndMore(new int[RequirementTestFixtures.SKILL_SLOTS]).build();
+
+		for (Transport teleport : itemTeleports)
+		{
+			assertNotEquals(teleport.toString(), RejectionReason.NONE, requirements(context,
+				RequirementTestFixtures.policy(TeleportationItem.UNLOCKED)).gates(teleport));
+			assertEquals(teleport.toString(), RejectionReason.NONE, requirements(context,
+				RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(teleport));
+		}
+		// Any other transport is checked as before.
+		assertEquals(RejectionReason.QUEST, requirements(context,
+			RequirementTestFixtures.policy(TeleportationItem.ALL)).gates(
+			transport(TransportType.TRANSPORT).origin(POH).destination(POH).quests(Set.of(Quest.THE_GRAND_TREE)).build()));
+	}
+
+	@Test
+	public void everythingStillRejectsTeleportsToLockedLeagueRegionsAndUnplantedSpiritTrees()
+	{
+		RoutingPolicy everything = RequirementTestFixtures.policy(TeleportationItem.ALL);
+
+		assertEquals(RejectionReason.LEAGUE_REGION,
+			requirements(RequirementTestFixtures.context().leagueModeState(seasonal()).build(), everything).gates(
+				transport(TransportType.TELEPORTATION_ITEM).origin(POH).destination(BRIMHAVEN_PATCH).build()));
+		assertEquals(RejectionReason.PLANTED_SPIRIT_TREE,
+			requirements(RequirementTestFixtures.context().availableSpiritTrees(Set.of()).build(), everything).gates(
+				transport(TransportType.TELEPORTATION_ITEM).destination(PORT_SARIM_PATCH).build()));
+	}
+
+	@Test
+	public void everythingOffersAHouseTeleportOnlyToTheTownOfThePlayersHouse()
+	{
+		RequirementContext houseInRimmington = RequirementTestFixtures.context()
+			.boostedSkillLevelsAndMore(new int[RequirementTestFixtures.SKILL_SLOTS])
+			.varbitValues(Map.of(VarbitID.POH_HOUSE_LOCATION, 1, VarbitID.POH_TELE_TOGGLE, 0)).build();
+		Requirements everything = requirements(houseInRimmington, RequirementTestFixtures.policy(TeleportationItem.ALL));
+
+		List<Integer> towns = ResourceLoader.transports().values().stream().flatMap(Set::stream)
+			.filter(t -> t.hasDisplayInfo("Teleport to House tablet") && t.getDestination() != POH)
+			.filter(t -> everything.gates(t) == RejectionReason.NONE)
+			.map(Transport::getDestination).collect(Collectors.toList());
+
+		assertEquals(List.of(pack(2953, 3224, 0)), towns);
+		assertEquals("the level is still not checked", RejectionReason.NONE, everything.gates(
+			transport(TransportType.TELEPORTATION_ITEM).skillLevels("99 Construction").varbits("2187=1").build()));
+	}
 
 	@Test
 	public void unfinishedQuestRejectsTheTransport()

@@ -32,6 +32,7 @@ import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.requirement.model.DestinationRequirements;
@@ -306,8 +307,8 @@ public class PlayerStateSourceTest
 		Set<TransportType> enabledTypes = EnumSet.allOf(TransportType.class);
 		Set<PohNexusPortal> portals = new HashSet<>(java.util.Arrays.asList(PohNexusPortal.values()));
 		Set<PohMountedItem> mounted = new HashSet<>(java.util.Arrays.asList(PohMountedItem.values()));
-		RoutingPolicy policy = new RoutingPolicy(enabledTypes, MODE, true, true, true, true,
-			portals, mounted, JewelleryBoxTier.BASIC, Integer.MAX_VALUE, true,
+		RoutingPolicy policy = new RoutingPolicy(enabledTypes, TestShortestPathConfig.policy(MODE), true, true, true, true,
+			portals, mounted, JewelleryBoxTier.BASIC, Integer.MAX_VALUE,
 			Set.of(), Map.of());
 
 		RequirementContext context = RequirementTestFixtures.context().build();

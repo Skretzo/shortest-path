@@ -21,6 +21,7 @@ import net.runelite.api.ItemContainer;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import shortestpath.ItemVariations;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
 import shortestpath.items.OwnedItems;
@@ -79,7 +80,7 @@ public class TransportEligibilityCollectTest
 	}
 
 	private static TransportEligibility collect(PlayerStateSource source, ItemContainer bank,
-		TeleportationItem setting, boolean includeBankPath)
+		TeleportationItem setting)
 	{
 		Map<Integer, Integer> bankItems = null;
 		if (bank != null)
@@ -87,8 +88,8 @@ public class TransportEligibilityCollectTest
 			bankItems = new HashMap<>();
 			OwnedItems.addContainer(bankItems, bank);
 		}
-		return TransportEligibility.collect(source, bankItems, setting,
-			Integer.MAX_VALUE, includeBankPath, Set.<Unlock>of(), Set.of());
+		return TransportEligibility.collect(source, bankItems, TestShortestPathConfig.policy(setting),
+			Integer.MAX_VALUE, Set.<Unlock>of(), Set.of());
 	}
 
 	private static Transport needsItem(int[] itemIds, int quantity)
@@ -106,7 +107,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, null,
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertNotNull(eligibility);
 		assertFalse("no pool satisfies an item requirement without containers",
@@ -120,7 +121,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(containerOf(), containerOf(), Map.of());
 
 		TransportEligibility eligibility = collect(source, containerOf(),
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertNotNull(eligibility);
 		assertFalse(eligibility.usable(THREE_AIR, BankVisitState.CARRIED));
@@ -136,7 +137,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, bank,
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse("a zero-quantity air rune cannot satisfy the requirement",
 			eligibility.usable(needsItem(ItemVariations.fromName("AIR_RUNE").getIds(), 1), BankVisitState.BANKED));
@@ -150,23 +151,23 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse("the bank item is not carried", eligibility.usable(SHANTAY_GATE, BankVisitState.CARRIED));
 		assertTrue("the bank item enters the bank-path pool", eligibility.usable(SHANTAY_GATE, BankVisitState.BANKED));
 	}
 
 	@Test
-	public void includeBankPathOffLeavesBankItemsOutOfTheBankedPool()
+	public void aModeWithoutBankItemsLeavesThemOutOfTheBankedPool()
 	{
 		ItemStateService service = ItemStateTestServices.forTesting();
 		service.noteBankContainer(containerOf(new Item(ItemID.SHANTAY_PASS, 1)));
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
-			TeleportationItem.INVENTORY_AND_BANK, false);
+			TeleportationItem.INVENTORY);
 
-		assertFalse("with bank paths off the banked pool is the carried pool",
+		assertFalse("with Bank Items at None the banked pool is the carried pool",
 			eligibility.usable(SHANTAY_GATE, BankVisitState.BANKED));
 	}
 
@@ -178,7 +179,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse("pouch runes are not carried", eligibility.usable(THREE_AIR, BankVisitState.CARRIED));
 		assertTrue("a banked pouch's runes feed the bank-path pool",
@@ -196,7 +197,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 		TransportEligibility.BankPickupPlan plan = eligibility.bankPickupPlan(THREE_AIR);
 
 		assertTrue("the declared-first pouch supplies the runes",
@@ -215,7 +216,7 @@ public class TransportEligibilityCollectTest
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
-			TeleportationItem.INVENTORY_AND_BANK, true);
+			TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse(eligibility.usable(THREE_AIR, BankVisitState.BANKED));
 		assertNull("the bank cannot supply the runes", eligibility.bankPickupPlan(THREE_AIR).items);
