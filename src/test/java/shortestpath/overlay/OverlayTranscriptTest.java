@@ -31,6 +31,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -1019,6 +1020,16 @@ public class OverlayTranscriptTest
 
 		override("highlightBankPickupItems", false);
 		assertEquals(List.of(SPELL, SCROLL, CARRIED, WORN), highlights());
+	}
+
+	@Test
+	public void withoutARouteThePlayerIsNotLocatedForHighlights()
+	{
+		showEverythingToHighlight();
+		when(scheduler.getActiveSearch()).thenReturn(null);
+
+		assertEquals(List.of(), highlights());
+		verify(client, never()).getLocalPlayer();
 	}
 
 	@Test

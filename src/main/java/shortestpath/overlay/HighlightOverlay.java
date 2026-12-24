@@ -73,7 +73,7 @@ public class HighlightOverlay extends Overlay
 			return null;
 		}
 		RoutePlan plan = planner.planFor(scheduler.getActiveSearch());
-		if (items || spells)
+		if ((items || spells) && !plan.path.isEmpty())
 		{
 			highlightNext(graphics, plan, items, spells);
 		}
