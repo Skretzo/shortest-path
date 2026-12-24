@@ -31,7 +31,7 @@ public class SailingDataTest
 	{
 		String expected = SailingDataFingerprint.of(SailingDataFingerprint.resource("/collision-map.zip"), SailingMoorings.all());
 		assertEquals("the collision map's sailing layer is stale: run shortest-path-tooling's ./gradlew sailingData", expected,
-			SeaFlags.of(MAP).inputs());
+			new String(MAP.layers(SeaFlags.LAYER).get(SeaFlags.INPUTS), java.nio.charset.StandardCharsets.UTF_8).trim());
 	}
 
 	@Test
