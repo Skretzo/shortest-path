@@ -35,7 +35,7 @@ import shortestpath.transport.Transport;
  * the whole refresh shares one consistent view of the player.
  */
 @Getter
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public final class RequirementContext
 {
 	private final long evaluationTimeMinutes;
