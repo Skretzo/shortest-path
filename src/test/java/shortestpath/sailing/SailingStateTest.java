@@ -12,8 +12,8 @@ import shortestpath.WorldPointUtil;
 /**
  * The {@link SailingState} snapshot is the single read seam every sailing
  * consumer shares, so its value semantics are the contract: {@code EMPTY}'s
- * documented defaults for the never-refreshed case, and a material-equality
- * check that ignores positional fields so ordinary boat movement can never
+ * documented defaults for the never-refreshed case, and an equality that
+ * ignores positional fields so ordinary boat movement can never
  * mint a route-restarting change fact.
  */
 public class SailingStateTest
@@ -64,19 +64,19 @@ public class SailingStateTest
 	}
 
 	@Test
-	public void materiallyEqualsIgnoresPositionalFields()
+	public void equalsIgnoresPositionalFields()
 	{
 		SailingState a = material();
 		SailingState moved = state(true, 192, true, true, 1, 2, 3, 2,
 			WorldPointUtil.packWorldPoint(3011, 3121, 0), 0, 5);
 
-		assertTrue("identical snapshots are materially equal", a.equals(material()));
+		assertTrue("identical snapshots are equal", a.equals(material()));
 		assertTrue("boat movement never counts as a material change", a.equals(moved));
 		assertTrue(moved.equals(a));
 	}
 
 	@Test
-	public void materiallyEqualsFlagsAboardAndBoatChanges()
+	public void equalsFlagsAboardAndBoatChanges()
 	{
 		SailingState a = material();
 
@@ -91,7 +91,7 @@ public class SailingStateTest
 	}
 
 	@Test
-	public void materiallyEqualsFlagsBoundsChanges()
+	public void equalsFlagsBoundsChanges()
 	{
 		SailingState a = material();
 
@@ -106,7 +106,7 @@ public class SailingStateTest
 	}
 
 	@Test
-	public void materiallyEqualsFlagsBaseSpeedChanges()
+	public void equalsFlagsBaseSpeedChanges()
 	{
 		SailingState a = material();
 
@@ -116,7 +116,7 @@ public class SailingStateTest
 	}
 
 	@Test
-	public void materiallyEqualsRejectsNull()
+	public void equalsRejectsNull()
 	{
 		assertFalse(material().equals(null));
 	}

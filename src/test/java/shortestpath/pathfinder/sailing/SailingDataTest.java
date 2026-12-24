@@ -72,7 +72,7 @@ public class SailingDataTest
 						SailingVessel vessel = bare.withAreas(areas(mask));
 						SailingLegs.Leg leg = legs.leg(vessel, from, to);
 						if (leg == null) continue;
-						assertEquals(vessel + " " + from.name() + " to " + to.name(), 0, leg.areas & ~SailingLegs.mask(vessel.areas()));
+						assertEquals(name(vessel, from, to), 0, leg.areas & ~SailingLegs.mask(vessel.areas()));
 						for (SeaArea area : SeaArea.values())
 						{
 							if (vessel.areas().contains(area) || !kind.fits(area)) continue;
@@ -112,7 +112,7 @@ public class SailingDataTest
 						SailingMooring from = moorings.get(i), to = moorings.get(j);
 						SailingLegs.Leg leg = from == to ? null : legs.leg(vessel, from, to);
 						if (leg == null) continue;
-						String name = vessel + " " + from.name() + " to " + to.name();
+						String name = name(vessel, from, to);
 						int[] tiles = SailingLegs.tiles(leg);
 						assertTrue(name, from.inDockingRange(tiles[0]));
 						assertTrue(name, to.inDockingRange(tiles[tiles.length - 1]));
@@ -176,7 +176,7 @@ public class SailingDataTest
 					SailingMooring from = moorings.get(i), to = moorings.get(j);
 					SailingLegs.Leg leg = from == to ? null : legs.leg(vessel, from, to);
 					if (leg == null) continue;
-					String name = vessel + " " + from.name() + " to " + to.name();
+					String name = name(vessel, from, to);
 					assertEquals(name, leg.ticks, SailingLegs.ticks(leg, fastest));
 					int[] tiles = SailingLegs.tiles(leg);
 					SeaSearch.Path own = new SeaSearch(flags, vessel, new int[] {tiles[tiles.length - 1]}).sail(new int[] {tiles[0]}, Integer.MAX_VALUE);
@@ -213,10 +213,10 @@ public class SailingDataTest
 						if (from == to || !from.fits(vessel) || !to.fits(vessel)) continue;
 						SailingLegs.Leg leg = legs.leg(vessel, from, to);
 						Integer estimate = edges.get(key(from.landTile(), to.landTile()));
-						assertEquals(vessel + " " + from.name() + " to " + to.name(), leg == null, estimate == null);
+						assertEquals(name(vessel, from, to), leg == null, estimate == null);
 						if (leg == null) continue;
 						sailed++;
-						assertEquals(vessel + " " + from.name() + " to " + to.name(),
+						assertEquals(name(vessel, from, to),
 							SailingMooring.BOARD_TICKS + SailingLegs.ticks(leg, vessel) + SailingMooring.DISEMBARK_TICKS, (int) estimate);
 					}
 				}
@@ -331,6 +331,12 @@ public class SailingDataTest
 	static SailingMooring mooring(String name)
 	{
 		return SailingMoorings.all().stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow();
+	}
+
+	// A boat and the moorings it sails between, for a failure's message
+	private static String name(SailingVessel vessel, SailingMooring from, SailingMooring to)
+	{
+		return vessel.kind() + "@" + vessel.speed() + vessel.areas() + " " + from.name() + " to " + to.name();
 	}
 
 	private static Set<SeaArea> areas(int mask)
