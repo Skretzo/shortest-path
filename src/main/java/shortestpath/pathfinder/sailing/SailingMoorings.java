@@ -74,7 +74,8 @@ public final class SailingMoorings
 			moorings.add(new SailingMooring(moorings.size(), row.get("Name"), points.parse(row.get("Land")),
 				points.parse(row.get("Berth")),
 				new DestinationRequirements(skills.parse(row.get("Skills")), quests.parse(row.get("Quests")),
-					varbits.parse(row.get("Varbits")), null), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
+					varbits.parse(row.get("Varbits")), null),
+				kinds.isEmpty() ? EnumSet.allOf(SailingVessel.Kind.class) : kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
 				"yes".equals(row.get("Shipwright"))));
 		}
 		return List.copyOf(moorings);

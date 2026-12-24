@@ -101,12 +101,8 @@ public final class SailingVessel
 	{
 		this.kind = kind;
 		this.speed = speed;
-		Set<SeaArea> fitted = EnumSet.noneOf(SeaArea.class);
-		for (SeaArea area : areas)
-		{
-			if (kind.fits(area)) fitted.add(area);
-		}
-		this.areas = Collections.unmodifiableSet(fitted);
+		this.areas = EnumSet.allOf(SeaArea.class);
+		this.areas.removeIf(area -> !areas.contains(area) || !kind.fits(area));
 		this.moves = moves;
 	}
 

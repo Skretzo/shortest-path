@@ -2,7 +2,7 @@ package shortestpath.pathfinder.sailing;
 
 import java.util.List;
 import java.util.function.BiPredicate;
-import lombok.Getter;
+import lombok.*;
 import lombok.experimental.Accessors;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.transport.Transport;
@@ -14,6 +14,7 @@ import shortestpath.transport.Transport;
  * its parts let it enter ({@link SailingVessel}).
  */
 @Getter
+@AllArgsConstructor
 @Accessors(fluent = true)
 public final class PreparedSailingCapability
 {
@@ -27,15 +28,6 @@ public final class PreparedSailingCapability
 	private final SailingTransports transports;
 	/** Whether a transport's items, such as a shipwright's fee, are had in a bank layer, as for any transport. */
 	private final BiPredicate<Transport, BankVisitState> usable;
-
-	public PreparedSailingCapability(SailingFleet fleet, List<SailingMooring> moorings, SailingTransports transports,
-		BiPredicate<Transport, BankVisitState> usable)
-	{
-		this.fleet = fleet;
-		this.moorings = List.copyOf(moorings);
-		this.transports = transports;
-		this.usable = usable;
-	}
 
 	/** The same capability for a route that starts on foot, wherever the player is. */
 	public PreparedSailingCapability onFoot()
