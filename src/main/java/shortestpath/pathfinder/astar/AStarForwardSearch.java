@@ -22,6 +22,7 @@ import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
  *
  * <p>An instance is one search. Nothing in its relax loop allocates.
  */
+@Accessors(fluent = true)
 public final class AStarForwardSearch
 {
 	private static final TeleportCapability[] CAPABILITIES = TeleportCapability.values();
@@ -598,8 +599,8 @@ public final class AStarForwardSearch
 	public static final class Counters
 	{
 		private final int[] counts;
-		@Getter @Accessors(fluent = true) private final String initialCapability;
-		@Getter @Accessors(fluent = true) private final boolean normalHeuristicEnabledAtStart;
+		@Getter private final String initialCapability;
+		@Getter private final boolean normalHeuristicEnabledAtStart;
 
 		private Counters(int[] counts, String initialCapability, boolean normalHeuristicEnabledAtStart)
 		{

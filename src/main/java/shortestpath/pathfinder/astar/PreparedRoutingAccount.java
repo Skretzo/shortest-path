@@ -9,14 +9,15 @@ import lombok.*;
 import lombok.experimental.Accessors;
 
 /** Immutable account/config snapshot used by the A* graph. Equal snapshots route alike. */
+@Accessors(fluent = true)
 @EqualsAndHashCode
 public final class PreparedRoutingAccount
 {
-	@Getter @Accessors(fluent = true) private final boolean bankPathEnabled;
+	@Getter private final boolean bankPathEnabled;
 	/** Bank tiles this account may use, in unsigned order: a subset of the static bank tiles. */
 	private final int[] accessibleBankTiles;
 	/** The cheapest bank visit: a preferred bank's. */
-	@Getter @Accessors(fluent = true) private final int bankVisitCost;
+	@Getter private final int bankVisitCost;
 	/** In unsigned order; empty when every bank counts as preferred. */
 	private final int[] preferredBankTiles;
 	private final int otherBankCost;

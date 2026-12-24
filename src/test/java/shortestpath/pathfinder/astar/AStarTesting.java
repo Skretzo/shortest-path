@@ -89,6 +89,12 @@ public final class AStarTesting
 		return stat.bankTiles;
 	}
 
+	/** The tiles the overlay adds. */
+	public static int[] pocket(StartOverlay overlay)
+	{
+		return overlay.tiles();
+	}
+
 	/** The node banked globals are cast from. */
 	public static int hub(SiteGraph graph)
 	{

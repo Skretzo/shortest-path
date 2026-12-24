@@ -9,10 +9,11 @@ import lombok.experimental.Accessors;
  * Immutable two-layer account-specific site graph with reverse CSR edges. The node after the sites is the banked
  * global hub: a bank visit leads there as well as to the bank, and it casts every global teleport.
  */
+@Accessors(fluent = true)
 public final class SiteGraph
 {
-	@Getter @Accessors(fluent = true) private final RoutingStatic routingStatic;
-	@Getter @Accessors(fluent = true) private final PreparedRoutingAccount preparedAccount;
+	@Getter private final RoutingStatic routingStatic;
+	@Getter private final PreparedRoutingAccount preparedAccount;
 	/** By state. */
 	final ReverseEdges reverse;
 

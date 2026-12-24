@@ -12,6 +12,7 @@ import lombok.experimental.Accessors;
  * cheapest to reach. Targets that are static sites reuse their site node; every other target gets
  * its own synthetic node, numbered by target after the account graph's nodes.
  */
+@Accessors(fluent = true)
 public final class TargetOverlay
 {
 	/** The target tiles in unsigned order, each once, with the layers a route may end in and its seed cost. */
@@ -39,8 +40,8 @@ public final class TargetOverlay
 		}
 	}
 
-	@Getter @Accessors(fluent = true) private final SiteGraph graph;
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final CollisionMap collision;
+	@Getter private final SiteGraph graph;
+	@Getter(AccessLevel.PACKAGE) private final CollisionMap collision;
 	private final Key key;
 	private final int[] nodes;
 	private final int[][] components;

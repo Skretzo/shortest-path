@@ -540,7 +540,7 @@ public final class RoutingStaticBuilder
 			int b = (int) candidate[1];
 			int posA = tilePosition(walkable, a);
 			int[] neighborsOfA = posA < 0 ? new int[0] : ordinaryNeighborsFromMask(a, walkable.masks[posA]);
-			if (posA < 0 || !IntArrays.contains(neighborsOfA, 0, neighborsOfA.length, b))
+			if (posA < 0 || !IntArrays.contains(neighborsOfA, b))
 			{
 				invalidCount++;
 				continue;
