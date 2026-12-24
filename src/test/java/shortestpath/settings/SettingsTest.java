@@ -29,7 +29,7 @@ import shortestpath.transport.TransportType;
 public class SettingsTest
 {
 	private final TestShortestPathConfig config = new TestShortestPathConfig();
-	private final Settings settings = Settings.wrap(config);
+	private final Settings settings = TestSettings.wrap(config);
 
 	@Test
 	public void overrideWinsOverStoredWinsOverDefault()
@@ -159,7 +159,7 @@ public class SettingsTest
 			ShortestPathConfig.class.getClassLoader(), new Class<?>[]{ShortestPathConfig.class},
 			(proxy, method, args) -> MethodHandles.privateLookupIn(ShortestPathConfig.class, MethodHandles.lookup())
 				.unreflectSpecial(method, ShortestPathConfig.class).bindTo(proxy).invokeWithArguments(args));
-		Settings unwritten = Settings.wrap(defaults);
+		Settings unwritten = TestSettings.wrap(defaults);
 		for (Method method : ShortestPathConfig.class.getMethods())
 		{
 			ConfigItem item = method.getAnnotation(ConfigItem.class);

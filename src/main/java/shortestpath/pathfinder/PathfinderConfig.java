@@ -243,12 +243,7 @@ public class PathfinderConfig
 	/** Sailing the player's boats between moorings, as transports ({@link SailingTransports}). */
 	private volatile SailingTransports sailingTransports = SailingTransports.NONE;
 
-	public PathfinderConfig(Client client, ShortestPathConfig config)
-	{
-		this(client, config, Settings.wrap(config));
-	}
-
-	public PathfinderConfig(Client client, ShortestPathConfig config, Settings settings)
+	public PathfinderConfig(Client client, Settings settings)
 	{
 		this.client = client;
 		this.settings = settings;
@@ -271,13 +266,13 @@ public class PathfinderConfig
 		this.bankRequirements = ResourceLoader.bankRequirements();
 	}
 
-	protected PathfinderConfig(Client client, ShortestPathConfig config,
+	protected PathfinderConfig(Client client, Settings settings,
 		SplitFlagMap mapData, Map<Integer, Set<Transport>> allTransports,
 		Map<String, Set<Integer>> allDestinations, Map<String, Set<Integer>> filteredDestinations,
 		Map<Integer, List<DestinationRequirements>> bankRequirements)
 	{
 		this.client = client;
-		this.settings = Settings.wrap(config);
+		this.settings = settings;
 		this.playerStateSource = new ClientPlayerStateSource(client);
 		this.mapData = mapData;
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(this.mapData));

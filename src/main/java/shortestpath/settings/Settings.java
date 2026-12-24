@@ -47,27 +47,11 @@ public class Settings
 		this.stored = key -> cache.computeIfAbsent(key, k -> Optional.ofNullable(k.read(configManager))).orElse(null);
 	}
 
-	private Settings(ConfigManager configManager, Function<ConfigKey, Object> stored)
+	/** Settings that read stored values from {@code stored}; tests use it to run without a config manager. */
+	public Settings(ConfigManager configManager, Function<ConfigKey, Object> stored)
 	{
 		this.configManager = configManager;
 		this.stored = stored;
-	}
-
-	/**
-	 * Settings for tests: stored values come from {@code config} when it is a
-	 * {@link KeyedValues}, otherwise every key reads its default. Writes go to
-	 * {@code configManager}, which may be null.
-	 */
-	public static Settings wrap(ConfigManager configManager, ShortestPathConfig config)
-	{
-		return new Settings(configManager, config instanceof KeyedValues
-			? key -> ((KeyedValues) config).value(key.getKey())
-			: key -> null);
-	}
-
-	public static Settings wrap(ShortestPathConfig config)
-	{
-		return wrap(null, config);
 	}
 
 	/** The value routing and drawing use: override, else stored, else default. */

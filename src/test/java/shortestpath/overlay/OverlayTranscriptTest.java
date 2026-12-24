@@ -72,6 +72,7 @@ import shortestpath.sailing.SailingState;
 import shortestpath.scheduler.PathRenderState;
 import shortestpath.scheduler.PathScheduler;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.widgets.WidgetGeometry;
@@ -212,7 +213,7 @@ public class OverlayTranscriptTest
 		when(sailing.getState()).thenReturn(SailingState.EMPTY);
 
 		config = new TestShortestPathConfig();
-		settings = Settings.wrap(config);
+		settings = TestSettings.wrap(config);
 		renderState = new PathRenderState(scheduler, sailing, settings);
 
 		annotator = mock(PathAnnotator.class);

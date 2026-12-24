@@ -78,6 +78,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.requirement.TeleportRestriction;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.BalloonRoute;
 
@@ -167,7 +168,7 @@ public class ShortestPathPanelLayoutTest
 			return null;
 		}).when(configManager).setConfiguration(
 			any(String.class), any(String.class), any(Object.class));
-		settings = Settings.wrap(configManager, config);
+		settings = TestSettings.wrap(configManager, config);
 		client = mock(Client.class);
 		clientThread = mock(ClientThread.class);
 		// The Owned filter's container reads post through clientThread.invokeLater;

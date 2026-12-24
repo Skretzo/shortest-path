@@ -130,7 +130,7 @@ final class PluginApiHarness implements AutoCloseable
 		}).when(eventBus).post(any());
 
 		pathfinderConfig = new TestPathfinderConfig(client, settings);
-		shortestpath.settings.Settings settingsService = shortestpath.settings.Settings.wrap(settings);
+		shortestpath.settings.Settings settingsService = shortestpath.settings.TestSettings.wrap(settings);
 		set("client", client);
 		set("clientThread", clientThread);
 		set("config", settings);

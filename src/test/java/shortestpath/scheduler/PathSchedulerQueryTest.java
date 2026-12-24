@@ -43,6 +43,7 @@ import shortestpath.pathfinder.sailing.SailingFleet;
 import shortestpath.pathfinder.sailing.PreparedSailingCapability;
 import shortestpath.pathfinder.sailing.SailingTransports;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /**
  * Pins the engine that serves plugin-message {@code query} requests and the
@@ -82,7 +83,7 @@ public class PathSchedulerQueryTest
 		}).when(clientThread).invokeLater(org.mockito.ArgumentMatchers.any(Runnable.class));
 
 		scheduler = new PathScheduler(client, clientThread,
-			Settings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class),
+			TestSettings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class),
 			new DebugState());
 		responder = mock(QueryResponder.class);
 		pathfinderConfig = mock(PathfinderConfig.class);
