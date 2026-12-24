@@ -14,9 +14,9 @@ import shortestpath.Util;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.WorldPointUtil;
 import shortestpath.transport.Transport;
-import shortestpath.transport.parser.*;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.TestWorldData;
+import shortestpath.transport.parser.Tsv;
 
 /** The mooring data and the sea it opens onto. */
 public class SailingMooringsTest
@@ -137,7 +137,7 @@ public class SailingMooringsTest
 	{
 		// The loader drops a quest name it doesn't know, which would drop a requirement
 		List<SailingMooring> moorings = SailingMoorings.all();
-		List<TransportRecord> rows = new TsvParser().parse(Util.resourceString(SailingMoorings.RESOURCE));
+		List<Map<String, String>> rows = Tsv.rows(Util.resourceString(SailingMoorings.RESOURCE));
 		for (int i = 0; i < rows.size(); i++)
 		{
 			assertEquals(rows.get(i).get("Name"), names(rows.get(i).get("Quests")),

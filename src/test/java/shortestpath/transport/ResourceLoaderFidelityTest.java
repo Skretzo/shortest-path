@@ -16,14 +16,9 @@ import org.junit.Test;
 import shortestpath.ShortestPathPlugin;
 import shortestpath.Util;
 import shortestpath.WorldPointUtil;
-import shortestpath.transport.parser.ItemRequirementParser;
-import shortestpath.transport.parser.QuestParser;
-import shortestpath.transport.parser.SkillRequirementParser;
-import shortestpath.transport.parser.TransportRecord;
-import shortestpath.transport.parser.TsvParser;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.VarRequirement;
-import shortestpath.transport.parser.VarRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Loader-fidelity lint for the committed transport TSV data.
@@ -79,19 +74,19 @@ public class ResourceLoaderFidelityTest
 	};
 
 	private static final Set<String> CANONICAL_FIELDS = new HashSet<>(Arrays.asList(
-		TransportRecord.Fields.ORIGIN,
-		TransportRecord.Fields.DESTINATION,
-		TransportRecord.Fields.SKILLS,
-		TransportRecord.Fields.ITEMS,
-		TransportRecord.Fields.QUESTS,
-		TransportRecord.Fields.DURATION,
-		TransportRecord.Fields.DISPLAY_INFO,
-		TransportRecord.Fields.CONSUMABLE,
-		TransportRecord.Fields.WILDERNESS_LEVEL,
-		TransportRecord.Fields.OBJECT_INFO,
-		TransportRecord.Fields.VARBITS,
-		TransportRecord.Fields.VAR_PLAYERS,
-		TransportRecord.Fields.REGION_OVERRIDE));
+		"Origin",
+		"Destination",
+		"Skills",
+		"Items",
+		"Quests",
+		"Duration",
+		"Display info",
+		"Consumable",
+		"Wilderness level",
+		"menuOption menuTarget objectID",
+		"Varbits",
+		"VarPlayers",
+		"Region override"));
 
 	/**
 	 * A concrete coordinate cell is exactly three space-separated unsigned
@@ -260,7 +255,7 @@ public class ResourceLoaderFidelityTest
 			String contents = readResource(path);
 			RawFile raw = scanRaw(contents);
 
-			List<TransportRecord> records = new TsvParser().parse(contents);
+			List<Map<String, String>> records = Tsv.rows(contents);
 			if (records.size() != raw.dataFields.size())
 			{
 				failures.add(String.format(
@@ -279,8 +274,8 @@ public class ResourceLoaderFidelityTest
 			ResourceLoader.addTransportsFromContents(transports, contents, type,
 				type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
 
-			int originIdx = columnIndex(raw.headers, TransportRecord.Fields.ORIGIN);
-			int destinationIdx = columnIndex(raw.headers, TransportRecord.Fields.DESTINATION);
+			int originIdx = columnIndex(raw.headers, "Origin");
+			int destinationIdx = columnIndex(raw.headers, "Destination");
 
 			for (int i = 0; i < raw.dataFields.size(); i++)
 			{
@@ -393,8 +388,8 @@ public class ResourceLoaderFidelityTest
 		for (String path : TRANSPORT_RESOURCES)
 		{
 			RawFile raw = scanRaw(readResource(path));
-			int originIdx = columnIndex(raw.headers, TransportRecord.Fields.ORIGIN);
-			int destinationIdx = columnIndex(raw.headers, TransportRecord.Fields.DESTINATION);
+			int originIdx = columnIndex(raw.headers, "Origin");
+			int destinationIdx = columnIndex(raw.headers, "Destination");
 
 			for (int i = 0; i < raw.dataFields.size(); i++)
 			{
@@ -437,22 +432,22 @@ public class ResourceLoaderFidelityTest
 		{
 			String contents = readResource(path);
 			RawFile raw = scanRaw(contents);
-			List<TransportRecord> records = new TsvParser().parse(contents);
+			List<Map<String, String>> records = Tsv.rows(contents);
 
 			for (int i = 0; i < records.size() && i < raw.lineNumbers.size(); i++)
 			{
-				TransportRecord record = records.get(i);
+				Map<String, String> record = records.get(i);
 				int lineNo = raw.lineNumbers.get(i);
 
-				if (record.has(TransportRecord.Fields.VARBITS))
+				if (!record.getOrDefault("Varbits", "").isEmpty())
 				{
-					for (String clause : record.getVarbits().split(";"))
+					for (String clause : record.get("Varbits").split(";"))
 					{
 						if (clause.isEmpty())
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = VarRequirementParser.forVarbits().parse(clause);
+						Set<VarRequirement> parsed = Tsv.vars(VarRequirement.VarType.VARBIT, clause);
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(
@@ -462,15 +457,15 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.VAR_PLAYERS))
+				if (!record.getOrDefault("VarPlayers", "").isEmpty())
 				{
-					for (String clause : record.getVarPlayers().split(";"))
+					for (String clause : record.get("VarPlayers").split(";"))
 					{
 						if (clause.isEmpty())
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = VarRequirementParser.forVarPlayers().parse(clause);
+						Set<VarRequirement> parsed = Tsv.vars(VarRequirement.VarType.VARPLAYER, clause);
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(
@@ -480,23 +475,23 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.ITEMS)
-					&& new ItemRequirementParser().parse(record.getItems()) == null)
+				if (!record.getOrDefault("Items", "").isEmpty()
+					&& Tsv.items(record.get("Items")) == null)
 				{
 					failures.add(String.format(
 						"%s:%d: Items cell '%s' failed to parse",
-						path, lineNo, record.getItems()));
+						path, lineNo, record.get("Items")));
 				}
 
-				if (record.has(TransportRecord.Fields.SKILLS))
+				if (!record.getOrDefault("Skills", "").isEmpty())
 				{
-					for (String token : record.getSkills().split(";"))
+					for (String token : record.get("Skills").split(";"))
 					{
 						if (token.isEmpty())
 						{
 							continue;
 						}
-						SkillLevels levels = new SkillRequirementParser().parse(token);
+						SkillLevels levels = Tsv.skills(token);
 						int set = 0;
 						for (int level : levels.toArray())
 						{
@@ -514,15 +509,15 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.QUESTS))
+				if (!record.getOrDefault("Quests", "").isEmpty())
 				{
-					for (String token : record.getQuests().split(";"))
+					for (String token : record.get("Quests").split(";"))
 					{
 						if (token.isEmpty())
 						{
 							continue;
 						}
-						if (new QuestParser().parse(token).size() != 1)
+						if (Tsv.quests(token).size() != 1)
 						{
 							failures.add(String.format(
 								"%s:%d: Quests token '%s' matched no Quest enum entry",

@@ -22,7 +22,7 @@ import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.requirement.model.TransportItems;
-import shortestpath.transport.parser.ItemRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Tests for the transports content seam — coverage moved to the loader's
@@ -493,9 +493,9 @@ public class ResourceLoaderTest
 	@Test
 	public void testOrBranchQuantitiesAffectEquality()
 	{
-		TransportItems first = new ItemRequirementParser().parse("SHANTAY_PASS=1|COINS=5");
-		TransportItems same = new ItemRequirementParser().parse("SHANTAY_PASS=1|COINS=5");
-		TransportItems swapped = new ItemRequirementParser().parse("SHANTAY_PASS=5|COINS=1");
+		TransportItems first = Tsv.items("SHANTAY_PASS=1|COINS=5");
+		TransportItems same = Tsv.items("SHANTAY_PASS=1|COINS=5");
+		TransportItems swapped = Tsv.items("SHANTAY_PASS=5|COINS=1");
 
 		Assert.assertEquals(first, same);
 		Assert.assertEquals(first.hashCode(), same.hashCode());

@@ -37,6 +37,7 @@ import shortestpath.leagues.LeagueModeState;
 import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.TransportItems;
+import shortestpath.requirement.model.VarRequirement;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.settings.TeleportationItem;
@@ -46,7 +47,7 @@ import shortestpath.settings.RespawnPoint;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
-import shortestpath.transport.parser.VarRequirementParser;
+import shortestpath.transport.parser.Tsv;
 import java.util.HashSet;
 
 /**
@@ -161,7 +162,7 @@ public class PlayerStateSourceTest
 			.build();
 		DestinationRequirements bankGated = RequirementTestFixtures.bankRequirements(
 			null, Set.of(Quest.BONE_VOYAGE), null,
-			VarRequirementParser.forVarPlayers().parse("4130>1999"));
+			Tsv.vars(VarRequirement.VarType.VARPLAYER, "4130>1999"));
 
 		RequirementContext context = RequirementContext.capture(source, hooks,
 			RequirementTestFixtures.policy(MODE), 0L,

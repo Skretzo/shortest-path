@@ -7,11 +7,10 @@ import java.util.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Quest;
 import shortestpath.*;
 import shortestpath.leagues.LeagueRegion;
 import shortestpath.requirement.model.*;
-import shortestpath.transport.parser.*;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * The single typed resource-loading path for the plugin's bundled data.
@@ -32,18 +31,12 @@ import shortestpath.transport.parser.*;
  * The remaining postures are preserved verbatim from the incumbent readers.
  * <p>
  * The class is a loader, not a universal TSV iterator — per-resource row
- * idioms that diverge from {@link TsvParser} stay as private methods here
+ * idioms that diverge from {@link Tsv} stay as private methods here
  * rather than being normalized.
  */
 @Slf4j
 public final class ResourceLoader
 {
-	private static final TsvParser tsvParser = new TsvParser();
-	private static final FieldParser<SkillLevels> SKILL_PARSER = new SkillRequirementParser();
-	private static final FieldParser<Integer> WORLD_POINT_PARSER = new WorldPointParser();
-	private static final FieldParser<Set<Quest>> QUEST_PARSER = new QuestParser();
-	private static final FieldParser<Set<VarRequirement>> VARBIT_PARSER = VarRequirementParser.forVarbits();
-	private static final FieldParser<Set<VarRequirement>> VARPLAYER_PARSER = VarRequirementParser.forVarPlayers();
 	private static final String DELIM_COLUMN = "\t";
 	private static final String PREFIX_COMMENT = "#";
 	private static final String BANKS = "/destinations/game_features/bank.tsv";
@@ -73,14 +66,14 @@ public final class ResourceLoader
 		TransportType transportType,
 		int radiusThreshold)
 	{
-		List<TransportRecord> records = tsvParser.parse(contents);
+		List<Map<String, String>> records = Tsv.rows(contents);
 
 		Set<Transport> newTransports = new LinkedHashSet<>();
-		for (TransportRecord record : records)
+		for (Map<String, String> row : records)
 		{
 			try
 			{
-				newTransports.add(Transport.parse(record, transportType));
+				newTransports.add(Transport.parse(row, transportType));
 			}
 			catch (IllegalArgumentException e)
 			{
@@ -92,7 +85,7 @@ public final class ResourceLoader
 				// exceptions are genuine bugs and stay fatal. The bundled
 				// data is checked by a test, since this only logs.
 				log.warn("Skipping malformed {} transport record ({} -> {}): {}",
-					transportType, record.getOrigin(), record.getDestination(), e.getMessage());
+					transportType, row.get("Origin"), row.get("Destination"), e.getMessage());
 			}
 		}
 
@@ -210,9 +203,9 @@ public final class ResourceLoader
 
 	private static void addSpells(List<Transport> spells, String path, TransportType type)
 	{
-		for (TransportRecord record : tsvParser.parse(contents(path)))
+		for (Map<String, String> row : Tsv.rows(contents(path)))
 		{
-			spells.add(Transport.parse(record, type));
+			spells.add(Transport.parse(row, type));
 		}
 	}
 
@@ -240,9 +233,9 @@ public final class ResourceLoader
 	static void parseDestinations(Map<String, Set<Integer>> destinations, String path, String contents)
 	{
 		String[] parts = path.split("[/.]");
-		for (TransportRecord record : tsvParser.parse(contents))
+		for (Map<String, String> row : Tsv.rows(contents))
 		{
-			Integer tile = destinationTile(record);
+			Integer tile = destinationTile(row);
 			if (tile != null)
 			{
 				destinations.computeIfAbsent(parts[parts.length - 2], k -> new HashSet<>()).add(tile);
@@ -251,12 +244,12 @@ public final class ResourceLoader
 	}
 
 	// The tile a row's Destination names, or null when it is no coordinate
-	private static Integer destinationTile(TransportRecord record)
+	private static Integer destinationTile(Map<String, String> row)
 	{
 		try
 		{
-			Integer tile = WORLD_POINT_PARSER.parse(record.getDestination());
-			return tile == Transport.LOCATION_PERMUTATION ? null : tile;
+			int tile = Tsv.worldPoint(row.get("Destination"));
+			return tile == Transport.LOCATION_PERMUTATION || tile == Transport.UNDEFINED_DESTINATION ? null : tile;
 		}
 		catch (NumberFormatException e)
 		{
@@ -284,9 +277,9 @@ public final class ResourceLoader
 	public static Map<Integer, String> bankNames()
 	{
 		Map<Integer, String> names = new LinkedHashMap<>();
-		for (TransportRecord row : tsvParser.parse(contents(BANKS)))
+		for (Map<String, String> row : Tsv.rows(contents(BANKS)))
 		{
-			names.putIfAbsent(WORLD_POINT_PARSER.parse(row.getDestination()), row.get("Info").trim());
+			names.putIfAbsent(Tsv.worldPoint(row.get("Destination")), row.get("Info").trim());
 		}
 		return names;
 	}
@@ -295,14 +288,15 @@ public final class ResourceLoader
 	static Map<Integer, List<DestinationRequirements>> parseBankRequirements(String contents)
 	{
 		Map<Integer, List<DestinationRequirements>> requirements = new HashMap<>();
-		for (TransportRecord record : tsvParser.parse(contents))
+		for (Map<String, String> row : Tsv.rows(contents))
 		{
-			Integer tile = destinationTile(record);
+			Integer tile = destinationTile(row);
 			if (tile != null)
 			{
 				requirements.computeIfAbsent(tile, k -> new ArrayList<>(1)).add(new DestinationRequirements(
-					SKILL_PARSER.parse(record.getSkills()), QUEST_PARSER.parse(record.getQuests()),
-					VARBIT_PARSER.parse(record.getVarbits()), VARPLAYER_PARSER.parse(record.getVarPlayers())));
+					Tsv.skills(row.get("Skills")), Tsv.quests(row.get("Quests")),
+					Tsv.vars(VarRequirement.VarType.VARBIT, row.get("Varbits")),
+					Tsv.vars(VarRequirement.VarType.VARPLAYER, row.get("VarPlayers"))));
 			}
 		}
 		return requirements;
@@ -412,15 +406,15 @@ public final class ResourceLoader
 	/**
 	 * Loads the raw records of every item-teleport type's resources (teleport
 	 * items and teleport tablets), and the boat tablets, through the shared
-	 * {@link TsvParser} — the same resources those transports load from. Records stay raw
+	 * {@link Tsv} — the same resources those transports load from. Records stay raw
 	 * field maps; domain mapping is the caller's job (same division as
 	 * {@link #families()}/{@link #parseFamilies}). A missing resource degrades
 	 * to no records with a warning; an {@link IOException} is wrapped in
 	 * {@link RuntimeException}.
 	 */
-	public static List<TransportRecord> teleportationItemRecords()
+	public static List<Map<String, String>> teleportationItemRecords()
 	{
-		List<TransportRecord> records = new ArrayList<>();
+		List<Map<String, String>> records = new ArrayList<>();
 		for (TransportType type : TransportType.values())
 		{
 			if (!type.isItemTeleport())
@@ -437,7 +431,7 @@ public final class ResourceLoader
 				}
 				try
 				{
-					records.addAll(tsvParser.parse(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
+					records.addAll(Tsv.rows(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
 				}
 				catch (IOException e)
 				{
@@ -446,7 +440,7 @@ public final class ResourceLoader
 			}
 		}
 		// The boat tablets teleport to wherever the boat is, so they're loaded by SailingTransports, not their type
-		records.addAll(tsvParser.parse(contents(BOAT_TABLETS)));
+		records.addAll(Tsv.rows(contents(BOAT_TABLETS)));
 		return records;
 	}
 

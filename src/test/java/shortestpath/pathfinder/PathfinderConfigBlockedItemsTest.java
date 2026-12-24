@@ -29,8 +29,8 @@ import shortestpath.WorldPointUtil;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportCells;
-import shortestpath.transport.parser.WorldPointParser;
 import shortestpath.transport.TransportType;
+import shortestpath.transport.parser.Tsv;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -467,7 +467,7 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		Transport.TransportBuilder builder = new Transport.TransportBuilder()
 			.type(type)
-			.destination(new WorldPointParser().parse(destination))
+			.destination(Tsv.worldPoint(destination))
 			.displayInfo(displayInfo);
 		if (items != null)
 		{

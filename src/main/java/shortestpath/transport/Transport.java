@@ -142,32 +142,25 @@ public class Transport
 	}
 
 	/** The transport one row of a transport TSV describes; an absent or empty cell keeps its field's default. */
-	static Transport parse(TransportRecord record, TransportType transportType)
+	static Transport parse(Map<String, String> row, TransportType transportType)
 	{
-		TransportBuilder builder = new TransportBuilder()
+		String consumable = row.get("Consumable");
+		return new TransportBuilder()
 			.type(transportType)
-			.skillLevels(new SkillRequirementParser().parse(record.getSkills()))
-			.quests(compactQuests(new QuestParser().parse(record.getQuests())))
-			.itemRequirements(new ItemRequirementParser().parse(record.getItems()))
-			.duration(parseInt("tick duration", record.getDuration(), 0))
-			.displayInfo(Strings.emptyToNull(record.getDisplayInfo()))
-			.isConsumable("T".equals(record.getConsumable()) || "yes".equalsIgnoreCase(record.getConsumable()))
-			.maxWildernessLevel(parseInt("wilderness level", record.getWildernessLevel(), -1))
-			.objectInfo(Strings.emptyToNull(record.getObjectInfo()))
-			.varRequirements(union(VarRequirementParser.forVarbits().parse(record.getVarbits()),
-				VarRequirementParser.forVarPlayers().parse(record.getVarPlayers())))
-			.regionOverride(parseRegion(record.getRegionOverride()));
-
-		// Origin/Destination use hasKey because empty string means LOCATION_PERMUTATION
-		if (record.hasKey(TransportRecord.Fields.ORIGIN))
-		{
-			builder.origin(new WorldPointParser().parse(record.getOrigin()));
-		}
-		if (record.hasKey(TransportRecord.Fields.DESTINATION))
-		{
-			builder.destination(new WorldPointParser().parse(record.getDestination()));
-		}
-		return builder.build();
+			.origin(Tsv.worldPoint(row.get("Origin")))
+			.destination(Tsv.worldPoint(row.get("Destination")))
+			.skillLevels(Tsv.skills(row.get("Skills")))
+			.quests(Tsv.quests(row.get("Quests")))
+			.itemRequirements(Tsv.items(row.get("Items")))
+			.duration(parseInt("tick duration", row.get("Duration"), 0))
+			.displayInfo(Strings.emptyToNull(row.get("Display info")))
+			.isConsumable("T".equals(consumable) || "yes".equalsIgnoreCase(consumable))
+			.maxWildernessLevel(parseInt("wilderness level", row.get("Wilderness level"), -1))
+			.objectInfo(Strings.emptyToNull(row.get("menuOption menuTarget objectID")))
+			.varRequirements(union(Tsv.vars(VarRequirement.VarType.VARBIT, row.get("Varbits")),
+				Tsv.vars(VarRequirement.VarType.VARPLAYER, row.get("VarPlayers"))))
+			.regionOverride(parseRegion(row.get("Region override")))
+			.build();
 	}
 
 	private static int parseInt(String name, String value, int fallback)
@@ -206,16 +199,6 @@ public class Transport
 		Set<T> union = new HashSet<>(first);
 		union.addAll(second);
 		return union;
-	}
-
-	/**
-	 * Quest requirements are keyed on the {@link Quest} enum, so a non-empty set is stored as a
-	 * compact {@link EnumSet} (a single bitmask object) rather than a HashSet plus its HashMap and
-	 * per-element nodes (issue #491). The empty case keeps the shared immutable empty set.
-	 */
-	private static Set<Quest> compactQuests(Set<Quest> quests)
-	{
-		return quests.isEmpty() ? Collections.emptySet() : EnumSet.copyOf(quests);
 	}
 
 	/**

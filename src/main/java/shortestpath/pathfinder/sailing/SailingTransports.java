@@ -10,7 +10,7 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
 import shortestpath.sailing.SailingBoat;
 import shortestpath.transport.*;
-import shortestpath.transport.parser.ItemRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Sailing between moorings as ordinary transports: one from a mooring's land tile to another's for each boat of the
@@ -88,7 +88,7 @@ public final class SailingTransports
 	// A shipwright bringing the boat to their mooring, for coins
 	private static Transport recovery(int coins)
 	{
-		return new Transport.TransportBuilder().itemRequirements(new ItemRequirementParser().parse("BANK_COINS=" + coins)).duration(SailingMooring.RECOVER_TICKS)
+		return new Transport.TransportBuilder().itemRequirements(Tsv.items("BANK_COINS=" + coins)).duration(SailingMooring.RECOVER_TICKS)
 			.displayInfo(String.format("Recover Boat (%,d gp)", coins)).build();
 	}
 
