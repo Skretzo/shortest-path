@@ -372,8 +372,8 @@ public class ShortestPathPanelLayoutTest
 		for (JScrollPane scroll : scrolls)
 		{
 			JComponent view = (JComponent) scroll.getViewport().getView();
-			assertTrue("scroll view is a FixedWidthPanel",
-				view instanceof FixedWidthPanel);
+			assertTrue("scroll view holds a FixedWidthPanel",
+				view.getComponent(0) instanceof FixedWidthPanel);
 			assertEquals("view pinned to viewport width",
 				PluginPanel.PANEL_WIDTH, view.getPreferredSize().width);
 			assertEquals("the surfaced content is viewport width",

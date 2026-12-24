@@ -35,7 +35,9 @@ class CategoryPanel extends JPanel
 	final String matchText;
 	/** The pinned bar over the rows; its right edge is free for a control, like the "Owned" checkbox. */
 	final JPanel header = new JPanel(new BorderLayout());
-	private final FixedWidthPanel content = new FixedWidthPanel();
+	private final FixedWidthPanel content = new FixedWidthPanel(new CompoundBorder(
+		new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
+		new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
 	final List<SearchRow> rows = new ArrayList<>();
 
 	CategoryPanel(String name, Runnable onBack)
@@ -66,12 +68,7 @@ class CategoryPanel extends JPanel
 
 		add(header, BorderLayout.NORTH);
 
-		content.setLayout(new DynamicGridLayout(0, 1, 0, 5));
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		content.setBorder(new CompoundBorder(
-			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
-			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
-		add(ShortestPathPanel.scrollView(content), BorderLayout.CENTER);
+		add(content.scrollView(), BorderLayout.CENTER);
 	}
 
 	/**

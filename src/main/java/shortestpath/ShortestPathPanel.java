@@ -279,24 +279,11 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		grid.setOpaque(false);
 
-		FixedWidthPanel content = new FixedWidthPanel();
-		content.setLayout(new DynamicGridLayout(0, 1, 0, 5));
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		content.setBorder(new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8));
+		FixedWidthPanel content = new FixedWidthPanel(
+			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8));
 		content.add(grid);
 		content.add(linkRow());
-		return scrollView(content);
-	}
-
-	/** {@code content} pinned to the top of a fixed-width view that only scrolls vertically. */
-	static JScrollPane scrollView(JComponent content)
-	{
-		FixedWidthPanel view = new FixedWidthPanel();
-		view.setLayout(new BorderLayout());
-		view.add(content, BorderLayout.NORTH);
-		JScrollPane scrollPane = new JScrollPane(view);
-		scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		return scrollPane;
+		return content.scrollView();
 	}
 
 	/**
