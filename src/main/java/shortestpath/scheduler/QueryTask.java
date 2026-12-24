@@ -1,16 +1,14 @@
 package shortestpath.scheduler;
 
-import java.util.concurrent.Future;
-
 /**
- * A query that has been submitted to the executor: the caller's {@code id} plus the task's
- * future, so it can be answered or cancelled when the displayed path or plugin shutdown
- * takes precedence.
+ * A query that has been submitted to the executor: the caller's {@code id}, and whether its search
+ * has started, which decides who answers when the displayed path or plugin shutdown takes
+ * precedence.
  */
 class QueryTask
 {
 	final Object id;
-	Future<?> future;
+	boolean running;
 
 	QueryTask(Object id)
 	{
