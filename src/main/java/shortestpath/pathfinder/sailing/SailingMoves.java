@@ -134,26 +134,38 @@ public final class SailingMoves
 		return (int) (Math.signum(local) * Math.round(Math.abs(local) / 32.0));
 	}
 
+	// Wraps the velocities anticlockwise from the leftmost: each next corner has none of the others to its right
 	private void buildFacets()
 	{
-		double[] velocities = new double[2 * dx.length];
-		for (int i = 0; i < dx.length; i++)
+		int n = dx.length, at = 0, corners = 0;
+		double[] vx = new double[n], vy = new double[n];
+		for (int i = 0; i < n; i++)
 		{
-			velocities[2 * i] = (double) dx[i] / ticks[i];
-			velocities[2 * i + 1] = (double) dy[i] / ticks[i];
+			vx[i] = (double) dx[i] / ticks[i];
+			vy[i] = (double) dy[i] / ticks[i];
+			if (vx[i] < vx[at] || vx[i] == vx[at] && vy[i] < vy[at]) at = i;
 		}
-		double[] hull = BoatHull.convexHull(velocities);
-		int k = hull.length / 2;
-		facetX = new double[k];
-		facetY = new double[k];
-		for (int i = 0; i < k; i++)
+		facetX = new double[n];
+		facetY = new double[n];
+		int first = at;
+		do
 		{
-			int j = (i + 1) % k;
-			double nx = hull[2 * j + 1] - hull[2 * i + 1], ny = hull[2 * i] - hull[2 * j];
-			double scale = nx * hull[2 * i] + ny * hull[2 * i + 1];
-			facetX[i] = nx / scale;
-			facetY[i] = ny / scale;
+			int next = at;
+			for (int i = 0; i < n; i++)
+			{
+				double left = (vx[next] - vx[at]) * (vy[i] - vy[at]) - (vy[next] - vy[at]) * (vx[i] - vx[at]);
+				if (left < 0 || left == 0 && Math.hypot(vx[i] - vx[at], vy[i] - vy[at])
+					> Math.hypot(vx[next] - vx[at], vy[next] - vy[at])) next = i;
+			}
+			double nx = vy[next] - vy[at], ny = vx[at] - vx[next];
+			double scale = nx * vx[at] + ny * vy[at];
+			facetX[corners] = nx / scale;
+			facetY[corners++] = ny / scale;
+			at = next;
 		}
+		while (at != first);
+		facetX = Arrays.copyOf(facetX, corners);
+		facetY = Arrays.copyOf(facetY, corners);
 	}
 
 	/** The fewest ticks a tile of sailing takes by these moves, along the heading they go farthest on in a tick. */

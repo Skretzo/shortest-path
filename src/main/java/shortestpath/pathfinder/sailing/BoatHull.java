@@ -205,120 +205,58 @@ public final class BoatHull
 		return points;
 	}
 
-	// The tiles a convex shape (the hull of the given points) overlaps by more than touching, as rows
+	// The tiles the convex hull of the given points overlaps by more than touching, as rows. An end row the shape barely
+	// reaches is empty: its first column is after its last
 	private static int[] rasterize(double[] points)
 	{
-		double[] hull = convexHull(points);
-		int n = hull.length / 2;
 		double minY = Double.MAX_VALUE;
 		double maxY = -Double.MAX_VALUE;
-		for (int i = 0; i < n; i++)
+		for (int i = 1; i < points.length; i += 2)
 		{
-			minY = Math.min(minY, hull[2 * i + 1]);
-			maxY = Math.max(maxY, hull[2 * i + 1]);
+			minY = Math.min(minY, points[i]);
+			maxY = Math.max(maxY, points[i]);
 		}
 		// Tile row r covers y from r - 0.5 to r + 0.5, and column c covers x from c - 0.5 to c + 0.5
 		int firstRow = (int) Math.floor(minY - 0.5 + EPSILON) + 1;
-		int lastRow = (int) Math.ceil(maxY + 0.5 - EPSILON) - 1;
-		int[] columns = new int[2 * Math.max(0, lastRow - firstRow + 1)];
-		int rows = 0;
-		int shapeFirstRow = firstRow;
-		for (int row = firstRow; row <= lastRow; row++)
+		int[] shape = new int[2 * ((int) Math.ceil(maxY + 0.5 - EPSILON) - firstRow) + 1];
+		shape[0] = firstRow;
+		for (int row = 0; row < rows(shape); row++)
 		{
-			double[] range = xRange(hull, n, row - 0.5 + EPSILON, row + 0.5 - EPSILON);
-			int first = (int) Math.floor(range[0] - 0.5 + EPSILON) + 1;
-			int last = (int) Math.ceil(range[1] + 0.5 - EPSILON) - 1;
-			if (first > last)
-			{
-				// Only the rows at either end can be empty, where the shape barely reaches them
-				if (rows == 0)
-				{
-					shapeFirstRow = row + 1;
-				}
-				continue;
-			}
-			columns[2 * rows] = first;
-			columns[2 * rows + 1] = last;
-			rows++;
+			double[] range = xRange(points, firstRow + row - 0.5 + EPSILON, firstRow + row + 0.5 - EPSILON);
+			shape[1 + 2 * row] = (int) Math.floor(range[0] - 0.5 + EPSILON) + 1;
+			shape[2 + 2 * row] = (int) Math.ceil(range[1] + 0.5 - EPSILON) - 1;
 		}
-		int[] shape = new int[1 + 2 * rows];
-		shape[0] = shapeFirstRow;
-		System.arraycopy(columns, 0, shape, 1, 2 * rows);
 		return shape;
 	}
 
-	// The smallest and largest x of a convex polygon between two heights
-	private static double[] xRange(double[] polygon, int n, double low, double high)
+	// The smallest and largest x between two heights of the points' convex hull: of a point there, or where a line
+	// between any two points crosses either height, as every such line is inside the hull and its edges are among them
+	private static double[] xRange(double[] points, double low, double high)
 	{
 		double min = Double.MAX_VALUE;
 		double max = -Double.MAX_VALUE;
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < points.length; i += 2)
 		{
-			double x1 = polygon[2 * i];
-			double y1 = polygon[2 * i + 1];
-			double x2 = polygon[2 * ((i + 1) % n)];
-			double y2 = polygon[2 * ((i + 1) % n) + 1];
+			double x1 = points[i];
+			double y1 = points[i + 1];
 			if (y1 >= low && y1 <= high)
 			{
 				min = Math.min(min, x1);
 				max = Math.max(max, x1);
 			}
-			for (double level : new double[]{low, high})
+			for (int j = 0; j < i; j += 2)
 			{
-				if ((y1 - level) * (y2 - level) < 0)
+				for (double level : new double[]{low, high})
 				{
-					double x = x1 + (level - y1) * (x2 - x1) / (y2 - y1);
-					min = Math.min(min, x);
-					max = Math.max(max, x);
+					if ((y1 - level) * (points[j + 1] - level) < 0)
+					{
+						double x = x1 + (level - y1) * (points[j] - x1) / (points[j + 1] - y1);
+						min = Math.min(min, x);
+						max = Math.max(max, x);
+					}
 				}
 			}
 		}
 		return new double[]{min, max};
-	}
-
-	// Andrew's monotone chain; returns the hull's corners in order as {x0, y0, x1, y1, ...}
-	static double[] convexHull(double[] points)
-	{
-		int n = points.length / 2;
-		Integer[] order = new Integer[n];
-		for (int i = 0; i < n; i++)
-		{
-			order[i] = i;
-		}
-		Arrays.sort(order, (a, b) -> points[2 * a] != points[2 * b]
-			? Double.compare(points[2 * a], points[2 * b]) : Double.compare(points[2 * a + 1], points[2 * b + 1]));
-		int[] hull = new int[2 * n + 1];
-		int k = 0;
-		for (int j = 0; j < n; j++)
-		{
-			while (k >= 2 && cross(points, hull[k - 2], hull[k - 1], order[j]) <= 0)
-			{
-				k--;
-			}
-			hull[k++] = order[j];
-		}
-		int lower = k + 1;
-		for (int j = n - 2; j >= 0; j--)
-		{
-			while (k >= lower && cross(points, hull[k - 2], hull[k - 1], order[j]) <= 0)
-			{
-				k--;
-			}
-			hull[k++] = order[j];
-		}
-		// The last corner is the first one again
-		k--;
-		double[] result = new double[2 * k];
-		for (int i = 0; i < k; i++)
-		{
-			result[2 * i] = points[2 * hull[i]];
-			result[2 * i + 1] = points[2 * hull[i] + 1];
-		}
-		return result;
-	}
-
-	private static double cross(double[] p, int o, int a, int b)
-	{
-		return (p[2 * a] - p[2 * o]) * (p[2 * b + 1] - p[2 * o + 1]) - (p[2 * a + 1] - p[2 * o + 1]) * (p[2 * b] - p[2 * o]);
 	}
 }
