@@ -191,8 +191,6 @@ public class PortalNexusKeybindTest
 		PohService persisted = new PohService(configManager, null);
 		persisted.loadFromProfile();
 
-		// A consulted store always declares — the load is not conditional
-		// on what it found.
 		assertEquals("Y: Lassar Portal", persisted.apply("Lassar Portal"));
 		assertEquals("F3: Waterbirth Island Portal", persisted.apply("Waterbirth Island Portal"));
 	}

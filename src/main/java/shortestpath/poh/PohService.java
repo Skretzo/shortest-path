@@ -327,10 +327,8 @@ public class PohService
 	}
 
 	/**
-	 * Reloads the persisted keybind map for the active profile. A profile load
-	 * always declares a {@code DISPLAY_ONLY} fact once storage was consulted —
-	 * the map it republished may differ from the previous account's — and
-	 * declares nothing when running detached (no ConfigManager).
+	 * Reloads the persisted keybind map for the active profile. Leaves the map
+	 * empty when running detached (no ConfigManager).
 	 */
 	public void loadFromProfile()
 	{

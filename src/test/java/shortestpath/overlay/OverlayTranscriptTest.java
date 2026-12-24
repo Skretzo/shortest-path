@@ -873,4 +873,50 @@ public class OverlayTranscriptTest
 		widgets.put(InterfaceID.MagicSpellbook.VARROCK_TELEPORT, spell);
 		check("highlight-spellbook-on", injector.getInstance(HighlightOverlay.class));
 	}
+
+	/** An item that is showing at {@code bounds}, alone in the container {@code containerId}. */
+	private void showItem(int containerId, int itemId, Rectangle bounds)
+	{
+		Widget item = mock(Widget.class);
+		when(item.getItemId()).thenReturn(itemId);
+		when(item.getItemQuantity()).thenReturn(1);
+		when(item.getBounds()).thenReturn(bounds);
+		Widget container = mock(Widget.class);
+		when(container.getChildren()).thenReturn(new Widget[]{item});
+		widgets.put(containerId, container);
+	}
+
+	@Test
+	public void highlightInventoryAndBankTogether()
+	{
+		int dramen = ItemVariations.fromName("DRAMEN_STAFF").getIds()[0];
+		Transport ring = transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
+			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(
+				new int[][]{null},
+				new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
+				new int[][]{null},
+				new int[]{1}));
+		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(ring));
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(
+			new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("1 Rune scimitar"), Set.of(4151)));
+		when(annotator.isBankOpen()).thenReturn(true);
+		showItem(InterfaceID.Inventory.ITEMS, dramen, new Rectangle(10, 10, 30, 30));
+		showItem(InterfaceID.Bankmain.ITEMS, 4151, new Rectangle(120, 20, 30, 30));
+		check("highlight-inventory-and-bank", injector.getInstance(HighlightOverlay.class));
+	}
+
+	@Test
+	public void highlightScrollInTheOpenBook()
+	{
+		Transport scroll = transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
+			TransportType.TELEPORTATION_ITEM, "Master scroll book: Digsite teleport");
+		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(scroll));
+		Widget button = mock(Widget.class);
+		when(button.getBounds()).thenReturn(new Rectangle(60, 60, 20, 20));
+		widgets.put(InterfaceID.Bookofscrolls.TELEPORTSCROLL_DIGSITE, button);
+		check("highlight-scroll-book-closed", injector.getInstance(HighlightOverlay.class));
+		widgets.put(InterfaceID.Bookofscrolls.CONTENTS, mock(Widget.class));
+		check("highlight-scroll-book-open", injector.getInstance(HighlightOverlay.class));
+	}
 }

@@ -45,10 +45,9 @@ public class RefreshCoordinator
 	private GameState lastLastGameState = null;
 
 	/**
-	 * Maps an item-state change fact to its follow-up actions: the declared
-	 * {@link Effect#ELIGIBILITY_STALE} effect lazily rebuilds the eligibility
-	 * snapshot, and any item change while an item panel is open queues a re-plan
-	 * for the next tick. {@code null} facts admit nothing and map to no action.
+	 * The player's items changed: the eligibility snapshot is rebuilt when next
+	 * read, and a change while an item panel is open queues a re-plan for the
+	 * next tick.
 	 */
 	public void itemsChanged()
 	{
@@ -81,10 +80,8 @@ public class RefreshCoordinator
 	}
 
 	/**
-	 * Maps a spirit-tree change fact to its follow-up actions: the declared
-	 * {@link Effect#ROUTE_INVALIDATING} effect restarts pathfinding with the
-	 * running search's own start and targets. {@code null} facts admit nothing
-	 * and map to no action, and with no search running the declare is a no-op.
+	 * The usable spirit trees changed: restarts pathfinding with the running
+	 * search's own start and targets. Does nothing without a search.
 	 */
 	public void treeSetChanged(String reason)
 	{
@@ -92,14 +89,11 @@ public class RefreshCoordinator
 	}
 
 	/**
-	 * Maps a sailing-state change fact to its follow-up actions: boarding,
-	 * disembarking, or a hull/speed change invalidates the shown route, so
-	 * the declared {@link Effect#ROUTE_INVALIDATING} effect restarts
-	 * pathfinding with the running search's targets, from where the player
-	 * stands now: the old start may be far behind, and a route from there is
-	 * dropped as off route at once. A start the player set is kept. {@code
-	 * null} facts admit nothing and map to no action, and with no search
-	 * running the declare is a no-op.
+	 * The player boarded or left a boat, or its hull or speed changed, which
+	 * invalidates the shown route: restarts pathfinding with the running
+	 * search's targets, from where the player stands now. The old start may be
+	 * far behind, and a route from there is dropped as off route at once. A
+	 * start the player set is kept. Does nothing without a search.
 	 */
 	public void sailingChanged(int playerLocation)
 	{

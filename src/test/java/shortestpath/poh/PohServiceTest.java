@@ -222,9 +222,7 @@ public class PohServiceTest
 		service.putFromDialogLine("Shift+F3: Ourania");
 		service.putFromDialogLine("Waterbirth Island");
 
-		// Only the three keyed lines declare — unsupported or unkeyed
-		// lines carry no keybind information and admit nothing.
-
+		// Only the first three lines carry a supported key
 		assertEquals("F3: Varrock Portal", service.apply("Varrock Portal"));
 		assertEquals("9: Lumbridge Portal", service.apply("Lumbridge Portal"));
 		assertEquals("F12: Lunar Isle Portal", service.apply("Lunar Isle Portal"));

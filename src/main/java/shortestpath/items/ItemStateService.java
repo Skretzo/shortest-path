@@ -17,12 +17,10 @@ import shortestpath.settings.*;
 /**
  * Owns the plugin's player item state observed from game events — the live
  * open-bank container and the container/varbit inputs that feed the
- * eligibility snapshot — and declares each admitted change to the
- * {@link RefreshCoordinator} as an {@link ItemChange} fact. The service
- * never writes back to the engine; the coordinator maps the fact's declared
- * effects to its follow-up actions, and downstream projections key their
- * caches on {@link #itemStateRevision()} rather than pulling path types in
- * here.
+ * eligibility snapshot — and tells the {@link RefreshCoordinator} about each
+ * change. The service never writes back to the engine; the coordinator decides
+ * what follows, and downstream projections key their caches on
+ * {@link #itemStateRevision()} rather than pulling path types in here.
  * <p>
  * Two bank concepts live here and must never cross. {@link #getBank()} is
  * the session-scoped LIVE eligibility reference: a handle on the last-opened

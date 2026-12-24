@@ -550,6 +550,8 @@ public class PathAnnotatorTest
 
 		RoutePlan.BankStop result = wired.getBankStop(path, 0, null);
 		assertNotNull(result);
+		assertEquals(0, result.index);
+		assertEquals(path.get(0).getPackedPosition(), result.tile);
 		assertEquals(Set.of(954), result.bankItemIds);
 		assertEquals("the raw pickup map is formatted into a phrase",
 			List.of("1 Unknown item"), result.pickups);

@@ -61,7 +61,7 @@ public final class RoutePlan
 		int maxDistance = recalculateDistance < 0 ? Integer.MAX_VALUE : recalculateDistance + REPLANNING_MARGIN_TILES;
 		int bestIndex = -1;
 		int bestDistance = Integer.MAX_VALUE;
-		for (int i = 0; i < path.size(); i++)
+		for (int i = 0; i < path.size() && bestDistance > 0; i++)
 		{
 			// Other planes are Integer.MAX_VALUE away, so never nearest
 			int distance = WorldPointUtil.distanceBetween(playerLocation, path.get(i).getPackedPosition());

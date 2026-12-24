@@ -423,13 +423,9 @@ public class DebugMapOverlay extends Overlay
 	/** The pixel distance from the cursor to a tile's centre; infinite when the map is closed. */
 	private double distance(int point, Point cursor)
 	{
-		int x = canvas.point(point).getX();
-		int y = canvas.point(point).getY();
-		if (cursor == null || x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
-		{
-			return Double.POSITIVE_INFINITY;
-		}
-		return Math.hypot(cursor.getX() - x, cursor.getY() - y);
+		Point centre = canvas.point(point);
+		return cursor == null || centre == null ? Double.POSITIVE_INFINITY
+			: Math.hypot(cursor.getX() - centre.getX(), cursor.getY() - centre.getY());
 	}
 
 	/**

@@ -20,8 +20,8 @@ import shortestpath.widgets.WidgetGeometry;
  * Owns the plugin's menu-verb surface: the colour-tagged {@code Set Target}/
  * {@code Set Start}/{@code Clear Path}/{@code Find closest} entries offered on
  * shift-right-click and on the world map, and the click actions that turn a
- * chosen verb into scheduler target/start updates. Selected-tile and minimap reads flow through the widget-geometry
- * seam; destination lookups flow through the annotator's config facade.
+ * chosen verb into scheduler target/start updates. Selected-tile and minimap reads flow through the
+ * widget-geometry seam; destination lookups flow through the annotator's pathfinder config.
  *
  * <p>This package is a leaf: nothing here may reference the plugin type.
  */
@@ -99,8 +99,16 @@ public class MenuVerbs
 		{
 			return;
 		}
-		addMenuEntry(event, SET, TARGET + tag(" " + (pathfinder.getTargets().size() + 1)), position,
-			() -> scheduler.setTarget(geometry.getSelectedWorldPoint(), true));
+		int targets = pathfinder.getTargets().size();
+		addMenuEntry(event, SET, TARGET + tag(" " + (targets + 1)), position, () ->
+		{
+			// The route can be cleared or changed while the menu is open
+			ActiveSearch current = scheduler.getActiveSearch();
+			if (current != null && current.getTargets().size() == targets)
+			{
+				scheduler.setTarget(geometry.getSelectedWorldPoint(), true);
+			}
+		});
 		addMenuEntry(event, SET, START, position, () -> scheduler.setStart(geometry.getSelectedWorldPoint()));
 		List<PathStep> path = pathfinder.getPath();
 		int selectedTile = clearOnSelectedTile ? geometry.getSelectedWorldPoint() : WorldPointUtil.UNDEFINED;

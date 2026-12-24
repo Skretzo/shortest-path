@@ -14,8 +14,7 @@ import shortestpath.sailing.SailingService;
 
 /**
  * The render-side read seam over the scheduler's published state: which
- * search is drawing, whether it sails, where the boat's in-tile pivot sits,
- * and whether the player is aboard. Read-only — every value is a volatile
+ * search is drawing, whether it sails, and whether the player is aboard. Read-only — every value is a volatile
  * field or a published immutable snapshot, so a per-frame read on the render
  * thread never blocks and never observes a torn mix. This is the overlays'
  * presentation contract; it currently carries the sailing surface.

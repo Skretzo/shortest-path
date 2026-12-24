@@ -23,10 +23,9 @@ import shortestpath.scheduler.RefreshCoordinator;
  * never observe a torn snapshot.
  *
  * <p>The producer contract mirrors the other domain services: capture happens
- * at refresh, and change facts are minted at observation points and declared
- * to the injected {@link RefreshCoordinator} — {@link #onVarbitChanged} is
- * the observation arm, re-capturing on the sailing varbit events and
- * declaring a {@link SailingChange} only when the route-relevant fields
+ * at refresh, and changes are reported to the injected
+ * {@link RefreshCoordinator} — {@link #onVarbitChanged} re-captures on the
+ * sailing varbit events and reports only when the route-relevant fields
  * moved. Capture only ever reads; nothing here writes back to the
  * engine.
  */
