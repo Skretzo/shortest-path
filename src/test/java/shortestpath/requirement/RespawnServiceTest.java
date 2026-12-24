@@ -16,7 +16,6 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import org.junit.Before;
 import org.junit.Test;
-import shortestpath.TestShortestPathConfig;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
 
@@ -57,7 +56,7 @@ public class RespawnServiceTest
 		doAnswer(i -> accounts.put(account, i.getArgument(2)))
 			.when(configManager).setRSProfileConfiguration(anyString(), anyString(), (Object) any());
 
-		respawn = new RespawnService(configManager, new Settings(configManager, new TestShortestPathConfig()));
+		respawn = new RespawnService(configManager, new Settings(configManager));
 	}
 
 	private RespawnPoint point()

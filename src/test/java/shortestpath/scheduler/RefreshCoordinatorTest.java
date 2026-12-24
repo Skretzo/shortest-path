@@ -38,6 +38,7 @@ import shortestpath.sailing.TestSailingChange;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.spirittree.TestTreeChange;
 
 /**
@@ -64,7 +65,7 @@ public class RefreshCoordinatorTest
 	{
 		scheduler = mock(PathScheduler.class);
 		config = new TestShortestPathConfig();
-		settings = Settings.wrap(config);
+		settings = TestSettings.wrap(config);
 		coordinator = new RefreshCoordinator(scheduler, settings);
 		search = mock(ActiveSearch.class);
 	}
@@ -83,7 +84,7 @@ public class RefreshCoordinatorTest
 	 */
 	private static ConfigChange configChange(String key)
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup("shortestpath");
 		event.setKey(key);

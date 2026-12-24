@@ -18,7 +18,7 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
-import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /** Whether the player still counts as on a route that visits a bank on the way. */
 public class PathSchedulerNearPathTest
@@ -39,7 +39,7 @@ public class PathSchedulerNearPathTest
 	public void setUp() throws Exception
 	{
 		scheduler = new PathScheduler(mock(Client.class), mock(ClientThread.class),
-			Settings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class), new DebugState());
+			TestSettings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class), new DebugState());
 
 		// Walk to the bank for a dramen staff, teleport home, then leave by the house's fairy ring
 		ActiveSearch route = mock(ActiveSearch.class);

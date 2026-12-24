@@ -58,6 +58,7 @@ import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.transport.Transport;
@@ -405,7 +406,7 @@ public class PathfinderTest
 	public void unlockOptionKeysInvalidateTheRoute()
 	{
 		// An unlock* config key must retrigger pathfinding like other transport options.
-		Settings settings = Settings.wrap(config);
+		Settings settings = TestSettings.wrap(config);
 		for (String key : new String[]{"unlockCanoeAxe", "unlockXericsHonour", "unlockDragontoothPassage"})
 		{
 			ConfigChanged event = new ConfigChanged();

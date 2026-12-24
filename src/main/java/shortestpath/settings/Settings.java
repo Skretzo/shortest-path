@@ -9,9 +9,8 @@ import javax.swing.SwingUtilities;
 
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.config.*;
+import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
-import shortestpath.ShortestPathConfig;
 
 /**
  * Reads and writes the plugin's settings. A key's value is, in order: the
@@ -34,7 +33,6 @@ public class Settings
 	private final Function<ConfigKey, Object> stored;
 	/** Stored values read since the last config change; overlays read settings every frame. */
 	private final Map<ConfigKey, Optional<Object>> cache = new ConcurrentHashMap<>();
-	private final Map<String, ConfigItemDescriptor> itemDescriptors = new HashMap<>();
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
@@ -42,38 +40,17 @@ public class Settings
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
 
 	@Inject
-	public Settings(ConfigManager configManager, ShortestPathConfig config)
+	public Settings(ConfigManager configManager)
 	{
 		this.configManager = configManager;
 		this.stored = key -> cache.computeIfAbsent(key, k -> Optional.ofNullable(k.read(configManager))).orElse(null);
-		ConfigDescriptor descriptor = configManager.getConfigDescriptor(config);
-		for (ConfigItemDescriptor item : descriptor == null ? List.<ConfigItemDescriptor>of() : descriptor.getItems())
-		{
-			itemDescriptors.putIfAbsent(item.key(), item);
-		}
 	}
 
-	private Settings(ConfigManager configManager, Function<ConfigKey, Object> stored)
+	/** Settings that read stored values from {@code stored}; tests use it to run without a config manager. */
+	public Settings(ConfigManager configManager, Function<ConfigKey, Object> stored)
 	{
 		this.configManager = configManager;
 		this.stored = stored;
-	}
-
-	/**
-	 * Settings for tests: stored values come from {@code config} when it is a
-	 * {@link KeyedValues}, otherwise every key reads its default. Writes go to
-	 * {@code configManager}, which may be null.
-	 */
-	public static Settings wrap(ConfigManager configManager, ShortestPathConfig config)
-	{
-		return new Settings(configManager, config instanceof KeyedValues
-			? key -> ((KeyedValues) config).value(key.getKey())
-			: key -> null);
-	}
-
-	public static Settings wrap(ShortestPathConfig config)
-	{
-		return wrap(null, config);
 	}
 
 	/** The value routing and drawing use: override, else stored, else default. */
@@ -133,20 +110,6 @@ public class Settings
 	public void clearOverrides()
 	{
 		overrides = Map.of();
-	}
-
-	/** Panel metadata for a key: the bundled {@code config-items.tsv} row, else the {@code @ConfigItem}. */
-	public ConfigItems.Meta item(String key)
-	{
-		ConfigItems.Meta meta = ConfigItems.of(key);
-		ConfigItemDescriptor descriptor = itemDescriptors.get(key);
-		if (meta != null || descriptor == null)
-		{
-			return meta;
-		}
-		Range range = descriptor.getRange();
-		return new ConfigItems.Meta(key, descriptor.getItem().name(), descriptor.getItem().description(),
-			range == null ? null : range.min(), range == null ? null : range.max());
 	}
 
 	/**

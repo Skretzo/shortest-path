@@ -1,25 +1,25 @@
 package shortestpath;
 
-import java.awt.Dimension;
-import javax.swing.JPanel;
-import net.runelite.client.ui.PluginPanel;
+import javax.swing.JScrollPane;
+import javax.swing.border.Border;
+import net.runelite.client.ui.*;
 
 /**
- * A panel whose preferred width is pinned to {@link PluginPanel#PANEL_WIDTH}
- * so a {@code JScrollPane} view can never outgrow the 225px viewport — the
- * RuneLite config-package pattern (package-private there, reimplemented
- * here). The outer {@code super(false)} panel requests
- * PANEL_WIDTH + SCROLLBAR_WIDTH = 242px and the scroll viewport is
- * 242 - 17 = 225px, so the view must prefer exactly 225: wider content would
- * lay out under the vertical scrollbar's column instead of shrinking to the
- * viewport. This is the only width contract in the panel tree — children
- * must never re-pin a width.
+ * A column of rows inside its own scroll pane: RuneLite's wrapped
+ * {@link PluginPanel}, which pins the column to the 225px viewport so wide
+ * content shrinks instead of lying under the vertical scrollbar. This is the
+ * only width contract in the panel tree — children must never re-pin a width.
  */
-class FixedWidthPanel extends JPanel
+class FixedWidthPanel extends PluginPanel
 {
-	@Override
-	public Dimension getPreferredSize()
+	FixedWidthPanel(Border border)
 	{
-		return new Dimension(PluginPanel.PANEL_WIDTH, super.getPreferredSize().height);
+		setLayout(new DynamicGridLayout(0, 1, 0, 5));
+		setBorder(border);
+	}
+
+	JScrollPane scrollView()
+	{
+		return getScrollPane();
 	}
 }

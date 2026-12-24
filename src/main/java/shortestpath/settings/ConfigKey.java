@@ -2,10 +2,12 @@ package shortestpath.settings;
 
 import java.awt.Color;
 import java.util.*;
+import java.util.stream.*;
 
+import com.google.gson.reflect.TypeToken;
 import lombok.Getter;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.util.ColorUtil;
+import net.runelite.client.util.*;
 import shortestpath.*;
 import shortestpath.poh.*;
 import shortestpath.transport.BalloonRoute;
@@ -16,11 +18,12 @@ import shortestpath.transport.BalloonRoute;
  * the {@link Effect}s a change to it triggers. {@link Settings#get} resolves
  * a key's value.
  *
- * <p>A {@code Set} default may be {@code flag:<key>}: every element while that
- * boolean key is on, none while it is off. Those sets replaced on/off
+ * <p>A {@code Set} row's default names a boolean key: every element while that
+ * key is on, none while it is off. Those sets replaced on/off
  * toggles, so a profile that never wrote the set keeps the toggle's meaning.
  */
 @Getter
+@SuppressWarnings({"unchecked", "rawtypes"})
 public enum ConfigKey
 {
 	AVOID_WILDERNESS,
@@ -137,35 +140,22 @@ public enum ConfigKey
 
 	private final String key;
 	private final Class<?> type;
+	/** The enum a {@code Set} key holds, otherwise null. */
 	private final Class<? extends Enum> element;
 	private final Object def;
-	/** The boolean key a {@code flag:} set default follows, or null. */
-	@Getter(lombok.AccessLevel.NONE)
-	private final String flagKey;
 	private final Set<Effect> effects;
+	/** The name and tooltip the sidebar shows; empty for keys it has no row for. */
+	private final String label;
+	private final String description;
 
-	@SuppressWarnings({"unchecked", "rawtypes"})
 	ConfigKey()
 	{
 		String[] cols = Rows.BY_NAME.get(name());
-		if (cols == null)
-		{
-			throw new IllegalStateException("no config-keys.tsv row for " + name());
-		}
 		key = cols[1];
 		type = Rows.TYPES.get(cols[2]);
-		element = cols[3].isEmpty() ? null : Rows.ELEMENTS.get(cols[3]);
-		if (type == null || (type == Set.class) != (element != null))
-		{
-			throw new IllegalStateException("bad type for " + name());
-		}
+		element = (Class) Rows.TYPES.get(cols[3]);
 		String def = cols[4];
-		flagKey = def.startsWith("flag:") ? def.substring("flag:".length()) : null;
-		if (flagKey != null || type == String.class)
-		{
-			this.def = flagKey != null ? null : def;
-		}
-		else if (type == Boolean.class)
+		if (type == Boolean.class)
 		{
 			this.def = Boolean.valueOf(def);
 		}
@@ -179,27 +169,26 @@ public enum ConfigKey
 		}
 		else
 		{
-			this.def = Enum.valueOf((Class) type, def);
+			this.def = type.isEnum() ? Enum.valueOf((Class) type, def) : def;
 		}
-		Set<Effect> effects = EnumSet.noneOf(Effect.class);
-		for (String effect : cols[5].split(","))
-		{
-			effects.add(Effect.valueOf(effect));
-		}
-		this.effects = Collections.unmodifiableSet(effects);
+		effects = Set.of(Effect.valueOf(cols[5]));
+		label = cols[6];
+		description = cols[7];
+		Rows.BY_KEY.put(key, this);
 	}
 
 	public static ConfigKey forKey(String key)
 	{
-		return Rows.NAMES.containsKey(key) ? valueOf(Rows.NAMES.get(key)) : null;
+		return Rows.BY_KEY.get(key);
 	}
 
 	/** The value stored for this key, or null when it was never written or does not parse. */
 	Object read(ConfigManager configManager)
 	{
-		return type == Set.class
-			? parseSet(configManager.getConfiguration(Settings.CONFIG_GROUP, key), element)
-			: configManager.getConfiguration(Settings.CONFIG_GROUP, key, type);
+		Object value = configManager.getConfiguration(Settings.CONFIG_GROUP, key,
+			element == null ? type : TypeToken.getParameterized(type, element).getType());
+		// An enum name that no longer exists parses to a null element.
+		return value instanceof Set && ((Set) value).contains(null) ? null : value;
 	}
 
 	/** {@code value} if it has this key's type (enum keys also take their display name), otherwise null. */
@@ -209,7 +198,7 @@ public enum ConfigKey
 		{
 			for (Object constant : type.getEnumConstants())
 			{
-				if (constant.toString().equals(value))
+				if (Text.titleCase((Enum) constant).equals(value))
 				{
 					return constant;
 				}
@@ -218,85 +207,32 @@ public enum ConfigKey
 		return type.isInstance(value) ? value : null;
 	}
 
-	/** The boolean key a {@code flag:} set default follows, or null. */
+	/** The boolean key a {@code Set} default follows, or null. */
 	public ConfigKey getFlag()
 	{
-		return flagKey == null ? null : forKey(flagKey);
+		return element == null ? null : forKey((String) def);
 	}
 
-	@SuppressWarnings({"unchecked", "rawtypes"})
 	Set<?> flagDefault(boolean on)
 	{
 		return on ? EnumSet.allOf(element) : EnumSet.noneOf(element);
 	}
 
-	/** Parses the {@code ["A", "B"]} form a stored enum set takes; null when unset or malformed. */
-	@SuppressWarnings({"unchecked", "rawtypes"})
-	public static Set<?> parseSet(String stored, Class<? extends Enum> element)
-	{
-		if (stored == null || !stored.trim().startsWith("[") || !stored.trim().endsWith("]"))
-		{
-			return null;
-		}
-		String inner = stored.trim();
-		inner = inner.substring(1, inner.length() - 1).trim();
-		EnumSet out = EnumSet.noneOf(element);
-		if (inner.isEmpty())
-		{
-			return out;
-		}
-		try
-		{
-			for (String token : inner.split(","))
-			{
-				token = token.trim();
-				if (token.length() < 2 || token.charAt(0) != '"' || token.charAt(token.length() - 1) != '"')
-				{
-					return null;
-				}
-				out.add(Enum.valueOf(element, token.substring(1, token.length() - 1)));
-			}
-		}
-		catch (RuntimeException e)
-		{
-			return null;
-		}
-		return out;
-	}
-
 	private static final class Rows
 	{
 		private static final Map<String, String[]> BY_NAME = new HashMap<>();
-		/** Persisted key name to enum constant name. */
-		private static final Map<String, String> NAMES = new HashMap<>();
-		private static final Map<String, Class<?>> TYPES = Map.ofEntries(
-			Map.entry("boolean", Boolean.class),
-			Map.entry("int", Integer.class),
-			Map.entry("String", String.class),
-			Map.entry("Color", Color.class),
-			Map.entry("Set", Set.class),
-			Map.entry("TeleportationItem", TeleportationItem.class),
-			Map.entry("PreferredBank", PreferredBank.class),
-			Map.entry("RespawnPoint", RespawnPoint.class),
-			Map.entry("TileCounter", TileCounter.class),
-			Map.entry("TileStyle", TileStyle.class),
-			Map.entry("JewelleryBoxTier", JewelleryBoxTier.class));
-		private static final Map<String, Class<? extends Enum>> ELEMENTS = Map.of(
-			"PohNexusPortal", PohNexusPortal.class,
-			"PohMountedItem", PohMountedItem.class,
-			"BalloonRoute", BalloonRoute.class);
+		private static final Map<String, ConfigKey> BY_KEY = new HashMap<>();
+		private static final Map<String, Class<?>> TYPES = Stream.<Class<?>>of(
+			Boolean.class, Integer.class, String.class, Color.class, Set.class, TeleportationItem.class,
+			PreferredBank.class, RespawnPoint.class, TileCounter.class, TileStyle.class, JewelleryBoxTier.class,
+			PohNexusPortal.class, PohMountedItem.class, BalloonRoute.class)
+			.collect(Collectors.toMap(Class::getSimpleName, type -> type));
 
 		static
 		{
 			try
 			{
-				Util.each("/config-keys.tsv", (line, cols) ->
-				{
-					if (cols.length != 6 || BY_NAME.put(cols[0], cols) != null || NAMES.put(cols[1], cols[0]) != null)
-					{
-						throw new IllegalStateException("bad config-keys.tsv row: " + line);
-					}
-				});
+				Util.each("/config-keys.tsv", (line, cols) -> BY_NAME.put(cols[0], cols));
 			}
 			catch (Exception e)
 			{

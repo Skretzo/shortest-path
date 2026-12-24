@@ -16,15 +16,8 @@ public class ExpandableSurfaceTest
 {
 	private static ExpandableSurface surface()
 	{
-		ExpandableSurface surface = new ExpandableSurface(null)
-		{
-			@Override
-			public JLabel getNameLabel()
-			{
-				return new JLabel("test");
-			}
-		};
-		surface.newExpander();
+		ExpandableSurface surface = new ExpandableSurface(null);
+		surface.newExpander(new JLabel());
 		return surface;
 	}
 
@@ -32,10 +25,10 @@ public class ExpandableSurfaceTest
 	public void searchExpandsAnEnabledSurface()
 	{
 		ExpandableSurface surface = surface();
-		surface.setSearchExpanded();
+		surface.applyQuery("member", true);
 		assertTrue(surface.isDetailOpen());
 		assertTrue(surface.detail.isVisible());
-		surface.clearSearchExpanded();
+		surface.applyQuery("", false);
 		assertFalse(surface.isDetailOpen());
 	}
 
@@ -50,7 +43,7 @@ public class ExpandableSurfaceTest
 	{
 		ExpandableSurface surface = surface();
 		surface.expander.setEnabled(false);
-		surface.setSearchExpanded();
+		surface.applyQuery("member", true);
 		assertTrue(surface.isDetailOpen());
 	}
 
@@ -72,11 +65,11 @@ public class ExpandableSurfaceTest
 	public void lockingASearchOpenedSurfaceCollapsesAndDropsSearchOwnership()
 	{
 		ExpandableSurface surface = surface();
-		surface.setSearchExpanded();
+		surface.applyQuery("member", true);
 		surface.expander.setEnabled(false);
 		assertFalse(surface.isDetailOpen());
 		surface.expander.setEnabled(true);
-		surface.clearSearchExpanded();
+		surface.applyQuery("", false);
 		assertFalse(surface.isDetailOpen());
 	}
 }

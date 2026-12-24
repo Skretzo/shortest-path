@@ -223,7 +223,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	 */
 	private Object def(String keyName)
 	{
-		return Settings.wrap(this).configured(keyName);
+		return TestSettings.wrap(this).configured(keyName);
 	}
 
 	public TeleportationItem useTeleportationItems()

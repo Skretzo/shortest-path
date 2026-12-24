@@ -5,8 +5,6 @@ import java.util.*;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.border.*;
-import lombok.*;
-import lombok.experimental.Accessors;
 import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 import shortestpath.ShortestPathPanel.SearchRow;
@@ -27,18 +25,20 @@ class CategoryPanel extends JPanel
 {
 	private static final ImageIcon BACK_ICON = new ImageIcon(ImageUtil.rotateImage(ShortestPathPanel.CHEVRON, Math.PI));
 
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String categoryName;
+	final String categoryName;
 	/**
 	 * The section's own match text (its lowercased name): a query contained
 	 * here shows the whole section. Rows that self-filter — the restriction
 	 * checklist's items-disabled hint — match on this text rather than a
 	 * second hardcoded copy, so renaming the section cannot desync them.
 	 */
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String matchText;
-	private final JPanel header;
-	private final FixedWidthPanel content;
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true)
-	private final List<SearchRow> rows = new ArrayList<>();
+	final String matchText;
+	/** The pinned bar over the rows; its right edge is free for a control, like the "Owned" checkbox. */
+	final JPanel header = new JPanel(new BorderLayout());
+	private final FixedWidthPanel content = new FixedWidthPanel(new CompoundBorder(
+		new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
+		new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
+	final List<SearchRow> rows = new ArrayList<>();
 
 	CategoryPanel(String name, Runnable onBack)
 	{
@@ -48,7 +48,6 @@ class CategoryPanel extends JPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		header = new JPanel(new BorderLayout());
 		header.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		header.setBorder(new CompoundBorder(
 			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
@@ -69,23 +68,7 @@ class CategoryPanel extends JPanel
 
 		add(header, BorderLayout.NORTH);
 
-		content = new FixedWidthPanel();
-		content.setLayout(new DynamicGridLayout(0, 1, 0, 5));
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		content.setBorder(new CompoundBorder(
-			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
-			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
-		add(ShortestPathPanel.scrollView(content), BorderLayout.CENTER);
-	}
-
-	/**
-	 * Extra header slot on the right edge — the Restrictions section parks
-	 * its "Owned" checkbox here.
-	 */
-	void setTrailing(JComponent component)
-	{
-		header.add(component, BorderLayout.EAST);
-		header.revalidate();
+		add(content.scrollView(), BorderLayout.CENTER);
 	}
 
 	/**
@@ -106,61 +89,35 @@ class CategoryPanel extends JPanel
 	 */
 	void applyQuery(String rawQuery)
 	{
-		String query = rawQuery.trim().toLowerCase(Locale.ROOT);
-		boolean nameMatch = !query.isEmpty() && matchText.contains(query);
+		String query = rawQuery.toLowerCase(Locale.ROOT);
+		boolean all = matchText.contains(query);
 
 		content.removeAll();
 		for (SearchRow row : rows)
 		{
+			boolean shown = all || row.text.contains(query);
 			if (row.component instanceof RestrictionListPanel)
 			{
-				RestrictionListPanel list = (RestrictionListPanel) row.component;
-				if (list.applyFilter(nameMatch ? "" : query))
-				{
-					content.add(row.component);
-				}
-				continue;
+				shown = ((RestrictionListPanel) row.component).applyFilter(all ? "" : query);
 			}
-			if (query.isEmpty() && row.component instanceof SearchExpandable)
+			else
 			{
-				((SearchExpandable) row.component).clearSearchExpanded();
-			}
-			// Expandable rows can stack expandable children (enum groups
-			// inside a family card): an empty query clears their search
-			// state too, and a member-label hit expands the group inside
-			// the card the same query opens.
-			if (row.component instanceof ExpandableSurface)
-			{
-				for (Component child : ((ExpandableSurface) row.component).detail.getComponents())
+				// A card can hold enum groups: a member-label hit expands the
+				// group inside the card the same query opens.
+				ExpandableSurface card = (ExpandableSurface) row.component;
+				for (Component child : card.detail.getComponents())
 				{
 					if (child instanceof CollapsibleEnumGroup)
 					{
-						CollapsibleEnumGroup<?> group = (CollapsibleEnumGroup<?>) child;
-						if (query.isEmpty())
-						{
-							group.clearSearchExpanded();
-						}
-						else if (!nameMatch && group.matchesMember(query))
-						{
-							group.setSearchExpanded();
-						}
+						CollapsibleEnumGroup group = (CollapsibleEnumGroup) child;
+						group.applyQuery(query, !all && group.matchesMember(query));
 					}
 				}
+				card.applyQuery(query, !all && shown && !ShortestPathPanel.searchable(card.nameLabel.getText()).contains(query));
 			}
-			if (query.isEmpty() || nameMatch || row.text.contains(query))
+			if (shown)
 			{
 				content.add(row.component);
-				// A match on a detail label (not the component's own name)
-				// opens the detail well so the matched control is visible.
-				if (!query.isEmpty() && !nameMatch && row.component instanceof SearchExpandable)
-				{
-					SearchExpandable expandable = (SearchExpandable) row.component;
-					String rowName = expandable.getNameLabel().getText().toLowerCase(Locale.ROOT);
-					if (!rowName.contains(query))
-					{
-						expandable.setSearchExpanded();
-					}
-				}
 			}
 		}
 		content.revalidate();

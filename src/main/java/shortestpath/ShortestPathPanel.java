@@ -3,10 +3,13 @@ package shortestpath;
 import java.awt.*;
 import java.awt.event.ItemEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.function.*;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import javax.inject.Inject;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.event.*;
@@ -22,8 +25,7 @@ import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.*;
-import lombok.*;
-import lombok.experimental.Accessors;
+import lombok.RequiredArgsConstructor;
 import shortestpath.items.ItemStateService;
 import shortestpath.settings.*;
 import shortestpath.poh.*;
@@ -46,10 +48,12 @@ import shortestpath.transport.BalloonRoute;
  */
 public class ShortestPathPanel extends PluginPanel
 {
-	static final int SECTION_TOGGLE_WIDTH = 18;
-	static final int CARD_ICON_SIZE = 16;
-	static final int SPINNER_FIELD_WIDTH = 6;
-	static final int SUB_LIST_INDENT = 16;
+	private static final int CARD_ICON_SIZE = 16;
+	private static final int ICON_LABEL_GAP = 4;
+	/** Indents a detail well under the icon column, so its rows line up with the name. */
+	static final Border DETAIL_BORDER = new EmptyBorder(4, CARD_ICON_SIZE + ICON_LABEL_GAP, 4, 0);
+	/** The highest threshold every spinner row accepts. */
+	private static final int MAX_THRESHOLD = 10000;
 	/** The {@link CardLayout} name of the landing tile grid. */
 	private static final String HOME_VIEW = "home";
 	private static final int TILE_GAP = 4;
@@ -59,34 +63,7 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private static final int TILE_EDGE = (PluginPanel.PANEL_WIDTH - 2 * 8 - TILE_GAP) / 2;
 	private static final int TILE_ICON_SIZE = 32;
-	/**
-	 * The chrome every expandable surface shares — transport cards,
-	 * restriction rows and collapsible enum groups alike: the collapsed
-	 * header bar carries an opaque dark tone while the expanded detail
-	 * well keeps the category background, ringed by a thin orange border
-	 * that marks the open well as a distinct region. Applied through
-	 * {@link #styleExpandable} so no site can drift to its own colours.
-	 * The detail well's frame is the header-dark tone with the top edge
-	 * left open — the well reads as a boxed continuation of the header
-	 * bar rather than a separate ringed region.
-	 */
-	static final Color EXPANDABLE_HEADER_BACKGROUND = ColorScheme.DARKER_GRAY_COLOR;
-	static final Color EXPANDABLE_DETAIL_BACKGROUND = ColorScheme.DARK_GRAY_COLOR;
-	static final Color EXPANDABLE_DETAIL_BORDER = ColorScheme.DARKER_GRAY_COLOR;
-	private static final String SEARCH_TOOLTIP = "Search transports, unlocks and restrictions";
 	private static final String OWNED_FILTER_KEY = "restrictionsOwnedOnly";
-	private static final int FOOTER_BUTTON_EDGE = 22;
-	private static final int FOOTER_ICON_SIZE = 18;
-	private static final String GITHUB_URL = "https://github.com/Skretzo/shortest-path";
-	private static final String DISCORD_URL = "https://discord.gg/uX47xg8u3M";
-	private static final ImageIcon GITHUB_ICON = footerIcon("github_icon.png");
-	private static final ImageIcon DISCORD_ICON = footerIcon("discord_icon.png");
-	private static final String OWNED_FILTER_TOOLTIP =
-		"Only show teleports for items in your inventory, equipment or bank";
-	static final String OWNED_EMPTY_LINE_1 =
-		"No teleport items detected in inventory, equipment or bank.";
-	static final String OWNED_EMPTY_LINE_2 =
-		"Bank items are remembered from the last time you opened it on this account.";
 	static final String RESTRICTIONS_DISABLED_HINT =
 		"Teleportation items are disabled. Turn on Teleportation Items or Teleportation Tablets under Transports, "
 			+ "with a mode other than None in the plugin configuration, to restrict individual items.";
@@ -99,27 +76,19 @@ public class ShortestPathPanel extends PluginPanel
 	final Settings settings;
 	// Held for the restrictions category (per-item sprites, owned-items
 	// detection) so the constructor signature does not churn as cards land.
-	private final Client client;
-	private final ClientThread clientThread;
+	final Client client;
+	final ClientThread clientThread;
 	private final ItemManager itemManager;
 	private final SpriteManager spriteManager;
-	private final ItemStateService itemState;
+	final ItemStateService itemState;
 	// The Settings tile posts an overlay-config menu click on the shared
 	// bus; the event's overlay must resolve back to this plugin so the
 	// config surface knows which settings page to open.
 	final EventBus eventBus;
 	final Plugin plugin;
-	/**
-	 * A render-nothing overlay bound to the plugin — the posted config
-	 * click resolves the page to open off {@code overlay.getPlugin()}.
-	 * Never registered with the OverlayManager.
-	 */
-	private final Overlay configOverlay;
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final IconTextField searchBar;
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true)
-	private final List<CategoryPanel> categories = new ArrayList<>();
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true)
-	private final List<TransportFamilyCard> transportCards = new ArrayList<>();
+	final IconTextField searchBar;
+	final List<CategoryPanel> categories = new ArrayList<>();
+	final List<TransportFamilyCard> transportCards = new ArrayList<>();
 
 	/**
 	 * Unregistration handles for every {@link Settings#listen} callback this
@@ -128,25 +97,24 @@ public class ShortestPathPanel extends PluginPanel
 	 * on teardown so a dead panel neither keeps firing nor stays reachable.
 	 */
 	private final List<Runnable> unlisteners = new CopyOnWriteArrayList<>();
+	/** Set while {@link #bind} copies stored values into controls. */
+	boolean mirroring;
 
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private RestrictionListPanel restrictionListPanel;
-	/**
-	 * The trimmed text currently in the search field — the query sub-panels
-	 * apply when they activate.
-	 */
-	@Getter(AccessLevel.PACKAGE) private String currentQuery = "";
+	RestrictionListPanel restrictionListPanel;
 	/**
 	 * The two-state body: the {@link #HOME_VIEW} tile grid or one drilled
 	 * {@link CategoryPanel} filling it — swapped by {@link CardLayout}
 	 * name, never stacked.
 	 */
 	private final JPanel body = new JPanel(new CardLayout());
+	private final JPanel grid = new JPanel(new DynamicGridLayout(0, 2, TILE_GAP, TILE_GAP));
 	private final List<Tile> tiles = new ArrayList<>();
 
+	@Inject
 	ShortestPathPanel(Settings settings, Client client,
 		ClientThread clientThread, ItemManager itemManager,
 		SpriteManager spriteManager, ItemStateService itemState,
-		EventBus eventBus, Plugin plugin)
+		EventBus eventBus, ShortestPathPlugin plugin)
 	{
 		super(false);
 
@@ -158,7 +126,6 @@ public class ShortestPathPanel extends PluginPanel
 		this.itemState = itemState;
 		this.eventBus = eventBus;
 		this.plugin = plugin;
-		this.configOverlay = new ConfigHandleOverlay(plugin);
 
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -167,7 +134,7 @@ public class ShortestPathPanel extends PluginPanel
 		searchBar.setIcon(IconTextField.Icon.SEARCH);
 		searchBar.setBackground(ColorScheme.DARKER_GRAY_COLOR);
 		searchBar.setHoverBackgroundColor(ColorScheme.DARK_GRAY_HOVER_COLOR);
-		searchBar.setToolTipText(SEARCH_TOOLTIP);
+		searchBar.setToolTipText("Search transports, unlocks and restrictions");
 		searchBar.getDocument().addDocumentListener(new DocumentListener()
 		{
 			@Override
@@ -190,35 +157,18 @@ public class ShortestPathPanel extends PluginPanel
 		});
 		searchBar.addClearListener(this::onSearchChanged);
 
-		JPanel topPanel = new JPanel(new BorderLayout());
+		JPanel topPanel = row(searchBar, null);
 		topPanel.setBorder(new EmptyBorder(8, 10, 8, 10));
-		topPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		topPanel.add(searchBar, BorderLayout.CENTER);
 		add(topPanel, BorderLayout.NORTH);
-
-		// The sections build in drill order — each registers its
-		// syncFromConfig listeners as it is constructed, so every control
-		// is live before first paint.
-		buildTransportsCategory();
-		buildRestrictionsCategory();
-		buildPohCategory();
 
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		body.add(homeView(), HOME_VIEW);
-		for (CategoryPanel category : categories)
-		{
-			body.add(category, category.categoryName());
-		}
 		add(body, BorderLayout.CENTER);
 
-		// Tile count lines track the keys they summarize: every card
-		// master plus the restriction checklist's record store.
-		for (TransportFamilyCard card : transportCards)
-		{
-			registerConfigListener(card.getKeyName(), this::refreshTiles);
-		}
-		registerConfigListener("blockedTeleportItems", this::refreshTiles);
-		registerConfigListener("useTeleportationItems", this::refreshTiles);
+		buildTransportsCategory();
+		buildRestrictionsCategory();
+		buildPohCategory();
+		loadItemIcon(ItemID.WHITECOG, addTile("Settings", this::openConfigurationPanel, () -> ""), TILE_ICON_SIZE);
 		showHome();
 	}
 
@@ -227,77 +177,64 @@ public class ShortestPathPanel extends PluginPanel
 	private void buildTransportsCategory()
 	{
 		CategoryPanel transports = new CategoryPanel("Transports", this::showHome);
-		categories.add(transports);
-
-		addFamilyCard(transports, "useAgilityShortcuts", ItemID.AGILITY_JUMP);
-		addFamilyCard(transports, "useGrappleShortcuts", ItemID.XBOWS_GRAPPLE_TIP_BOLT_MITHRIL_ROPE);
-		addFamilyCard(transports, "useBoats", ItemID.AHOY_TOY_BOAT);
-		addFamilyCard(transports, "useCanoes", ItemID.CANOEING_PADDLE);
-		addFamilyCard(transports, "useCharterShips", ItemID.SHILOSHIPTICKET);
-		addFamilyCard(transports, "useShips", ItemID.GRANDTREE_WARSHIP);
-		addFamilyCard(transports, "useFairyRings", ItemID.DRAMEN_STAFF);
-		addFamilyCard(transports, "useGnomeGliders", ItemID.ALUFT_GNOME_GOGGLES);
-		// The balloon card's detail well also carries the per-route basket
-		// group — the basket set is account state (which baskets are
-		// stocked), not routing state, so the group stays editable while
-		// the balloon family itself is switched off.
-		SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
-			BalloonRoute.class, "Log Basket Routes", List.of(BalloonRoute.values()));
-		basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
-		addFamilyCard(transports, "useHotAirBalloons", ItemID.ZEP_TOY_BALLOON_RED, basketRoutes);
-		// The spriteless MAGIC_CARPET placeholder renders empty — an
-		// opulent-rug sprite is the closest real item to a flying carpet.
-		addFamilyCard(transports, "useMagicCarpets", ItemID.POH_RUG_3);
-		addFamilyCard(transports, "useMagicMushtrees", ItemID.EVENT_MUSHTREE_DUMMY);
-		addFamilyCard(transports, "useMinecarts", ItemID.DWARF_MINECART_TICKET_KELDA_ICE);
-
-		addFamilyCard(transports, "useQuetzals", ItemID.HG_QUETZALWHISTLE_BASIC, spinnerRow("costQuetzalWhistle"));
-		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING);
-		addFamilyCard(transports, "useSailingMoves", ItemID.SAILING_CHARTING_SPYGLASS);
-
-		// The checkbox switches every teleport item off; which items count when it
-		// is on stays with the mode in the plugin settings.
-		addFamilyCard(transports, "teleportationItemsEnabled", ItemID.RING_OF_DUELING_8,
-			spinnerRow("costConsumableTeleportationItems"),
-			spinnerRow("costNonConsumableTeleportationItems"),
-			spinnerRow("costTeleportationBoxes"));
-		addFamilyCard(transports, "useTeleportationTablets", ItemID.POH_TABLET_VARROCKTELEPORT);
-
-		addFamilyCard(transports, "useTeleportationLevers", ItemID.POH_LEVER_OAK);
-		addFamilyCard(transports, "useTeleportationPortals", ItemID.DT2_ANIMA_PORTAL);
-		addFamilyCard(transports, "useTeleportationSpells", ItemID.LAWRUNE, checkRow("useSpellbookSwap"));
-		addFamilyCard(transports, "useTeleportationSpellsHome", ItemID.POH_TABLET_TELEPORTTOHOUSE);
-		// The MINIGAME_TELEPORT spell-icon item has no inventory sprite —
-		// the spellbook icon's flag motif maps to a real banner item.
-		addFamilyCard(transports, "useTeleportationMinigames", ItemID.CASTLEWARS_SARADOMIN_BANNER);
-		addFamilyCard(transports, "useWildernessObelisks", ItemID.POH_SUPERIOR_GARDEN_WILDERNESS_OBELISK);
-		addFamilyCard(transports, "useSeasonalTransports", ItemID.LEAGUE_TWISTED_HOME_TELEPORT);
+		try
+		{
+			Util.each("/panel-cards.tsv", (line, cols) ->
+			{
+				List<SearchRow> extraRows = new ArrayList<>();
+				for (String key : cols[2].isEmpty() ? new String[0] : cols[2].split(","))
+				{
+					extraRows.add(configRow(key));
+				}
+				if ("useHotAirBalloons".equals(cols[0]))
+				{
+					// Which baskets are stocked is account state, not routing
+					// state, so the group stays editable while the balloon
+					// family itself is switched off.
+					SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
+						"Log Basket Routes", List.of(BalloonRoute.values()));
+					basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
+					extraRows.add(basketRoutes);
+				}
+				addFamilyCard(transports, cols[0], Integer.parseInt(cols[1]), false, extraRows);
+			});
+		}
+		catch (IOException e)
+		{
+			throw new IllegalStateException("failed to load panel-cards.tsv", e);
+		}
+		List<TransportFamilyCard> cards = List.copyOf(transportCards);
+		// The tile wears the world map's transport POI glyph, a client sprite.
+		loadSpriteIcon(SpriteID.Mapfunction.TRANSPORTATION, addSection(transports, () ->
+			cards.stream().filter(card -> card.getMasterControl().isSelected()).count() + "/" + cards.size() + " on"),
+			TILE_ICON_SIZE);
 	}
 
 	private void buildRestrictionsCategory()
 	{
 		CategoryPanel restrictionsCategory = new CategoryPanel("Teleport Restrictions", this::showHome);
-		categories.add(restrictionsCategory);
-		restrictionListPanel = new RestrictionListPanel(this, settings, client,
-			clientThread, itemState, restrictionsCategory.matchText());
-		restrictionsCategory.addRow(new SearchRow(restrictionListPanel,
-			"Teleport Restrictions", searchable("teleport restrictions")));
+		restrictionListPanel = new RestrictionListPanel(this, restrictionsCategory.matchText);
+		restrictionsCategory.addRow(new SearchRow(restrictionListPanel, restrictionsCategory.matchText));
 
 		JCheckBox owned = new JCheckBox("Owned");
 		owned.setOpaque(false);
-		owned.setToolTipText(html(OWNED_FILTER_TOOLTIP));
+		owned.setToolTipText(html("Only show teleports for items in your inventory, equipment or bank"));
 		// Saved like the other settings, so the filter stays on after a restart. A click writes
 		// the key, and the write's listener echo applies it.
-		Runnable applyOwned = () ->
+		owned.addActionListener(e -> write(OWNED_FILTER_KEY, owned.isSelected()));
+		bind(() ->
 		{
-			owned.setSelected(Boolean.TRUE.equals(settings.configured(OWNED_FILTER_KEY)));
+			owned.setSelected(settings.configured(OWNED_FILTER_KEY));
 			owned.setForeground(owned.isSelected() ? ColorScheme.BRAND_ORANGE : Color.WHITE);
 			restrictionListPanel.setOwnedOnly(owned.isSelected());
-		};
-		owned.addActionListener(e -> settings.write(OWNED_FILTER_KEY, owned.isSelected()));
-		registerConfigListener(OWNED_FILTER_KEY, applyOwned);
-		applyOwned.run();
-		restrictionsCategory.setTrailing(owned);
+		}, OWNED_FILTER_KEY);
+		restrictionsCategory.header.add(owned, BorderLayout.EAST);
+		loadItemIcon(ItemID.RING_OF_DUELING_8, addSection(restrictionsCategory, () ->
+		{
+			int restricted = restrictionListPanel.restrictionCount();
+			return restrictionListPanel.itemsDisabled ? "Items disabled"
+				: restricted == 0 ? "All allowed" : restricted + " restricted";
+		}), TILE_ICON_SIZE);
 	}
 
 	/**
@@ -312,22 +249,24 @@ public class ShortestPathPanel extends PluginPanel
 	private void buildPohCategory()
 	{
 		CategoryPanel poh = new CategoryPanel("Player-Owned House", this::showHome);
-		categories.add(poh);
 
 		List<SearchRow> detail = new ArrayList<>();
-		detail.add(checkRow("usePohFairyRing"));
-		detail.add(checkRow("usePohSpiritTree"));
-		detail.add(checkRow("usePohObelisk"));
-		detail.add(comboRow("pohJewelleryBoxTier"));
+		for (String key : List.of("usePohFairyRing", "usePohSpiritTree", "usePohObelisk", "pohJewelleryBoxTier"))
+		{
+			detail.add(configRow(key));
+		}
 		// The five nexus groups and the mounted group share identical
 		// chrome — the captions split them into their two named sets.
 		detail.add(captionRow("Portal Nexus", configName("pohNexusPortals")));
-		detail.addAll(setGroupedSubListRows("pohNexusPortals", PohNexusPortal.class, PohNexusPortal::group));
+		Arrays.stream(PohNexusPortal.values())
+			.collect(Collectors.groupingBy(PohNexusPortal::group, TreeMap::new, Collectors.toList()))
+			.forEach((group, portals) -> detail.add(enumSetGroupRow("pohNexusPortals", Text.titleCase(group), portals)));
 		detail.add(captionRow("Mounted Items", configName("pohMountedItems")));
-		detail.add(enumSetGroupRow("pohMountedItems", PohMountedItem.class,
-			"All items", List.of(PohMountedItem.values())));
+		detail.add(enumSetGroupRow("pohMountedItems", "All items", List.of(PohMountedItem.values())));
 
-		addFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE, true, detail.toArray(new SearchRow[0]));
+		addFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE, true, detail);
+		loadItemIcon(ItemID.POH_TABLET_TELEPORTTOHOUSE,
+			addSection(poh, () -> settings.<Boolean>configured("usePoh") ? "On" : "Off"), TILE_ICON_SIZE);
 	}
 
 	// ---- Navigation ---------------------------------------------------------
@@ -340,61 +279,33 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private JComponent homeView()
 	{
-		JPanel grid = new JPanel(new DynamicGridLayout(0, 2, TILE_GAP, TILE_GAP));
 		grid.setOpaque(false);
-		for (CategoryPanel category : categories)
-		{
-			Tile tile = new Tile(category.categoryName(), () -> showSection(category), category);
-			if ("Transports".equals(category.categoryName()))
-			{
-				// The Transports tile wears the world map's transport
-				// POI glyph — a client sprite, not an item icon.
-				loadSpriteIcon(SpriteID.Mapfunction.TRANSPORTATION,
-					tile.iconLabel, TILE_ICON_SIZE);
-			}
-			else
-			{
-				loadItemIcon(tileIconFor(category), tile.iconLabel, TILE_ICON_SIZE);
-			}
-			tiles.add(tile);
-			grid.add(tile);
-		}
 
-		// The fourth tile deep-links the plugin's stock config page;
-		// its white cog item sprite matches the other tiles' item-icon
-		// imagery.
-		Tile settingsTile = new Tile("Settings", this::openConfigurationPanel, null);
-		loadItemIcon(ItemID.WHITECOG, settingsTile.iconLabel, TILE_ICON_SIZE);
-		tiles.add(settingsTile);
-		grid.add(settingsTile);
-
-		FixedWidthPanel content = new FixedWidthPanel();
-		content.setLayout(new DynamicGridLayout(0, 1, 0, 5));
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		content.setBorder(new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8));
+		FixedWidthPanel content = new FixedWidthPanel(
+			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8));
 		content.add(grid);
 		content.add(linkRow());
-		return scrollView(content);
-	}
-
-	/** {@code content} pinned to the top of a fixed-width view that only scrolls vertically. */
-	static JScrollPane scrollView(JComponent content)
-	{
-		FixedWidthPanel view = new FixedWidthPanel();
-		view.setLayout(new BorderLayout());
-		view.add(content, BorderLayout.NORTH);
-		JScrollPane scrollPane = new JScrollPane(view);
-		scrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
-		return scrollPane;
+		return content.scrollView();
 	}
 
 	/**
-	 * Drill into a section: it fills the body under the pinned search
-	 * strip; the back arrow in its header returns to the tile grid.
+	 * Adds a built section, which its tile opens to fill the body under the
+	 * pinned search strip. Returns the tile's icon label.
 	 */
-	private void showSection(CategoryPanel category)
+	private JLabel addSection(CategoryPanel category, Supplier<String> status)
 	{
-		((CardLayout) body.getLayout()).show(body, category.categoryName());
+		String name = category.categoryName;
+		categories.add(category);
+		body.add(category, name);
+		return addTile(name, () -> ((CardLayout) body.getLayout()).show(body, name), status);
+	}
+
+	private JLabel addTile(String name, Runnable onClick, Supplier<String> status)
+	{
+		Tile tile = new Tile(name, onClick, status);
+		tiles.add(tile);
+		grid.add(tile);
+		return tile.iconLabel;
 	}
 
 	/**
@@ -409,71 +320,7 @@ public class ShortestPathPanel extends PluginPanel
 
 	private void refreshTiles()
 	{
-		for (Tile tile : tiles)
-		{
-			if (tile.category != null)
-			{
-				tile.statusLabel.setText(tileStatus(tile.category));
-			}
-		}
-	}
-
-	/**
-	 * The item sprite a section's tile carries — the same item imagery
-	 * the family cards use. The Transports tile is the one exception:
-	 * it wears the world map's transport POI sprite, handled at build
-	 * time in {@link #homeView}.
-	 */
-	private static int tileIconFor(CategoryPanel category)
-	{
-		switch (category.categoryName())
-		{
-			case "Teleport Restrictions":
-				return ItemID.RING_OF_DUELING_8;
-			case "Player-Owned House":
-				return ItemID.POH_TABLET_TELEPORTTOHOUSE;
-			default:
-				return ItemID.TRAIL_SEXTANT;
-		}
-	}
-
-	/**
-	 * The live count line under a tile's name — an "n/N on" card tally
-	 * for Transports, the restriction count for Teleport Restrictions
-	 * and the master's on/off for Player-Owned House.
-	 */
-	private String tileStatus(CategoryPanel category)
-	{
-		switch (category.categoryName())
-		{
-			case "Transports":
-				int on = 0;
-				int total = 0;
-				for (SearchRow row : category.rows())
-				{
-					if (row.component instanceof TransportFamilyCard)
-					{
-						total++;
-						if (((TransportFamilyCard) row.component).isMasterOn())
-						{
-							on++;
-						}
-					}
-				}
-				return on + "/" + total + " on";
-			case "Teleport Restrictions":
-				if (RestrictionListPanel.teleportItemsOff(settings))
-				{
-					return "Items disabled";
-				}
-				int restricted = restrictionListPanel == null
-					? 0 : restrictionListPanel.restrictionCount();
-				return restricted == 0 ? "All allowed" : restricted + " restricted";
-			case "Player-Owned House":
-				return Boolean.TRUE.equals(settings.configured("usePoh")) ? "On" : "Off";
-			default:
-				return "";
-		}
+		tiles.forEach(tile -> tile.statusLabel.setText(tile.status.get()));
 	}
 
 	/**
@@ -486,7 +333,15 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		eventBus.post(new OverlayMenuClicked(
 			new OverlayMenuEntry(MenuAction.RUNELITE_OVERLAY_CONFIG, null, null),
-			configOverlay));
+			// Draws nothing and is never registered: the click only needs its plugin.
+			new Overlay(plugin)
+			{
+				@Override
+				public Dimension render(Graphics2D graphics)
+				{
+					return null;
+				}
+			}));
 	}
 
 	/**
@@ -501,20 +356,21 @@ public class ShortestPathPanel extends PluginPanel
 		row.setBorder(new CompoundBorder(
 			new MatteBorder(1, 0, 0, 0, ColorScheme.MEDIUM_GRAY_COLOR),
 			new EmptyBorder(6, 0, 0, 0)));
-		row.add(linkButton(GITHUB_ICON, "GitHub", GITHUB_URL));
-		row.add(linkButton(DISCORD_ICON, "Discord", DISCORD_URL));
+		row.add(linkButton("github_icon.png", "GitHub", "https://github.com/Skretzo/shortest-path"));
+		row.add(linkButton("discord_icon.png", "Discord", "https://discord.gg/uX47xg8u3M"));
 		return row;
 	}
 
-	private static JButton linkButton(ImageIcon icon, String tooltip, String url)
+	private static JButton linkButton(String icon, String tooltip, String url)
 	{
-		JButton button = new JButton(icon);
+		JButton button = new JButton(new ImageIcon(ImageUtil.resizeImage(
+			ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/" + icon), 18, 18)));
 		// The URL doubles as the action command so headless checks can
 		// read the target without firing a real browser open.
 		button.setActionCommand(url);
 		button.addActionListener(e -> LinkBrowser.browse(url));
 		button.setToolTipText(tooltip);
-		button.setPreferredSize(new Dimension(FOOTER_BUTTON_EDGE, FOOTER_BUTTON_EDGE));
+		button.setPreferredSize(new Dimension(22, 22));
 		button.setMargin(new Insets(0, 0, 0, 0));
 		button.setContentAreaFilled(false);
 		button.setBorderPainted(false);
@@ -522,33 +378,6 @@ public class ShortestPathPanel extends PluginPanel
 		button.setOpaque(false);
 		button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		return button;
-	}
-
-	private static ImageIcon footerIcon(String file)
-	{
-		BufferedImage image = ImageUtil.loadImageResource(
-			ShortestPathPanel.class, "/shortestpath/" + file);
-		return new ImageIcon(
-			ImageUtil.resizeImage(image, FOOTER_ICON_SIZE, FOOTER_ICON_SIZE));
-	}
-
-	/**
-	 * A render-nothing {@link Overlay} — {@link Overlay} is abstract, so
-	 * the config-open trick needs a concrete subclass to carry the plugin
-	 * reference the posted menu click resolves through.
-	 */
-	private static final class ConfigHandleOverlay extends Overlay
-	{
-		ConfigHandleOverlay(Plugin plugin)
-		{
-			super(plugin);
-		}
-
-		@Override
-		public Dimension render(Graphics2D graphics)
-		{
-			return null;
-		}
 	}
 
 	// ---- Card + row builders ------------------------------------------------
@@ -559,131 +388,133 @@ public class ShortestPathPanel extends PluginPanel
 	 * minus its leading "Use " (the checkbox carries the on/off meaning). Its
 	 * detail starts with the family's {@code cost*} threshold, the key named
 	 * like {@code useKey} with the other prefix, when there is one.
-	 */
-	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, SearchRow... extraRows)
-	{
-		addFamilyCard(category, useKey, iconItemId, false, extraRows);
-	}
-
-	/**
-	 * {@code flat} drops the collapsible chrome — used where a card is a
+	 *
+	 * <p>{@code flat} drops the collapsible chrome — used where a card is a
 	 * section's only row (the house section), so its detail sits always
 	 * expanded beneath the master row rather than behind a lone boxed
 	 * expander.
 	 */
-	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, boolean flat,
-		SearchRow... extraRows)
+	private void addFamilyCard(CategoryPanel category, String useKey, int iconItemId, boolean flat,
+		List<SearchRow> extraRows)
 	{
 		String name = configName(useKey);
 		String title = name.startsWith("Use ") ? name.substring("Use ".length()) : name;
-		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description(useKey), iconItemId, flat);
-		transportCards.add(card);
-
 		List<SearchRow> rows = new ArrayList<>();
 		String costKey = "cost" + useKey.substring("use".length());
-		if (settings.item(costKey) != null)
+		if (ConfigKey.forKey(costKey) != null)
 		{
-			rows.add(spinnerRow(costKey));
+			rows.add(configRow(costKey));
 		}
-		rows.addAll(List.of(extraRows));
+		rows.addAll(extraRows);
 		StringBuilder search = new StringBuilder(name);
 		for (SearchRow row : rows)
 		{
-			card.addDetailRow(row.component);
 			search.append(' ').append(row.text);
 		}
-		category.addRow(new SearchRow(card, title, searchable(search.toString())));
+		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description(useKey), iconItemId, flat, rows);
+		transportCards.add(card);
+		category.addRow(new SearchRow(card, searchable(search.toString())));
 	}
 
 	private SearchRow labeledRow(String name, String description, JComponent control)
 	{
-		JPanel row = new JPanel(new BorderLayout());
-		row.setOpaque(false);
 		JLabel label = new JLabel(html(name));
 		label.setForeground(Color.WHITE);
 		label.setToolTipText(html(description));
-		row.add(label, BorderLayout.CENTER);
+		return new SearchRow(row(label, control), searchable(name));
+	}
+
+	/** {@code content} with {@code control}, if any, at its right edge. */
+	static JPanel row(JComponent content, JComponent control)
+	{
+		JPanel row = new JPanel(new BorderLayout());
+		row.setOpaque(false);
+		row.add(content, BorderLayout.CENTER);
 		if (control != null)
 		{
 			row.add(control, BorderLayout.EAST);
 		}
-		return new SearchRow(row, name, searchable(name));
+		return row;
+	}
+
+	/** A label in the small grey print of secondary text. */
+	static JLabel smallLabel(String text)
+	{
+		JLabel label = new JLabel(text);
+		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		label.setFont(FontManager.getRunescapeSmallFont());
+		return label;
 	}
 
 	/**
-	 * A labelled control bound to a config key: the key's name and description
-	 * label it, {@code installListener} writes the key (held off while a sync
-	 * mirrors a value in), and {@code reapply} re-reads the key into the control
-	 * whenever it changes.
+	 * A control bound to a config key: the key's name and description label it,
+	 * and {@code mirror} copies the stored value into it. The control's own
+	 * listener stores edits through {@link #write}.
 	 */
-	private <C extends JComponent> SearchRow configRow(String keyName, C control,
-		BiConsumer<C, PanelRows.SyncGuard> installListener, Runnable reapply)
+	private SearchRow configRow(String keyName, JComponent control, Runnable mirror)
 	{
 		control.setToolTipText(html(description(keyName)));
-		PanelRows.controlRow(this, keyName, control, installListener, reapply);
+		bind(mirror, keyName);
 		return labeledRow(configName(keyName), description(keyName), control);
+	}
+
+	/** The row for a key: a checkbox, a spinner or a combo box, by the key's type. */
+	private SearchRow configRow(String keyName)
+	{
+		Class<?> type = ConfigKey.forKey(keyName).getType();
+		return type == Boolean.class ? checkRow(keyName) : type == Integer.class ? spinnerRow(keyName) : comboRow(keyName);
 	}
 
 	private SearchRow checkRow(String keyName)
 	{
 		JCheckBox checkBox = new JCheckBox();
-		Runnable reapply = () -> checkBox.setSelected(Boolean.TRUE.equals(settings.configured(keyName)));
-		reapply.run();
-		return configRow(keyName, checkBox, (control, guard) -> control.addActionListener(e ->
-			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.isSelected()))), reapply);
+		checkBox.addActionListener(e -> write(keyName, checkBox.isSelected()));
+		return configRow(keyName, checkBox, () -> checkBox.setSelected(settings.configured(keyName)));
 	}
 
 	private SearchRow spinnerRow(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		// The declared range is honoured verbatim: keys like
-		// recalculateDistance/finishDistance take a negative min whose
-		// -1 sentinel means "never", so no floor is applied.
-		int min = item == null || item.min() == null ? 0 : item.min();
-		Integer max = item == null || item.max() == null || item.max() == Integer.MAX_VALUE ? null : item.max();
-		// A persisted value can land outside the model's bounds (hand-edited
-		// settings, or keys without a @Range bound the stock panel leaves
-		// unclamped) — SpinnerNumberModel throws on that, so values clamp to
-		// the nearest bound, at construction and on every external write.
-		IntUnaryOperator clamp = value -> Math.max(min, Math.min(max == null ? Integer.MAX_VALUE : max, value));
-		Object value = settings.configured(keyName);
-		JSpinner spinner = new JSpinner(new SpinnerNumberModel(
-			Integer.valueOf(clamp.applyAsInt(value instanceof Number ? ((Number) value).intValue() : 0)),
-			Integer.valueOf(min), max, Integer.valueOf(1)));
-		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(SPINNER_FIELD_WIDTH);
-		return configRow(keyName, spinner, (control, guard) -> control.addChangeListener(e ->
-			PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getValue()))), () ->
-		{
-			Object updated = settings.configured(keyName);
-			if (updated instanceof Number)
-			{
-				spinner.setValue(clamp.applyAsInt(((Number) updated).intValue()));
-			}
-		});
+		JSpinner spinner = numberSpinner(0, MAX_THRESHOLD);
+		spinner.addChangeListener(e -> write(keyName, spinner.getValue()));
+		// A hand-edited stored value can lie outside the bounds, which the spinner's model rejects.
+		return configRow(keyName, spinner, () -> spinner.setValue(
+			Math.max(0, Math.min(MAX_THRESHOLD, settings.<Integer>configured(keyName)))));
+	}
+
+	/** A spinner from 0 to {@code max}, or without an upper bound when that is null. */
+	static JSpinner numberSpinner(Integer value, Integer max)
+	{
+		JSpinner spinner = new JSpinner(new SpinnerNumberModel(value, Integer.valueOf(0), max, Integer.valueOf(1)));
+		((JSpinner.DefaultEditor) spinner.getEditor()).getTextField().setColumns(6);
+		return spinner;
 	}
 
 	private SearchRow comboRow(String keyName)
 	{
-		Object value = settings.configured(keyName);
-		if (!(value instanceof Enum))
-		{
-			// A null or corrupt persisted value gives no enum type to derive
-			// the constants from — render a label-only row rather than
-			// throwing during panel construction.
-			return labeledRow(configName(keyName), description(keyName), null);
-		}
-		@SuppressWarnings("unchecked")
-		Class<? extends Enum> type = (Class<? extends Enum>) ((Enum<?>) value).getClass();
-		JComboBox<Enum<?>> combo = new JComboBox<Enum<?>>(type.getEnumConstants()); // NOPMD: UseDiamondOperator
-		combo.setSelectedItem(value);
-		PanelComboStyle.apply(combo);
-		return configRow(keyName, combo, (control, guard) -> control.addItemListener(e ->
+		Enum<?> value = settings.configured(keyName);
+		JComboBox<Enum<?>> combo = new JComboBox<>(value.getDeclaringClass().getEnumConstants());
+		combo.addItemListener(e ->
 		{
 			if (e.getStateChange() == ItemEvent.SELECTED)
 			{
-				PanelRows.guardedWrite(guard, () -> settings.write(keyName, control.getSelectedItem()));
+				write(keyName, combo.getSelectedItem());
 			}
-		}), () -> combo.setSelectedItem(settings.configured(keyName)));
+		});
+		SearchRow row = configRow(keyName, combo, () -> combo.setSelectedItem(settings.configured(keyName)));
+		// A dark closed face (index -1) over a lighter popup, whose selected row takes the darker panel tone: the
+		// look-and-feel's own selection colour is the popup's grey.
+		TitleCaseListCellRenderer titleCase = new TitleCaseListCellRenderer();
+		combo.setRenderer((list, item, index, selected, focused) ->
+		{
+			Component cell = titleCase.getListCellRendererComponent(list, item, index, selected, focused);
+			cell.setBackground(index < 0 ? ColorScheme.DARKER_GRAY_COLOR
+				: selected ? ColorScheme.DARK_GRAY_COLOR : ColorScheme.MEDIUM_GRAY_COLOR);
+			return cell;
+		});
+		combo.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		// Past this width a long constant squeezes the row's label until it wraps.
+		combo.setPreferredSize(new Dimension(Math.min(combo.getPreferredSize().width, 110), 22));
+		return row;
 	}
 
 	/**
@@ -696,71 +527,61 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private SearchRow captionRow(String caption, String configName)
 	{
-		JPanel row = new JPanel(new BorderLayout());
-		row.setOpaque(false);
 		JLabel label = new JLabel(caption);
 		label.setForeground(Color.WHITE);
-		row.add(label, BorderLayout.CENTER);
-		return new SearchRow(row, caption, searchable(caption, configName));
-	}
-
-	/**
-	 * A {@code Set<Enum>} config rendered as one {@link CollapsibleEnumGroup}
-	 * per value of {@code groupingFn}, emitted in the group enum's
-	 * declaration order (e.g. PortalGroup STANDARD … OTHER). Grouping is
-	 * display-only — the member checkboxes keep the same
-	 * read-set → checkbox → write-EnumSet mechanics the flat sub-list used.
-	 */
-	private <E extends Enum<E>, G extends Enum<G>> List<SearchRow> setGroupedSubListRows(
-		String keyName, Class<E> type, Function<E, G> groupingFn)
-	{
-		Map<G, List<E>> buckets = new LinkedHashMap<>();
-		for (E constant : type.getEnumConstants())
-		{
-			buckets.computeIfAbsent(groupingFn.apply(constant), g -> new ArrayList<>())
-				.add(constant);
-		}
-		List<G> groupOrder = new ArrayList<>(buckets.keySet());
-		groupOrder.sort(Comparator.comparingInt(Enum::ordinal));
-		List<SearchRow> rows = new ArrayList<>();
-		for (G group : groupOrder)
-		{
-			rows.add(enumSetGroupRow(keyName, type,
-				titleCase(group.name().toLowerCase(Locale.ROOT)), buckets.get(group)));
-		}
-		return rows;
+		return new SearchRow(row(label, null), searchable(caption, configName));
 	}
 
 	/**
 	 * One {@link CollapsibleEnumGroup} over {@code members} as a searchable
-	 * row: display text is the group label, search text covers the config
+	 * row: its search text covers the config
 	 * name, the label and every member label so a member-only query still
 	 * surfaces (and expands) the group.
 	 */
-	private <E extends Enum<E>> SearchRow enumSetGroupRow(
-		String keyName, Class<E> type, String groupLabel, List<E> members)
+	private SearchRow enumSetGroupRow(String keyName, String groupLabel, List<? extends Enum<?>> members)
 	{
-		CollapsibleEnumGroup<E> group = new CollapsibleEnumGroup<>(
-			this, keyName, type, groupLabel, members, description(keyName));
-		StringBuilder search = new StringBuilder(configName(keyName)).append(' ').append(groupLabel);
-		for (E member : members)
-		{
-			search.append(' ').append(member);
-		}
-		return new SearchRow(group, groupLabel, searchable(search.toString()));
+		return new SearchRow(new CollapsibleEnumGroup(this, keyName, groupLabel, members, description(keyName)),
+			searchable(configName(keyName), groupLabel, members.stream().map(Object::toString).collect(Collectors.joining(" "))));
 	}
 
 	// ---- Config access ------------------------------------------------------
 
 	/**
-	 * Register a {@link Settings#listen} callback owned by this panel; the
-	 * unlisten handle is retained for {@link #dispose()}. Sub-components
-	 * (family cards, the restriction list) register through here too so one
-	 * teardown drops the whole graph.
+	 * Runs {@code mirror}, which copies stored values into controls, now and
+	 * whenever one of {@code keys} changes. {@link Settings#write} runs the
+	 * key's listeners inside the write, so without the {@link #mirroring}
+	 * guard a control's own listener would write the mirrored value back.
+	 * The home tiles count the same keys, so they refresh along.
 	 */
-	void registerConfigListener(String key, Runnable listener)
+	void bind(Runnable mirror, String... keys)
 	{
-		unlisteners.add(settings.listen(key, listener));
+		Runnable guarded = () ->
+		{
+			mirroring = true;
+			try
+			{
+				mirror.run();
+			}
+			finally
+			{
+				mirroring = false;
+			}
+			refreshTiles();
+		};
+		guarded.run();
+		for (String key : keys)
+		{
+			unlisteners.add(settings.listen(key, guarded));
+		}
+	}
+
+	/** Stores what the player set in a control; a control that only mirrors the stored value writes nothing back. */
+	void write(String key, Object value)
+	{
+		if (!mirroring)
+		{
+			settings.write(key, value);
+		}
 	}
 
 	/**
@@ -769,35 +590,18 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	void dispose()
 	{
-		for (Runnable unlisten : unlisteners)
-		{
-			unlisten.run();
-		}
+		unlisteners.forEach(Runnable::run);
 		unlisteners.clear();
 	}
 
 	private String configName(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		return item == null ? keyName : item.name();
+		return ConfigKey.forKey(keyName).getLabel();
 	}
 
 	private String description(String keyName)
 	{
-		ConfigItems.Meta item = settings.item(keyName);
-		return item == null ? "" : item.description();
-	}
-
-	@SuppressWarnings("unchecked")
-	<E extends Enum<E>> Set<E> currentSet(String keyName, Class<E> type)
-	{
-		Set<E> set = EnumSet.noneOf(type);
-		Set<?> value = settings.configured(keyName);
-		if (value != null)
-		{
-			set.addAll((Set<E>) value);
-		}
-		return set;
+		return ConfigKey.forKey(keyName).getDescription();
 	}
 
 	/**
@@ -813,9 +617,14 @@ public class ShortestPathPanel extends PluginPanel
 		}
 	}
 
-	void loadItemIcon(int itemId, JLabel label)
+	/** The icon slot at the left of a card's header, the gap to the name included. */
+	JLabel iconLabel(int itemId)
 	{
+		JLabel label = new JLabel("", SwingConstants.CENTER);
+		label.setBorder(new EmptyBorder(0, 0, 0, ICON_LABEL_GAP));
+		label.setPreferredSize(new Dimension(CARD_ICON_SIZE + ICON_LABEL_GAP, CARD_ICON_SIZE));
 		loadItemIcon(itemId, label, CARD_ICON_SIZE);
+		return label;
 	}
 
 	/**
@@ -853,11 +662,7 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private void onSearchChanged()
 	{
-		currentQuery = searchBar.getText().trim();
-		for (CategoryPanel category : categories)
-		{
-			category.applyQuery(currentQuery);
-		}
+		categories.forEach(category -> category.applyQuery(searchBar.getText().trim()));
 	}
 
 	static String searchable(String... parts)
@@ -877,60 +682,6 @@ public class ShortestPathPanel extends PluginPanel
 	}
 
 	/**
-	 * Pins the shared expandable contract on a surface's two children:
-	 * the header bar turns opaque in {@link #EXPANDABLE_HEADER_BACKGROUND}
-	 * and the detail well keeps the {@link #EXPANDABLE_DETAIL_BACKGROUND}
-	 * category tone framed by a 3px {@link #EXPANDABLE_DETAIL_BORDER}
-	 * border on its left, bottom and right edges — the top edge stays
-	 * open so the well joins the header bar above it. The frame wraps —
-	 * never replaces — the border each call site already installed, so
-	 * the detail indents and paddings survive. Their children keep their
-	 * transparent fills so the tones show through.
-	 */
-	static void styleExpandable(JComponent header, JComponent detail)
-	{
-		header.setOpaque(true);
-		header.setBackground(EXPANDABLE_HEADER_BACKGROUND);
-		detail.setOpaque(true);
-		detail.setBackground(EXPANDABLE_DETAIL_BACKGROUND);
-		detail.setBorder(new CompoundBorder(
-			new MatteBorder(0, 3, 3, 3, EXPANDABLE_DETAIL_BORDER),
-			detail.getBorder()));
-	}
-
-	/**
-	 * Capitalises the first letter of every word — the same convention
-	 * RuneLite's {@code TitleCaseListCellRenderer} applies to enum values —
-	 * so data-derived labels (restriction family names) match the Title
-	 * Case the config names carry. Word boundaries: whitespace, '(' and
-	 * '-'.
-	 */
-	static String titleCase(String text)
-	{
-		StringBuilder sb = new StringBuilder(text.length());
-		boolean wordStart = true;
-		for (int i = 0; i < text.length(); i++)
-		{
-			char c = text.charAt(i);
-			if (c == ' ' || c == '\t' || c == '(' || c == '-')
-			{
-				wordStart = true;
-			}
-			else if (wordStart && Character.isLetter(c))
-			{
-				c = Character.toUpperCase(c);
-				wordStart = false;
-			}
-			else
-			{
-				wordStart = false;
-			}
-			sb.append(c);
-		}
-		return sb.toString();
-	}
-
-	/**
 	 * Dims a whole row subtree (labels grey out via their disabled rendering)
 	 * and disables every interactive descendant. Kept package-visible as the
 	 * seam the teleport-restriction rows reuse for their blocked state.
@@ -945,15 +696,6 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	static final String ALWAYS_ENABLED = "shortestpath.alwaysEnabled";
 
-	/**
-	 * Client-property marker identifying a home-grid {@link Tile}. The
-	 * home scroll wrap's own chrome contains plain {@link JButton}s on
-	 * look-and-feels that draw scrollbar arrow buttons (Metal, Nimbus),
-	 * so a bare {@code instanceof JButton} sweep cannot tell a tile from
-	 * platform chrome.
-	 */
-	static final String HOME_TILE = "shortestpath.homeTile";
-
 	static void applyRowDisabledState(Component component, boolean enabled)
 	{
 		if (component instanceof JComponent
@@ -962,10 +704,6 @@ public class ShortestPathPanel extends PluginPanel
 			return;
 		}
 		component.setEnabled(enabled);
-		if (component instanceof DimmableJPanel)
-		{
-			((DimmableJPanel) component).setDimmed(!enabled);
-		}
 		if (component instanceof Container)
 		{
 			for (Component child : ((Container) component).getComponents())
@@ -985,7 +723,7 @@ public class ShortestPathPanel extends PluginPanel
 	 * inside carry no listeners of their own, so a click anywhere on the
 	 * tile reaches the button.
 	 */
-	private static final class Tile extends JButton
+	static final class Tile extends JButton
 	{
 		private static final SoftBevelBorder RAISED = new SoftBevelBorder(BevelBorder.RAISED);
 		private static final SoftBevelBorder LOWERED = new SoftBevelBorder(BevelBorder.LOWERED);
@@ -995,18 +733,14 @@ public class ShortestPathPanel extends PluginPanel
 		 */
 		private static final int TEXT_INSET = 4;
 
-		/**
-		 * The section this tile drills into — {@code null} for action
-		 * tiles like Settings, which open no section and carry no live
-		 * count line.
-		 */
-		private final CategoryPanel category;
-		private final JLabel iconLabel;
-		private final JLabel statusLabel;
+		/** The live count line under the name. */
+		private final Supplier<String> status;
+		private final JLabel iconLabel = new JLabel("", SwingConstants.CENTER);
+		private final JLabel statusLabel = smallLabel("");
 
-		Tile(String name, Runnable onClick, CategoryPanel category)
+		Tile(String name, Runnable onClick, Supplier<String> status)
 		{
-			this.category = category;
+			this.status = status;
 			setLayout(new BorderLayout());
 			// The bevel + fill are painted by hand, so the platform
 			// button chrome stays off — only the model states are wanted.
@@ -1016,14 +750,11 @@ public class ShortestPathPanel extends PluginPanel
 			setOpaque(false);
 			setBorder(new EmptyBorder(TEXT_INSET, TEXT_INSET, TEXT_INSET, TEXT_INSET));
 			setToolTipText(name);
-			putClientProperty(HOME_TILE, Boolean.TRUE);
 			addActionListener(e -> onClick.run());
 			// Armed/pressed transitions repaint so the pressed animation
 			// shows even though no UI delegate draws a state effect.
 			getModel().addChangeListener(e -> repaint());
 
-			iconLabel = new JLabel();
-			iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
 			iconLabel.setPreferredSize(new Dimension(0, TILE_ICON_SIZE + 8));
 			add(iconLabel, BorderLayout.NORTH);
 
@@ -1035,32 +766,13 @@ public class ShortestPathPanel extends PluginPanel
 				html("<center>" + name + "</center>"), SwingConstants.CENTER);
 			nameLabel.setForeground(Color.WHITE);
 			Font bold = FontManager.getRunescapeBoldFont();
-			nameLabel.setFont(
-				widestTokenWidth(name, nameLabel.getFontMetrics(bold))
-					<= TILE_EDGE - 2 * TEXT_INSET
-				? bold
-				: FontManager.getRunescapeSmallFont());
+			// The html wrap only breaks at spaces, so the longest word decides whether the bold font fits.
+			int widest = Arrays.stream(name.split(" ")).mapToInt(nameLabel.getFontMetrics(bold)::stringWidth).max().getAsInt();
+			nameLabel.setFont(widest <= TILE_EDGE - 2 * TEXT_INSET ? bold : FontManager.getRunescapeSmallFont());
 			add(nameLabel, BorderLayout.CENTER);
 
-			statusLabel = new JLabel("", SwingConstants.CENTER);
-			statusLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			statusLabel.setFont(FontManager.getRunescapeSmallFont());
+			statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
 			add(statusLabel, BorderLayout.SOUTH);
-		}
-
-		/**
-		 * The widest unbreakable run in a tile name — the html wrap only
-		 * breaks at spaces, so this is the minimum width the name can
-		 * render without clipping.
-		 */
-		private static int widestTokenWidth(String name, FontMetrics metrics)
-		{
-			int widest = 0;
-			for (String token : name.split(" "))
-			{
-				widest = Math.max(widest, metrics.stringWidth(token));
-			}
-			return widest;
 		}
 
 		/**
@@ -1095,18 +807,11 @@ public class ShortestPathPanel extends PluginPanel
 		}
 	}
 
+	/** A row of a section or a card, with the lowercase text a search matches it on. */
+	@RequiredArgsConstructor
 	static final class SearchRow
 	{
 		final JComponent component;
-		// The human-readable label a search-result row shows for this match.
-		final String display;
 		final String text;
-
-		SearchRow(JComponent component, String display, String text)
-		{
-			this.component = component;
-			this.display = display;
-			this.text = text;
-		}
 	}
 }

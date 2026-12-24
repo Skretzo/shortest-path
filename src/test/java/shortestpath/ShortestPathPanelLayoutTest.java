@@ -27,6 +27,7 @@ import java.awt.event.ContainerAdapter;
 import java.awt.event.ContainerEvent;
 import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -68,7 +69,6 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.OverlayMenuClicked;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
-import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -78,6 +78,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.requirement.TeleportRestriction;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.BalloonRoute;
 
@@ -90,14 +91,14 @@ import shortestpath.transport.BalloonRoute;
  * filtering per section.
  *
  * <p>The harness wraps {@link TestShortestPathConfig} through the
- * {@link Settings#wrap} seam — reads and listeners work, writes are inert.</p>
+ * {@link TestSettings#wrap} seam — reads and listeners work, writes are inert.</p>
  */
 public class ShortestPathPanelLayoutTest
 {
 	private TestShortestPathConfig config = new TestShortestPathConfig();
 	private Settings settings;
 	private ShortestPathPanel panel;
-	private Plugin plugin;
+	private ShortestPathPlugin plugin;
 	private Client client;
 	private ClientThread clientThread;
 	// Every item id passed to ItemManager.getImage while the panel builds —
@@ -167,7 +168,7 @@ public class ShortestPathPanelLayoutTest
 			return null;
 		}).when(configManager).setConfiguration(
 			any(String.class), any(String.class), any(Object.class));
-		settings = Settings.wrap(configManager, config);
+		settings = TestSettings.wrap(configManager, config);
 		client = mock(Client.class);
 		clientThread = mock(ClientThread.class);
 		// The Owned filter's container reads post through clientThread.invokeLater;
@@ -206,7 +207,7 @@ public class ShortestPathPanelLayoutTest
 			postedEvents.add(i.getArgument(0));
 			return null;
 		}).when(eventBus).post(any());
-		plugin = mock(Plugin.class);
+		plugin = mock(ShortestPathPlugin.class);
 		panel = new ShortestPathPanel(settings, client, clientThread, itemManager,
 			spriteManager, itemState, eventBus, plugin);
 		return panel;
@@ -282,7 +283,7 @@ public class ShortestPathPanelLayoutTest
 	 */
 	private List<JComponent> surfaces()
 	{
-		List<JComponent> surfaces = new ArrayList<>(panel.categories());
+		List<JComponent> surfaces = new ArrayList<>(panel.categories);
 		surfaces.add(homeView());
 		return surfaces;
 	}
@@ -372,8 +373,8 @@ public class ShortestPathPanelLayoutTest
 		for (JScrollPane scroll : scrolls)
 		{
 			JComponent view = (JComponent) scroll.getViewport().getView();
-			assertTrue("scroll view is a FixedWidthPanel",
-				view instanceof FixedWidthPanel);
+			assertTrue("scroll view holds a FixedWidthPanel",
+				view.getComponent(0) instanceof FixedWidthPanel);
 			assertEquals("view pinned to viewport width",
 				PluginPanel.PANEL_WIDTH, view.getPreferredSize().width);
 			assertEquals("the surfaced content is viewport width",
@@ -392,10 +393,10 @@ public class ShortestPathPanelLayoutTest
 	public void sidebarOpensOnTileGridAndDrillsIntoSections()
 	{
 		newPanel();
-		assertEquals("exactly three sections", 3, panel.categories().size());
-		assertEquals("Transports", panel.categories().get(0).categoryName());
-		assertEquals("Teleport Restrictions", panel.categories().get(1).categoryName());
-		assertEquals("Player-Owned House", panel.categories().get(2).categoryName());
+		assertEquals("exactly three sections", 3, panel.categories.size());
+		assertEquals("Transports", panel.categories.get(0).categoryName);
+		assertEquals("Teleport Restrictions", panel.categories.get(1).categoryName);
+		assertEquals("Player-Owned House", panel.categories.get(2).categoryName);
 
 		JComponent home = homeView();
 		List<JButton> tileButtons = tileButtonsIn(home);
@@ -407,13 +408,13 @@ public class ShortestPathPanelLayoutTest
 		body().setSize(PluginPanel.PANEL_WIDTH, 600);
 		body().doLayout();
 		assertTrue("the tile grid is the initial view", home.isVisible());
-		for (CategoryPanel section : panel.categories())
+		for (CategoryPanel section : panel.categories)
 		{
-			assertFalse(section.categoryName() + " starts hidden",
+			assertFalse(section.categoryName + " starts hidden",
 				section.isVisible());
-			assertNotNull(section.categoryName() + " scrolls its own rows",
+			assertNotNull(section.categoryName + " scrolls its own rows",
 				findScrollPane(section));
-			assertNotNull(section.categoryName()
+			assertNotNull(section.categoryName
 				+ " header carries a back arrow", backButton(section));
 		}
 
@@ -421,12 +422,12 @@ public class ShortestPathPanelLayoutTest
 		// arrow returns to the tile grid.
 		tileButtons.get(1).doClick();
 		assertTrue("the drilled section shows",
-			panel.categories().get(1).isVisible());
+			panel.categories.get(1).isVisible());
 		assertFalse("the grid is swapped out", home.isVisible());
-		backButton(panel.categories().get(1)).doClick();
+		backButton(panel.categories.get(1)).doClick();
 		assertTrue("the back arrow returns to the tile grid",
 			home.isVisible());
-		assertFalse(panel.categories().get(1).isVisible());
+		assertFalse(panel.categories.get(1).isVisible());
 	}
 
 	/**
@@ -437,8 +438,8 @@ public class ShortestPathPanelLayoutTest
 	public void searchFiltersRowsInPlace() throws Exception
 	{
 		newPanel();
-		CategoryPanel transports = panel.categories().get(0);
-		int fullRows = transports.rows().size();
+		CategoryPanel transports = panel.categories.get(0);
+		int fullRows = transports.rows.size();
 
 		setSearchText("agility");
 		FixedWidthPanel filtered = contentOf(transports);
@@ -472,16 +473,14 @@ public class ShortestPathPanelLayoutTest
 	 * The home grid's tile buttons — the footer link buttons are
 	 * JButtons too, and look-and-feels that draw scrollbar arrow
 	 * buttons (Metal, Nimbus) install more inside the home scroll
-	 * wrap, so tiles carry the {@link ShortestPathPanel#HOME_TILE}
-	 * client-property marker to stay identifiable on every platform.
+	 * wrap, so tiles are told apart by their class.
 	 */
 	private static List<JButton> tileButtonsIn(Container root)
 	{
 		List<JButton> tiles = new ArrayList<>();
 		for (JButton button : buttonsIn(root))
 		{
-			if (Boolean.TRUE.equals(
-				button.getClientProperty(ShortestPathPanel.HOME_TILE)))
+			if (button instanceof ShortestPathPanel.Tile)
 			{
 				tiles.add(button);
 			}
@@ -563,9 +562,9 @@ public class ShortestPathPanelLayoutTest
 	public void masterControlsInsideViewport()
 	{
 		newPanel();
-		CategoryPanel transports = panel.categories().get(0);
+		CategoryPanel transports = panel.categories.get(0);
 		int cards = 0;
-		for (ShortestPathPanel.SearchRow row : transports.rows())
+		for (ShortestPathPanel.SearchRow row : transports.rows)
 		{
 			if (!(row.component instanceof TransportFamilyCard))
 			{
@@ -574,14 +573,14 @@ public class ShortestPathPanelLayoutTest
 			cards++;
 			TransportFamilyCard card = (TransportFamilyCard) row.component;
 			JComponent master = card.getMasterControl();
-			assertNotNull(row.display + " has a master checkbox", master);
+			assertNotNull(card.getKeyName() + " has a master checkbox", master);
 
 			card.setSize(new Dimension(PluginPanel.PANEL_WIDTH,
 				card.getPreferredSize().height));
 			card.doLayout();
 			Rectangle bounds = SwingUtilities.convertRectangle(
 				master.getParent(), master.getBounds(), card);
-			assertTrue(row.display + " master control is not under the scrollbar",
+			assertTrue(card.getKeyName() + " master control is not under the scrollbar",
 				bounds.getMaxX() <= PluginPanel.PANEL_WIDTH);
 		}
 		assertEquals("all transport cards checked", 24, cards);
@@ -589,7 +588,7 @@ public class ShortestPathPanelLayoutTest
 
 	private TransportFamilyCard transportCardByKey(String keyName)
 	{
-		for (TransportFamilyCard card : panel.transportCards())
+		for (TransportFamilyCard card : panel.transportCards)
 		{
 			if (keyName.equals(card.getKeyName()))
 			{
@@ -654,12 +653,12 @@ public class ShortestPathPanelLayoutTest
 		assertEquals("the mode in the plugin settings is untouched", TeleportationItem.ALL,
 			settings.configured("useTeleportationItems"));
 		assertFalse("tablets still on keep the restriction list",
-			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
+			containsLabelText(panel.restrictionListPanel, ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
 		click(transportCardByKey("useTeleportationTablets").getMasterControl());
 		flushEdt();
 		assertTrue("with tablets off too the restriction list says items are off",
-			containsLabelText(panel.restrictionListPanel(), ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
+			containsLabelText(panel.restrictionListPanel, ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
 		card.setDetailOpen(true);
 		assertTrue("the card still expands its cost rows", card.isDetailOpen());
@@ -669,9 +668,9 @@ public class ShortestPathPanelLayoutTest
 	private static ShortestPathPanel.SearchRow rowByDisplay(
 		CategoryPanel category, String display)
 	{
-		for (ShortestPathPanel.SearchRow row : category.rows())
+		for (ShortestPathPanel.SearchRow row : category.rows)
 		{
-			if (display.equals(row.display))
+			if (display.equals(((ExpandableSurface) row.component).nameLabel.getText().replaceAll("<[^>]+>", "")))
 			{
 				return row;
 			}
@@ -722,6 +721,30 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull(method + " range", range);
 		assertEquals(method + " min", min, range.min());
 		assertEquals(method + " max", max, range.max());
+	}
+
+	/**
+	 * No setting has two controls in the Transports section: neither a second
+	 * card, nor an extra row that repeats another one or the card's own
+	 * {@code cost*} threshold.
+	 */
+	@Test
+	public void cardTableDrawsEachKeyOnce() throws IOException
+	{
+		Set<String> drawn = new HashSet<>();
+		Util.each("/panel-cards.tsv", (line, cols) ->
+		{
+			assertEquals("columns of " + line, 3, cols.length);
+			List<String> keys = new ArrayList<>(List.of(cols[0], "cost" + cols[0].substring("use".length())));
+			if (!cols[2].isEmpty())
+			{
+				keys.addAll(List.of(cols[2].split(",")));
+			}
+			for (String key : keys)
+			{
+				assertTrue(key + " is drawn twice", drawn.add(key));
+			}
+		});
 	}
 
 	@Test
@@ -796,7 +819,7 @@ public class ShortestPathPanelLayoutTest
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.onConfigChanged(event("useTeleportationItems"));
 		flushEdt();
-		CategoryPanel restrictions = panel.categories().get(1);
+		CategoryPanel restrictions = panel.categories.get(1);
 		restrictions.applyQuery("");
 		JLabel hint = labelContaining(contentOf(restrictions),
 			"Teleportation items are disabled");
@@ -815,7 +838,7 @@ public class ShortestPathPanelLayoutTest
 	 */
 	private void setSearchText(String text) throws Exception
 	{
-		SwingUtilities.invokeAndWait(() -> panel.searchBar().setText(text));
+		SwingUtilities.invokeAndWait(() -> panel.searchBar.setText(text));
 	}
 
 
@@ -858,8 +881,8 @@ public class ShortestPathPanelLayoutTest
 	public void ownedCheckboxOnRestrictionsHeader()
 	{
 		newPanel();
-		CategoryPanel restrictions = panel.categories().get(1);
-		assertEquals("Teleport Restrictions", restrictions.categoryName());
+		CategoryPanel restrictions = panel.categories.get(1);
+		assertEquals("Teleport Restrictions", restrictions.categoryName);
 
 		Container header = headerOf(restrictions);
 		Component east = ((BorderLayout) header.getLayout())
@@ -913,8 +936,8 @@ public class ShortestPathPanelLayoutTest
 
 	private JCheckBox ownedCheckbox()
 	{
-		CategoryPanel restrictions = panel.categories().stream()
-			.filter(category -> "Teleport Restrictions".equals(category.categoryName()))
+		CategoryPanel restrictions = panel.categories.stream()
+			.filter(category -> "Teleport Restrictions".equals(category.categoryName))
 			.findFirst().orElseThrow();
 		Container header = headerOf(restrictions);
 		return (JCheckBox) ((BorderLayout) header.getLayout()).getLayoutComponent(BorderLayout.EAST);
@@ -934,7 +957,7 @@ public class ShortestPathPanelLayoutTest
 		setSearchText("restrictions");
 		flushEdt();
 
-		CategoryPanel restrictions = panel.categories().get(1);
+		CategoryPanel restrictions = panel.categories.get(1);
 		assertTrue("name-hit query keeps the families listed",
 			containsLabelText(contentOf(restrictions), "Ardougne Cloaks"));
 	}
@@ -943,7 +966,7 @@ public class ShortestPathPanelLayoutTest
 	public void itemsDisabledHintSurfaces() throws Exception
 	{
 		newPanel();
-		CategoryPanel restrictions = panel.categories().get(1);
+		CategoryPanel restrictions = panel.categories.get(1);
 
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.onConfigChanged(event("useTeleportationItems"));
@@ -952,7 +975,7 @@ public class ShortestPathPanelLayoutTest
 		restrictions.applyQuery("");
 		FixedWidthPanel content = contentOf(restrictions);
 		assertSame("restrictions list stays visible carrying the hint",
-			panel.restrictionListPanel(), content.getComponent(0));
+			panel.restrictionListPanel, content.getComponent(0));
 		assertTrue("items-disabled hint replaces the rows",
 			containsLabelText(content,
 				ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
@@ -990,8 +1013,7 @@ public class ShortestPathPanelLayoutTest
 
 	private RestrictionListPanel newRestrictions(ItemStateService itemState, boolean[] showing)
 	{
-		return new RestrictionListPanel(panel, settings, client,
-			clientThread, itemState, "teleport restrictions")
+		return new RestrictionListPanel(panel, "teleport restrictions")
 		{
 			@Override
 			public boolean isShowing()
@@ -1136,9 +1158,9 @@ public class ShortestPathPanelLayoutTest
 		List<String> names = new ArrayList<>();
 		for (Component child : list.getComponents())
 		{
-			if (child instanceof SearchExpandable)
+			if (child instanceof ExpandableSurface)
 			{
-				names.add(stripHtml(((SearchExpandable) child).getNameLabel().getText()));
+				names.add(stripHtml(((ExpandableSurface) child).getNameLabel().getText()));
 			}
 		}
 		return names;
@@ -1146,7 +1168,7 @@ public class ShortestPathPanelLayoutTest
 
 	private JPanel restrictionRowByName(String familyName)
 	{
-		for (Component child : panel.restrictionListPanel().getComponents())
+		for (Component child : panel.restrictionListPanel.getComponents())
 		{
 			if (child instanceof JPanel
 				&& containsLabelEqual((Container) child, familyName))
@@ -1444,9 +1466,9 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		flushEdt();
 
-		panel.restrictionListPanel().applyFilter("farm");
+		panel.restrictionListPanel.applyFilter("farm");
 		assertTrue("an option-label query surfaces the family",
-			shownFamilies(panel.restrictionListPanel()).contains("Ardougne Cloaks"));
+			shownFamilies(panel.restrictionListPanel).contains("Ardougne Cloaks"));
 	}
 
 	/**
@@ -1463,10 +1485,10 @@ public class ShortestPathPanelLayoutTest
 
 		JPanel row = restrictionRowByName("Fairy Staves");
 		assertNotNull("the injected staff requirement is a checklist row", row);
-		panel.restrictionListPanel().applyFilter("dramen");
+		panel.restrictionListPanel.applyFilter("dramen");
 		assertTrue("a staff-name search surfaces the row",
-			shownFamilies(panel.restrictionListPanel()).contains("Fairy Staves"));
-		panel.restrictionListPanel().applyFilter("");
+			shownFamilies(panel.restrictionListPanel).contains("Fairy Staves"));
+		panel.restrictionListPanel.applyFilter("");
 
 		click(masterBox(row));
 		flushEdt();
@@ -1553,7 +1575,7 @@ public class ShortestPathPanelLayoutTest
 		card.setDetailOpen(true);
 		assertTrue("the balloon card still expands", card.isDetailOpen());
 
-		CollapsibleEnumGroup<?> basket = groupByLabel("Log Basket Routes");
+		CollapsibleEnumGroup basket = groupByLabel("Log Basket Routes");
 		assertNotNull("the detail carries the Log Basket Routes group", basket);
 		basket.setDetailOpen(true);
 		List<JCheckBox> boxes = labeledCheckboxesIn(basket);
@@ -1606,7 +1628,7 @@ public class ShortestPathPanelLayoutTest
 	public void balloonRouteLabelsJoinTheCardSearchText() throws Exception
 	{
 		newPanel();
-		CategoryPanel transports = panel.categories().get(0);
+		CategoryPanel transports = panel.categories.get(0);
 		TransportFamilyCard card = transportCardByKey("useHotAirBalloons");
 		assertNotNull(card);
 
@@ -1720,7 +1742,7 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull("a restriction row", row);
 		assertWellChrome(row, "restriction row");
 
-		CollapsibleEnumGroup<?> group = groupByLabel("Ancient");
+		CollapsibleEnumGroup group = groupByLabel("Ancient");
 		assertNotNull("a collapsible enum group", group);
 		assertWellChrome(group, "enum group");
 	}
@@ -1823,29 +1845,29 @@ public class ShortestPathPanelLayoutTest
 
 	private CategoryPanel pohCategory()
 	{
-		return panel.categories().get(2);
+		return panel.categories.get(2);
 	}
 
 	/** The {@link CollapsibleEnumGroup} carrying {@code label} anywhere in
 	 * the panel tree — groups nest inside family-card detail wells now. */
-	private CollapsibleEnumGroup<?> groupByLabel(String label)
+	private CollapsibleEnumGroup groupByLabel(String label)
 	{
 		return groupByLabel(panel, label);
 	}
 
-	private static CollapsibleEnumGroup<?> groupByLabel(Container root, String label)
+	private static CollapsibleEnumGroup groupByLabel(Container root, String label)
 	{
 		for (Component child : root.getComponents())
 		{
 			if (child instanceof CollapsibleEnumGroup
 				&& label.equals(stripHtml(
-					((CollapsibleEnumGroup<?>) child).getNameLabel().getText())))
+					((CollapsibleEnumGroup) child).getNameLabel().getText())))
 			{
-				return (CollapsibleEnumGroup<?>) child;
+				return (CollapsibleEnumGroup) child;
 			}
 			if (child instanceof Container)
 			{
-				CollapsibleEnumGroup<?> found = groupByLabel((Container) child, label);
+				CollapsibleEnumGroup found = groupByLabel((Container) child, label);
 				if (found != null)
 				{
 					return found;
@@ -1889,7 +1911,7 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 		assertEquals("the POH section is a single family-card row",
-			1, pohCategory().rows().size());
+			1, pohCategory().rows.size());
 		TransportFamilyCard card = pohCard();
 		assertNotNull("the usePoh card", card);
 		assertNotNull("the card carries the usePoh master checkbox",
@@ -1941,7 +1963,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		ancient.setDetailOpen(true);
 		JCheckBox kharyrll = optionBox(ancient, "Kharyrll");
@@ -1961,7 +1983,7 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 		CategoryPanel poh = pohCategory();
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertFalse("groups start collapsed", ancient.isDetailOpen());
 
@@ -1976,9 +1998,9 @@ public class ShortestPathPanelLayoutTest
 	public void emptyQueryRestoresGroupCollapsedState()
 	{
 		newPanel();
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
-		ancient.setSearchExpanded();
+		ancient.applyQuery("member", true);
 		assertTrue(ancient.isDetailOpen());
 
 		pohCategory().applyQuery("");
@@ -1994,7 +2016,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertEquals("0/8", ancient.getCountLabel().getText());
 		ancient.setDetailOpen(true);
@@ -2015,7 +2037,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		ancient.setDetailOpen(true);
 		JCheckBox member = optionBox(ancient, "Kharyrll");
@@ -2043,7 +2065,7 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertEquals("group name inherits the label LAF foreground",
 			new JLabel().getForeground(), ancient.getNameLabel().getForeground());
@@ -2101,7 +2123,7 @@ public class ShortestPathPanelLayoutTest
 					groupsBetween++;
 				}
 				String groupLabel = stripHtml(
-					((CollapsibleEnumGroup<?>) child).getNameLabel().getText());
+					((CollapsibleEnumGroup) child).getNameLabel().getText());
 				if ("All items".equals(groupLabel))
 				{
 					mountedGroup = i;

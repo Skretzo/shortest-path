@@ -13,7 +13,7 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.settings.PreferredBank;
-import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /** The preferredBank and costOtherBanks settings reach the account the search runs on. */
 @RunWith(MockitoJUnitRunner.class)
@@ -33,7 +33,7 @@ public class PathfinderConfigPreferredBanksTest
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
 		config.set("costBankVisit", 2);
 		config.set("costOtherBanks", 15);
-		pathfinderConfig = new PathfinderConfig(client, config, Settings.wrap(config));
+		pathfinderConfig = new PathfinderConfig(client, TestSettings.wrap(config));
 	}
 
 	@Test

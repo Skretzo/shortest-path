@@ -3,12 +3,15 @@ package shortestpath.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -17,9 +20,9 @@ import org.junit.Test;
 
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
-import net.runelite.client.config.Range;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.Util;
 
 /**
  * Demotion-boundary gate for the settings split: the sidebar panel owns every
@@ -116,10 +119,9 @@ public class ConfigDemotionTest
 	/**
 	 * The keyed rows that are <i>also</i> declared as {@code @ConfigItem}s so
 	 * the stock config panel can reach them — their sidebar read/write path is
-	 * unchanged (raw {@code ConfigManager} keyed reads), and they keep their
-	 * bundled {@code config-items.tsv} metadata because {@code Settings.item}
-	 * resolves the TSV on every seam, including the descriptor-less wrap seam
-	 * the panel tests run on. 24 names.
+	 * unchanged (raw {@code ConfigManager} keyed reads), and their
+	 * {@code config-keys.tsv} rows carry the label and tooltip the sidebar
+	 * shows. 24 names.
 	 */
 	private static final Set<String> DECLARED_KEYED_KEYS = new TreeSet<>(Arrays.asList(
 		"aStarHeuristicWeight",
@@ -184,20 +186,63 @@ public class ConfigDemotionTest
 		missing.removeIf(key ->
 		{
 			ConfigKey row = ConfigKey.forKey(key);
-			return row != null && !annotatedKeys.contains(key)
-				&& ConfigItems.of(key) != null;
+			return row != null && !annotatedKeys.contains(key);
 		});
 		assertTrue("panel-owned keys missing a keyed row or metadata: " + missing,
 			missing.isEmpty());
 	}
 
 	/**
-	 * Every declared keyed row must keep all three halves of its contract:
-	 * a keyed {@link ConfigKey} row (the read/write path the sidebar and the
-	 * keyed seam share), a declared {@code @ConfigItem} getter (the stock
-	 * panel surface), and a bundled {@code config-items.tsv} row (the
-	 * metadata source {@code Settings.item} resolves first on every seam).
-	 * Losing any one strands the key on one of the two surfaces.
+	 * Every row of {@code config-keys.tsv} is one {@link ConfigKey} with its
+	 * own key name. Loading keeps the last of two rows with the same name and
+	 * ignores a row without a constant, so a merge that leaves an extra row
+	 * could change a default unnoticed.
+	 */
+	@Test
+	public void everyTableRowIsOneKey() throws IOException
+	{
+		List<String> rows = new ArrayList<>();
+		Util.each("/config-keys.tsv", (line, cols) ->
+		{
+			assertEquals("columns of " + line, 8, cols.length);
+			rows.add(cols[0]);
+		});
+		List<String> keys = new ArrayList<>();
+		for (ConfigKey key : ConfigKey.values())
+		{
+			assertSame("key name used twice: " + key.getKey(), key, ConfigKey.forKey(key.getKey()));
+			keys.add(key.name());
+		}
+		Collections.sort(rows);
+		Collections.sort(keys);
+		assertEquals(keys, rows);
+	}
+
+	/**
+	 * The sidebar takes the name and tooltip of its route options from the
+	 * table. The two exceptions are the on/off keys behind the house sets,
+	 * which have no control.
+	 */
+	@Test
+	public void routeKeysHaveALabelAndTooltip()
+	{
+		Set<String> unnamed = new TreeSet<>();
+		for (ConfigKey key : ConfigKey.values())
+		{
+			if (key.getEffects().contains(Effect.ROUTE_INVALIDATING)
+				&& (key.getLabel().isEmpty() || key.getDescription().isEmpty()))
+			{
+				unnamed.add(key.getKey());
+			}
+		}
+		assertEquals(Set.of("usePohMountedItems", "useTeleportationPortalsPoh"), unnamed);
+	}
+
+	/**
+	 * Every declared keyed row must keep both halves of its contract: a keyed
+	 * {@link ConfigKey} row (the sidebar surface) and a declared
+	 * {@code @ConfigItem} getter (the stock panel surface). Losing one strands
+	 * the key on the other surface.
 	 */
 	@Test
 	public void declaredKeyedRowsStayKeyedAnnotatedAndMetadataComplete()
@@ -227,10 +272,6 @@ public class ConfigDemotionTest
 			{
 				violations.add(key + " lost its @ConfigItem declaration");
 			}
-			if (ConfigItems.of(key) == null)
-			{
-				violations.add(key + " lost its config-items.tsv metadata row");
-			}
 		}
 		assertTrue("declared keyed rows with a broken leg: " + violations,
 			violations.isEmpty());
@@ -238,10 +279,9 @@ public class ConfigDemotionTest
 
 	/**
 	 * For a declared keyed key the TSV row and the {@code @ConfigItem}
-	 * annotation describe the same setting twice — the TSV feeds
-	 * {@code Settings.item} (sidebar + every descriptor-less seam) while the
-	 * annotation feeds the stock panel — so name, description and range
-	 * bounds must agree verbatim, or the two surfaces drift.
+	 * annotation describe the same setting twice — the TSV feeds the sidebar
+	 * while the annotation feeds the stock panel — so name and description
+	 * must agree verbatim, or the two surfaces drift.
 	 */
 	@Test
 	public void declaredKeyedMetadataMatchesTheAnnotation()
@@ -254,29 +294,16 @@ public class ConfigDemotionTest
 			{
 				continue;
 			}
-			ConfigItems.Meta meta = ConfigItems.of(item.keyName());
-			if (meta == null)
+			ConfigKey meta = ConfigKey.forKey(item.keyName());
+			if (!item.name().equals(meta.getLabel()))
 			{
-				mismatches.add(item.keyName() + " has no tsv row");
-				continue;
-			}
-			if (!item.name().equals(meta.name()))
-			{
-				mismatches.add(item.keyName() + " name: tsv='" + meta.name()
+				mismatches.add(item.keyName() + " name: tsv='" + meta.getLabel()
 					+ "' annotation='" + item.name() + "'");
 			}
-			if (!item.description().equals(meta.description()))
+			if (!item.description().equals(meta.getDescription()))
 			{
-				mismatches.add(item.keyName() + " description: tsv='" + meta.description()
+				mismatches.add(item.keyName() + " description: tsv='" + meta.getDescription()
 					+ "' annotation='" + item.description() + "'");
-			}
-			Range range = method.getAnnotation(Range.class);
-			Integer min = range == null ? null : range.min();
-			Integer max = range == null ? null : range.max();
-			if (!java.util.Objects.equals(min, meta.min()) || !java.util.Objects.equals(max, meta.max()))
-			{
-				mismatches.add(item.keyName() + " range: tsv=[" + meta.min() + "," + meta.max()
-					+ "] annotation=[" + min + "," + max + "]");
 			}
 		}
 		assertTrue("declared keyed rows with drifting metadata: " + mismatches,
