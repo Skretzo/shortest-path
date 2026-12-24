@@ -2,7 +2,7 @@ package shortestpath.api;
 
 import shortestpath.settings.ConfigKey;
 import java.util.*;
-import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import javax.inject.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,21 +44,6 @@ import shortestpath.transport.Transport;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class PluginMessageHandler implements QueryResponder
 {
-	private static final String PLUGIN_MESSAGE_PATH = "path";
-	private static final String PLUGIN_MESSAGE_CLEAR = "clear";
-	private static final String PLUGIN_MESSAGE_START = "start";
-	private static final String PLUGIN_MESSAGE_TARGET = "target";
-	private static final String PLUGIN_MESSAGE_CONFIG_OVERRIDE = "config";
-	private static final String PLUGIN_MESSAGE_TRANSPORTS = "transports";
-	private static final String PLUGIN_MESSAGE_QUERY = "query";
-	private static final String PLUGIN_MESSAGE_RESULT = "result";
-	private static final String PLUGIN_MESSAGE_GET_TARGET = "getTarget";
-	private static final String PLUGIN_MESSAGE_CURRENT_TARGET = "currentTarget";
-	private static final String PLUGIN_MESSAGE_ID = "id";
-	private static final String PLUGIN_MESSAGE_BANK_VISITED = "bankVisited";
-	private static final String PLUGIN_MESSAGE_TARGET_STATUS = "targetStatus";
-	private static final String PLUGIN_MESSAGE_MISSING_ITEMS = "missingItems";
-
 	private final Client client;
 	private final ClientThread clientThread;
 	private final EventBus eventBus;
@@ -67,17 +52,6 @@ public class PluginMessageHandler implements QueryResponder
 	private final Settings settings;
 	private final PathAnnotator annotator;
 
-	/**
-	 * The inbound action dispatch: message name to its handler. Lookup — not
-	 * iteration — dispatches, so an unmatched action falls through to silence
-	 * exactly as the former chain's absent {@code else} did.
-	 */
-	private final Map<String, Consumer<PluginMessage>> actions = Map.of(
-		PLUGIN_MESSAGE_PATH, this::onPathMessage,
-		PLUGIN_MESSAGE_QUERY, this::onQueryMessage,
-		PLUGIN_MESSAGE_GET_TARGET, this::onGetTargetMessage,
-		PLUGIN_MESSAGE_CLEAR, this::onClearMessage);
-
 	public void onPluginMessage(PluginMessage event)
 	{
 		if (!Settings.CONFIG_GROUP.equals(event.getNamespace()))
@@ -85,30 +59,37 @@ public class PluginMessageHandler implements QueryResponder
 			return;
 		}
 
-		Consumer<PluginMessage> handler = actions.get(event.getName());
-		if (handler == null)
+		Map<String, Object> data = event.getData();
+		switch (event.getName())
 		{
-			return;
+			case "path":
+				if (data != null)
+				{
+					onPathMessage(data);
+				}
+				break;
+			case "query":
+				if (data != null)
+				{
+					onQueryMessage(data);
+				}
+				break;
+			case "getTarget":
+				postCurrentTarget(data == null ? null : data.get("id"));
+				break;
+			case "clear":
+				scheduler.withSchedulerLock(settings::clearOverrides);
+				scheduler.setTarget(WorldPointUtil.UNDEFINED);
+				break;
 		}
-		handler.accept(event);
 	}
 
-	private void onPathMessage(PluginMessage event)
+	private void onPathMessage(Map<String, Object> data)
 	{
-		Map<String, Object> data = event.getData();
-		if (data == null)
+		if (data.get("config") instanceof Map<?, ?>)
 		{
-			return;
-		}
-		Object objStart = data.getOrDefault(PLUGIN_MESSAGE_START, null);
-		Object objTarget = data.getOrDefault(PLUGIN_MESSAGE_TARGET, null);
-		Object objConfigOverride = data.getOrDefault(PLUGIN_MESSAGE_CONFIG_OVERRIDE, null);
-
-		@SuppressWarnings("unchecked")
-		Map<String, Object> payloadOverrides = (objConfigOverride instanceof Map<?, ?>) ? ((Map<String, Object>) objConfigOverride) : null;
-		if (payloadOverrides != null && !payloadOverrides.isEmpty())
-		{
-			Map<String, Object> overrides = new HashMap<>(payloadOverrides);
+			@SuppressWarnings("unchecked")
+			Map<String, Object> overrides = new HashMap<>((Map<String, Object>) data.get("config"));
 			// respawnPoint replaced the respawnPrifddinas toggle
 			if (Boolean.TRUE.equals(overrides.get("respawnPrifddinas")))
 			{
@@ -117,49 +98,30 @@ public class PluginMessageHandler implements QueryResponder
 			scheduler.withSchedulerLock(() -> settings.applyOverrides(overrides));
 		}
 
-		if (objStart == null && objTarget == null)
+		if (data.get("start") == null && data.get("target") == null)
 		{
 			return;
 		}
 
-		int start = parseStart(objStart);
-		Targets targets = decodeTargets(objTarget);
-		if (start == WorldPointUtil.UNDEFINED || targets == null)
+		int start = parseStart(data.get("start"));
+		Targets targets = decodeTargets(data.get("target"));
+		if (start != WorldPointUtil.UNDEFINED && targets != null)
 		{
-			return;
+			coordinator.targetRequest(start, targets);
 		}
-
-		coordinator.targetRequest(start, targets);
 	}
 
-	private void onQueryMessage(PluginMessage event)
+	private void onQueryMessage(Map<String, Object> data)
 	{
-		Map<String, Object> data = event.getData();
-		if (data == null)
-		{
-			return;
-		}
-		Object id = data.get(PLUGIN_MESSAGE_ID);
-		int start = parseStart(data.get(PLUGIN_MESSAGE_START));
-		Targets targets = decodeTargets(data.get(PLUGIN_MESSAGE_TARGET));
+		Object id = data.get("id");
+		int start = parseStart(data.get("start"));
+		Targets targets = decodeTargets(data.get("target"));
 		if (start == WorldPointUtil.UNDEFINED || targets == null || targets.isEmpty())
 		{
 			postQueryFailure(id, "INVALID");
 			return;
 		}
 		scheduler.queryPath(id, start, targets);
-	}
-
-	private void onGetTargetMessage(PluginMessage event)
-	{
-		Map<String, Object> data = event.getData();
-		postCurrentTarget(data == null ? null : data.get(PLUGIN_MESSAGE_ID));
-	}
-
-	private void onClearMessage(PluginMessage event)
-	{
-		scheduler.withSchedulerLock(() -> settings.clearOverrides());
-		scheduler.setTarget(WorldPointUtil.UNDEFINED);
 	}
 
 	/**
@@ -175,11 +137,7 @@ public class PluginMessageHandler implements QueryResponder
 		{
 			return realTile(start);
 		}
-		if (client.getLocalPlayer() != null)
-		{
-			start = WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer());
-		}
-		return start;
+		return client.getLocalPlayer() == null ? start : WorldPointUtil.fromLocalInstance(client, client.getLocalPlayer());
 	}
 
 	/**
@@ -241,37 +199,24 @@ public class PluginMessageHandler implements QueryResponder
 
 		List<PathStep> steps = result.getPathSteps();
 		List<WorldPoint> path = new ArrayList<>(steps.size());
-		List<Map<String, Object>> transports = new ArrayList<>();
-		for (int i = 0; i < steps.size(); i++)
+		for (PathStep step : steps)
 		{
-			path.add(WorldPointUtil.unpackWorldPoint(steps.get(i).getPackedPosition()));
-			if (i > 0)
-			{
-				for (Transport transport : annotator.transportsForEdge(steps.get(i - 1), steps.get(i)))
-				{
-					Map<String, Object> edge = new HashMap<>();
-					edge.put("origin", WorldPointUtil.unpackWorldPoint(steps.get(i - 1).getPackedPosition()));
-					edge.put("destination", WorldPointUtil.unpackWorldPoint(steps.get(i).getPackedPosition()));
-					edge.put("objectInfo", transport.getObjectInfo());
-					edge.put("displayInfo", annotator.formatTransportDisplay(transport));
-					transports.add(edge);
-				}
-			}
+			path.add(WorldPointUtil.unpackWorldPoint(step.getPackedPosition()));
 		}
 
 		Map<String, Object> data = new HashMap<>();
-		data.put(PLUGIN_MESSAGE_ID, id);
+		data.put("id", id);
 		data.put("reached", result.isReached());
-		data.put(PLUGIN_MESSAGE_START, WorldPointUtil.unpackWorldPoint(result.getStart()));
-		data.put(PLUGIN_MESSAGE_TARGET, WorldPointUtil.unpackWorldPoint(result.getTarget()));
+		data.put("start", WorldPointUtil.unpackWorldPoint(result.getStart()));
+		data.put("target", WorldPointUtil.unpackWorldPoint(result.getTarget()));
 		data.put("path", path);
-		data.put(PLUGIN_MESSAGE_TRANSPORTS, transports);
+		data.put("transports", transports(steps));
 		data.put("closest", WorldPointUtil.unpackWorldPoint(result.getClosestReachedPoint()));
 		data.put("cost", result.getPathCost());
 		PathTerminationReason reason = result.getTerminationReason();
 		data.put("reason", reason == null ? null : reason.name());
 		putArrival(data, steps, result.getArrival());
-		clientThread.invokeLater(() -> eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, PLUGIN_MESSAGE_RESULT, data)));
+		post("result", data);
 	}
 
 	/**
@@ -282,9 +227,9 @@ public class PluginMessageHandler implements QueryResponder
 	private static void putArrival(Map<String, Object> data, List<PathStep> steps, Arrival arrival)
 	{
 		boolean requiresItems = arrival != null && arrival.getTarget().hasRequiredItems();
-		data.put(PLUGIN_MESSAGE_BANK_VISITED, !steps.isEmpty() && steps.get(steps.size() - 1).getBankVisitState() == BankVisitState.BANKED);
-		data.put(PLUGIN_MESSAGE_TARGET_STATUS, requiresItems ? arrival.getStatus().name() : null);
-		data.put(PLUGIN_MESSAGE_MISSING_ITEMS,
+		data.put("bankVisited", !steps.isEmpty() && steps.get(steps.size() - 1).getBankVisitState() == BankVisitState.BANKED);
+		data.put("targetStatus", requiresItems ? arrival.getStatus().name() : null);
+		data.put("missingItems",
 			requiresItems ? PluginMessageTargets.itemIds(arrival.getMissingItems()) : List.of());
 	}
 
@@ -296,13 +241,13 @@ public class PluginMessageHandler implements QueryResponder
 	public void postQueryFailure(Object id, String reason)
 	{
 		Map<String, Object> data = new HashMap<>();
-		data.put(PLUGIN_MESSAGE_ID, id);
+		data.put("id", id);
 		data.put("reached", false);
 		data.put("path", List.of());
-		data.put(PLUGIN_MESSAGE_TRANSPORTS, List.of());
+		data.put("transports", List.of());
 		data.put("reason", reason);
 		putArrival(data, List.of(), null);
-		clientThread.invokeLater(() -> eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, PLUGIN_MESSAGE_RESULT, data)));
+		post("result", data);
 	}
 
 	/**
@@ -317,70 +262,69 @@ public class PluginMessageHandler implements QueryResponder
 	 */
 	private void postCurrentTarget(Object id)
 	{
-		Map<String, Object> data = scheduler.withSchedulerLock(() ->
+		Map<String, Object> data = new HashMap<>();
+		scheduler.withSchedulerLock(() ->
 		{
 			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			int start = (pathfinder == null) ? WorldPointUtil.UNDEFINED : pathfinder.getStart();
-			Targets targets = (pathfinder == null) ? Targets.NONE : pathfinder.getTargets();
-			Map<String, Object> overrides =
-				settings.getOverrides().isEmpty() ? null : new HashMap<>(settings.getOverrides());
-
-			Map<String, Object> message = new HashMap<>();
-			message.put(PLUGIN_MESSAGE_ID, id);
-			message.put("set", !targets.isEmpty());
+			Targets targets = pathfinder == null ? Targets.NONE : pathfinder.getTargets();
+			data.put("id", id);
+			data.put("set", !targets.isEmpty());
 			if (!targets.isEmpty())
 			{
-				message.put(PLUGIN_MESSAGE_START,
-					start == WorldPointUtil.UNDEFINED ? null : WorldPointUtil.unpackWorldPoint(start));
-				List<Object> encodedTargets = new ArrayList<>(targets.size());
+				int start = pathfinder.getStart();
+				data.put("start", start == WorldPointUtil.UNDEFINED ? null : WorldPointUtil.unpackWorldPoint(start));
+				List<Object> encodedTargets = new ArrayList<>();
 				for (Target target : targets)
 				{
 					encodedTargets.add(PluginMessageTargets.encode(target));
 				}
-				message.put(PLUGIN_MESSAGE_TARGET, encodedTargets);
+				data.put("target", encodedTargets);
 			}
-			if (overrides != null)
+			if (!settings.getOverrides().isEmpty())
 			{
-				message.put(PLUGIN_MESSAGE_CONFIG_OVERRIDE, overrides);
+				data.put("config", new HashMap<>(settings.getOverrides()));
 			}
-			return message;
 		});
-		clientThread.invokeLater(() -> eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, PLUGIN_MESSAGE_CURRENT_TARGET, data)));
+		post("currentTarget", data);
 	}
 
 	@Override
 	public void postPluginMessages()
 	{
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder == null)
+		if (pathfinder != null && settings.bool(ConfigKey.POST_TRANSPORTS))
 		{
-			return;
-		}
-		if (settings.bool(ConfigKey.POST_TRANSPORTS))
-		{
+			List<Map<String, Object>> transports = transports(pathfinder.getPath());
 			Map<String, Object> data = new HashMap<>();
-			List<WorldPoint> transportOrigins = new ArrayList<>();
-			List<WorldPoint> transportDestinations = new ArrayList<>();
-			List<String> transportObjectInfos = new ArrayList<>();
-			List<String> transportDisplayInfos = new ArrayList<>();
-			List<PathStep> currentPath = pathfinder.getPath();
-			for (int i = 1; i < currentPath.size(); i++)
+			for (String key : List.of("origin", "destination", "objectInfo", "displayInfo"))
 			{
-				PathStep currentStep = currentPath.get(i - 1);
-				PathStep nextStep = currentPath.get(i);
-				for (Transport transport : annotator.transportsForEdge(currentStep, nextStep))
-				{
-					transportOrigins.add(WorldPointUtil.unpackWorldPoint(currentStep.getPackedPosition()));
-					transportDestinations.add(WorldPointUtil.unpackWorldPoint(nextStep.getPackedPosition()));
-					transportObjectInfos.add(transport.getObjectInfo());
-					transportDisplayInfos.add(annotator.formatTransportDisplay(transport));
-				}
+				data.put(key, transports.stream().map(transport -> transport.get(key)).collect(Collectors.toList()));
 			}
-			data.put("origin", transportOrigins);
-			data.put("destination", transportDestinations);
-			data.put("objectInfo", transportObjectInfos);
-			data.put("displayInfo", transportDisplayInfos);
-			eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, PLUGIN_MESSAGE_TRANSPORTS, data));
+			eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, "transports", data));
 		}
+	}
+
+	/** Every transport the path takes, or could take on an edge, in path order. */
+	private List<Map<String, Object>> transports(List<PathStep> steps)
+	{
+		List<Map<String, Object>> transports = new ArrayList<>();
+		for (int i = 1; i < steps.size(); i++)
+		{
+			for (Transport transport : annotator.transportsForEdge(steps.get(i - 1), steps.get(i)))
+			{
+				Map<String, Object> edge = new HashMap<>();
+				edge.put("origin", WorldPointUtil.unpackWorldPoint(steps.get(i - 1).getPackedPosition()));
+				edge.put("destination", WorldPointUtil.unpackWorldPoint(steps.get(i).getPackedPosition()));
+				edge.put("objectInfo", transport.getObjectInfo());
+				edge.put("displayInfo", annotator.formatTransportDisplay(transport));
+				transports.add(edge);
+			}
+		}
+		return transports;
+	}
+
+	private void post(String name, Map<String, Object> data)
+	{
+		clientThread.invokeLater(() -> eventBus.post(new PluginMessage(Settings.CONFIG_GROUP, name, data)));
 	}
 }
