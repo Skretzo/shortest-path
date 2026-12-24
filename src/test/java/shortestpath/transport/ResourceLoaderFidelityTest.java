@@ -272,7 +272,7 @@ public class ResourceLoaderFidelityTest
 
 			Map<Integer, Set<Transport>> transports = new HashMap<>();
 			ResourceLoader.addTransportsFromContents(transports, contents, type,
-				type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
+				type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
 
 			int originIdx = columnIndex(raw.headers, "Origin");
 			int destinationIdx = columnIndex(raw.headers, "Destination");

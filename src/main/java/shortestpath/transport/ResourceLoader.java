@@ -178,7 +178,7 @@ public final class ResourceLoader
 			for (String path : type.getResourcePaths())
 			{
 				addTransportsFromContents(transports, contents(path), type,
-					type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
+					type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
 			}
 		}
 

@@ -4,6 +4,7 @@ import com.google.common.base.Strings;
 import java.util.*;
 
 import lombok.*;
+import lombok.experimental.Accessors;
 import net.runelite.api.Skill;
 import shortestpath.Util;
 import shortestpath.requirement.model.SkillLevels;
@@ -12,18 +13,7 @@ import shortestpath.requirement.model.SkillLevels;
 public enum TransportType
 {
 	TRANSPORT,
-	AGILITY_SHORTCUT
-		{
-			@Override
-			public TransportType refine(SkillLevels skillLevels)
-			{
-				if (skillLevels.get(Skill.RANGED) > 1 || skillLevels.get(Skill.STRENGTH) > 1)
-				{
-					return GRAPPLE_SHORTCUT;
-				}
-				return this;
-			}
-		},
+	AGILITY_SHORTCUT,
 	GRAPPLE_SHORTCUT,
 	BOAT,
 	CANOE,
@@ -92,8 +82,13 @@ public enum TransportType
 	 */
 	@Getter(AccessLevel.NONE)
 	private final String sharedTypeName;
-	/** The {@code differential-cost-key} column; read through {@link #differentialCostKey()}. */
-	@Getter(AccessLevel.NONE)
+	/**
+	 * The config key carrying the additional cost applied on top of the base
+	 * cost when this transport type shares destinations with another type
+	 * (e.g. how many extra tiles the whistle must save over a landing site
+	 * to justify using a charge). {@code null} when the type has none.
+	 */
+	@Accessors(fluent = true)
 	private final String differentialCostKey;
 
 	/**
@@ -197,11 +192,6 @@ public enum TransportType
 		private static final Map<String, String[]> BY_NAME = loadRows("/transport-types.tsv");
 	}
 
-	public boolean hasResourcePath()
-	{
-		return resourcePath != null;
-	}
-
 	/**
 	 * The TSV resources this type loads from: the {@code resource-path}
 	 * column split on commas, so a hand-written file can be joined by a
@@ -210,11 +200,6 @@ public enum TransportType
 	public List<String> getResourcePaths()
 	{
 		return resourcePath == null ? List.of() : List.of(resourcePath.split(","));
-	}
-
-	public boolean hasRadiusThreshold()
-	{
-		return radiusThreshold != null;
 	}
 
 	/**
@@ -226,16 +211,6 @@ public enum TransportType
 		return this == TELEPORTATION_ITEM || this == TELEPORTATION_TABLET;
 	}
 
-	public boolean hasEnabledKey()
-	{
-		return enabledKey != null;
-	}
-
-	public boolean hasCostKey()
-	{
-		return costKey != null;
-	}
-
 	/**
 	 * Stores which transport type this transport shares destinations with, if any.
 	 * Used for delayed visit pathfinding so both types can compete in the priority queue.
@@ -245,22 +220,10 @@ public enum TransportType
 		return sharedTypeName == null ? null : valueOf(sharedTypeName);
 	}
 
-	/**
-	 * The config key carrying the additional cost applied on top of the base
-	 * cost when this transport type shares destinations with another type
-	 * (e.g. how many extra tiles the whistle must save over a landing site
-	 * to justify using a charge). {@code null} when the type has none.
-	 */
-	public String differentialCostKey()
-	{
-		return differentialCostKey;
-	}
-
-	/**
-	 * Refines the TransportType based on the required skill levels.
-	 */
+	/** This type, or a grapple shortcut when an agility shortcut requires Ranged or Strength. */
 	public TransportType refine(SkillLevels skillLevels)
 	{
-		return this;
+		return this == AGILITY_SHORTCUT && (skillLevels.get(Skill.RANGED) > 1 || skillLevels.get(Skill.STRENGTH) > 1)
+			? GRAPPLE_SHORTCUT : this;
 	}
 }

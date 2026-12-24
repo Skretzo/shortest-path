@@ -27,12 +27,16 @@ import shortestpath.settings.TeleportationItem;
  */
 public class BalloonRouteTest
 {
+	private static final Map<BalloonRoute, Integer> LOG_ITEM_IDS = Map.of(BalloonRoute.ENTRANA, 1511,
+		BalloonRoute.TAVERLEY, 1511, BalloonRoute.CRAFTING_GUILD, 1521, BalloonRoute.VARROCK, 1519,
+		BalloonRoute.CASTLE_WARS, 1515, BalloonRoute.GRAND_TREE, 1513);
+
 	private static Transport balloonTo(BalloonRoute route)
 	{
 		return new Transport.TransportBuilder()
 			.type(TransportType.HOT_AIR_BALLOON)
 			.destination(route.getPackedDestination())
-			.itemRequirements(TransportCells.items(route.getLogItemId() + "=1|UNLOCK_BALLOON_LOG_BASKET=1"))
+			.itemRequirements(TransportCells.items(LOG_ITEM_IDS.get(route) + "=1|UNLOCK_BALLOON_LOG_BASKET=1"))
 			.build();
 	}
 
@@ -47,10 +51,9 @@ public class BalloonRouteTest
 	private static void assertRoute(BalloonRoute route, String label, int x, int y,
 		int logItemId, String logLabel)
 	{
-		assertEquals(label, route.getLabel());
+		assertEquals(label + " (" + logLabel + ")", route.toString());
 		assertEquals(WorldPointUtil.packWorldPoint(x, y, 0), route.getPackedDestination());
-		assertEquals(logItemId, route.getLogItemId());
-		assertEquals(logLabel, route.getLogLabel());
+		assertEquals(logItemId, (int) LOG_ITEM_IDS.get(route));
 	}
 
 	@Test
@@ -79,8 +82,8 @@ public class BalloonRouteTest
 	@Test
 	public void displayLabelNamesRouteAndLog()
 	{
-		assertEquals("Grand Tree (magic logs)", BalloonRoute.GRAND_TREE.displayLabel());
-		assertEquals("Castle Wars (yew logs)", BalloonRoute.CASTLE_WARS.displayLabel());
+		assertEquals("Grand Tree (magic logs)", BalloonRoute.GRAND_TREE.toString());
+		assertEquals("Castle Wars (yew logs)", BalloonRoute.CASTLE_WARS.toString());
 	}
 
 	@Test

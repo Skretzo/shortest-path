@@ -446,13 +446,13 @@ public class PathfinderConfig implements RequirementHooks
 			}
 			else
 			{
-				enabled = !type.hasEnabledKey() || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
+				enabled = type.getEnabledKey() == null || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
 			}
 			if (enabled)
 			{
 				enabledTypes.add(type);
 			}
-			typeCosts[type.ordinal()] = type.hasCostKey() ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
+			typeCosts[type.ordinal()] = type.getCostKey() != null ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
 		}
 	}
 

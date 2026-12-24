@@ -14,59 +14,28 @@ import lombok.Getter;
  */
 public enum BalloonRoute
 {
-	ENTRANA("Entrana", 2808, 3354, 0, 1511, "logs"),
-	TAVERLEY("Taverley", 2941, 3420, 0, 1511, "logs"),
-	CRAFTING_GUILD("Crafting Guild", 2923, 3302, 0, 1521, "oak logs"),
-	VARROCK("Varrock", 3299, 3482, 0, 1519, "willow logs"),
-	CASTLE_WARS("Castle Wars", 2459, 3110, 0, 1515, "yew logs"),
-	GRAND_TREE("Grand Tree", 2478, 3456, 0, 1513, "magic logs"),
+	ENTRANA("Entrana", 2808, 3354, "logs"),
+	TAVERLEY("Taverley", 2941, 3420, "logs"),
+	CRAFTING_GUILD("Crafting Guild", 2923, 3302, "oak logs"),
+	VARROCK("Varrock", 3299, 3482, "willow logs"),
+	CASTLE_WARS("Castle Wars", 2459, 3110, "yew logs"),
+	GRAND_TREE("Grand Tree", 2478, 3456, "magic logs"),
 	;
 
-	@Getter private final String label;
+	private final String label;
+	/** The destination tile this route lands on, packed as the TSV row's Destination column is. */
 	@Getter private final int packedDestination;
-	@Getter private final int logItemId;
-	@Getter private final String logLabel;
 
-	BalloonRoute(String label, int x, int y, int plane, int logItemId, String logLabel)
+	BalloonRoute(String destination, int x, int y, String log)
 	{
-		this.label = label;
-		this.packedDestination = WorldPointUtil.packWorldPoint(x, y, plane);
-		this.logItemId = logItemId;
-		this.logLabel = logLabel;
+		this.label = destination + " (" + log + ")";
+		this.packedDestination = WorldPointUtil.packWorldPoint(x, y, 0);
 	}
 
-	/**
-	 * The destination tile this route lands on, packed the same way the TSV
-	 * row's Destination column is.
-	 */
-
-
-	/**
-	 * The destination name as the TSV row's Display info cell writes it.
-	 */
-
-
-	/**
-	 * The item id of the log this route's basket consumes.
-	 */
-
-
-	/**
-	 * The lowercase display name of that log ("oak logs").
-	 */
-
-
-	/**
-	 * The per-route checkbox text, e.g. {@code "Grand Tree (magic logs)"}.
-	 */
-	public String displayLabel()
-	{
-		return label + " (" + logLabel + ")";
-	}
-
+	/** The per-route checkbox text, e.g. {@code "Grand Tree (magic logs)"}. */
 	@Override
 	public String toString()
 	{
-		return displayLabel();
+		return label;
 	}
 }

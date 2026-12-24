@@ -806,7 +806,7 @@ public class TransportDataLintTest
 		int built = 0;
 		for (TransportType type : TransportType.values())
 		{
-			if (!type.hasResourcePath())
+			if (type.getResourcePath() == null)
 			{
 				continue;
 			}

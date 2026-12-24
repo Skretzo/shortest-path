@@ -1,6 +1,7 @@
 package shortestpath.requirement;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 import shortestpath.Util;
 
@@ -20,7 +21,6 @@ public final class SpiritTreePatches
 
 	// patch name -> {regionID, varbitID, x1, y1, x2, y2}
 	private static final Map<String, int[]> PATCHES;
-	private static final Map<Integer, String> PATCH_BY_REGION;
 
 	static
 	{
@@ -28,21 +28,13 @@ public final class SpiritTreePatches
 		try
 		{
 			Util.each("/spirit-tree-patches.tsv", (line, c) ->
-				patches.put(c[0], new int[]{Integer.parseInt(c[1]), Integer.parseInt(c[2]),
-					Integer.parseInt(c[3]), Integer.parseInt(c[4]), Integer.parseInt(c[5]), Integer.parseInt(c[6])}));
+				patches.put(c[0], Arrays.stream(c).skip(1).mapToInt(Integer::parseInt).toArray()));
 		}
 		catch (Exception e)
 		{
 			throw new IllegalStateException("failed to load spirit-tree-patches.tsv", e);
 		}
 		PATCHES = Collections.unmodifiableMap(patches);
-
-		Map<Integer, String> byRegion = new LinkedHashMap<>();
-		for (Map.Entry<String, int[]> entry : patches.entrySet())
-		{
-			byRegion.put(entry.getValue()[0], entry.getKey());
-		}
-		PATCH_BY_REGION = Collections.unmodifiableMap(byRegion);
 	}
 
 	public static Set<String> patchNames()
@@ -57,19 +49,17 @@ public final class SpiritTreePatches
 
 	public static String patchNameForRegion(int regionId)
 	{
-		return PATCH_BY_REGION.get(regionId);
+		return find(patch -> patch[0] == regionId);
 	}
 
 	public static int regionForPatch(String patchName)
 	{
-		int[] entry = PATCHES.get(patchName);
-		return entry == null ? -1 : entry[0];
+		return PATCHES.get(patchName)[0];
 	}
 
 	public static int varbitForPatch(String patchName)
 	{
-		int[] entry = PATCHES.get(patchName);
-		return entry == null ? -1 : entry[1];
+		return PATCHES.get(patchName)[1];
 	}
 
 	/**
@@ -79,14 +69,11 @@ public final class SpiritTreePatches
 	 */
 	public static String patchNameForTile(int x, int y)
 	{
-		for (Map.Entry<String, int[]> entry : PATCHES.entrySet())
-		{
-			int[] patch = entry.getValue();
-			if (x >= patch[2] && x <= patch[4] && y >= patch[3] && y <= patch[5])
-			{
-				return entry.getKey();
-			}
-		}
-		return null;
+		return find(patch -> x >= patch[2] && x <= patch[4] && y >= patch[3] && y <= patch[5]);
+	}
+
+	private static String find(Predicate<int[]> test)
+	{
+		return PATCHES.keySet().stream().filter(name -> test.test(PATCHES.get(name))).findFirst().orElse(null);
 	}
 }

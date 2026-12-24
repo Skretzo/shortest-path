@@ -81,16 +81,13 @@ public final class TeleportationItemPolicy
 			case ALL_NON_CONSUMABLE:
 			case UNLOCKED_NON_CONSUMABLE:
 				return consumable ? Verdict.REJECT : Verdict.BYPASS;
-			case INVENTORY:
-			case INVENTORY_AND_BANK:
-				return Verdict.EVALUATE_ITEMS;
 			case INVENTORY_ALL_AND_BANK_NON_CONSUMABLE:
 				return consumable ? Verdict.EVALUATE_CARRIED_ITEMS : Verdict.EVALUATE_ITEMS;
 			case INVENTORY_NON_CONSUMABLE:
 			case INVENTORY_AND_BANK_NON_CONSUMABLE:
 				return consumable ? Verdict.REJECT : Verdict.EVALUATE_ITEMS;
 			default:
-				// A mode added to the enum lands here until a row is added
+				// INVENTORY and INVENTORY_AND_BANK. A mode added to the enum lands here too until a row is added
 				// above — pool evaluation is the fail-closed default, and the
 				// mode-matrix completeness guard catches the missing cell.
 				return Verdict.EVALUATE_ITEMS;

@@ -1561,8 +1561,8 @@ public class ShortestPathPanelLayoutTest
 			BalloonRoute.values().length, boxes.size());
 		for (BalloonRoute route : BalloonRoute.values())
 		{
-			assertNotNull(route.displayLabel() + " checkbox",
-				optionBox(card, route.displayLabel()));
+			assertNotNull(route.toString() + " checkbox",
+				optionBox(card, route.toString()));
 		}
 	}
 
