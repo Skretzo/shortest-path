@@ -119,12 +119,9 @@ public class RefreshCoordinator
 	 */
 	public void treeSetChanged(TreeChange change)
 	{
-		if (change != null
-			&& change.getEffects().contains(Effect.ROUTE_INVALIDATING)
-			&& scheduler.getActiveSearch() != null)
+		if (change != null && change.getEffects().contains(Effect.ROUTE_INVALIDATING))
 		{
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			scheduler.restart(treeRestartReason(change.getKey()), pathfinder.getStart(), pathfinder.getTargets());
+			replan(treeRestartReason(change.getKey()), WorldPointUtil.UNDEFINED);
 		}
 	}
 
@@ -153,10 +150,7 @@ public class RefreshCoordinator
 				log.debug("Sailing change keeps the route: {}", change.getKey());
 				return;
 			}
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
-				? pathfinder.getStart() : playerLocation;
-			scheduler.restart(sailingRestartReason(change.getKey()), start, pathfinder.getTargets());
+			replan(sailingRestartReason(change.getKey()), playerLocation);
 		}
 	}
 
@@ -193,13 +187,9 @@ public class RefreshCoordinator
 	 */
 	public void configChanged(ConfigChange change)
 	{
-		Set<Effect> effects = change.getEffects();
-
-		// A routing input changed; rerun pathfinding
-		if (effects.contains(Effect.ROUTE_INVALIDATING) && scheduler.getActiveSearch() != null)
+		if (change.getEffects().contains(Effect.ROUTE_INVALIDATING))
 		{
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			scheduler.restart("config: " + change.getKey(), pathfinder.getStart(), pathfinder.getTargets());
+			replan("config: " + change.getKey(), WorldPointUtil.UNDEFINED);
 		}
 	}
 
@@ -212,14 +202,23 @@ public class RefreshCoordinator
 	 */
 	public void playerStateChanged(int playerLocation)
 	{
-		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder == null)
+		replan("player state change", playerLocation);
+	}
+
+	/**
+	 * Restarts the running search, if any, with its own targets, from {@code from}, or from its own
+	 * start when that is undefined or the player set the start. Returns whether there was a search.
+	 */
+	private boolean replan(String reason, int from)
+	{
+		ActiveSearch search = scheduler.getActiveSearch();
+		if (search == null)
 		{
-			return;
+			return false;
 		}
-		int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
-			? pathfinder.getStart() : playerLocation;
-		scheduler.restart("player state change", start, pathfinder.getTargets());
+		scheduler.restart(reason, scheduler.isStartPointSet() || from == WorldPointUtil.UNDEFINED ? search.getStart() : from,
+			search.getTargets());
+		return true;
 	}
 
 	/**
@@ -230,13 +229,7 @@ public class RefreshCoordinator
 	public boolean profileChanged()
 	{
 		scheduler.prepareBackend();
-		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder == null)
-		{
-			return false;
-		}
-		scheduler.restart("configuration profile change", pathfinder.getStart(), pathfinder.getTargets());
-		return true;
+		return replan("configuration profile change", WorldPointUtil.UNDEFINED);
 	}
 
 	/**
@@ -261,27 +254,18 @@ public class RefreshCoordinator
 	public void gameStateChanged(GameState state, int tick)
 	{
 		// Panels can close without a closed event when the client logs out or hops, so start over
-		if (GameState.LOGIN_SCREEN.equals(state) || GameState.HOPPING.equals(state)
-			|| GameState.CONNECTION_LOST.equals(state))
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST)
 		{
 			openItemPanels.clear();
 			itemReplanPending = false;
 		}
-
-		GameState previousGameState = lastGameState;
-		GameState previousPreviousGameState = lastLastGameState;
+		if (lastLastGameState == GameState.LOGGING_IN && lastGameState == GameState.LOADING && state == GameState.LOGGED_IN)
+		{
+			scheduler.prepareBackend();
+			scheduler.deferRefresh(tick + 1);
+		}
 		lastLastGameState = lastGameState;
 		lastGameState = state;
-
-		if (!GameState.LOGGING_IN.equals(previousPreviousGameState)
-			|| !GameState.LOADING.equals(previousGameState)
-			|| !GameState.LOGGED_IN.equals(lastGameState))
-		{
-			return;
-		}
-
-		scheduler.prepareBackend();
-		scheduler.deferRefresh(tick + 1);
 	}
 
 	/**
@@ -320,20 +304,17 @@ public class RefreshCoordinator
 		// there. The reached-distance check below still runs for goal-tile arrivals and disembarking.
 		// Aboard, the boat moves the player along the route whatever animation they are in
 		boolean sailing = boatLocation != WorldPointUtil.UNDEFINED;
-		if (settings.num(ConfigKey.FINISH_DISTANCE) >= 0
-			&& sailing && pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED)
+		int finishDistance = settings.num(ConfigKey.FINISH_DISTANCE);
+		boolean arrived = finishDistance >= 0 && sailing
+			&& pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED;
+		for (int target : pathfinder.getTargets().points())
+		{
+			arrived |= WorldPointUtil.distanceBetween(currentLocation, target) < finishDistance;
+		}
+		if (arrived)
 		{
 			scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			return;
-		}
-
-		for (int target : pathfinder.getTargets().points())
-		{
-			if (WorldPointUtil.distanceBetween(currentLocation, target) < settings.num(ConfigKey.FINISH_DISTANCE))
-			{
-				scheduler.setTarget(WorldPointUtil.UNDEFINED);
-				return;
-			}
 		}
 
 		// Routes model the whole house as its landing tile, so inside the house the player counts as
@@ -345,8 +326,7 @@ public class RefreshCoordinator
 		{
 			// From where the player stands, like an off-route restart: they walked to the panel
 			// after the route was planned
-			int start = scheduler.isStartPointSet() ? pathfinder.getStart() : location;
-			scheduler.restart("items changed", start, pathfinder.getTargets());
+			replan("items changed", location);
 			return;
 		}
 
@@ -358,7 +338,7 @@ public class RefreshCoordinator
 				scheduler.setTarget(WorldPointUtil.UNDEFINED);
 				return;
 			}
-			scheduler.restart("off route", location, pathfinder.getTargets());
+			replan("off route", location);
 		}
 	}
 
@@ -381,11 +361,7 @@ public class RefreshCoordinator
 	 */
 	private static String treeRestartReason(String key)
 	{
-		if (key.startsWith("varbit:"))
-		{
-			return "spirit tree varbit";
-		}
-		return TREE_RESTART_REASONS.getOrDefault(key, key);
+		return key.startsWith("varbit:") ? "spirit tree varbit" : TREE_RESTART_REASONS.getOrDefault(key, key);
 	}
 
 	/**
@@ -395,10 +371,6 @@ public class RefreshCoordinator
 	 */
 	private static String sailingRestartReason(String key)
 	{
-		if (key.startsWith("varbit:"))
-		{
-			return "sailing varbit";
-		}
-		return key;
+		return key.startsWith("varbit:") ? "sailing varbit" : key;
 	}
 }
