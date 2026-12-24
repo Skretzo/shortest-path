@@ -113,7 +113,8 @@ public final class RoutingStaticLoader
 		for (int run = 0; run < layer.starts.length; run++)
 			if (reachable[natural[layer.ids[run]]]) total += layer.lengths[run];
 		if (total > MAX_SEARCH_TILES || routingComponentCount > Character.MAX_VALUE)
-			throw new IOException("routing component layer is stale: " + total + " search tiles");
+			throw new IOException("routing component layer is stale: " + total + " search tiles in "
+				+ routingComponentCount + " components");
 		int count = (int) total;
 		int[] tiles = new int[count];
 		byte[] masks = new byte[count];

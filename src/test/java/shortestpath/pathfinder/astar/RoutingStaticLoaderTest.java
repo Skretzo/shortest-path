@@ -275,6 +275,35 @@ public class RoutingStaticLoaderTest
 	}
 
 	@Test
+	public void layerWithMoreComponentsThanACharCanNumberIsRejected() throws Exception
+	{
+		// One component a tile, each numbered because a transport is there. The transports go nowhere, so the seed is
+		// the only search tile and it is the components that are too many.
+		int count = Character.MAX_VALUE;
+		int[] starts = new int[count];
+		char[] lengths = new char[count];
+		int[] ids = new int[count];
+		Transport[] transports = new Transport[count];
+		for (int i = 0; i < count; i++)
+		{
+			starts[i] = tile(2 * (i % 1000), i / 1000);
+			lengths[i] = 1;
+			ids[i] = i + 1;
+			transports[i] = transport(starts[i], starts[i], TransportType.TRANSPORT);
+		}
+		ComponentLayer layer = new ComponentLayer(chainWorld().fingerprint(), starts, lengths, ids, new int[0]);
+		try
+		{
+			RoutingStaticLoader.build(chainWorld(), transports(transports), Set.of(), Set.of(), layer, starts[0]);
+			fail("the component numbers do not fit the search tiles' array");
+		}
+		catch (IOException expected)
+		{
+			assertTrue(expected.getMessage(), expected.getMessage().endsWith("1 search tiles in " + (count + 1) + " components"));
+		}
+	}
+
+	@Test
 	public void crossingThatIsNotAWalkingEdgeIsRejected() throws Exception
 	{
 		ComponentLayer covered = layerOf(chainWorld(), new int[0]);
