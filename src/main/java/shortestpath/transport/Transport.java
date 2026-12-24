@@ -202,31 +202,24 @@ public class Transport
 
 	/**
 	 * Load-time flyweight: replaces this transport's requirement objects with shared canonical
-	 * instances from the supplied pools, so transports with identical item or var requirements share
-	 * one {@code TransportItems}/{@code VarRequirement} instance (and the int[] arrays inside them)
+	 * instances from the supplied pool, so transports with identical item or var requirements share
+	 * one {@code TransportItems}/requirement set instance (and the int[] arrays inside them)
 	 * rather than each holding a distinct copy (issue #491). Identical requirements are extremely
-	 * common across the permuted transport rows. The pools are local to loading and discarded after.
+	 * common across the permuted transport rows. The pool is local to loading and discarded after.
 	 */
-	void internRequirements(LoadInterner interner)
+	void internRequirements(Map<Object, Object> pool)
 	{
-		itemRequirements = interner.intern(itemRequirements);
-		displayInfo = interner.internString(displayInfo);
-		objectInfo = interner.internString(objectInfo);
-		if (!varRequirements.isEmpty())
-		{
-			Set<VarRequirement> interned = new HashSet<>(varRequirements.size() * 2);
-			for (VarRequirement requirement : varRequirements)
-			{
-				interned.add(interner.intern(requirement));
-			}
-			// Transports with identical var requirements (very common across permutations) share one
-			// read-only Set instead of each keeping a copy.
-			varRequirements = interner.internVarSet(interned);
-		}
-		if (!quests.isEmpty())
-		{
-			quests = interner.internQuestSet(quests);
-		}
+		itemRequirements = intern(pool, itemRequirements);
+		displayInfo = intern(pool, displayInfo);
+		objectInfo = intern(pool, objectInfo);
+		varRequirements = intern(pool, varRequirements);
+		quests = intern(pool, quests);
+	}
+
+	@SuppressWarnings("unchecked")
+	private static <T> T intern(Map<Object, Object> pool, T value)
+	{
+		return value == null ? null : (T) pool.computeIfAbsent(value, v -> v);
 	}
 
 	@Override

@@ -556,17 +556,7 @@ public final class ResourceLoader
 	 */
 	private static void internRequirements(Map<Integer, Set<Transport>> transports)
 	{
-		LoadInterner interner = new LoadInterner();
-		Set<Transport> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-		for (Set<Transport> set : transports.values())
-		{
-			for (Transport transport : set)
-			{
-				if (visited.add(transport))
-				{
-					transport.internRequirements(interner);
-				}
-			}
-		}
+		Map<Object, Object> pool = new HashMap<>();
+		transports.values().forEach(set -> set.forEach(transport -> transport.internRequirements(pool)));
 	}
 }
