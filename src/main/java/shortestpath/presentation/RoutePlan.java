@@ -74,16 +74,16 @@ public final class RoutePlan
 		return bestIndex;
 	}
 
-	/** The next transport at or after {@code progress}, or {@code null}. */
-	public Hint nextHint(int progress)
+	/** The transports of the next hint at or after {@code progress}; empty when there is none. */
+	public Set<Transport> nextTransports(int progress)
 	{
 		for (Hint hint : hints)
 		{
 			if (progress >= 0 && hint.index >= progress)
 			{
-				return hint;
+				return hint.transports;
 			}
 		}
-		return null;
+		return Set.of();
 	}
 }

@@ -260,8 +260,6 @@ public class PluginDependencyRuleTest
 			"LeagueRegionChecker delegates the regions TSV load to ResourceLoader");
 		LEAF_EDGES.put("overlay -> pathfinder",
 			"overlays read PathStep/PathfinderConfig path state");
-		LEAF_EDGES.put("overlay -> requirement",
-			"highlight overlays read requirement evaluation results");
 		LEAF_EDGES.put("overlay -> settings",
 			"overlays read config-facing settings types");
 		LEAF_EDGES.put("overlay -> transport",

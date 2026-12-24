@@ -93,11 +93,12 @@ public class RoutePlannerTest
 		RoutePlan plan = planner.planFor(search);
 
 		assertEquals(1, plan.hints.size());
-		assertEquals(2, plan.nextHint(0).index);
-		assertEquals(2, plan.nextHint(2).index);
-		assertNull(plan.nextHint(3));
-		assertNull(plan.nextHint(-1));
-		assertEquals(List.of("Amulet of glory"), plan.nextHint(0).labels);
+		assertEquals(2, plan.hints.get(0).index);
+		assertEquals(plan.hints.get(0).transports, plan.nextTransports(0));
+		assertEquals(plan.hints.get(0).transports, plan.nextTransports(2));
+		assertEquals(Set.of(), plan.nextTransports(3));
+		assertEquals(Set.of(), plan.nextTransports(-1));
+		assertEquals(List.of("Amulet of glory"), plan.hints.get(0).labels);
 	}
 
 	@Test

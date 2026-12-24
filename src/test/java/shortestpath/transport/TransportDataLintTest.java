@@ -17,7 +17,6 @@ import org.junit.Assert;
 import org.junit.Test;
 import shortestpath.Util;
 import shortestpath.WorldPointUtil;
-import shortestpath.overlay.ScrollBookHighlightOverlay;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.SplitFlagMap;
 import shortestpath.requirement.TeleportRestriction;
@@ -602,7 +601,7 @@ public class TransportDataLintTest
 
 	/**
 	 * Asserts every {@code Master scroll book: } row in {@code teleportation_items.tsv} has a key in
-	 * {@link ScrollBookHighlightOverlay}, and every overlay key has a row. The overlay only covers
+	 * {@code spell-widget-ids.tsv}, and every overlay key has a row. The overlay only covers
 	 * master scroll book entries; scrolls outside the book need no overlay entry.
 	 */
 	@Test
@@ -622,16 +621,23 @@ public class TransportDataLintTest
 		Assert.assertFalse("teleportation_items.tsv should contain master scroll book rows",
 			tsvDisplayInfo.isEmpty());
 
-		Set<String> overlayDisplayInfo = ScrollBookHighlightOverlay.SCROLL_WIDGET_IDS.keySet();
+		Set<String> overlayDisplayInfo = new HashSet<>();
+		Util.each("/spell-widget-ids.tsv", (line, c) ->
+		{
+			if (c[0].startsWith("Master scroll book: "))
+			{
+				overlayDisplayInfo.add(c[0]);
+			}
+		});
 
 		Set<String> missingFromOverlay = new HashSet<>(tsvDisplayInfo);
 		missingFromOverlay.removeAll(overlayDisplayInfo);
-		Assert.assertTrue("master scroll book Display info missing from ScrollBookHighlightOverlay: "
+		Assert.assertTrue("master scroll book Display info missing from HighlightOverlay: "
 			+ missingFromOverlay, missingFromOverlay.isEmpty());
 
 		Set<String> missingFromTsv = new HashSet<>(overlayDisplayInfo);
 		missingFromTsv.removeAll(tsvDisplayInfo);
-		Assert.assertTrue("ScrollBookHighlightOverlay Display info not found in teleportation_items.tsv: "
+		Assert.assertTrue("HighlightOverlay Display info not found in teleportation_items.tsv: "
 			+ missingFromTsv, missingFromTsv.isEmpty());
 
 		System.out.printf("Validated %d master scroll book overlay entries.\n", tsvDisplayInfo.size());
@@ -639,7 +645,7 @@ public class TransportDataLintTest
 
 	/**
 	 * Asserts every teleport spell's Display info has a row in {@code spell-widget-ids.tsv}, and
-	 * every row there is used by a spell. {@code SpellbookHighlightOverlay} skips a spell it cannot
+	 * every row there is used by a spell. {@code HighlightOverlay} skips a spell it cannot
 	 * find without warning, so a missing or misspelled row only shows up as a missing highlight.
 	 * Spellbook Swap twins ({@code Spellbook Swap (Book): Spell}) highlight the Spellbook Swap
 	 * spell itself, the same way the overlay looks them up.
@@ -648,7 +654,13 @@ public class TransportDataLintTest
 	public void testSpellbookOverlayMatchesSpellTransports() throws IOException
 	{
 		Set<String> widgetDisplayInfo = new TreeSet<>();
-		Util.each("/spell-widget-ids.tsv", (line, c) -> widgetDisplayInfo.add(c[0]));
+		Util.each("/spell-widget-ids.tsv", (line, c) ->
+		{
+			if (!c[0].startsWith("Master scroll book: "))
+			{
+				widgetDisplayInfo.add(c[0]);
+			}
+		});
 		Assert.assertFalse("spell-widget-ids.tsv should contain rows", widgetDisplayInfo.isEmpty());
 
 		Set<String> spellDisplayInfo = new TreeSet<>();
@@ -666,7 +678,7 @@ public class TransportDataLintTest
 				{
 					continue;
 				}
-				// Mirrors SpellbookHighlightOverlay: a swapped spell highlights Spellbook Swap.
+				// Mirrors HighlightOverlay: a swapped spell highlights Spellbook Swap.
 				if (displayInfo.startsWith("Spellbook Swap ("))
 				{
 					displayInfo = "Spellbook Swap";

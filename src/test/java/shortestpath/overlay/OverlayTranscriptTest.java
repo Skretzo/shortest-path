@@ -722,7 +722,7 @@ public class OverlayTranscriptTest
 	public void highlightInventoryOff()
 	{
 		override("highlightInventoryItems", false);
-		check("highlight-inventory-off", injector.getInstance(InventoryHighlightOverlay.class));
+		check("highlight-inventory-off", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -748,7 +748,7 @@ public class OverlayTranscriptTest
 		when(inventory.isHidden()).thenReturn(false);
 		when(inventory.getChildren()).thenReturn(new Widget[]{item});
 		widgets.put(InterfaceID.Inventory.ITEMS, inventory);
-		check("highlight-inventory-on", injector.getInstance(InventoryHighlightOverlay.class));
+		check("highlight-inventory-on", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -776,7 +776,7 @@ public class OverlayTranscriptTest
 		when(inventory.isHidden()).thenReturn(false);
 		when(inventory.getChildren()).thenReturn(new Widget[]{item});
 		widgets.put(InterfaceID.Inventory.ITEMS, inventory);
-		check("highlight-inventory-fairy-ahead", injector.getInstance(InventoryHighlightOverlay.class));
+		check("highlight-inventory-fairy-ahead", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -802,14 +802,14 @@ public class OverlayTranscriptTest
 		when(slot.isHidden()).thenReturn(false);
 		when(slot.getChildren()).thenReturn(new Widget[]{item});
 		widgets.put(InterfaceID.Wornitems.SLOT3, slot);
-		check("highlight-inventory-worn-staff", injector.getInstance(InventoryHighlightOverlay.class));
+		check("highlight-inventory-worn-staff", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
 	public void highlightBankOff()
 	{
 		override("highlightBankPickupItems", false);
-		check("highlight-bank-off", injector.getInstance(BankItemHighlightOverlay.class));
+		check("highlight-bank-off", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -829,7 +829,7 @@ public class OverlayTranscriptTest
 		when(bank.isHidden()).thenReturn(false);
 		when(bank.getChildren()).thenReturn(new Widget[]{item});
 		widgets.put(InterfaceID.Bankmain.ITEMS, bank);
-		check("highlight-bank-on", injector.getInstance(BankItemHighlightOverlay.class));
+		check("highlight-bank-on", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -848,14 +848,14 @@ public class OverlayTranscriptTest
 		when(bank.isHidden()).thenReturn(false);
 		when(bank.getChildren()).thenReturn(new Widget[]{item});
 		widgets.put(InterfaceID.Bankmain.ITEMS, bank);
-		check("highlight-bank-off", injector.getInstance(BankItemHighlightOverlay.class));
+		check("highlight-bank-off", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
 	public void highlightSpellbookOff()
 	{
 		override("highlightSpellbookSpells", false);
-		check("highlight-spellbook-off", injector.getInstance(SpellbookHighlightOverlay.class));
+		check("highlight-spellbook-off", injector.getInstance(HighlightOverlay.class));
 	}
 
 	@Test
@@ -871,6 +871,6 @@ public class OverlayTranscriptTest
 		when(spell.isHidden()).thenReturn(false);
 		when(spell.getBounds()).thenReturn(new Rectangle(30, 30, 24, 24));
 		widgets.put(InterfaceID.MagicSpellbook.VARROCK_TELEPORT, spell);
-		check("highlight-spellbook-on", injector.getInstance(SpellbookHighlightOverlay.class));
+		check("highlight-spellbook-on", injector.getInstance(HighlightOverlay.class));
 	}
 }

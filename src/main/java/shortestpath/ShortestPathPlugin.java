@@ -55,21 +55,7 @@ public class ShortestPathPlugin extends Plugin
 	@Inject
 	private OverlayManager overlayManager;
 	@Inject
-	private PathTileOverlay pathOverlay;
-	@Inject
-	private PathMinimapOverlay pathMinimapOverlay;
-	@Inject
-	private PathMapOverlay pathMapOverlay;
-	@Inject
-	private PathMapTooltipOverlay pathMapTooltipOverlay;
-	@Inject
-	private BankItemHighlightOverlay bankItemHighlightOverlay;
-	@Inject
-	private SpellbookHighlightOverlay spellbookHighlightOverlay;
-	@Inject
-	private InventoryHighlightOverlay inventoryHighlightOverlay;
-	@Inject
-	private ScrollBookHighlightOverlay scrollBookHighlightOverlay;
+	private PluginOverlays pluginOverlays;
 	@Inject
 	private KeyManager keyManager;
 	@Inject
@@ -110,9 +96,6 @@ public class ShortestPathPlugin extends Plugin
 	private ShortestPathPanel panel;
 	private NavigationButton navButton;
 	private PathfinderConfig pathfinderConfig;
-	// Built in startUp — the overlay references it bundles are @Inject
-	// fields, so the composite cannot exist before injection completes.
-	private PluginOverlays pluginOverlays;
 	private final KeyListener clearPathKeylistener = new KeyListener()
 	{
 		@Override
@@ -176,9 +159,6 @@ public class ShortestPathPlugin extends Plugin
 			spiritTrees.loadFromProfile();
 		}
 
-		pluginOverlays = new PluginOverlays(pathOverlay, pathMinimapOverlay,
-			pathMapOverlay, pathMapTooltipOverlay, bankItemHighlightOverlay,
-			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay);
 		pluginOverlays.register(overlayManager);
 
 		keyManager.registerKeyListener(clearPathKeylistener);
@@ -202,12 +182,7 @@ public class ShortestPathPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		// The composite is built in startUp — a shutDown reached after a
-		// failed startUp has nothing to unregister.
-		if (pluginOverlays != null)
-		{
-			pluginOverlays.unregister(overlayManager);
-		}
+		pluginOverlays.unregister(overlayManager);
 
 		scheduler.shutdown();
 
