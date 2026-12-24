@@ -387,7 +387,7 @@ public class PathScheduler
 				ActiveSearch query = querySearch(start, targets);
 				QueryTask task = new QueryTask(id);
 				queries.put(query, task);
-				task.future = pathfindingExecutor.submit(() -> runQuery(query, task));
+				pathfindingExecutor.submit(() -> runQuery(query, task));
 			}
 		});
 	}
@@ -412,6 +412,14 @@ public class PathScheduler
 
 	private void runQuery(ActiveSearch query, QueryTask task)
 	{
+		synchronized (pathfinderMutex)
+		{
+			if (!queries.containsKey(query))
+			{
+				return; // Cancelled and answered while it waited
+			}
+			task.running = true;
+		}
 		try
 		{
 			query.run();
@@ -432,24 +440,23 @@ public class PathScheduler
 	}
 
 	/**
-	 * Cancels every pending query while holding {@link #pathfinderMutex}. Queries still in the
-	 * executor queue are dequeued and answered here since their runnable will never execute;
-	 * queries already running are signalled and answer for themselves once they stop.
+	 * Cancels every pending query while holding {@link #pathfinderMutex}. Queries that have not
+	 * started are forgotten and answered here, so {@link #runQuery} skips them; running queries
+	 * are told to stop and answer for themselves once they do.
 	 */
 	private void cancelQueries(String reason)
 	{
 		for (Iterator<Map.Entry<ActiveSearch, QueryTask>> it = queries.entrySet().iterator(); it.hasNext();)
 		{
 			Map.Entry<ActiveSearch, QueryTask> entry = it.next();
-			QueryTask task = entry.getValue();
-			if (task.future != null && task.future.cancel(false))
+			if (entry.getValue().running)
 			{
-				it.remove();
-				responder.postQueryFailure(task.id, reason);
+				entry.getKey().cancel();
 			}
 			else
 			{
-				entry.getKey().cancel();
+				it.remove();
+				responder.postQueryFailure(entry.getValue().id, reason);
 			}
 		}
 	}

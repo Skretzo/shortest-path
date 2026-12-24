@@ -4,17 +4,23 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.google.common.util.concurrent.Uninterruptibles;
 import java.lang.reflect.Field;
 import java.util.Set;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
 import org.junit.After;
 import org.junit.Before;
@@ -210,5 +216,39 @@ public class PathSchedulerQueryTest
 		assertNotNull(result);
 		assertEquals(PathTerminationReason.BACKEND_FAILURE, result.getTerminationReason());
 		assertTrue(result.getMessage().contains("no routing statics in this test"));
+	}
+
+	@Test
+	public void newPathCancelsTheRunningQueryAndAnswersEachQueryOnce() throws Exception
+	{
+		when(pathfinderConfig.getAStarHeuristicWeight()).thenReturn(1.0);
+		when(pathfinderConfig.prepareSailingCapability()).thenReturn(PreparedSailingCapability.NONE);
+		when(pathfinderConfig.getMap()).thenReturn(mock(CollisionMap.class));
+		Targets shown = Targets.at(Set.of(packed(3200, 3200)));
+		when(pathfinderConfig.filterLocations(shown, true)).thenReturn(shown);
+		CountDownLatch running = new CountDownLatch(1);
+		CountDownLatch release = new CountDownLatch(1);
+		injectRoutingStatic(new AStarRoutingStaticProvider(() ->
+		{
+			running.countDown();
+			Uninterruptibles.awaitUninterruptibly(release);
+			throw new IllegalStateException("no routing statics in this test");
+		}));
+
+		issueQuery("running");
+		assertTrue(running.await(5, TimeUnit.SECONDS));
+		issueQuery("queued");
+		scheduler.restart("new path", packed(3222, 3218), shown);
+
+		verify(responder).postQueryFailure("queued", "CANCELLED");
+		verify(responder, never()).postQueryFailure(eq("running"), any());
+
+		release.countDown();
+		// A search that was told to stop never counts as done
+		assertFalse(awaitQueryResult("running").isDone());
+		// The displayed path runs last on the single search thread, so both queries are over by now
+		verify(responder, timeout(5000)).postPluginMessages();
+		verify(responder, times(1)).postQueryResult(any(), any());
+		verify(responder, times(1)).postQueryFailure(any(), any());
 	}
 }

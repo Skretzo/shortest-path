@@ -194,7 +194,8 @@ data.put("config", configOverride);
 
 `query` finds a path without showing it, and answers with a `result` message carrying the same
 `id`. Queries run on the plugin's A* pathfinder — its only engine, and the same session-cached
-engine that computes shown paths. A new shown path cancels queries still waiting.
+engine that computes shown paths. A new shown path cancels queries still
+waiting or running. Every query gets exactly one `result`.
 
 A* matches the legacy engine that previously answered queries on reachability and legality, but
 two cost-level divergences are deliberate: transports recorded with a zero duration are taken at
