@@ -123,9 +123,9 @@ public final class PreparedRoutingAccount
 
 	/**
 	 * One transport from one origin: it may have others, as every transport in the house has the landing tile.
-	 * A graph kept for an equal account shows its own transports, so equality covers the type, name and items: it must
-	 * not show a spell once the player has a tablet instead, or one item once they have another. The transport itself is
-	 * left out, as each refresh makes some anew, such as the sailing ones.
+	 * A graph kept for an equal account shows its own transports, so equality covers the type, name, object and items: it
+	 * must not show a spell once the player has a tablet instead, or one item once they have another. The transport itself
+	 * is left out, as each refresh makes some anew, such as the sailing ones.
 	 */
 	@EqualsAndHashCode
 	static final class Row
@@ -133,7 +133,7 @@ public final class PreparedRoutingAccount
 		final int origin, destination, cost, maxWildernessLevel;
 		final TransportType type;
 		/** For equality only. */
-		final Object displayInfo, items;
+		final Object displayInfo, objectInfo, items;
 		@EqualsAndHashCode.Exclude
 		final Transport transport;
 
@@ -144,6 +144,7 @@ public final class PreparedRoutingAccount
 			destination = transport.getDestination();
 			type = transport.getType();
 			displayInfo = transport.getDisplayInfo();
+			objectInfo = transport.getObjectInfo();
 			items = transport.getItemRequirements();
 			maxWildernessLevel = transport.getMaxWildernessLevel();
 			cost = CostArithmetic.add(transport.getDuration(), additionalCost.applyAsInt(transport));

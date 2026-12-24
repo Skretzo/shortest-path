@@ -119,7 +119,7 @@ public class AStarRoutingSessionTest
 			session.graph(stat, account(teleport.maxWildernessLevel(30).build())).reused());
 	}
 
-	/** As Kharedst's memoirs and the Book of the dead: the same trip at the same cost, by another name or another item. */
+	/** As Kharedst's memoirs and the Book of the dead: the same trip at the same cost, by another name, item or object. */
 	@Test
 	public void swappingToAnotherTeleportOfTheSameKindRebuildsTheGraph() throws Exception
 	{
@@ -136,6 +136,7 @@ public class AStarRoutingSessionTest
 		assertSame(other, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
 		assertTrue("the same item, read anew",
 			session.graph(stat, account(teleport.itemRequirements("COINS=2").build())).reused());
+		assertFalse("another object", session.graph(stat, account(teleport.objectInfo("Travel Jeb 4803").build())).reused());
 	}
 
 	@Test
