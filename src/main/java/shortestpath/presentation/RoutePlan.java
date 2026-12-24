@@ -58,14 +58,6 @@ public final class RoutePlan
 	 */
 	public static int progress(List<PathStep> path, int playerLocation, int recalculateDistance)
 	{
-		for (int i = 0; i < path.size(); i++)
-		{
-			if (path.get(i).getPackedPosition() == playerLocation)
-			{
-				return i;
-			}
-		}
-
 		int maxDistance = recalculateDistance < 0 ? Integer.MAX_VALUE : recalculateDistance + REPLANNING_MARGIN_TILES;
 		int bestIndex = -1;
 		int bestDistance = Integer.MAX_VALUE;

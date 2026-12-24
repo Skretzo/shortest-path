@@ -57,14 +57,13 @@ import shortestpath.PrimitiveIntHashMap;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
-import shortestpath.pathfinder.BankPickupAnalysis;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.Targets;
 import shortestpath.requirement.model.TransportItems;
-import shortestpath.presentation.BankPickupRequirements;
+import shortestpath.presentation.RoutePlan;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.requirement.PlayerStateSource;
 import shortestpath.sailing.SailingService;
@@ -461,10 +460,9 @@ public class OverlayTranscriptTest
 	@Test
 	public void infoBankPickup()
 	{
-		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
+		RoutePlan.BankStop pickup = new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("2 Rune scimitar"), Set.of(4151));
 		when(search.getPath()).thenReturn(bankedPath());
-		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
+		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(pickup);
 		checkTileOverlay("info-bank-pickup");
 	}
 
@@ -502,9 +500,8 @@ public class OverlayTranscriptTest
 		int target = packed(BASE + 22, BASE + 20);
 		List<PathStep> path = List.of(new PathStep(bank, BankVisitState.CARRIED),
 			new PathStep(bank, BankVisitState.BANKED), new PathStep(target, BankVisitState.BANKED));
-		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 2L))), Set.of(4151)));
-		when(annotator.getBankPickup(any(), eq(0), any())).thenReturn(pickup);
+		RoutePlan.BankStop pickup = new RoutePlan.BankStop(0, packed(BASE + 21, BASE + 20), List.of("2 Rune scimitar"), Set.of(4151));
+		when(annotator.getBankStop(any(), eq(0), any())).thenReturn(pickup);
 
 		for (List<PathStep> route : List.of(path, path.subList(0, 2)))
 		{
@@ -818,11 +815,10 @@ public class OverlayTranscriptTest
 	@Test
 	public void highlightBankOn()
 	{
-		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 1L))), Set.of(4151)));
+		RoutePlan.BankStop pickup = new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("1 Rune scimitar"), Set.of(4151));
 		// The player opens the bank from a tile other than the route's bank stop
 		when(search.getPath()).thenReturn(bankedPath());
-		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
+		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(pickup);
 		when(annotator.isBankOpen()).thenReturn(true);
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);
@@ -839,11 +835,10 @@ public class OverlayTranscriptTest
 	@Test
 	public void highlightBankIsNotDrawnOverPotionStorage()
 	{
-		BankPickupRequirements.BankPickupResult pickup = BankPickupRequirements.BankPickupResult.format(
-			client, new BankPickupAnalysis(List.of(List.of(Map.of(4151, 1L))), Set.of(4151)));
+		RoutePlan.BankStop pickup = new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("1 Rune scimitar"), Set.of(4151));
 		// The player opens the bank from a tile other than the route's bank stop
 		when(search.getPath()).thenReturn(bankedPath());
-		when(annotator.getBankPickup(any(), eq(2), any())).thenReturn(pickup);
+		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(pickup);
 		when(annotator.isBankOpen()).thenReturn(true);
 		when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(15);
 		Widget item = mock(Widget.class);

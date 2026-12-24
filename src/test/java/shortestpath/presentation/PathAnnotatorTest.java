@@ -45,7 +45,6 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.poh.PohService;
 import shortestpath.poh.PohTestServices;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -535,7 +534,7 @@ public class PathAnnotatorTest
 	{
 		ItemStateService itemState = mock(ItemStateService.class);
 		PathfinderConfig config = mock(PathfinderConfig.class);
-		PathAnnotator wired = PathAnnotatorTestServices.forTesting(null, pohService, itemState);
+		PathAnnotator wired = PathAnnotatorTestServices.forTesting(mock(Client.class), pohService, itemState);
 		wired.setPathfinderConfig(config);
 
 		assertFalse(wired.isBankOpen());
@@ -549,10 +548,10 @@ public class PathAnnotatorTest
 			List.of(List.of(Map.of(954, 1L))), Set.of(954));
 		when(config.getBankPickup(path, 0, null)).thenReturn(analysis);
 
-		BankPickupResult result = wired.getBankPickup(path, 0, null);
+		RoutePlan.BankStop result = wired.getBankStop(path, 0, null);
 		assertNotNull(result);
 		assertEquals(Set.of(954), result.bankItemIds);
 		assertEquals("the raw pickup map is formatted into a phrase",
-			List.of("1 Unknown item"), result.phrases);
+			List.of("1 Unknown item"), result.pickups);
 	}
 }

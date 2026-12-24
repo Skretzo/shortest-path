@@ -1,6 +1,7 @@
 package shortestpath.presentation;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import javax.inject.*;
 
@@ -15,8 +16,7 @@ import shortestpath.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.pathfinder.*;
 import shortestpath.poh.PohService;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
-import shortestpath.requirement.model.ItemRequirement;
+import shortestpath.requirement.model.*;
 import shortestpath.transport.*;
 
 /**
@@ -111,11 +111,7 @@ public class PathAnnotator
 			{
 				for (int id : branch.getItemIds())
 				{
-					// Requirement ids come from other plugins' messages; an invalid or renamed
-					// id may resolve to no name rather than crash every rendered frame.
-					ItemComposition def = client.getItemDefinition(id);
-					String name = def == null ? null : def.getName();
-					names.add(name == null || name.isEmpty() || "null".equals(name) ? "Item " + id : name);
+					names.add(itemName(id, "Item " + id));
 				}
 			}
 			groups.add(String.join(" or ", names));
@@ -287,13 +283,47 @@ public class PathAnnotator
 		return null;
 	}
 
-	/**
-	 * The bank-pickup projection for the active path — owned and cached by
-	 * the engine config; this facade bridges the attached config in.
-	 */
-	public BankPickupResult getBankPickup(List<PathStep> path, int pathIndex, ActiveSearch search)
+	/** The route's bank stop at step {@code index}, listing what to take out there once the bank has been seen. */
+	public RoutePlan.BankStop getBankStop(List<PathStep> path, int index, ActiveSearch search)
 	{
-		return BankPickupResult.format(client, pathfinderConfig.getBankPickup(path, pathIndex, search));
+		BankPickupAnalysis pickup = pathfinderConfig.getBankPickup(path, index, search);
+		return new RoutePlan.BankStop(index, path.get(index).getPackedPosition(),
+			pickup == null ? List.of() : pickupPhrases(pickup), pickup == null ? Set.of() : pickup.bankItemIds);
+	}
+
+	/**
+	 * One phrase per group of alternative pickups, joined by " or ", with identical phrases
+	 * collapsed (two edges can ask for the same items).
+	 */
+	List<String> pickupPhrases(BankPickupAnalysis pickup)
+	{
+		return pickup.pickupAlternatives.stream()
+			.map(alternatives -> alternatives.stream().map(this::formatPickups).collect(Collectors.joining(" or ")))
+			.distinct().collect(Collectors.toList());
+	}
+
+	/** A pickup map (item id to quantity) as a comma-separated, human-readable string. */
+	String formatPickups(Map<Integer, Long> pickups)
+	{
+		return pickups.entrySet().stream().map(entry ->
+		{
+			long quantity = entry.getValue();
+			String name = itemName(entry.getKey(), "Unknown item");
+			if (!TransportItems.CURRENCIES.contains(entry.getKey()))
+			{
+				return quantity + " " + name;
+			}
+			return quantity > 1 ? name + " (" + String.format("%,d", quantity) + ")" : name;
+		}).collect(Collectors.joining(", "));
+	}
+
+	private String itemName(int id, String fallback)
+	{
+		// Requirement ids can come from other plugins' messages; an invalid or renamed id may
+		// resolve to no name.
+		ItemComposition definition = client.getItemDefinition(id);
+		String name = definition == null ? null : definition.getName();
+		return name == null || name.isEmpty() || "null".equals(name) ? fallback : name;
 	}
 
 	/** Bumped whenever the player's items change, so cached route plans are rebuilt. */

@@ -25,7 +25,7 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.TargetStatus;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
+import shortestpath.presentation.RoutePlan.BankStop;
 import shortestpath.settings.TeleportationItem;
 
 /**
@@ -520,9 +520,9 @@ public class PluginApiTargetRequirementsTest
 			List<PathStep> path = search.getPath();
 			assertTrue(last(path).getBankVisitState() == BankVisitState.BANKED);
 			assertEquals(SOUL_WARS_BANK, WorldPointUtil.unpackWorldPoint(last(path).getPackedPosition()));
-			BankPickupResult pickup = api.bankPickup(path, path.size() - 1, search);
+			BankStop pickup = api.bankPickup(path, path.size() - 1, search);
 			assertNotNull(pickup);
-			assertEquals(List.of("1 Item " + ItemID.SPADE), pickup.phrases);
+			assertEquals(List.of("1 Item " + ItemID.SPADE), pickup.pickups);
 		}
 	}
 
@@ -564,9 +564,9 @@ public class PluginApiTargetRequirementsTest
 			assertTrue("the route visits a bank", lastUnbanked >= 0 && lastUnbanked < path.size() - 1);
 
 			String pickup = "1 Item " + ItemID.SPADE;
-			BankPickupResult atBank = api.bankPickup(path, lastUnbanked, search);
+			BankStop atBank = api.bankPickup(path, lastUnbanked, search);
 			assertNotNull(atBank);
-			assertEquals(List.of(pickup), atBank.phrases);
+			assertEquals(List.of(pickup), atBank.pickups);
 			assertEquals(Set.of(ItemID.SPADE), atBank.bankItemIds);
 
 		}
@@ -594,7 +594,7 @@ public class PluginApiTargetRequirementsTest
 			}
 			assertTrue("the route visits a bank", lastUnbanked >= 0 && lastUnbanked < path.size() - 1);
 
-			List<String> pickups = api.bankPickup(path, lastUnbanked, search).phrases;
+			List<String> pickups = api.bankPickup(path, lastUnbanked, search).pickups;
 			assertTrue("the spade is listed: " + pickups,
 				pickups.contains("1 Item " + ItemID.SPADE));
 			assertTrue("the ring is listed: " + pickups,

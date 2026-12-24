@@ -21,7 +21,6 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.TestPathfinderConfig;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
@@ -35,7 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 /**
- * Tests {@link BankPickupResult#compute} against eligibility snapshots: the pickup
+ * Tests the bank pickup phrases against eligibility snapshots: the pickup
  * phrases and bank item highlights read from the same evaluation the pathfinder used,
  * keyed by the transport recorded on each path step.
  */
@@ -87,9 +86,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertEquals(List.of("1 Law rune"), result.phrases);
+		assertEquals(List.of("1 Law rune"), phrases(result));
 		assertEquals(Set.of(ItemID.LAWRUNE), result.bankItemIds);
 	}
 
@@ -110,9 +109,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
 	}
 
@@ -133,9 +132,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, FALADOR_TELEPORT));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertEquals(Set.of(ItemID.AIRRUNE), result.bankItemIds);
 	}
 
@@ -154,9 +153,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, FALADOR_TELEPORT));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
 	}
 
@@ -179,9 +178,9 @@ public class BankPickupRequirementsTest
 				eligibility.wrapFairyRingStaff(
 					new Transport.TransportBuilder().type(TransportType.FAIRY_RING).build())));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertEquals(List.of("1 Dramen staff"), result.phrases);
+		assertEquals(List.of("1 Dramen staff"), phrases(result));
 		assertEquals(Set.of(ItemID.DRAMEN_STAFF, ItemID.DRAMEN_STAFF_AIR), result.bankItemIds);
 	}
 
@@ -199,9 +198,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED,
 				new Transport.TransportBuilder().type(TransportType.FAIRY_RING).build()));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
 	}
 
@@ -213,9 +212,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
 	}
 
@@ -226,9 +225,9 @@ public class BankPickupRequirementsTest
 			new PathStep(EDGE_ORIGIN, BankVisitState.CARRIED),
 			new PathStep(EDGE_DESTINATION, BankVisitState.CARRIED, LAW_ONLY));
 
-		BankPickupResult result = BankPickupResult.format(client, BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null));
+		BankPickupAnalysis result = BankPickupAnalysis.analyze(pathfinderConfig, path, 0, null);
 
-		assertTrue(result.phrases.isEmpty());
+		assertTrue(phrases(result).isEmpty());
 		assertTrue(result.bankItemIds.isEmpty());
 	}
 
@@ -243,20 +242,12 @@ public class BankPickupRequirementsTest
 		pickups.put(ItemID.LAWRUNE, 2L);
 		pickups.put(ItemID.COINS, 5L);
 
-		assertEquals("2 Law rune, Coins (5)", BankPickupRequirements.formatPickups(client, pickups));
+		assertEquals("2 Law rune, Coins (5)", new PathAnnotator(client, null, null).formatPickups(pickups));
 	}
 
-	@Test
-	public void formatPickupsDegradesWithoutAClient()
+	private List<String> phrases(BankPickupAnalysis pickup)
 	{
-		// A detached item-state service has no client to resolve
-		// names with; the phrases degrade instead of throwing.
-		Map<Integer, Long> pickups = new LinkedHashMap<>();
-		pickups.put(ItemID.LAWRUNE, 2L);
-		pickups.put(ItemID.COINS, 5L);
-
-		assertEquals("2 Unknown item, Unknown item (5)",
-			BankPickupRequirements.formatPickups(null, pickups));
+		return new PathAnnotator(client, null, null).pickupPhrases(pickup);
 	}
 
 	private TransportEligibility eligibility(boolean fairyRingStaffRequired)

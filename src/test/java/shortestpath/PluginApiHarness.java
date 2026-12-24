@@ -373,11 +373,11 @@ final class PluginApiHarness implements AutoCloseable
 	}
 
 	/** The bank-pickup projection for the shown path, as the annotator reports it. */
-	shortestpath.presentation.BankPickupRequirements.BankPickupResult bankPickup(
+	shortestpath.presentation.RoutePlan.BankStop bankPickup(
 		List<shortestpath.pathfinder.PathStep> path, int index, ActiveSearch search)
 	{
 		return ((shortestpath.presentation.PathAnnotator) get("annotator"))
-			.getBankPickup(path, index, search);
+			.getBankStop(path, index, search);
 	}
 
 	@Override
