@@ -112,38 +112,17 @@ public class PohService
 		{
 			// If mounted glory and ornate jewellery box is enabled, skip the glory
 			// because the ornate box already covers all 4 destinations with correct prefixes
-			if (PohMountedItem.GLORY.equals(mountedItem) && JewelleryBoxTier.ORNATE.equals(tier))
+			return (mountedItem != PohMountedItem.GLORY || tier != JewelleryBoxTier.ORNATE) && enabledItems.contains(mountedItem);
+		}
+
+		// Each tier's box has the destinations of the tiers below it too
+		for (JewelleryBoxTier box : JewelleryBoxTier.values())
+		{
+			if (objectInfo.contains(box + " Jewellery Box"))
 			{
-				return false;
+				return box.compareTo(tier) <= 0;
 			}
-			return isMountedItemEnabled(enabledItems, objectInfo);
 		}
-
-		// Filter jewellery boxes by tier
-		if (JewelleryBoxTier.NONE.equals(tier))
-		{
-			return false;
-		}
-
-		// Basic box (37492): destinations 1-9
-		if (objectInfo.contains("Basic Jewellery Box 37492"))
-		{
-			return true; // All tiers include basic
-		}
-
-		// Fancy box (37501): destinations A-J
-		if (objectInfo.contains("Fancy Jewellery Box 37501"))
-		{
-			return JewelleryBoxTier.FANCY.equals(tier) ||
-				JewelleryBoxTier.ORNATE.equals(tier);
-		}
-
-		// Ornate box (37520): destinations K-R
-		if (objectInfo.contains("Ornate Jewellery Box 37520"))
-		{
-			return JewelleryBoxTier.ORNATE.equals(tier);
-		}
-
 		return false;
 	}
 
@@ -155,29 +134,19 @@ public class PohService
 	public static boolean variantEnabled(Transport transport, boolean usePohFairyRing,
 		boolean usePohSpiritTree, boolean usePohObelisk, Set<PohNexusPortal> enabledPortals)
 	{
-		TransportType type = transport.getType();
-
-		// POH fairy ring
-		if (TransportType.FAIRY_RING.equals(type))
+		switch (transport.getType())
 		{
-			return usePohFairyRing;
+			case FAIRY_RING:
+				return usePohFairyRing;
+			case SPIRIT_TREE:
+				return usePohSpiritTree;
+			case WILDERNESS_OBELISK:
+				return usePohObelisk;
+			case TELEPORTATION_PORTAL_POH:
+				return isNexusPortalEnabled(enabledPortals, transport.getDisplayInfo());
+			default:
+				return true;
 		}
-		// POH spirit tree
-		if (TransportType.SPIRIT_TREE.equals(type))
-		{
-			return usePohSpiritTree;
-		}
-		// POH obelisk
-		if (TransportType.WILDERNESS_OBELISK.equals(type))
-		{
-			return usePohObelisk;
-		}
-		if (TransportType.TELEPORTATION_PORTAL_POH.equals(type))
-		{
-			return isNexusPortalEnabled(enabledPortals, transport.getDisplayInfo());
-		}
-
-		return true;
 	}
 
 	/*
@@ -300,16 +269,10 @@ public class PohService
 		final int[] attempts = {0};
 		clientThread.invokeLater(() ->
 		{
-			attempts[0]++;
 			boolean dialogOpen = gameWidgets != null
 				&& (gameWidgets.isWidgetOpen(InterfaceID.TelenexusTeleport.UNIVERSE)
 					|| gameWidgets.isWidgetOpen(InterfaceID.Telenexus.UNIVERSE));
-			if (!dialogOpen)
-			{
-				return attempts[0] >= NEXUS_DIALOG_REFRESH_ATTEMPTS;
-			}
-			boolean changed = refreshFromDialog();
-			return changed || attempts[0] >= NEXUS_DIALOG_REFRESH_ATTEMPTS;
+			return dialogOpen && refreshFromDialog() || ++attempts[0] >= NEXUS_DIALOG_REFRESH_ATTEMPTS;
 		});
 	}
 
@@ -321,14 +284,11 @@ public class PohService
 	 */
 	public void putFromDialogLine(String rawText)
 	{
-		String cleaned = rawText == null ? "" : Text.removeTags(rawText).trim();
-		Matcher matcher = KEYED_LINE.matcher(cleaned);
-		if (!matcher.matches())
+		Map<String, String> learned = new HashMap<>(keysByNormalizedName);
+		if (!parseKeyedText(rawText, learned))
 		{
 			return;
 		}
-		Map<String, String> learned = new HashMap<>(keysByNormalizedName);
-		putMapping(learned, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
 		keysByNormalizedName = learned;
 		dirty = true;
 		declare(new PohChange("dialogLine", Set.of(Effect.DISPLAY_ONLY)));
@@ -383,22 +343,20 @@ public class PohService
 
 	PohChange refreshFromTeleportMenu()
 	{
-		Map<String, String> parsed = new HashMap<>();
 		// Primary labels are TEXT1; diary/alternate names (GE, Seers, Yanille) are EXTRAS.
-		collectKeyedTexts(gameWidgets.selfAndChildTexts(InterfaceID.TelenexusTeleport.TEXT1), parsed);
-		collectKeyedTexts(gameWidgets.selfAndChildTexts(InterfaceID.TelenexusTeleport.EXTRAS), parsed);
-		return replaceIfPresent(parsed);
+		List<String> texts = new ArrayList<>(gameWidgets.selfAndChildTexts(InterfaceID.TelenexusTeleport.TEXT1));
+		texts.addAll(gameWidgets.selfAndChildTexts(InterfaceID.TelenexusTeleport.EXTRAS));
+		return replaceIfPresent(parseSlotLabels(texts));
 	}
 
 	PohChange refreshFromConfigurationSlots()
 	{
-		List<String> names = new ArrayList<>();
-		collectSlotNames(gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.SLOTTED_LIST), names);
-		if (names.isEmpty())
+		List<String> texts = gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.SLOTTED_LIST);
+		if (texts.stream().noneMatch(PohService::isSlotName))
 		{
-			collectSlotNames(gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.ROWS2), names);
+			texts = gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.ROWS2);
 		}
-		return replaceIfPresent(parseSlotLabels(names));
+		return replaceIfPresent(parseSlotLabels(texts));
 	}
 
 	static String stripKeyPrefix(String displayInfo)
@@ -423,7 +381,7 @@ public class PohService
 		stripped = stripped.replace("teleport to", " ");
 		stripped = stripped.replace("the ", " ");
 		stripped = stripped.replaceAll("\\([^)]*\\)", " ");
-		stripped = stripped.replaceAll("[^a-z0-9]+", " ").trim().replaceAll(" +", " ");
+		stripped = stripped.replaceAll("[^a-z0-9]+", " ").trim();
 
 		return NAME_ALIASES.getOrDefault(stripped, stripped);
 	}
@@ -435,42 +393,27 @@ public class PohService
 			return null;
 		}
 		Map<String, String> current = keysByNormalizedName;
-		if (current.isEmpty() || parsed.size() >= current.size())
-		{
-			Set<Effect> effects = current.equals(parsed)
-				? Set.of()
-				: Set.of(Effect.DISPLAY_ONLY);
-			keysByNormalizedName = Map.copyOf(parsed);
-			dirty = false;
-			saveToProfile();
-			return new PohChange("dialog", effects);
-		}
-
+		Map<String, String> next = parsed;
 		// A partially-built dialog can contain only some rows. Keep cached keys for
 		// destinations that are not in this snapshot and do not persist a shrink.
-		boolean changed = false;
-		for (Map.Entry<String, String> entry : parsed.entrySet())
+		boolean partial = parsed.size() < current.size();
+		if (partial)
 		{
-			if (!entry.getValue().equals(current.get(entry.getKey())))
-			{
-				changed = true;
-				break;
-			}
+			next = new HashMap<>(current);
+			next.putAll(parsed);
 		}
-		Map<String, String> merged = new HashMap<>(current);
-		merged.putAll(parsed);
-		keysByNormalizedName = merged;
-		return new PohChange("dialog", changed ? Set.of(Effect.DISPLAY_ONLY) : Set.of());
+		keysByNormalizedName = next;
+		if (!partial)
+		{
+			dirty = false;
+			saveToProfile();
+		}
+		return new PohChange("dialog", next.equals(current) ? Set.of() : Set.of(Effect.DISPLAY_ONLY));
 	}
 
 	static Map<String, String> parseSlotLabels(List<String> names)
 	{
 		Map<String, String> parsed = new HashMap<>();
-		if (names == null || names.isEmpty())
-		{
-			return parsed;
-		}
-
 		for (String name : names)
 		{
 			parseKeyedText(name, parsed);
@@ -484,23 +427,14 @@ public class PohService
 		{
 			return "";
 		}
-		List<String> names = new ArrayList<>(keys.keySet());
-		Collections.sort(names);
 		StringBuilder sb = new StringBuilder(SERIAL_VERSION);
-		for (String name : names)
-		{
-			if (sb.length() > 0)
-			{
-				sb.append('|');
-			}
-			sb.append(name).append('=').append(keys.get(name));
-		}
+		new TreeMap<>(keys).forEach((name, key) -> sb.append('|').append(name).append('=').append(key));
 		return sb.toString();
 	}
 
 	static void deserialize(String stored, Map<String, String> keys)
 	{
-		if (stored == null || stored.isEmpty())
+		if (stored == null)
 		{
 			return;
 		}
@@ -514,17 +448,11 @@ public class PohService
 		}
 		for (int i = 1; i < entries.length; i++)
 		{
-			String entry = entries[i];
-			int split = entry.indexOf('=');
-			if (split <= 0 || split == entry.length() - 1)
+			String[] entry = entries[i].split("=", 2);
+			String key = entry[entry.length - 1].toUpperCase(Locale.ROOT);
+			if (entry.length == 2 && !entry[0].isEmpty() && key.matches("[1-9A-Z]|F(?:[1-9]|1[0-2])"))
 			{
-				continue;
-			}
-			String name = entry.substring(0, split);
-			String key = entry.substring(split + 1).toUpperCase(Locale.ROOT);
-			if (key.matches("[1-9A-Z]|F(?:[1-9]|1[0-2])"))
-			{
-				keys.put(name, key);
+				keys.put(entry[0], key);
 			}
 		}
 	}
@@ -545,51 +473,22 @@ public class PohService
 		configManager.setRSProfileConfiguration(Settings.CONFIG_GROUP, CONFIG_KEY, serialized);
 	}
 
-	private static void collectKeyedTexts(List<String> texts, Map<String, String> parsed)
+	private static boolean isSlotName(String rawText)
 	{
-		for (String text : texts)
-		{
-			parseKeyedText(text, parsed);
-		}
+		String cleaned = rawText == null ? "" : Text.removeTags(rawText).trim();
+		return !cleaned.isEmpty() && !"Slots".equalsIgnoreCase(cleaned) && !"Available".equalsIgnoreCase(cleaned);
 	}
 
-	private static void collectSlotNames(List<String> texts, List<String> names)
+	// Records the mapping of a "key : name" text, and whether it was one
+	private static boolean parseKeyedText(String rawText, Map<String, String> parsed)
 	{
-		for (String text : texts)
+		Matcher matcher = KEYED_LINE.matcher(rawText == null ? "" : Text.removeTags(rawText).trim());
+		if (!matcher.matches())
 		{
-			collectSlotName(text, names);
+			return false;
 		}
-	}
-
-	private static void collectSlotName(String rawText, List<String> names)
-	{
-		if (rawText == null || rawText.isEmpty())
-		{
-			return;
-		}
-		String cleaned = Text.removeTags(rawText).trim();
-		if (cleaned.isEmpty() || "Slots".equalsIgnoreCase(cleaned) || "Available".equalsIgnoreCase(cleaned))
-		{
-			return;
-		}
-		Matcher matcher = KEYED_LINE.matcher(cleaned);
-		if (!normalize(matcher.matches() ? matcher.group(2) : cleaned).isEmpty() && !names.contains(cleaned))
-		{
-			names.add(cleaned);
-		}
-	}
-
-	private static void parseKeyedText(String rawText, Map<String, String> parsed)
-	{
-		if (rawText == null || rawText.isEmpty())
-		{
-			return;
-		}
-		Matcher matcher = KEYED_LINE.matcher(Text.removeTags(rawText).trim());
-		if (matcher.matches())
-		{
-			putMapping(parsed, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
-		}
+		putMapping(parsed, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
+		return true;
 	}
 
 	private static void putMapping(Map<String, String> parsed, String destinationName, String key)
