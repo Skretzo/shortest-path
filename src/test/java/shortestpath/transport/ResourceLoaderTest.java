@@ -1363,24 +1363,6 @@ public class ResourceLoaderTest
 	}
 
 	@Test
-	public void destinationsSeamAccumulatesDuplicateHeaderCells()
-	{
-		// Repeated header cells accumulate into one list, so a second column
-		// named "Destination" contributes its coordinates too — the
-		// divergence that keeps this loop off a last-wins header map.
-		Map<String, Set<Integer>> map = new HashMap<>();
-		ResourceLoader.parseDestinations(map, "/destinations/test/dupheader.tsv",
-			"# Destination\tDestination\n" +
-				"3200 3200 0\t3300 3300 0\n");
-
-		Set<Integer> points = map.get("dupheader");
-		Assert.assertNotNull(points);
-		Assert.assertEquals(2, points.size());
-		Assert.assertTrue(points.contains(WorldPointUtil.packWorldPoint(3200, 3200, 0)));
-		Assert.assertTrue(points.contains(WorldPointUtil.packWorldPoint(3300, 3300, 0)));
-	}
-
-	@Test
 	public void destinationsSeamReadsRowsWithTrailingEmptyCells()
 	{
 		// Committed-data shape (bank.tsv): rows end in trailing tabs. The

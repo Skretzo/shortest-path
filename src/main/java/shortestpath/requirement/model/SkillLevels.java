@@ -72,6 +72,17 @@ public final class SkillLevels
 		return any ? new SkillLevels(copy) : NONE;
 	}
 
+	/** The higher level of the two sets in every slot. */
+	public static SkillLevels max(SkillLevels first, SkillLevels second)
+	{
+		int[] levels = first.levels.clone();
+		for (int i = 0; i < LENGTH; i++)
+		{
+			levels[i] = Math.max(levels[i], second.levels[i]);
+		}
+		return of(levels);
+	}
+
 	public int get(int index)
 	{
 		return levels[index];

@@ -417,17 +417,6 @@ public final class TeleportRestriction
 	}
 
 	/**
-	 * Parses the {@code blockedTeleportItems} CSV into a blocked-id set and a
-	 * per-item threshold map, discarding any {@code rep@dest} option-block
-	 * records. Delegates to the three-output overload so the panel keeps
-	 * compiling on the two-output call until the option UI lands.
-	 */
-	public static void parseBlocked(String csv, Set<Integer> blockedOut, Map<Integer, Integer> thresholdOut)
-	{
-		parseBlocked(csv, blockedOut, thresholdOut, new HashMap<>());
-	}
-
-	/**
 	 * Parses the {@code blockedTeleportItems} CSV into a blocked-id set, a
 	 * per-item threshold map and a per-family destination-block map.
 	 * {@code id} records add to {@code blockedOut}; {@code id:N} records
@@ -455,48 +444,26 @@ public final class TeleportRestriction
 
 			try
 			{
-				int at = entry.indexOf('@');
-				if (at >= 0)
+				boolean option = entry.indexOf('@') >= 0;
+				String[] parts = entry.split("[@:]", -1);
+				int id = Integer.parseInt(parts[0].trim());
+				int value = parts.length == 1 ? 0 : Integer.parseInt(parts[1].trim());
+				// A packed destination can be negative (planes 2 and 3 set the sign bit); no id or threshold can
+				if (parts.length > 2 || id < 0 || value < 0 && !option)
 				{
-					// Destination-scoped option block: rep@packedDest. Entries
-					// never legitimately contain '@' elsewhere — require
-					// exactly two int-parseable parts. The rep is an item id
-					// and cannot be negative; the destination can — packed
-					// world points at plane >= 2 set the sign bit.
-					String[] parts = entry.split("@", -1);
-					if (parts.length != 2)
-					{
-						throw new NumberFormatException("expected rep@dest");
-					}
-					int rep = Integer.parseInt(parts[0].trim());
-					int dest = Integer.parseInt(parts[1].trim());
-					if (rep < 0)
-					{
-						throw new NumberFormatException("negative rep id");
-					}
-					optionBlocksOut.computeIfAbsent(rep, k -> new HashSet<>()).add(dest);
-					continue;
+					throw new NumberFormatException(entry);
 				}
-
-				int colon = entry.indexOf(':');
-				if (colon < 0)
+				if (option)
 				{
-					int id = Integer.parseInt(entry);
-					if (id < 0)
-					{
-						throw new NumberFormatException("negative id");
-					}
+					optionBlocksOut.computeIfAbsent(id, k -> new HashSet<>()).add(value);
+				}
+				else if (parts.length == 1)
+				{
 					blockedOut.add(id);
 				}
 				else
 				{
-					int id = Integer.parseInt(entry.substring(0, colon).trim());
-					int threshold = Integer.parseInt(entry.substring(colon + 1).trim());
-					if (id < 0 || threshold < 0)
-					{
-						throw new NumberFormatException("negative id or threshold");
-					}
-					thresholdOut.merge(id, threshold, Math::max);
+					thresholdOut.merge(id, value, Math::max);
 				}
 			}
 			catch (NumberFormatException e)
@@ -507,73 +474,20 @@ public final class TeleportRestriction
 	}
 
 	/**
-	 * Serializes a blocked-id set and threshold map back to the CSV contract,
-	 * dropping any option blocks. Delegates to the three-input overload.
-	 */
-	public static String toCsv(Set<Integer> blocked, Map<Integer, Integer> thresholds)
-	{
-		return toCsv(blocked, thresholds, Map.of());
-	}
-
-	/**
 	 * Serializes a blocked-id set, threshold map and option-block map back to
 	 * the CSV contract: sorted blocked ids first, then sorted {@code id:N}
 	 * threshold records, then {@code rep@dest} records sorted by rep then
-	 * destination. Empty (or null) inputs produce {@code ""}.
+	 * destination. Empty inputs produce {@code ""}.
 	 */
 	public static String toCsv(Set<Integer> blocked, Map<Integer, Integer> thresholds,
 		Map<Integer, Set<Integer>> optionBlocks)
 	{
-		StringBuilder sb = new StringBuilder();
-
-		if (blocked != null)
-		{
-			List<Integer> ids = new ArrayList<>(blocked);
-			Collections.sort(ids);
-			for (int id : ids)
-			{
-				if (sb.length() > 0)
-				{
-					sb.append(',');
-				}
-				sb.append(id);
-			}
-		}
-
-		if (thresholds != null)
-		{
-			List<Integer> ids = new ArrayList<>(thresholds.keySet());
-			Collections.sort(ids);
-			for (int id : ids)
-			{
-				if (sb.length() > 0)
-				{
-					sb.append(',');
-				}
-				sb.append(id).append(':').append(thresholds.get(id));
-			}
-		}
-
-		if (optionBlocks != null)
-		{
-			List<Integer> reps = new ArrayList<>(optionBlocks.keySet());
-			Collections.sort(reps);
-			for (int rep : reps)
-			{
-				List<Integer> dests = new ArrayList<>(optionBlocks.get(rep));
-				Collections.sort(dests);
-				for (int dest : dests)
-				{
-					if (sb.length() > 0)
-					{
-						sb.append(',');
-					}
-					sb.append(rep).append('@').append(dest);
-				}
-			}
-		}
-
-		return sb.toString();
+		List<String> records = new ArrayList<>();
+		new TreeSet<>(blocked).forEach(id -> records.add(id.toString()));
+		new TreeMap<>(thresholds).forEach((id, threshold) -> records.add(id + ":" + threshold));
+		new TreeMap<>(optionBlocks).forEach((rep, dests) ->
+			new TreeSet<>(dests).forEach(dest -> records.add(rep + "@" + dest)));
+		return String.join(",", records);
 	}
 
 	/**

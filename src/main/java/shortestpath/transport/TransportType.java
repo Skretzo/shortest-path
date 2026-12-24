@@ -1,5 +1,6 @@
 package shortestpath.transport;
 
+import com.google.common.base.Strings;
 import java.util.*;
 
 import lombok.*;
@@ -108,22 +109,17 @@ public enum TransportType
 		{
 			throw new IllegalStateException("no transport-types.tsv row for " + name());
 		}
-		this.resourcePath = emptyToNull(cols[1]);
-		this.enabledKey = emptyToNull(cols[2]);
-		this.costKey = emptyToNull(cols[3]);
+		this.resourcePath = Strings.emptyToNull(cols[1]);
+		this.enabledKey = Strings.emptyToNull(cols[2]);
+		this.costKey = Strings.emptyToNull(cols[3]);
 		this.radiusThreshold = parseRadius(name(), cols[4]);
 		this.teleport = parseTeleport(name(), cols[5]);
-		this.sharedTypeName = emptyToNull(cols[6]);
-		this.differentialCostKey = emptyToNull(cols[7]);
+		this.sharedTypeName = Strings.emptyToNull(cols[6]);
+		this.differentialCostKey = Strings.emptyToNull(cols[7]);
 	}
 
 	/** Column count every {@code transport-types.tsv} line must carry. */
 	private static final int ROW_COLUMNS = 8;
-
-	static String emptyToNull(String token)
-	{
-		return token.isEmpty() ? null : token;
-	}
 
 	static Integer parseRadius(String name, String token)
 	{

@@ -32,7 +32,7 @@ public class BalloonRouteTest
 		return new Transport.TransportBuilder()
 			.type(TransportType.HOT_AIR_BALLOON)
 			.destination(route.getPackedDestination())
-			.itemRequirements(route.getLogItemId() + "=1|UNLOCK_BALLOON_LOG_BASKET=1")
+			.itemRequirements(TransportCells.items(route.getLogItemId() + "=1|UNLOCK_BALLOON_LOG_BASKET=1"))
 			.build();
 	}
 
@@ -137,7 +137,7 @@ public class BalloonRouteTest
 		Transport notABalloon = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.destination(BalloonRoute.GRAND_TREE.getPackedDestination())
-			.itemRequirements("1513=1|UNLOCK_BALLOON_LOG_BASKET=1")
+			.itemRequirements(TransportCells.items("1513=1|UNLOCK_BALLOON_LOG_BASKET=1"))
 			.build();
 		TransportEligibility eligibility = eligibilityWith(Map.of(), Map.of(),
 			Set.of(BalloonRoute.GRAND_TREE.getPackedDestination()));

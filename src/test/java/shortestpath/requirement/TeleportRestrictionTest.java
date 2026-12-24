@@ -34,7 +34,7 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = new HashSet<>();
 		Map<Integer, Integer> thresholds = new HashMap<>();
 
-		TeleportRestriction.parseBlocked("123,456", blocked, thresholds);
+		TeleportRestriction.parseBlocked("123,456", blocked, thresholds, new HashMap<>());
 
 		Assert.assertEquals(Set.of(123, 456), blocked);
 		Assert.assertTrue(thresholds.isEmpty());
@@ -46,7 +46,7 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = new HashSet<>();
 		Map<Integer, Integer> thresholds = new HashMap<>();
 
-		TeleportRestriction.parseBlocked("123:30,7:5", blocked, thresholds);
+		TeleportRestriction.parseBlocked("123:30,7:5", blocked, thresholds, new HashMap<>());
 
 		Assert.assertTrue(blocked.isEmpty());
 		Assert.assertEquals(Map.of(123, 30, 7, 5), thresholds);
@@ -62,7 +62,7 @@ public class TeleportRestrictionTest
 		// entry is dropped, 456 is NOT partially blocked; "12:3:4" has a second
 		// colon making the threshold unparseable; ":5" has an empty id; "12:"
 		// has an empty threshold; empty segments between commas are ignored.
-		TeleportRestriction.parseBlocked("123,abc,456:x,789:10,,12:3:4,:5,12:", blocked, thresholds);
+		TeleportRestriction.parseBlocked("123,abc,456:x,789:10,,12:3:4,:5,12:", blocked, thresholds, new HashMap<>());
 
 		Assert.assertEquals(Set.of(123), blocked);
 		Assert.assertEquals(Map.of(789, 10), thresholds);
@@ -74,7 +74,7 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = new HashSet<>();
 		Map<Integer, Integer> thresholds = new HashMap<>();
 
-		TeleportRestriction.parseBlocked("42:10,42:30,42:20", blocked, thresholds);
+		TeleportRestriction.parseBlocked("42:10,42:30,42:20", blocked, thresholds, new HashMap<>());
 
 		Assert.assertEquals(Map.of(42, 30), thresholds);
 	}
@@ -87,7 +87,7 @@ public class TeleportRestrictionTest
 			Set<Integer> blocked = new HashSet<>();
 			Map<Integer, Integer> thresholds = new HashMap<>();
 
-			TeleportRestriction.parseBlocked(csv, blocked, thresholds);
+			TeleportRestriction.parseBlocked(csv, blocked, thresholds, new HashMap<>());
 
 			Assert.assertTrue("csv '" + csv + "' must leave the blocked set empty", blocked.isEmpty());
 			Assert.assertTrue("csv '" + csv + "' must leave the threshold map empty", thresholds.isEmpty());
@@ -100,7 +100,7 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = new HashSet<>();
 		Map<Integer, Integer> thresholds = new HashMap<>();
 
-		TeleportRestriction.parseBlocked(" 12 , 34 : 7 ", blocked, thresholds);
+		TeleportRestriction.parseBlocked(" 12 , 34 : 7 ", blocked, thresholds, new HashMap<>());
 
 		Assert.assertEquals(Set.of(12), blocked);
 		Assert.assertEquals(Map.of(34, 7), thresholds);
@@ -109,25 +109,22 @@ public class TeleportRestrictionTest
 	@Test
 	public void toCsvEmitsSortedBlockedIdsThenSortedThresholdRecords()
 	{
-		String csv = TeleportRestriction.toCsv(Set.of(300, 100), Map.of(200, 5, 50, 9));
+		String csv = TeleportRestriction.toCsv(Set.of(300, 100), Map.of(200, 5, 50, 9), Map.of());
 
 		Assert.assertEquals("100,300,50:9,200:5", csv);
 	}
 
 	@Test
-	public void toCsvWithEmptyOrNullInputsProducesEmptyString()
+	public void toCsvWithEmptyInputsProducesEmptyString()
 	{
-		Assert.assertEquals("", TeleportRestriction.toCsv(Set.of(), Map.of()));
-		Assert.assertEquals("", TeleportRestriction.toCsv(null, null));
-		Assert.assertEquals("", TeleportRestriction.toCsv(Set.of(), null));
-		Assert.assertEquals("", TeleportRestriction.toCsv(null, Map.of()));
+		Assert.assertEquals("", TeleportRestriction.toCsv(Set.of(), Map.of(), Map.of()));
 	}
 
 	@Test
 	public void toCsvEmitsOnlyThePopulatedSide()
 	{
-		Assert.assertEquals("1", TeleportRestriction.toCsv(Set.of(1), null));
-		Assert.assertEquals("2:8", TeleportRestriction.toCsv(null, Map.of(2, 8)));
+		Assert.assertEquals("1", TeleportRestriction.toCsv(Set.of(1), Map.of(), Map.of()));
+		Assert.assertEquals("2:8", TeleportRestriction.toCsv(Set.of(), Map.of(2, 8), Map.of()));
 	}
 
 	@Test
@@ -136,12 +133,12 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = Set.of(5, 90);
 		Map<Integer, Integer> thresholds = Map.of(7, 3, 42, 100);
 
-		String csv = TeleportRestriction.toCsv(blocked, thresholds);
+		String csv = TeleportRestriction.toCsv(blocked, thresholds, Map.of());
 		Assert.assertEquals("5,90,7:3,42:100", csv);
 
 		Set<Integer> parsedBlocked = new HashSet<>();
 		Map<Integer, Integer> parsedThresholds = new HashMap<>();
-		TeleportRestriction.parseBlocked(csv, parsedBlocked, parsedThresholds);
+		TeleportRestriction.parseBlocked(csv, parsedBlocked, parsedThresholds, new HashMap<>());
 
 		Assert.assertEquals(blocked, parsedBlocked);
 		Assert.assertEquals(thresholds, parsedThresholds);
@@ -159,7 +156,7 @@ public class TeleportRestrictionTest
 		Set<Integer> blocked = new HashSet<>();
 		Map<Integer, Integer> thresholds = new HashMap<>();
 
-		TeleportRestriction.parseBlocked("123,123:30", blocked, thresholds);
+		TeleportRestriction.parseBlocked("123,123:30", blocked, thresholds, new HashMap<>());
 
 		Assert.assertEquals(Set.of(123), blocked);
 		Assert.assertEquals(Map.of(123, 30), thresholds);

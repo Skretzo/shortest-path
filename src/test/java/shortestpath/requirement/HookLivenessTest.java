@@ -18,6 +18,7 @@ import shortestpath.requirement.model.VarRequirement;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -109,7 +110,7 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 1)).build();
@@ -152,7 +153,7 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars(null, "4130>1999"))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varPlayerValues(Map.of(4130, 2000)).build();
@@ -193,20 +194,19 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars("4481=1", "4130>1999"))
 			.build();
 		Transport varPlayerOnly = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars(null, "4130>1999"))
 			.build();
 		Transport varbitOnly = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 1))

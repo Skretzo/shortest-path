@@ -44,6 +44,7 @@ import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 import shortestpath.transport.parser.VarRequirementParser;
 import java.util.HashSet;
@@ -124,7 +125,7 @@ public class PlayerStateSourceTest
 				.realSkillLevel(Skill.HERBLORE, base).boostedSkillLevel(Skill.HERBLORE, 64)
 				.realSkillLevel(Skill.MAGIC, 59).boostedSkillLevel(Skill.MAGIC, 64);
 			Transport mixology = new Transport.TransportBuilder().type(TransportType.TELEPORTATION_MINIGAME)
-				.skillLevels("60 Herblore").build();
+				.skillLevels(TransportCells.skills("60 Herblore")).build();
 			RequirementContext context = RequirementContext.capture(source, new TestRequirementHooks(),
 				RequirementTestFixtures.policy(MODE), 0L, List.of(mixology), List.of(), null,
 				Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
@@ -153,7 +154,7 @@ public class PlayerStateSourceTest
 		Transport gated = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(FALADOR).destination(VARROCK)
-			.varbits("1234=7")
+			.varRequirements(TransportCells.vars("1234=7", null))
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
 			.itemRequirements(new TransportItems(List.of(
 				new ItemRequirement(new int[]{ItemID.LAWRUNE}, null, null, 1))))
@@ -358,7 +359,7 @@ public class PlayerStateSourceTest
 		Transport gated = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT).origin(FALADOR).destination(VARROCK)
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		assertEquals(RejectionReason.NONE, requirements.check(gated));
 

@@ -822,7 +822,7 @@ public class TransportDataLintTest
 				{
 					try
 					{
-						new Transport(record, type);
+						Transport.parse(record, type);
 						built++;
 					}
 					catch (IllegalArgumentException e)

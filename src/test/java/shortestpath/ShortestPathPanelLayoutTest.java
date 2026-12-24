@@ -1473,7 +1473,7 @@ public class ShortestPathPanelLayoutTest
 
 		Set<Integer> blocked = new HashSet<>();
 		TeleportRestriction.parseBlocked(config.blockedTeleportItems(),
-			blocked, new HashMap<>());
+			blocked, new HashMap<>(), new HashMap<>());
 		for (int id : ItemVariations.fromName("DRAMEN_STAFF").getIds())
 		{
 			assertTrue("unchecking writes staff id " + id + " to the CSV",
