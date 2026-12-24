@@ -1,5 +1,7 @@
 package shortestpath.widgets;
 
+import static org.mockito.Mockito.mock;
+
 import net.runelite.api.Client;
 import net.runelite.client.game.SpriteManager;
 
@@ -15,12 +17,12 @@ public final class WidgetTestServices
 	}
 
 	/**
-	 * A detached {@link GameWidgets}. Without a client it collapses to the
+	 * A detached {@link GameWidgets}. It answers with the
 	 * empty arms (an empty list, {@code false}) and never throws.
 	 */
 	public static GameWidgets gameWidgets()
 	{
-		return new GameWidgets(null);
+		return mock(GameWidgets.class);
 	}
 
 	/**

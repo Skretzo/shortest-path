@@ -29,8 +29,6 @@ import net.runelite.api.widgets.Widget;
 @RunWith(MockitoJUnitRunner.Silent.class)
 public class GameWidgetsTest
 {
-	private static final int GROUP = 1234;
-	private static final int CHILD = 9;
 	private static final int PACKED = 5678;
 
 	@Mock
@@ -61,23 +59,10 @@ public class GameWidgetsTest
 	}
 
 	@Test
-	public void detachedInstanceCollapsesToEmptyReads()
-	{
-		GameWidgets detached = WidgetTestServices.gameWidgets();
-
-		assertEquals(List.of(), detached.childTexts(GROUP, CHILD));
-		assertEquals(List.of(), detached.childTexts(PACKED));
-		assertEquals(List.of(), detached.selfAndChildTexts(PACKED));
-		assertFalse(detached.isWidgetOpen(PACKED));
-	}
-
-	@Test
 	public void missingWidgetYieldsEmptyReads()
 	{
-		when(client.getWidget(GROUP, CHILD)).thenReturn(null);
 		when(client.getWidget(PACKED)).thenReturn(null);
 
-		assertEquals(List.of(), widgets.childTexts(GROUP, CHILD));
 		assertEquals(List.of(), widgets.childTexts(PACKED));
 		assertEquals(List.of(), widgets.selfAndChildTexts(PACKED));
 		assertFalse(widgets.isWidgetOpen(PACKED));
@@ -88,22 +73,20 @@ public class GameWidgetsTest
 	{
 		Widget container = mock(Widget.class);
 		when(container.getDynamicChildren()).thenReturn(null);
-		when(client.getWidget(GROUP, CHILD)).thenReturn(container);
+		when(client.getWidget(PACKED)).thenReturn(container);
 
-		assertEquals(List.of(), widgets.childTexts(GROUP, CHILD));
+		assertEquals(List.of(), widgets.childTexts(PACKED));
 	}
 
 	@Test
 	public void childTextsReturnOrderedChildTexts()
 	{
 		Widget container = container(null, child("row zero"), child("row one"), child("row two"));
-		when(client.getWidget(GROUP, CHILD)).thenReturn(container);
 		when(client.getWidget(PACKED)).thenReturn(container);
 
 		// The order is the menu order — a sort or dedup would corrupt the
 		// first-row sentinel the consumers identify menus by.
 		List<String> expected = List.of("row zero", "row one", "row two");
-		assertEquals(expected, widgets.childTexts(GROUP, CHILD));
 		assertEquals(expected, widgets.childTexts(PACKED));
 	}
 
@@ -112,11 +95,11 @@ public class GameWidgetsTest
 	{
 		Widget nullText = child(null);
 		Widget container = container(null, child("first"), null, nullText);
-		when(client.getWidget(GROUP, CHILD)).thenReturn(container);
+		when(client.getWidget(PACKED)).thenReturn(container);
 
 		// A null child slot or a null text keeps its index as a null
 		// element — shifting positions would move the first-row sentinel.
-		assertEquals(Arrays.asList("first", null, null), widgets.childTexts(GROUP, CHILD));
+		assertEquals(Arrays.asList("first", null, null), widgets.childTexts(PACKED));
 	}
 
 	@Test
@@ -164,7 +147,6 @@ public class GameWidgetsTest
 		// thread — every primitive must fail loudly, not race the client.
 		when(client.getClientThread()).thenReturn(new Thread());
 
-		assertThrows(IllegalStateException.class, () -> widgets.childTexts(GROUP, CHILD));
 		assertThrows(IllegalStateException.class, () -> widgets.childTexts(PACKED));
 		assertThrows(IllegalStateException.class, () -> widgets.selfAndChildTexts(PACKED));
 		assertThrows(IllegalStateException.class, () -> widgets.isWidgetOpen(PACKED));

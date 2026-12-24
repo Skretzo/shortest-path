@@ -408,9 +408,7 @@ public class SpiritTreeService
 			return;
 		}
 
-		List<String> texts = useNewMenu
-			? gameWidgets.childTexts(InterfaceID.MENU_NEW, 9)
-			: gameWidgets.childTexts(InterfaceID.MENU, 3);
+		List<String> texts = gameWidgets.childTexts(useNewMenu ? InterfaceID.MenuNew.TEXT : InterfaceID.Menu.LJ_LAYER1);
 		if (texts.isEmpty())
 		{
 			return;

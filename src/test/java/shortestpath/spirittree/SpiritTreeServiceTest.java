@@ -637,7 +637,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedAppliesMenuAndPublishes()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>3</col>: Port Sarim",
 			"<col=735a28>7</col>: <col=5f5f5f>Etceteria</col>"));
@@ -657,7 +657,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedIgnoresForeignMenu()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(
 			List.of("<col=735a28>1</col>: Some other interface"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
@@ -677,7 +677,7 @@ public class SpiritTreeServiceTest
 		// Village row anywhere but index 0 must not turn an unrelated
 		// interface into a spirit tree observation.
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>3</col>: Port Sarim",
 			"<col=735a28>1</col>: Tree Gnome Village"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
@@ -708,7 +708,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedEmptyChildrenDeclaresNothing()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of());
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of());
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
 		SpiritTreeService service =
@@ -723,7 +723,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedUsesNewMenuArm()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU_NEW, 9)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.MenuNew.TEXT)).thenReturn(List.of(
 			"<col=ffffff>1</col>: Tree Gnome Village",
 			"<col=ffffff>3</col>: Brimhaven"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
@@ -740,7 +740,7 @@ public class SpiritTreeServiceTest
 	public void greyedMenuRowEvictsStalePositiveFromPublishedSet()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>7</col>: <col=5f5f5f>Port Sarim</col>"));
 
@@ -759,7 +759,7 @@ public class SpiritTreeServiceTest
 	public void menuPartialListingKeepsUnlistedPatches()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>3</col>: Port Sarim"));
 
