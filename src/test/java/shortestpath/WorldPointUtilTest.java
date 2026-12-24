@@ -1,5 +1,6 @@
 package shortestpath;
 
+import shortestpath.pathfinder.WildernessAreas;
 import java.util.ArrayList;
 import java.util.List;
 import net.runelite.api.Client;
@@ -101,11 +102,11 @@ public class WorldPointUtilTest
 		int leftOutside = WorldPointUtil.packWorldPoint(2995, 4002, 0);
 		int diagOutside = WorldPointUtil.packWorldPoint(2990, 3990, 0);
 
-		assertEquals(0, WorldPointUtil.distanceToArea2D(inside, area));
+		assertEquals(0, WildernessAreas.distanceToArea2D(inside, area));
 		// leftOutside: dx = 3000-2995=5, dy=0 => Chebyshev 5
-		assertEquals(5, WorldPointUtil.distanceToArea2D(leftOutside, area));
+		assertEquals(5, WildernessAreas.distanceToArea2D(leftOutside, area));
 		// diagOutside: dx=3000-2990=10, dy=4000-3990=10 => Chebyshev 10
-		assertEquals(10, WorldPointUtil.distanceToArea2D(diagOutside, area));
+		assertEquals(10, WildernessAreas.distanceToArea2D(diagOutside, area));
 	}
 
 	@Test
@@ -253,7 +254,7 @@ public class WorldPointUtilTest
 		{
 			final int areaDistance = WILDERNESS_ABOVE_GROUND.distanceTo(point);
 			final int packedPoint = WorldPointUtil.packWorldPoint(point);
-			final int worldUtilDistance = WorldPointUtil.distanceToArea2D(packedPoint, WILDERNESS_ABOVE_GROUND);
+			final int worldUtilDistance = WildernessAreas.distanceToArea2D(packedPoint, WILDERNESS_ABOVE_GROUND);
 			assertEquals("Calculating distance to " + point + " failed", areaDistance, worldUtilDistance);
 		}
 	}

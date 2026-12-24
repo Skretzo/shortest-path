@@ -325,11 +325,11 @@ public class Pathfinder implements ActiveSearch
 		{
 			// These are overlapping boundaries, so if the node isn't in level 30, it's in 0-29
 			// likewise, if the node isn't in level 20, it's in 0-19
-			if (wildernessLevel > 30 && !WildernessChecker.isInLevel30Wilderness(packedPosition))
+			if (wildernessLevel > 30 && !WildernessAreas.isInLevel30Wilderness(packedPosition))
 			{
 				wildernessLevel = 30;
 			}
-			if (wildernessLevel > 20 && !WildernessChecker.isInLevel20Wilderness(packedPosition))
+			if (wildernessLevel > 20 && !WildernessAreas.isInLevel20Wilderness(packedPosition))
 			{
 				wildernessLevel = 20;
 			}

@@ -260,23 +260,6 @@ public class WorldPointUtil
 			current.getX(), current.getY(), current.getPlane(), diagonal);
 	}
 
-	/**
-	 * 2D distance (Chebyshev) from a packed point to a {@link WorldArea} ignoring
-	 * plane, equivalent to
-	 * {@link WorldArea#distanceTo(WorldPoint)} semantics in 2D.
-	 */
-	public static int distanceToArea2D(int packedPoint, WorldArea area)
-	{
-		final int y = unpackWorldY(packedPoint);
-		final int x = unpackWorldX(packedPoint);
-		final int areaMaxX = area.getX() + area.getWidth() - 1;
-		final int areaMaxY = area.getY() + area.getHeight() - 1;
-		final int dx = Math.max(Math.max(area.getX() - x, 0), x - areaMaxX);
-		final int dy = Math.max(Math.max(area.getY() - y, 0), y - areaMaxY);
-
-		return Math.max(dx, dy);
-	}
-
 	private static int rotate(int originalX, int originalY, int z, int rotation)
 	{
 		int chunkX = originalX & -CHUNK_SIZE;

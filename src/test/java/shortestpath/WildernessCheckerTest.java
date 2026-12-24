@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.junit.MockitoJUnitRunner;
+import shortestpath.pathfinder.WildernessAreas;
 import shortestpath.pathfinder.WildernessChecker;
 
 @RunWith(MockitoJUnitRunner.class)
@@ -73,16 +74,16 @@ public class WildernessCheckerTest
 	@Test
 	public void testInLevel20Wilderness()
 	{
-		assertTrue(WildernessChecker.isInLevel20Wilderness(WILDERNESS_BANDIT_CAMP));
-		assertTrue(WildernessChecker.isInLevel20Wilderness(WILDERNESS_GOD_WARS_DUNGEON));
-		assertTrue(WildernessChecker.isInLevel20Wilderness(WILDERNESS_SLAYER_CAVE)); // Northern entrance at level 29
+		assertTrue(WildernessAreas.isInLevel20Wilderness(WILDERNESS_BANDIT_CAMP));
+		assertTrue(WildernessAreas.isInLevel20Wilderness(WILDERNESS_GOD_WARS_DUNGEON));
+		assertTrue(WildernessAreas.isInLevel20Wilderness(WILDERNESS_SLAYER_CAVE)); // Northern entrance at level 29
 		// wilderness
-		assertFalse(WildernessChecker.isInLevel20Wilderness(WILDERNESS_SLAYER_CAVE_SOUTH));
+		assertFalse(WildernessAreas.isInLevel20Wilderness(WILDERNESS_SLAYER_CAVE_SOUTH));
 	}
 
 	@Test
 	public void testInLevel30Wilderness()
 	{
-		assertTrue(WildernessChecker.isInLevel30Wilderness(WILDERNESS_LAVA_MAZE_DUNGEON));
+		assertTrue(WildernessAreas.isInLevel30Wilderness(WILDERNESS_LAVA_MAZE_DUNGEON));
 	}
 }
