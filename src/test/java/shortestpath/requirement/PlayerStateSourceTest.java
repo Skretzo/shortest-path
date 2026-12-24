@@ -39,6 +39,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.SkillLevels;
+import shortestpath.requirement.model.Unlock;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
@@ -211,6 +212,23 @@ public class PlayerStateSourceTest
 		assertEquals(Map.of(), context.getQuestStates());
 		assertEquals(RejectionReason.QUEST, RequirementTestFixtures.requirements(context,
 			RequirementTestFixtures.policy(MODE)).check(quested));
+	}
+
+	@Test
+	public void capturedMapsAndSetsRejectWrites()
+	{
+		Transport gated = new Transport.TransportBuilder().type(TransportType.TRANSPORT)
+			.quests(Set.of(Quest.TREE_GNOME_VILLAGE)).varRequirements(TransportCells.vars("1234=7", "4130>1999")).build();
+		RequirementContext context = RequirementContext.capture(new MapPlayerStateSource(), new TestRequirementHooks(),
+			RequirementTestFixtures.policy(MODE), 0L, List.of(gated), List.of(), null,
+			new HashSet<>(Set.of(Unlock.CANOE_AXE)), RespawnPoint.LUMBRIDGE, new LeagueModeState(),
+			new HashSet<>(Set.of("Port Sarim")), Set.of());
+
+		assertThrows(UnsupportedOperationException.class, context.getQuestStates()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getVarbitValues()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getVarPlayerValues()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getUnlocks()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getAvailableSpiritTrees()::clear);
 	}
 
 	@Test
