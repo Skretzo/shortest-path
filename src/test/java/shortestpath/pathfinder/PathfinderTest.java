@@ -4059,6 +4059,18 @@ public class PathfinderTest
 	}
 
 	/**
+	 * Ranged and magic count as level + floor(level / 2), so an odd level keeps its last point:
+	 * 61 counts as 91 (https://oldschool.runescape.wiki/w/Combat_level).
+	 */
+	@Test
+	public void combatLevelCountsOddRangedAndMagicLevels()
+	{
+		// base = 0.25 * (1 + 45 + 0) = 11.5, 0.325 * 91 = 29.575 → floor(41.075) = 41
+		assertEquals(41, PathfinderConfig.computeCombatLevel(1, 1, 1, 45, 1, 61, 1));
+		assertEquals(41, PathfinderConfig.computeCombatLevel(1, 1, 1, 45, 61, 1, 1));
+	}
+
+	/**
 	 * Typical mid-level account: 70 attack/strength/defence/hp, 43 prayer → level 85.
 	 */
 	@Test

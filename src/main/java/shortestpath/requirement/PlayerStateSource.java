@@ -149,11 +149,6 @@ public interface PlayerStateSource
 	 */
 	static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
 	{
-		// Integer division is intentional here — it matches the OSRS floor(x/2) steps in the formula.
-		double base = 0.25 * (defence + hitpoints + Math.floorDiv(prayer, 2));
-		double melee = (13 * (attack + strength)) / 40.0;
-		double range = (13 * (3 * Math.floorDiv(ranged, 2))) / 40.0;
-		double mage = (13 * (3 * Math.floorDiv(magic, 2))) / 40.0;
-		return (int) Math.floor(base + Math.max(Math.max(melee, range), Math.max(melee, mage)));
+		return Experience.getCombatLevel(attack, strength, defence, hitpoints, magic, ranged, prayer);
 	}
 }
