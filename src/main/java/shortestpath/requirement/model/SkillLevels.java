@@ -79,16 +79,22 @@ public final class SkillLevels
 
 	/**
 	 * The level a {@code Max} requirement resolves to at the given index:
-	 * 99 for the skill ordinals, the all-99 total, 126 for combat, the
-	 * refresh-state quest-point and music caps for their slots, and the sentinel
-	 * itself anywhere else (an index outside the layout declares no cap).
+	 * 99 for the skill ordinals, the all-99 total, 126 for combat, and the
+	 * refresh-state quest-point and music caps for their slots.
 	 * The quest and music caps arrive as parameters because they change
 	 * between refreshes — constants here would go stale.
 	 */
 	public static int maximumLevel(int index, int currentMaxQuestPoints, int currentMaxMusicTracks)
 	{
-		return index < TOTAL_LEVEL_INDEX ? MAX_SKILL_LEVEL
-			: new int[]{MAX_SKILL_LEVEL * TOTAL_LEVEL_INDEX, MAX_COMBAT_LEVEL, currentMaxQuestPoints, currentMaxMusicTracks}[index - TOTAL_LEVEL_INDEX];
+		if (index <= TOTAL_LEVEL_INDEX)
+		{
+			return index < TOTAL_LEVEL_INDEX ? MAX_SKILL_LEVEL : MAX_SKILL_LEVEL * TOTAL_LEVEL_INDEX;
+		}
+		if (index == COMBAT_LEVEL_INDEX)
+		{
+			return MAX_COMBAT_LEVEL;
+		}
+		return index == QUEST_POINTS_INDEX ? currentMaxQuestPoints : currentMaxMusicTracks;
 	}
 
 	/**

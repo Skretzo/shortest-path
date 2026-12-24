@@ -44,7 +44,7 @@ public final class Tsv
 				Map<String, String> row = new HashMap<>();
 				for (int i = 0; i < Math.min(headers.length, cells.length); i++)
 				{
-					row.put(headers[i], cells[i]);
+					row.put(headers[i].trim(), cells[i]);
 				}
 				rows.add(row);
 			}
@@ -59,7 +59,7 @@ public final class Tsv
 		{
 			return Transport.UNDEFINED_ORIGIN;
 		}
-		String[] parts = cell.split(" ");
+		String[] parts = cell.trim().split(" ");
 		return parts.length == 3 ? WorldPointUtil.packWorldPoint(
 			Integer.parseInt(parts[0]),
 			Integer.parseInt(parts[1]),
@@ -227,7 +227,7 @@ public final class Tsv
 				// IllegalArgumentException for every malformed shape
 				// (missing '=', extra '=', non-numeric or non-"1" quantity).
 				// Anything else would surface as NumberFormatException and be
-				// softened into dropping the whole Items cell by parse().
+				// softened into dropping the whole Items cell.
 				String[] tokenAndQuantity = orPart.split("=", -1);
 				if (tokenAndQuantity.length != 2 || !"1".equals(tokenAndQuantity[1]))
 				{

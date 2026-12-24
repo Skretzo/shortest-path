@@ -30,7 +30,7 @@ import sys
 import glob
 
 # ---------------------------------------------------------------------------
-# Constants matching TransportRecord.Fields and destination TSV headers
+# Constants matching the transport and destination TSV headers
 # ---------------------------------------------------------------------------
 KNOWN_COLUMNS = {
     "Origin",
@@ -227,7 +227,7 @@ def validate_skills(value):
 def validate_items(value):
     """Return error strings for any bad item requirement ('&' and '|' separated)."""
     errors = []
-    # Normalize: strip spaces, collapse double operators, uppercase — mirrors ItemRequirementParser
+    # Normalize: strip spaces, collapse double operators, uppercase — mirrors Tsv.items
     normalized = value.replace(" ", "").replace("&&", "&").replace("||", "|").upper()
     for and_part in normalized.split("&"):
         for or_part in and_part.split("|"):
@@ -242,7 +242,7 @@ def validate_items(value):
             if or_part.startswith("UNLOCK_"):
                 # 'UNLOCK_<NAME>=1' is the only unlock token form the data
                 # uses. '=1' is a convention this lint enforces to keep cells
-                # canonical, not a parser rule (ItemRequirementParser accepts
+                # canonical, not a parser rule (Tsv.items accepts
                 # any quantity >= 1 and ignores it). The '=1' check always
                 # runs; the name check is skipped (fail-open) when Unlock.java
                 # could not be read.

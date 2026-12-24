@@ -318,7 +318,7 @@ public final class TeleportRestriction
 	/**
 	 * The family indexes a record's {@code Items} cell serves: every operand's
 	 * digit item id is looked up in the member index. Mirrors the
-	 * ItemRequirementParser operand grammar in miniature — spaces stripped,
+	 * operand grammar of {@code Tsv.items} in miniature — spaces stripped,
 	 * {@code &&}/{@code ||} normalized, operands split on {@code &}/{@code |},
 	 * the {@code NAME} side of {@code NAME=qty} taken, {@code UNLOCK_}
 	 * prefixes skipped. Non-digit operands warn and skip rather than throw —

@@ -13,6 +13,7 @@ import net.runelite.api.gameval.ItemID;
  */
 @Getter
 @EqualsAndHashCode
+@ToString
 public final class TransportItems
 {
 	/**

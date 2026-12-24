@@ -65,8 +65,8 @@ public final class Requirements
 	 * rejection, or {@link RejectionReason#NONE} when every gate passes.
 	 * The order is part of the contract — later gates assume the earlier
 	 * ones passed. The composite is two halves: {@link #gates} runs the
-	 * named requirement gates, then {@link #itemRequirement} consults the
-	 * eligibility snapshot's item pools last.
+	 * named requirement gates, then the eligibility snapshot's item pools
+	 * decide last.
 	 */
 	RejectionReason check(Transport transport)
 	{
@@ -281,7 +281,7 @@ public final class Requirements
 		}
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
-		// selects the item pool at the itemRequirement gate below.
+		// selects the item pool at the end of check.
 		return TeleportationItemPolicy.verdict(
 			policy.teleportationItemSetting(), transport.isConsumable())
 				== TeleportationItemPolicy.Verdict.REJECT

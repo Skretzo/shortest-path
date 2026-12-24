@@ -16,6 +16,7 @@ import shortestpath.Util;
  */
 @Getter
 @EqualsAndHashCode
+@ToString
 public final class ItemRequirement
 {
 	/**
@@ -24,6 +25,7 @@ public final class ItemRequirement
 	 */
 	@Getter
 	@EqualsAndHashCode
+	@ToString
 	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class Branch
 	{

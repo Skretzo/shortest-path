@@ -1,11 +1,9 @@
 package shortestpath.requirement.model;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import net.runelite.api.Skill;
@@ -87,10 +85,7 @@ public class SkillLevelsTest
 		assertEquals(99 * Skill.values().length, levels.get(SkillLevels.TOTAL_LEVEL_INDEX));
 		assertEquals(126, levels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		assertEquals(QP_CAP, levels.get(SkillLevels.QUEST_POINTS_INDEX));
-		assertEquals(levels.get(SkillLevels.TOTAL_LEVEL_INDEX), levels.get(SkillLevels.TOTAL_LEVEL_INDEX));
-		assertEquals(levels.get(SkillLevels.COMBAT_LEVEL_INDEX), levels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 	}
-
 
 	@Test
 	public void equalsAndHashCodeFollowTheContents()

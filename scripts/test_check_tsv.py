@@ -111,7 +111,7 @@ class ValidateItemsUnlockGrammarTest(unittest.TestCase):
 
     def test_normalization_matches_the_parser(self):
         # Spaces, lowercase, and '||'/'&&' collapse the same way
-        # ItemRequirementParser normalizes — a disguised typo still fails.
+        # Tsv.items normalizes — a disguised typo still fails.
         errors = check_tsv.validate_items(" unlock_typo = 1 ")
         self.assertTrue(any("UNLOCK_TYPO" in e for e in errors),
                         "normalized typo must still be caught: %r" % errors)

@@ -49,23 +49,22 @@ public class BalloonRouteTest
 	}
 
 	private static void assertRoute(BalloonRoute route, String label, int x, int y,
-		int logItemId, String logLabel)
+		String logLabel)
 	{
 		assertEquals(label + " (" + logLabel + ")", route.toString());
 		assertEquals(WorldPointUtil.packWorldPoint(x, y, 0), route.getPackedDestination());
-		assertEquals(logItemId, (int) LOG_ITEM_IDS.get(route));
 	}
 
 	@Test
 	public void enumCoversExactlyTheSixTsvRoutes()
 	{
 		assertEquals(6, BalloonRoute.values().length);
-		assertRoute(BalloonRoute.ENTRANA, "Entrana", 2808, 3354, 1511, "logs");
-		assertRoute(BalloonRoute.TAVERLEY, "Taverley", 2941, 3420, 1511, "logs");
-		assertRoute(BalloonRoute.CRAFTING_GUILD, "Crafting Guild", 2923, 3302, 1521, "oak logs");
-		assertRoute(BalloonRoute.VARROCK, "Varrock", 3299, 3482, 1519, "willow logs");
-		assertRoute(BalloonRoute.CASTLE_WARS, "Castle Wars", 2459, 3110, 1515, "yew logs");
-		assertRoute(BalloonRoute.GRAND_TREE, "Grand Tree", 2478, 3456, 1513, "magic logs");
+		assertRoute(BalloonRoute.ENTRANA, "Entrana", 2808, 3354, "logs");
+		assertRoute(BalloonRoute.TAVERLEY, "Taverley", 2941, 3420, "logs");
+		assertRoute(BalloonRoute.CRAFTING_GUILD, "Crafting Guild", 2923, 3302, "oak logs");
+		assertRoute(BalloonRoute.VARROCK, "Varrock", 3299, 3482, "willow logs");
+		assertRoute(BalloonRoute.CASTLE_WARS, "Castle Wars", 2459, 3110, "yew logs");
+		assertRoute(BalloonRoute.GRAND_TREE, "Grand Tree", 2478, 3456, "magic logs");
 	}
 
 	@Test

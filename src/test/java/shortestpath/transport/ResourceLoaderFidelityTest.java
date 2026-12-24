@@ -23,15 +23,15 @@ import shortestpath.transport.parser.Tsv;
 /**
  * Loader-fidelity lint for the committed transport TSV data.
  *
- * The transport parsers degrade silently in several places: {@link TsvParser}
- * maps only the columns a row actually carries, {@code WorldPointParser} turns
+ * The transport parsers degrade silently in several places: {@link Tsv}
+ * maps only the columns a row actually carries, {@link Tsv#worldPoint} turns
  * any non-three-part coordinate into a permutation marker, and the requirement
  * parsers log-and-continue on bad tokens. A malformed row can therefore pass a
  * "file loaded" check while producing no transport at all. These tests run
- * every committed row through the real {@link TsvParser} ->
+ * every committed row through the real {@link Tsv} ->
  * {@link ResourceLoader#addTransportsFromContents} path and assert that a
  * concretely-anchored row always yields a {@link Transport} in the loader's
- * map, that header cells match the canonical {@link TransportRecord.Fields}
+ * map, that header cells match the canonical column
  * names exactly, and that requirement cells are fully consumed by their
  * parsers. Failures are collected per file so one run reports every bad row.
  */
@@ -91,13 +91,13 @@ public class ResourceLoaderFidelityTest
 	/**
 	 * A concrete coordinate cell is exactly three space-separated unsigned
 	 * integers. Anything else non-empty silently becomes a permutation marker
-	 * inside {@code WorldPointParser}.
+	 * inside {@link Tsv#worldPoint}.
 	 */
 	private static final Pattern CONCRETE_POINT = Pattern.compile("^\\d+ \\d+ \\d+$");
 
 	/**
 	 * A single raw TSV data row, kept parallel to the record list
-	 * {@link TsvParser#parse} produces so assertion failures can name the
+	 * {@link Tsv#rows} produces so assertion failures can name the
 	 * file line they came from.
 	 */
 	private static final class RawFile
@@ -120,7 +120,7 @@ public class ResourceLoaderFidelityTest
 	}
 
 	/**
-	 * Independently scans raw file contents the same way {@link TsvParser}
+	 * Independently scans raw file contents the same way {@link Tsv}
 	 * does: first line is the header (a leading {@code #} or {@code # } is
 	 * stripped), later lines starting with {@code #} or blank are skipped.
 	 */
@@ -237,7 +237,7 @@ public class ResourceLoaderFidelityTest
 	/**
 	 * Row-count and parse fidelity: every row whose anchor cell is a concrete
 	 * {@code x y z} triple must produce a {@link Transport} through the real
-	 * {@link TsvParser} + {@link ResourceLoader#addTransportsFromContents}
+	 * {@link Tsv} + {@link ResourceLoader#addTransportsFromContents}
 	 * path. A row that is well-formed yet yields no map entry is a silent
 	 * drop, which is exactly what this test exists to catch.
 	 *
@@ -348,7 +348,7 @@ public class ResourceLoaderFidelityTest
 
 	/**
 	 * Header coverage: every header cell of every file must be one of the
-	 * canonical {@link TransportRecord.Fields} names. The parser maps columns
+	 * canonical column names. The parser maps columns
 	 * by exact header text, so a misspelled or padded header silently drops
 	 * the entire column.
 	 */
@@ -365,7 +365,7 @@ public class ResourceLoaderFidelityTest
 				if (!CANONICAL_FIELDS.contains(header))
 				{
 					failures.add(String.format(
-						"%s: header cell '%s' is not a canonical TransportRecord.Fields column",
+						"%s: header cell '%s' is not a canonical column",
 						path, header));
 				}
 			}
@@ -378,7 +378,7 @@ public class ResourceLoaderFidelityTest
 	 * Coordinate shape: every non-empty Origin/Destination cell must be a
 	 * three-part numeric {@code x y z} triple. Blank cells are permutation
 	 * markers and are skipped; any other content silently degrades to a
-	 * permutation inside {@code WorldPointParser}.
+	 * permutation inside {@link Tsv#worldPoint}.
 	 */
 	@Test
 	public void testConcreteCoordinatesAreThreePartNumeric() throws IOException

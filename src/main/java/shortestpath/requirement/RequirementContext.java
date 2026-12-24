@@ -137,7 +137,7 @@ public final class RequirementContext
 			}
 		}
 		return new RequirementContext(evaluationTimeMinutes, SkillLevels.of(levels), source.maximumQuestPoints(),
-			music.getRequired(), questStates, varbits, varPlayers,
+			music.getRequired(), Map.copyOf(questStates), Map.copyOf(varbits), Map.copyOf(varPlayers),
 			TransportEligibility.collect(source, bank, policy.teleportationItemSetting(), policy.currencyThreshold(),
 				policy.includeBankPath(), unlocks, balloonLogBasketDestinations),
 			Set.copyOf(unlocks), respawnPoint, source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0,

@@ -37,7 +37,6 @@ import shortestpath.leagues.LeagueModeState;
 import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.TransportItems;
-import shortestpath.requirement.model.VarRequirement;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.settings.TeleportationItem;

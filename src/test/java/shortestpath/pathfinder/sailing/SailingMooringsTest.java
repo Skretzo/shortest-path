@@ -80,6 +80,7 @@ public class SailingMooringsTest
 		VarRequirement started = summerShore.requirements().getVarRequirements().iterator().next();
 		assertEquals(net.runelite.api.gameval.VarbitID.TT, started.getId());
 		assertEquals(0, started.getValue());
+		assertTrue(started.isVarbit());
 		assertTrue(byName(moorings, "Corsair Cove").requirements().getQuests().contains(Quest.THE_CORSAIR_CURSE));
 		// Wyrmscraig Cavern: only a raft or a skiff, with Fallen From Grace started
 		SailingMooring cavern = byName(moorings, "Wyrmscraig Cavern");

@@ -1343,8 +1343,7 @@ public class ResourceLoaderTest
 	}
 
 	// ------------------------------------------------------------------
-	// Destinations seam — header-aware Scanner idiom, kept verbatim:
-	// duplicate-header accumulation and drop-arity field splitting.
+	// Destinations seam
 	// ------------------------------------------------------------------
 
 	@Test
@@ -1559,5 +1558,35 @@ public class ResourceLoaderTest
 			+ " (got " + actual + ") — only data removal trips this; if the "
 			+ "reduction is deliberate, lower the floor with the change",
 			actual >= floor);
+	}
+
+	@Test
+	public void bankRequirementsIgnoreSpacesAroundHeadersAndTiles()
+	{
+		int tile = WorldPointUtil.packWorldPoint(3200, 3200, 0);
+		Map<Integer, List<DestinationRequirements>> banks = ResourceLoader.parseBankRequirements(
+			"# Destination\tVarPlayers \n 3200 3200 0\t101>5\n");
+		Assert.assertEquals(1, banks.get(tile).get(0).getVarRequirements().size());
+	}
+
+	@Test
+	public void transportsWithEqualVarRequirementsShareOneSet()
+	{
+		Map<Set<VarRequirement>, Set<VarRequirement>> seen = new HashMap<>();
+		int shared = 0;
+		for (Set<Transport> bucket : ResourceLoader.transports().values())
+		{
+			for (Transport transport : bucket)
+			{
+				Set<VarRequirement> requirements = transport.getVarRequirements();
+				Set<VarRequirement> first = seen.putIfAbsent(requirements, requirements);
+				if (first != null && !requirements.isEmpty())
+				{
+					Assert.assertSame(first, requirements);
+					shared++;
+				}
+			}
+		}
+		Assert.assertTrue("the transport data repeats requirements", shared > 0);
 	}
 }

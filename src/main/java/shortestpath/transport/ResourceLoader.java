@@ -329,8 +329,7 @@ public final class ResourceLoader
 	/**
 	 * Content seam for the league-regions row grammar: two-column
 	 * whitespace-split rows keyed by region id, non-header and
-	 * non-numeric/unknown rows warn-and-skip. Kept verbatim from the
-	 * incumbent reader.
+	 * non-numeric/unknown rows warn-and-skip.
 	 */
 	public static Map<Integer, LeagueRegion> parseLeagueRegions(String tsv)
 	{
