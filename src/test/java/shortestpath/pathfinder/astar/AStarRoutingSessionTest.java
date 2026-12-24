@@ -119,6 +119,25 @@ public class AStarRoutingSessionTest
 			session.graph(stat, account(teleport.maxWildernessLevel(30).build())).reused());
 	}
 
+	/** As Kharedst's memoirs and the Book of the dead: the same trip at the same cost, by another name or another item. */
+	@Test
+	public void swappingToAnotherTeleportOfTheSameKindRebuildsTheGraph() throws Exception
+	{
+		RoutingStatic stat = RoutingStaticTestFixture.create();
+		AStarRoutingSession session = new AStarRoutingSession();
+		Transport.TransportBuilder teleport = new Transport.TransportBuilder().destination(D).duration(2)
+			.type(TransportType.TELEPORTATION_ITEM).maxWildernessLevel(20);
+		session.graph(stat, account(teleport.displayInfo("Memoirs").itemRequirements("COINS=1").build()));
+
+		assertFalse("another name", session.graph(stat, account(teleport.displayInfo("Book").build())).reused());
+		Transport other = teleport.itemRequirements("COINS=2").build();
+		AStarRoutingSession.Lookup<SiteGraph> swapped = session.graph(stat, account(other));
+		assertFalse("another item", swapped.reused());
+		assertSame(other, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
+		assertTrue("the same item, read anew",
+			session.graph(stat, account(teleport.itemRequirements("COINS=2").build())).reused());
+	}
+
 	@Test
 	public void changedBankAccessRebuildsTheGraphInBothDirections() throws Exception
 	{
