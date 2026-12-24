@@ -83,6 +83,13 @@ public class PohService
 		}
 	}
 
+	/** Where routing has the player: routes model the whole house as its landing tile. */
+	public static int routeLocation(int location)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(location), WorldPointUtil.unpackWorldY(location))
+			? WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0) : location;
+	}
+
 	public static boolean isNexusPortalEnabled(Set<PohNexusPortal> enabledPortals, String displayInfo)
 	{
 		PohNexusPortal portal = PohNexusPortal.fromDisplayInfo(displayInfo);

@@ -19,6 +19,7 @@ import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.pathfinder.sailing.*;
 import shortestpath.pathfinder.astar.AStarRoutingSession;
+import shortestpath.poh.PohService;
 import shortestpath.sailing.*;
 
 /**
@@ -572,7 +573,7 @@ public class PathScheduler
 			int start;
 			if (localPlayer != null)
 			{
-				start = WorldPointUtil.fromLocalInstance(client, localPlayer);
+				start = PohService.routeLocation(WorldPointUtil.fromLocalInstance(client, localPlayer));
 				lastLocation = start;
 			}
 			else if (startPointSet && pathfinder != null)
