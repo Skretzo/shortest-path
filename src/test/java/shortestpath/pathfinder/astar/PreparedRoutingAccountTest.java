@@ -95,15 +95,26 @@ public class PreparedRoutingAccountTest
 	@Test
 	public void rejectsMissingEndpointAndSaturatesOverflow()
 	{
-		try
+		// Either end of a local transport, and a teleport in either bank layer, with bank visits off
+		TransportAvailability none = availability();
+		TransportAvailability[][] missing = {
+			{availability(local(RoutingStaticTestFixture.A, 12345, 1)), none},
+			{none, availability(local(12345, RoutingStaticTestFixture.A, 1))},
+			{availability(global(12345, 1, 0)), none},
+			{none, availability(global(12345, 1, 0))},
+		};
+		for (TransportAvailability[] layers : missing)
 		{
-			new SiteGraph(stat,
-				new PreparedRoutingAccount(availability(local(RoutingStaticTestFixture.A, 12345, 1)),
-					availability(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0));
-			fail("missing endpoint must fail");
-		}
-		catch (IllegalArgumentException expected)
-		{
+			try
+			{
+				new SiteGraph(stat, new PreparedRoutingAccount(layers[0], layers[1], false, Set.of(), 0, Set.of(), 0,
+					ignored -> 0));
+				fail("missing endpoint must fail");
+			}
+			catch (IllegalArgumentException expected)
+			{
+				assertTrue(expected.getMessage(), expected.getMessage().endsWith(": 12345"));
+			}
 		}
 
 		PreparedRoutingAccount overflow = new PreparedRoutingAccount(
