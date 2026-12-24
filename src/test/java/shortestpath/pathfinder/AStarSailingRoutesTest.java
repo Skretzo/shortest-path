@@ -263,6 +263,25 @@ public class AStarSailingRoutesTest
 	}
 
 	@Test
+	public void aBlockedTargetInTheSeaIsSailedAlongside()
+	{
+		// A rock in the Bay of Sarim, as sea charting asks for: blocked, not sea itself, no land beside it
+		int rock = point(3079, 3231);
+		assertFalse("walking alone cannot reach it", search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, rock)
+			.getResult().isReached());
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, rock);
+		PathfinderResult result = sailing.getResult();
+		assertTrue(result.getMessage(), result.isReached());
+		assertEquals("the requested target, not the boat's tile", rock, result.getTarget());
+		assertEquals(rock, sailing.getSeaTarget());
+		List<PathStep> path = sailing.getPath();
+		PathStep last = path.get(path.size() - 1);
+		assertTrue(last.isSailing());
+		assertNotEquals("the boat stops beside the rock, not on it", rock, last.getPackedPosition());
+		assertTrue("the boat stops beside the rock", WorldPointUtil.distanceBetween(rock, last.getPackedPosition()) <= 3);
+	}
+
+	@Test
 	public void aboardToATargetAtSeaSailsStraightThere()
 	{
 		AStarPathfinder search = search(ABOARD_IN_THE_BAY, 99, PORT_SARIM_BAY, MUDSKIPPER_DIVE);

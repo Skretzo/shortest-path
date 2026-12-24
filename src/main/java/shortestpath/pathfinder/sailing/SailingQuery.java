@@ -3,8 +3,10 @@ package shortestpath.pathfinder.sailing;
 import java.util.*;
 import java.util.function.Function;
 import java.util.function.IntFunction;
+import java.util.function.IntPredicate;
 import lombok.Value;
 import lombok.experimental.Accessors;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
 import shortestpath.pathfinder.astar.*;
 import shortestpath.transport.*;
@@ -48,7 +50,8 @@ public final class SailingQuery
 	private final QueryTransports transports;
 	private long nanos;
 
-	private SailingQuery(CollisionMap map, PreparedSailingCapability sailing, int start, Set<Integer> targets)
+	private SailingQuery(CollisionMap map, PreparedSailingCapability sailing, int start, Set<Integer> targets,
+		IntPredicate walkedTo)
 	{
 		boolean sails = sailing != PreparedSailingCapability.NONE;
 		this.map = map;
@@ -57,16 +60,30 @@ public final class SailingQuery
 		this.stored = sails ? flags.legs() : null;
 		this.start = start;
 		this.landTargets = new HashSet<>(targets);
-		this.atSea = sails ? targets.stream().filter(flags::contains).mapToInt(Integer::intValue).toArray() : new int[0];
+		// Sailed to: targets at sea, and blocked ones no walk can end beside, such as a rock or a wreck offshore. The
+		// boat stops with its hull beside them (over); one with no water there either is left a land target
+		this.atSea = sails ? targets.stream().filter(t -> flags.contains(t) || offshore(map, t, walkedTo))
+			.mapToInt(Integer::intValue).toArray() : new int[0];
 		this.transports = new QueryTransports(sailing.fleet().aboard() != null);
 	}
 
-	/** The sailing for a query from {@code start} to {@code targets} with {@code capability}. */
-	public static SailingQuery prepare(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets)
+	private static boolean offshore(CollisionMap map, int target, IntPredicate walkedTo)
+	{
+		return map.isBlocked(WorldPointUtil.unpackWorldX(target), WorldPointUtil.unpackWorldY(target),
+			WorldPointUtil.unpackWorldPlane(target)) && !walkedTo.test(target);
+	}
+
+	/**
+	 * The sailing for a query from {@code start} to {@code targets} with {@code capability}. {@code walkedTo} is true for
+	 * the targets a walk can end on or beside; a blocked target it is false for is sailed to when water is near it.
+	 */
+	public static SailingQuery prepare(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets,
+		IntPredicate walkedTo)
 	{
 		long started = System.nanoTime();
 		boolean sails = capability.active() && SeaFlags.of(map).present() && SeaFlags.of(map).legs().present();
-		SailingQuery query = new SailingQuery(map, sails ? capability : PreparedSailingCapability.NONE, start, targets);
+		SailingQuery query = new SailingQuery(map, sails ? capability : PreparedSailingCapability.NONE, start, targets,
+			walkedTo);
 		if (sails)
 		{
 			capability.transports().boardings().forEach(query::toTargets);
