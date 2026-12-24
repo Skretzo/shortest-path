@@ -23,6 +23,7 @@ public class SailingBoat
 	int type;
 	/** The game's id of the dock the boat is moored at. */
 	int dock;
+	/** The restricted sea areas the boat's parts let it enter. Callers must not modify the set. */
 	Set<SeaArea> seaAreas;
 	/** Base speed in 1/128ths of a tile per tick, from the hull. */
 	int baseSpeed;

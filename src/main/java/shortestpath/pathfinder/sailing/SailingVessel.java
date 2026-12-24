@@ -75,7 +75,10 @@ public final class SailingVessel
 	private final Kind kind;
 	/** Base speed, in {@link BoatSpeed} units. */
 	private final int speed;
-	/** The restricted sea areas the boat's parts let it enter; open water it always may. */
+	/**
+	 * The restricted sea areas the boat's parts let it enter; open water it always may. Callers must not modify the set:
+	 * it is part of the boat's equality, and boats are map keys.
+	 */
 	private final Set<SeaArea> areas;
 	/** The moves this boat sails at its base speed. */
 	@EqualsAndHashCode.Exclude

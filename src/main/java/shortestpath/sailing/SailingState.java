@@ -7,9 +7,11 @@ import lombok.experimental.Accessors;
 import shortestpath.WorldPointUtil;
 
 /**
- * One immutable snapshot of the plugin's sailing state, captured on the client
+ * One snapshot of the plugin's sailing state, captured on the client
  * thread and published as a single volatile reference so readers on other
- * threads never observe a torn mix of fields from different refreshes. The
+ * threads never observe a torn mix of fields from different refreshes. It
+ * never changes once published, but its area set and boat list are not
+ * wrapped against changes: callers must not modify them. The
  * varbit side carries the boarded-boat flag, the raw side-panel speed
  * values (in the game's own units) and the restricted sea areas the boarded
  * boat's parts let it enter; the entity side carries the boarded

@@ -19,7 +19,7 @@ import shortestpath.settings.Effect;
  * varbit, the side-panel speed varbits, and the boarded boat's entity-graph
  * facts (hull bounds, packed boat point, in-tile pivot).
  * {@link #refresh(PlayerStateSource)} captures all of it once
- * per engine refresh on the client thread and publishes a single immutable
+ * per engine refresh on the client thread and publishes a single
  * {@link SailingState} through a volatile holder, so readers on other threads
  * never observe a torn snapshot.
  *
@@ -41,8 +41,8 @@ public class SailingService
 	/**
 	 * The last published snapshot — {@link SailingState#EMPTY} until the first
 	 * refresh, so {@link #getState()} never returns null. Written only
-	 * as a single volatile write of an immutable value; readers on the render and pathfinder threads see whole
-	 * snapshots, never a torn field mix.
+	 * as a single volatile write of a value that never changes after it; readers on the render and pathfinder threads
+	 * see whole snapshots, never a torn field mix.
 	 */
 	@Getter private volatile SailingState state = SailingState.EMPTY;
 
@@ -182,7 +182,7 @@ public class SailingService
 	}
 
 	/**
-	 * Captures the sailing inputs into one immutable snapshot and publishes
+	 * Captures the sailing inputs into one snapshot and publishes
 	 * it. The varbit side reads the sailing varbits whenever the source
 	 * reports {@link GameState#LOGGED_IN} — deliberately not gated on the
 	 * aboard flag, since the side-panel reads are unconditional today —
