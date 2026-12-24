@@ -150,7 +150,6 @@ final class SeaFlood
 				open.add(toward < 0 ? next : next + aim(moves, nx, ny, tx, ty), WorldPointUtil.packWorldPoint(nx, ny, 0));
 			}
 		}
-		hull.release();
 		return flood;
 	}
 

@@ -73,17 +73,6 @@ public final class BoatHull
 	}
 
 	/**
-	 * Whether the hull, on a tile facing {@code heading}, covers the tile (dx, dy) tiles from it: overlaps it by more
-	 * than touching its edge.
-	 */
-	boolean covers(int heading, int dx, int dy)
-	{
-		int[] shape = shape(heading, 0, 0, 0);
-		int row = dy - shape[0];
-		return row >= 0 && row < rows(shape) && dx >= shape[1 + 2 * row] && dx <= shape[2 + 2 * row];
-	}
-
-	/**
 	 * Whether the hull, facing {@code heading}, can sail (dx, dy) tiles from tile (x, y, z) without overlapping a tile
 	 * that blocks it anywhere along the way, where it starts and ends included. A move from a state the boat can't be
 	 * in (its hull over a blocked tile) is never allowed, so the start check also catches the hull turning onto a
@@ -104,26 +93,7 @@ public final class BoatHull
 		return false;
 	}
 
-	/** Whether the boat can be on tile (x, y, z) facing some heading: its hull then overlaps no tile that blocks it. */
-	public boolean fits(CollisionMap map, int x, int y, int z)
-	{
-		for (int heading = 0; heading < HEADINGS; heading++)
-		{
-			if (canMove(map, x, y, z, heading, 0, 0)) return true;
-		}
-		return false;
-	}
-
-	/**
-	 * Lets go of the shapes and blocked tiles cached during a search, once it's done; they're worked out again if needed.
-	 */
-	void release()
-	{
-		shapes.clear();
-		Arrays.fill(blockedRows, null);
-	}
-
-	private static int rows(int[] shape)
+	static int rows(int[] shape)
 	{
 		return (shape.length - 1) / 2;
 	}
@@ -196,7 +166,7 @@ public final class BoatHull
 	}
 
 	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on
-	private int[] shape(int heading, int dx, int dy, int shift)
+	int[] shape(int heading, int dx, int dy, int shift)
 	{
 		long key = ((long) (shift + 512) << 50) | ((long) heading << 40) | ((long) (dx & 0xFFFFF) << 20) | (dy & 0xFFFFF);
 		int[] shape = shapes.get(key);

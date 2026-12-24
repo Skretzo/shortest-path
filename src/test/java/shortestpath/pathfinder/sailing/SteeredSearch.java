@@ -183,7 +183,6 @@ final class SteeredSearch
 	/** Releases what the hull cached. */
 	void release()
 	{
-		hull.release();
 		index = null;
 	}
 

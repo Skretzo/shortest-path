@@ -127,10 +127,10 @@ public class BoatHullTest
 		// On the 3x2 shipwreck at (2704-2706, 3050-3051) a raft's hull overlaps blocked tiles: no boat can be there,
 		// so no move leaves it; a moored boat sets out from where it casts off instead
 		BoatHull raft = hull(RAFT);
-		assertFalse(raft.fits(map, 2705, 3050, 0));
+		assertFalse(TestSail.fits(raft, map, 2705, 3050, 0));
 		assertFalse("North over the wreck", raft.canMove(map, 2705, 3050, 0, NORTH, 0, 3));
 		assertFalse("South out of the wreck", raft.canMove(map, 2705, 3050, 0, SOUTH, 0, -3));
-		assertTrue("Clear of it", raft.fits(map, 2705, 3046, 0));
+		assertTrue("Clear of it", TestSail.fits(raft, map, 2705, 3046, 0));
 	}
 
 	@Test
@@ -157,7 +157,7 @@ public class BoatHullTest
 		int end = path.get(path.size() - 1).getPackedPosition();
 		int heading = TestSail.headingOf(moves.withSlow(), WorldPointUtil.unpackWorldX(end) - WorldPointUtil.unpackWorldX(from),
 			WorldPointUtil.unpackWorldY(end) - WorldPointUtil.unpackWorldY(from));
-		return hull.covers(heading, WorldPointUtil.unpackWorldX(target) - WorldPointUtil.unpackWorldX(end),
+		return TestSail.overlaps(hull, heading, WorldPointUtil.unpackWorldX(target) - WorldPointUtil.unpackWorldX(end),
 			WorldPointUtil.unpackWorldY(target) - WorldPointUtil.unpackWorldY(end));
 	}
 

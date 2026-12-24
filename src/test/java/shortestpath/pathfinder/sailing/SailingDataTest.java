@@ -136,7 +136,6 @@ public class SailingDataTest
 					}
 				}
 			}
-			hull.release();
 		}
 		assertTrue(sailed > 1000);
 	}
@@ -284,7 +283,7 @@ public class SailingDataTest
 					// Never the berth: a boat state, in docking range, its hull clear facing some heading
 					assertTrue(mooring.inDockingRange(tile));
 					assertTrue(vessel.canEnter(flags.area(tile)));
-					assertTrue(hull.fits(MAP, WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile),
+					assertTrue(TestSail.fits(hull, MAP, WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile),
 						WorldPointUtil.unpackWorldPlane(tile)));
 				}
 			}
