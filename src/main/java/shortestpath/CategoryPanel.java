@@ -5,8 +5,6 @@ import java.util.*;
 import java.util.List;
 import javax.swing.*;
 import javax.swing.border.*;
-import lombok.*;
-import lombok.experimental.Accessors;
 import net.runelite.client.ui.*;
 import net.runelite.client.util.*;
 import shortestpath.ShortestPathPanel.SearchRow;
@@ -27,18 +25,18 @@ class CategoryPanel extends JPanel
 {
 	private static final ImageIcon BACK_ICON = new ImageIcon(ImageUtil.rotateImage(ShortestPathPanel.CHEVRON, Math.PI));
 
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String categoryName;
+	final String categoryName;
 	/**
 	 * The section's own match text (its lowercased name): a query contained
 	 * here shows the whole section. Rows that self-filter — the restriction
 	 * checklist's items-disabled hint — match on this text rather than a
 	 * second hardcoded copy, so renaming the section cannot desync them.
 	 */
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true) private final String matchText;
-	private final JPanel header;
-	private final FixedWidthPanel content;
-	@Getter(AccessLevel.PACKAGE) @Accessors(fluent = true)
-	private final List<SearchRow> rows = new ArrayList<>();
+	final String matchText;
+	/** The pinned bar over the rows; its right edge is free for a control, like the "Owned" checkbox. */
+	final JPanel header = new JPanel(new BorderLayout());
+	private final FixedWidthPanel content = new FixedWidthPanel();
+	final List<SearchRow> rows = new ArrayList<>();
 
 	CategoryPanel(String name, Runnable onBack)
 	{
@@ -48,7 +46,6 @@ class CategoryPanel extends JPanel
 		setLayout(new BorderLayout());
 		setBackground(ColorScheme.DARK_GRAY_COLOR);
 
-		header = new JPanel(new BorderLayout());
 		header.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		header.setBorder(new CompoundBorder(
 			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
@@ -69,23 +66,12 @@ class CategoryPanel extends JPanel
 
 		add(header, BorderLayout.NORTH);
 
-		content = new FixedWidthPanel();
 		content.setLayout(new DynamicGridLayout(0, 1, 0, 5));
 		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		content.setBorder(new CompoundBorder(
 			new MatteBorder(0, 0, 1, 0, ColorScheme.MEDIUM_GRAY_COLOR),
 			new EmptyBorder(PluginPanel.BORDER_OFFSET, 8, PluginPanel.BORDER_OFFSET, 8)));
 		add(ShortestPathPanel.scrollView(content), BorderLayout.CENTER);
-	}
-
-	/**
-	 * Extra header slot on the right edge — the Restrictions section parks
-	 * its "Owned" checkbox here.
-	 */
-	void setTrailing(JComponent component)
-	{
-		header.add(component, BorderLayout.EAST);
-		header.revalidate();
 	}
 
 	/**
