@@ -95,7 +95,7 @@ public class Pathfinder implements ActiveSearch
 		this.neighborGen = new LegacyNeighborGen(map);
 		this.start = start;
 		this.targets = targets;
-		this.goalRule = TargetGoals.collisionRule(config, start);
+		this.goalRule = ConnectedGoalRule.of(config, start);
 		this.transportDestination = config::isTransportDestination;
 		this.heldItems = config.getHeldItems();
 		this.bankPathEnabled = config.isBankPathEnabled() || GoalStates.needsBank(targets, heldItems);
