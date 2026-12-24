@@ -137,12 +137,12 @@ public class DebugMapOverlay extends Overlay
 	{
 		int size = Math.max(3, Math.round(pixelsPerTile()));
 		double hoveredDistance = hoverRadius();
-		for (int point : annotator.getBankApproachTiles())
+		for (int point : annotator.getPathfinderConfig().getDestinations("bank"))
 		{
 			int x = canvas.point(point).getX();
 			int y = canvas.point(point).getY();
 			if (!clip.contains(x, y)) continue;
-			boolean accessible = annotator.bankAccessible(point);
+			boolean accessible = annotator.getPathfinderConfig().bankAccessible(point);
 			graphics.setColor(accessible ? Color.CYAN : COLOR_UNAVAILABLE);
 			graphics.fillRect(x - size / 2, y - size / 2, size, size);
 			double distance = distance(point, cursor);
@@ -189,7 +189,7 @@ public class DebugMapOverlay extends Overlay
 
 	private void renderTargets(Graphics2D graphics, Point cursor)
 	{
-		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getFilteredTargets());
+		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getPathfinderConfig().getFilteredTargets());
 		float pixelsPerTile = pixelsPerTile();
 		Stroke previousStroke = graphics.getStroke();
 
@@ -274,7 +274,7 @@ public class DebugMapOverlay extends Overlay
 		boolean walls = pixelsPerTile() >= WALL_MIN_ZOOM;
 		Stroke previousStroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(2));
-		final CollisionMap map = annotator.getMap();
+		final CollisionMap map = annotator.getPathfinderConfig().getMap();
 		final int z = client.getTopLevelWorldView().getPlane();
 		for (int x = visible[0]; x <= visible[2]; x++)
 		{

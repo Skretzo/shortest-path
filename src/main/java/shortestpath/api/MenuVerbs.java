@@ -62,7 +62,7 @@ public class MenuVerbs
 			{
 				addSurfaceEntries(event, 0, false);
 			}
-			if (event.getOption().equals(FLASH_ICONS) && annotator.hasDestination(simplify(event.getTarget())))
+			if (event.getOption().equals(FLASH_ICONS) && annotator.getPathfinderConfig().hasDestination(simplify(event.getTarget())))
 			{
 				addMenuEntry(event, FIND_CLOSEST, event.getTarget(), 1);
 			}
@@ -116,7 +116,7 @@ public class MenuVerbs
 		}
 		else if (entry.getOption().equals(FIND_CLOSEST))
 		{
-			scheduler.setTargets(annotator.getDestinations(simplify(entry.getTarget())), true);
+			scheduler.setTargets(annotator.getPathfinderConfig().getDestinations(simplify(entry.getTarget())), true);
 		}
 	}
 

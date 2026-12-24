@@ -50,8 +50,8 @@ final class TransportMarkers
 	/** The transports grouped by origin tile, refreshed first if availability changed. */
 	List<Origin> origins()
 	{
-		PrimitiveIntHashMap<Transport[]> all = annotator.getAllDisplayTransports();
-		PrimitiveIntHashMap<Transport[]> availableNow = annotator.getTransports();
+		PrimitiveIntHashMap<Transport[]> all = annotator.getPathfinderConfig().getAllDisplayTransports();
+		PrimitiveIntHashMap<Transport[]> availableNow = annotator.getPathfinderConfig().getTransports();
 		// The maps are rebuilt whenever availability is refreshed, so identity marks a change.
 		if (all != builtFrom || availableNow != builtAvailable)
 		{
@@ -118,7 +118,7 @@ final class TransportMarkers
 	/** Why a transport is unavailable, for a tooltip. */
 	static String unavailable(PathAnnotator annotator, Transport transport)
 	{
-		String reason = annotator.explainUnavailable(transport);
+		String reason = annotator.getPathfinderConfig().explainUnavailable(transport);
 		return reason == null ? "unavailable" : "unavailable: " + reason;
 	}
 

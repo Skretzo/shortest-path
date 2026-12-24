@@ -156,7 +156,7 @@ final class PluginApiHarness implements AutoCloseable
 		set("sailing", sailing);
 		annotator =
 			shortestpath.presentation.PathAnnotatorTestServices.forTesting(client, pohService, itemState);
-		annotator.attach(pathfinderConfig);
+		annotator.setPathfinderConfig(pathfinderConfig);
 		set("annotator", annotator);
 		shortestpath.api.PluginMessageHandler apiHandler =
 			new shortestpath.api.PluginMessageHandler(client, clientThread, eventBus, scheduler,

@@ -60,7 +60,7 @@ public class RoutePlanner
 
 	private RoutePlan build(ActiveSearch search, List<PathStep> path)
 	{
-		TransportEligibility eligibility = annotator.getEligibility();
+		TransportEligibility eligibility = annotator.getPathfinderConfig().getEligibility();
 		List<RoutePlan.Hint> hints = new ArrayList<>();
 		Set<Integer> fairyRingItemIds = new HashSet<>();
 		int lastFairyRingIndex = -1;

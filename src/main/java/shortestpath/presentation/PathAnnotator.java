@@ -4,7 +4,7 @@ import java.util.*;
 
 import javax.inject.*;
 
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 import net.runelite.api.*;
 import net.runelite.api.gameval.DBTableID;
@@ -16,7 +16,6 @@ import shortestpath.items.ItemStateService;
 import shortestpath.pathfinder.*;
 import shortestpath.poh.PohService;
 import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
-import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.transport.*;
 
@@ -28,11 +27,8 @@ import shortestpath.transport.*;
  * coarse display facades over the attached {@link PathfinderConfig}.
  * <p>
  * This package is a leaf: nothing here may reference the plugin type.
- * The engine config is late-bound by {@link #attach(PathfinderConfig)}
- * because the shell still constructs it in {@code startUp} and Guice
- * cannot inject it. A detached annotator — one built without its
- * collaborators or never attached — answers every display read with its
- * empty/no-op arm rather than throwing.
+ * The engine config is set late because the shell still constructs it in
+ * {@code startUp} and Guice cannot inject it.
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -72,11 +68,9 @@ public class PathAnnotator
 	private final PohService pohService;
 	private final ItemStateService itemState;
 
-	/**
-	 * Late-bound by {@link #attach(PathfinderConfig)}: the shell still owns
-	 * {@link PathfinderConfig} construction, so it cannot ride the
-	 * constructor.
-	 */
+	/** The engine config, set in {@code startUp}, where the shell constructs it. */
+	@Getter
+	@Setter
 	private PathfinderConfig pathfinderConfig;
 
 	private boolean fairyRingScrolled;
@@ -84,21 +78,6 @@ public class PathAnnotator
 	// The missing-items label of missingItemsSearch, built on the client thread when first drawn.
 	private ActiveSearch missingItemsSearch;
 	private String missingItemsText;
-
-	PathAnnotator(PohService pohService, ItemStateService itemState)
-	{
-		this(null, pohService, itemState);
-	}
-
-	/**
-	 * Hands over the engine config the shell constructed in {@code startUp}.
-	 * Every config-backed read resolves through this attachment; reads made
-	 * before it lands take the detached arm.
-	 */
-	public void attach(PathfinderConfig pathfinderConfig)
-	{
-		this.pathfinderConfig = pathfinderConfig;
-	}
 
 	/**
 	 * The label naming the items the displayed route's target needs but the player was not found to
@@ -172,20 +151,10 @@ public class PathAnnotator
 	 */
 	public Set<Transport> transportsForEdge(PathStep currentStep, PathStep nextStep)
 	{
-		if (currentStep == null || nextStep == null)
-		{
-			return Set.of();
-		}
 		// The step knows which transport produced the edge into it: no reconstruction needed.
 		if (nextStep.getTransport() != null)
 		{
 			return Set.of(nextStep.getTransport());
-		}
-		if (pathfinderConfig == null)
-		{
-			// Detached (un-attached or built without collaborators) annotator — no engine config
-			// to reconstruct the edge against.
-			return Set.of();
 		}
 		BankVisitState bankVisitState =
 			currentStep.getBankVisitState() == BankVisitState.BANKED
@@ -218,23 +187,15 @@ public class PathAnnotator
 			{
 				return false; // keep local transports
 			}
-			if (edgeDistance <= 1)
-			{
-				// A single-tile edge is a walked step, so the path did not teleport
-				// here: the destination tile is just a teleport landing site the
-				// path passes through or ends at, and the teleport hint is noise.
-				return true;
-			}
-			TransportType sharedType = t.getType().sharesDestinationsWith();
-			if (sharedType == null)
-			{
-				return false; // not a shared-destination teleport, keep it
-			}
+			// A single-tile edge is a walked step, so the path did not teleport
+			// here: the destination tile is just a teleport landing site the
+			// path passes through or ends at, and the teleport hint is noise.
 			// Suppress if a local transport of the shared type is present on this edge (Issue 1),
 			// or if the edge is within the shared type's radius threshold, meaning the path is
 			// walking to the landing site rather than teleporting there (Issue 2).
-			return localTypes.contains(sharedType)
-				|| (sharedType.getRadiusThreshold() != null && edgeDistance <= sharedType.getRadiusThreshold());
+			TransportType sharedType = t.getType().sharesDestinationsWith();
+			return edgeDistance <= 1 || sharedType != null && (localTypes.contains(sharedType)
+				|| sharedType.getRadiusThreshold() != null && edgeDistance <= sharedType.getRadiusThreshold());
 		});
 		return stepTransports;
 	}
@@ -245,24 +206,16 @@ public class PathAnnotator
 	 */
 	public PathStep nextPathStep(List<PathStep> path, int index)
 	{
-		if (path == null || index < 0 || index + 1 >= path.size())
-		{
-			return null;
-		}
 		PathStep current = path.get(index);
 		PathStep next = path.get(index + 1);
 		if (current.isSailing())
 		{
 			return isSailingLeg(next) ? null : next;
 		}
-		if (next.isSailing())
-		{
-			int landing = index + 1;
-			while (landing < path.size() && path.get(landing).isSailing()) landing++;
-			if (landing < path.size() && isSailingLeg(path.get(landing))
-				&& path.get(landing).getTransport().getOrigin() == current.getPackedPosition()) return path.get(landing);
-		}
-		return next;
+		int landing = index + 1;
+		while (landing < path.size() && path.get(landing).isSailing()) landing++;
+		return landing < path.size() && isSailingLeg(path.get(landing))
+			&& path.get(landing).getTransport().getOrigin() == current.getPackedPosition() ? path.get(landing) : next;
 	}
 
 	private static boolean isSailingLeg(PathStep step)
@@ -273,15 +226,8 @@ public class PathAnnotator
 	public String formatTransportDisplay(Transport transport)
 	{
 		String info = transport.getDisplayInfo();
-		if (info == null || info.isEmpty())
-		{
-			return info;
-		}
-		if (TransportType.TELEPORTATION_PORTAL_POH.equals(transport.getType()))
-		{
-			return pohService == null ? info : pohService.apply(info);
-		}
-		return info;
+		return info != null && !info.isEmpty() && transport.getType() == TransportType.TELEPORTATION_PORTAL_POH
+			? pohService.apply(info) : info;
 	}
 
 	/**
@@ -301,7 +247,7 @@ public class PathAnnotator
 	 */
 	public String getPohExitInfo(int destination, List<PathStep> path, int currentIndex)
 	{
-		if (path == null || currentIndex < -1 || !PohService.isInsidePoh(destination))
+		if (!PohService.isInsidePoh(destination))
 		{
 			return null;
 		}
@@ -341,82 +287,24 @@ public class PathAnnotator
 		return null;
 	}
 
-	public CollisionMap getMap()
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getMap();
-	}
-
-	/**
-	 * WARNING: This is a legacy wrapper for coarse display-oriented callers only.
-	 * <p>
-	 * It collapses banked/unbanked transport availability into a single view via
-	 * PathfinderConfig.getTransports(), which is not valid for path-state-sensitive logic.
-	 * <p>
-	 * Do not use this for reasoning about which transports are available at a specific
-	 * step of a path. Use PathfinderConfig.getTransportAvailability(BankVisitState) and the
-	 * path's PathStep state instead.
-	 */
-	public PrimitiveIntHashMap<Transport[]> getTransports()
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getTransports();
-	}
-
-	/**
-	 * Every loaded transport grouped by origin for display, including transports the
-	 * player cannot currently use. Same layout as {@link #getTransports()}.
-	 */
-	public PrimitiveIntHashMap<Transport[]> getAllDisplayTransports()
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getAllDisplayTransports();
-	}
-
-	public TransportEligibility getEligibility()
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getEligibility();
-	}
-
 	/**
 	 * The bank-pickup projection for the active path — owned and cached by
 	 * the engine config; this facade bridges the attached config in.
 	 */
 	public BankPickupResult getBankPickup(List<PathStep> path, int pathIndex, ActiveSearch search)
 	{
-		return pathfinderConfig == null
-			? null
-			: BankPickupResult.format(client, pathfinderConfig.getBankPickup(path, pathIndex, search));
-	}
-
-	/** The bank destination tiles at which routing can record a bank visit. */
-	public Set<Integer> getBankApproachTiles()
-	{
-		Set<Integer> banks = getDestinations("bank");
-		return banks == null ? Set.of() : banks;
-	}
-
-	public boolean bankAccessible(int point)
-	{
-		return pathfinderConfig != null && pathfinderConfig.bankAccessible(point);
-	}
-
-	public Set<Integer> getDestinations(String destinationType)
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getDestinations(destinationType);
-	}
-
-	public boolean hasDestination(String destinationType)
-	{
-		return pathfinderConfig != null && pathfinderConfig.hasDestination(destinationType);
+		return BankPickupResult.format(client, pathfinderConfig.getBankPickup(path, pathIndex, search));
 	}
 
 	/** Bumped whenever the player's items change, so cached route plans are rebuilt. */
 	public int itemStateRevision()
 	{
-		return itemState == null ? 0 : itemState.itemStateRevision();
+		return itemState.itemStateRevision();
 	}
 
 	public boolean isBankOpen()
 	{
-		return itemState != null && itemState.getBank() != null;
+		return itemState.getBank() != null;
 	}
 
 	public void widgetLoaded(int groupId)
@@ -430,7 +318,7 @@ public class PathAnnotator
 
 	public void postClientTick(ActiveSearch pathfinder)
 	{
-		if (client == null || pathfinder == null)
+		if (pathfinder == null)
 		{
 			return;
 		}
@@ -572,21 +460,4 @@ public class PathAnnotator
 		}
 		return null;
 	}
-	public Set<Integer> getFilteredTargets()
-	{
-		return pathfinderConfig.getFilteredTargets();
-	}
-	public Transport[] getAllTeleports()
-	{
-		return pathfinderConfig.getAllTeleports();
-	}
-	public Transport[] getUsableTeleports(boolean banked)
-	{
-		return pathfinderConfig.getUsableTeleports(banked ? shortestpath.pathfinder.BankVisitState.BANKED : shortestpath.pathfinder.BankVisitState.CARRIED);
-	}
-	public String explainUnavailable(Transport transport)
-	{
-		return pathfinderConfig.explainUnavailable(transport);
-	}
-
 }

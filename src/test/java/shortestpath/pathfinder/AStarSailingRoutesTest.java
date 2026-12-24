@@ -240,6 +240,12 @@ public class AStarSailingRoutesTest
 		assertEquals("Recover raft (4,125 gp), then sail to the target", transport.getDisplayInfo());
 		assertEquals(4125, transport.getItemRequirements().getRequirements().get(0).getBranches().get(0).getQuantity());
 		PathAnnotator annotator = PathAnnotatorTestServices.forTesting();
+		PathfinderConfig empty = org.mockito.Mockito.mock(PathfinderConfig.class);
+		org.mockito.Mockito.when(empty.getTransportsPacked(org.mockito.ArgumentMatchers.any()))
+			.thenReturn(new shortestpath.PrimitiveIntHashMap<>(1));
+		org.mockito.Mockito.when(empty.getUsableTeleports(org.mockito.ArgumentMatchers.any()))
+			.thenReturn(new Transport[0]);
+		annotator.setPathfinderConfig(empty);
 		assertEquals(Set.of(transport), annotator.transportsForEdge(path.get(boarding - 1),
 			annotator.nextPathStep(path, boarding - 1)));
 		assertTrue(annotator.transportsForEdge(path.get(path.size() - 2),

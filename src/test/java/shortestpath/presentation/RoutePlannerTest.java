@@ -47,6 +47,7 @@ public class RoutePlannerTest
 	public void setUp()
 	{
 		annotator = mock(PathAnnotator.class);
+		when(annotator.getPathfinderConfig()).thenReturn(mock(shortestpath.pathfinder.PathfinderConfig.class));
 		when(annotator.nextPathStep(any(), anyInt())).thenAnswer(inv ->
 		{
 			List<PathStep> path = inv.getArgument(0);

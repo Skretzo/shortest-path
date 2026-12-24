@@ -178,7 +178,7 @@ public class DebugSceneOverlay extends Overlay
 	 */
 	private void renderCollisionMap(Graphics2D graphics)
 	{
-		CollisionMap map = annotator.getMap();
+		CollisionMap map = annotator.getPathfinderConfig().getMap();
 		Color fill = settings.get(ConfigKey.COLOUR_COLLISION_MAP);
 		Color wall = withAlpha(fill, 255);
 		Stroke previousStroke = graphics.getStroke();
@@ -255,9 +255,9 @@ public class DebugSceneOverlay extends Overlay
 
 	private void renderBankApproaches(Graphics2D graphics, Point cursor)
 	{
-		for (int point : annotator.getBankApproachTiles())
+		for (int point : annotator.getPathfinderConfig().getDestinations("bank"))
 		{
-			boolean accessible = annotator.bankAccessible(point);
+			boolean accessible = annotator.getPathfinderConfig().bankAccessible(point);
 			Color colour = accessible ? Color.CYAN : COLOR_UNAVAILABLE;
 			for (Polygon poly : SceneTiles.polygons(client, point))
 			{
@@ -302,7 +302,7 @@ public class DebugSceneOverlay extends Overlay
 
 	private void renderTargets(Graphics2D graphics, Point cursor)
 	{
-		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getFilteredTargets());
+		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getPathfinderConfig().getFilteredTargets());
 		Stroke previousStroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(2));
 		List<String> hoverRows = null;

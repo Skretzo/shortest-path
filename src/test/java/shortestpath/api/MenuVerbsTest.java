@@ -26,6 +26,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.util.Text;
 
+import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.PathStep;
@@ -263,7 +264,9 @@ public class MenuVerbsTest
 	public void flashIconsOffersFindClosest()
 	{
 		worldMapOpen(new Rectangle(0, 0, 100, 100));
-		when(annotator.hasDestination("bank")).thenReturn(true);
+		PathfinderConfig pathfinderConfig = mock(PathfinderConfig.class);
+		when(pathfinderConfig.hasDestination("bank")).thenReturn(true);
+		when(annotator.getPathfinderConfig()).thenReturn(pathfinderConfig);
 
 		verbs.onMenuEntryAdded(entryAdded("Flash icons", "Bank"));
 

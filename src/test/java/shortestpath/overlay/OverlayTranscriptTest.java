@@ -60,6 +60,7 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankPickupAnalysis;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
+import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.Targets;
 import shortestpath.requirement.model.TransportItems;
@@ -137,6 +138,7 @@ public class OverlayTranscriptTest
 	private PathScheduler scheduler;
 	private ActiveSearch search;
 	private PathAnnotator annotator;
+	private PathfinderConfig pathfinderConfig;
 	private ItemManager itemManager;
 	private SailingService sailing;
 	private SpriteManager spriteManager;
@@ -216,8 +218,10 @@ public class OverlayTranscriptTest
 		renderState = new PathRenderState(scheduler, sailing, settings);
 
 		annotator = mock(PathAnnotator.class);
-		when(annotator.getAllDisplayTransports()).thenReturn(new PrimitiveIntHashMap<>(8));
-		when(annotator.getTransports()).thenReturn(new PrimitiveIntHashMap<>(8));
+		pathfinderConfig = mock(PathfinderConfig.class);
+		when(annotator.getPathfinderConfig()).thenReturn(pathfinderConfig);
+		when(pathfinderConfig.getAllDisplayTransports()).thenReturn(new PrimitiveIntHashMap<>(8));
+		when(pathfinderConfig.getTransports()).thenReturn(new PrimitiveIntHashMap<>(8));
 		when(annotator.nextPathStep(any(), anyInt())).thenAnswer(inv ->
 		{
 			List<PathStep> path = inv.getArgument(0);
@@ -583,8 +587,8 @@ public class OverlayTranscriptTest
 		all.put(packed(BASE + 20, BASE + 20), new Transport[]{shuttle, upper, noDest});
 		all.put(Transport.UNDEFINED_ORIGIN, new Transport[]{teleport});
 		available.put(packed(BASE + 20, BASE + 20), new Transport[]{shuttle});
-		when(annotator.getAllDisplayTransports()).thenReturn(all);
-		when(annotator.getTransports()).thenReturn(available);
+		when(pathfinderConfig.getAllDisplayTransports()).thenReturn(all);
+		when(pathfinderConfig.getTransports()).thenReturn(available);
 		check("render-transports", tileOverlay, injector.getInstance(DebugSceneOverlay.class));
 	}
 
@@ -635,8 +639,8 @@ public class OverlayTranscriptTest
 			TransportType.SPIRIT_TREE, "Far away");
 		all.put(packed(BASE + 28, BASE + 21), new Transport[]{shuttle, offMap});
 		available.put(packed(BASE + 28, BASE + 21), new Transport[]{shuttle});
-		when(annotator.getAllDisplayTransports()).thenReturn(all);
-		when(annotator.getTransports()).thenReturn(available);
+		when(pathfinderConfig.getAllDisplayTransports()).thenReturn(all);
+		when(pathfinderConfig.getTransports()).thenReturn(available);
 		check("map-overlay-transports", injector.getInstance(PathMapOverlay.class),
 			injector.getInstance(DebugMapOverlay.class));
 	}
@@ -688,8 +692,8 @@ public class OverlayTranscriptTest
 		Transport shuttle = transport(point, packed(BASE + 22, BASE + 20), TransportType.SHIP, "Debug ship");
 		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(1);
 		transports.put(point, new Transport[]{shuttle});
-		when(annotator.getAllDisplayTransports()).thenReturn(transports);
-		when(annotator.getTransports()).thenReturn(transports);
+		when(pathfinderConfig.getAllDisplayTransports()).thenReturn(transports);
+		when(pathfinderConfig.getTransports()).thenReturn(transports);
 		when(annotator.formatTransportDisplay(shuttle)).thenReturn("Debug ship");
 		Point cursor = geometry.mapWorldPointToGraphicsPoint(point);
 		when(client.getMouseCanvasPosition()).thenReturn(cursor);

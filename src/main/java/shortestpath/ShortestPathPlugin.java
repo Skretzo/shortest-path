@@ -141,11 +141,6 @@ public class ShortestPathPlugin extends Plugin
 		return configManager.getConfig(ShortestPathConfig.class);
 	}
 
-	public PathAnnotator getPathAnnotator()
-	{
-		return annotator;
-	}
-
 	@Override
 	protected void startUp()
 	{
@@ -158,7 +153,7 @@ public class ShortestPathPlugin extends Plugin
 		pathfinderConfig.setSailingService(sailing);
 		scheduler.attach(pathfinderConfig, sailing, apiHandler);
 		scheduler.setMapPosition(geometry::drawnMapPoint);
-		annotator.attach(pathfinderConfig);
+		annotator.setPathfinderConfig(pathfinderConfig);
 		// The statics build reads only classpath resources, so it is safe to
 		// warm on enable too — relying on the login transition alone left a
 		// cold start for enables while already logged in.
