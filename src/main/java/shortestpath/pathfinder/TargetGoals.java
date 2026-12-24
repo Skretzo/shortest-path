@@ -3,8 +3,6 @@ package shortestpath.pathfinder;
 import java.util.*;
 import java.util.function.IntPredicate;
 import shortestpath.WorldPointUtil;
-import lombok.Getter;
-import lombok.experimental.Accessors;
 
 /**
  * Resolves the requested targets into the tiles a search should terminate on.
@@ -32,21 +30,9 @@ public final class TargetGoals
 	// target must stay cheap since it runs per request.
 	private static final int MAX_GOAL_EXPANSION_RADIUS = 64;
 
-	@Getter @Accessors(fluent = true) private final Set<Integer> goals;
-	private final boolean viable;
-	private final Map<Integer, Set<Integer>> fallbacks;
-	private final Set<Integer> viableTargets;
-	private final Set<Integer> blockedTargets;
-
-	private TargetGoals(Set<Integer> goals, boolean viable, Map<Integer, Set<Integer>> fallbacks,
-		Set<Integer> viableTargets, Set<Integer> blockedTargets)
-	{
-		this.goals = goals;
-		this.viable = viable;
-		this.fallbacks = fallbacks;
-		this.viableTargets = viableTargets;
-		this.blockedTargets = blockedTargets;
-	}
+	private final Map<Integer, Set<Integer>> fallbacks = new HashMap<>();
+	private final Set<Integer> viableTargets = new HashSet<>();
+	private final Set<Integer> blockedTargets = new HashSet<>();
 
 	/**
 	 * The termination set: the requested targets plus, for each blocked target,
@@ -60,7 +46,7 @@ public final class TargetGoals
 	 */
 	public boolean hasViableGoal()
 	{
-		return viable;
+		return !viableTargets.isEmpty();
 	}
 
 	/**
@@ -91,37 +77,29 @@ public final class TargetGoals
 	 */
 	public static TargetGoals resolve(Set<Integer> targets, IntPredicate transportDestination, GoalRule rule)
 	{
-		Set<Integer> resolvedGoals = targets;
-		Map<Integer, Set<Integer>> fallbacks = new HashMap<>();
-		Set<Integer> viableTargets = new HashSet<>();
-		Set<Integer> blockedTargets = new HashSet<>();
+		TargetGoals resolved = new TargetGoals();
 		for (int target : targets)
 		{
 			if (rule.endsOnItself(target))
 			{
-				viableTargets.add(target);
+				resolved.viableTargets.add(target);
 				continue;
 			}
-			blockedTargets.add(target);
+			resolved.blockedTargets.add(target);
 			// A transport landing on the target can still visit it even when the tile
 			// is blocked for walking (e.g. fairy rings).
 			if (transportDestination.test(target))
 			{
-				viableTargets.add(target);
+				resolved.viableTargets.add(target);
 			}
 			final Set<Integer> targetGoals = rule.fallbackTiles(target);
 			if (!targetGoals.isEmpty())
 			{
-				if (resolvedGoals == targets)
-				{
-					resolvedGoals = new HashSet<>(targets);
-				}
-				resolvedGoals.addAll(targetGoals);
-				fallbacks.put(target, targetGoals);
-				viableTargets.add(target);
+				resolved.fallbacks.put(target, targetGoals);
+				resolved.viableTargets.add(target);
 			}
 		}
-		return new TargetGoals(resolvedGoals, !viableTargets.isEmpty(), fallbacks, viableTargets, blockedTargets);
+		return resolved;
 	}
 
 	/**

@@ -57,8 +57,7 @@ final class ReachableGoalRule implements GoalRule
 			final int[] offsets = TargetGoals.ringOffsets(ring);
 			for (int i = 0; i < offsets.length; i += 2)
 			{
-				final int tile = WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(target) + offsets[i],
-					WorldPointUtil.unpackWorldY(target) + offsets[i + 1], WorldPointUtil.unpackWorldPlane(target));
+				final int tile = WorldPointUtil.dxdy(target, offsets[i], offsets[i + 1]);
 				if (tile == start)
 				{
 					continue;
