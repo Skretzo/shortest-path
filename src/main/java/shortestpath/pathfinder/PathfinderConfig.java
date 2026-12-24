@@ -739,31 +739,6 @@ public class PathfinderConfig implements RequirementHooks
 		}
 	}
 
-	public boolean avoidWilderness(int packedPosition, int packedNeighborPosition, boolean targetInWilderness)
-	{
-		return avoidWilderness
-			&& !targetInWilderness
-			&& !WildernessChecker.isInWilderness(packedPosition)
-			&& WildernessChecker.isInWilderness(packedNeighborPosition);
-	}
-
-	/**
-	 * League-mode neighbour gate: parallels {@link #avoidWilderness} but
-	 * blocks crossing into the always-blocked Misthalin region. Always
-	 * returns {@code false} on non-seasonal worlds so vanilla pathfinding is
-	 * unaffected.
-	 */
-	public boolean avoidBlockedRegion(int packedPosition, int packedNeighborPosition, boolean targetInBlockedRegion)
-	{
-		if (!leagueModeState.snapshot().isSeasonal())
-		{
-			return false;
-		}
-		return !targetInBlockedRegion
-			&& !leagueModeState.snapshot().isInBlockedRegion(packedPosition)
-			&& leagueModeState.snapshot().isInBlockedRegion(packedNeighborPosition);
-	}
-
 	/**
 	 * Whether any loaded transport lands on the given tile, or docking a boat does (a mooring's
 	 * land tile, which is walkable as any transport's is), regardless of whether this account can use it.

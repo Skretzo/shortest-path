@@ -2,6 +2,7 @@ package shortestpath.pathfinder;
 
 import shortestpath.PrimitiveIntList;
 import shortestpath.WorldPointUtil;
+import shortestpath.leagues.LeagueModeSnapshot;
 import shortestpath.transport.Transport;
 
 /**
@@ -24,6 +25,30 @@ public class LegacyNeighborGen
 	public LegacyNeighborGen(CollisionMap map)
 	{
 		this.map = map;
+	}
+
+	/** Whether a step enters the wilderness that the settings avoid, unless a target lies in it. */
+	static boolean avoidWilderness(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInWilderness)
+	{
+		return config.isAvoidWilderness()
+			&& !targetInWilderness
+			&& !WildernessChecker.isInWilderness(packedPosition)
+			&& WildernessChecker.isInWilderness(packedNeighborPosition);
+	}
+
+	/**
+	 * Whether a step enters the always-blocked league region (Misthalin), unless a target lies in it.
+	 * Always {@code false} on non-seasonal worlds, so vanilla pathfinding is unaffected.
+	 */
+	static boolean avoidBlockedRegion(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInBlockedRegion)
+	{
+		LeagueModeSnapshot league = config.getLeagueModeState().snapshot();
+		return league.isSeasonal()
+			&& !targetInBlockedRegion
+			&& !league.isInBlockedRegion(packedPosition)
+			&& league.isInBlockedRegion(packedNeighborPosition);
 	}
 
 	private static int packedPointFromOrdinal(int startPacked, OrdinalDirection direction)
@@ -209,7 +234,7 @@ public class LegacyNeighborGen
 			{
 				continue;
 			}
-			if (config.avoidWilderness(sourceTile, transport.getDestination(), targetInWilderness))
+			if (avoidWilderness(config, sourceTile, transport.getDestination(), targetInWilderness))
 			{
 				continue;
 			}

@@ -225,11 +225,11 @@ public class Pathfinder implements ActiveSearch
 			if (nodeIsTile && neighborIsTile)
 			{
 				final int neighborPacked = graph.packedPosition(neighbor);
-				if (config.avoidWilderness(nodePacked, neighborPacked, targetInWilderness))
+				if (LegacyNeighborGen.avoidWilderness(config, nodePacked, neighborPacked, targetInWilderness))
 				{
 					continue;
 				}
-				if (config.avoidBlockedRegion(nodePacked, neighborPacked, targetInBlockedRegion))
+				if (LegacyNeighborGen.avoidBlockedRegion(config, nodePacked, neighborPacked, targetInBlockedRegion))
 				{
 					continue;
 				}
