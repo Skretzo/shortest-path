@@ -525,6 +525,31 @@ public class PathScheduler
 		pathfinderConfig.invalidateEligibility();
 	}
 
+	/**
+	 * Removes the shown path and any path asked for before this, for a player or plugin that wants none. Arriving at the
+	 * target or leaving the route only ends the shown path, with {@link #setTarget(int)}: a new one asked for in that
+	 * tick still starts.
+	 */
+	public void clear()
+	{
+		setTarget(WorldPointUtil.UNDEFINED);
+		// A path asked for in this tick is still queued, so remove its search once it has started. Not the marker, which
+		// can already be that of a newer target
+		clientThread.invokeLater(this::removeSearch);
+	}
+
+	private void removeSearch()
+	{
+		synchronized (pathfinderMutex)
+		{
+			if (pathfinder != null)
+			{
+				pathfinder.cancel();
+			}
+			pathfinder = null;
+		}
+	}
+
 	public void setTarget(int target)
 	{
 		setTarget(target, false);
@@ -544,15 +569,7 @@ public class PathScheduler
 	{
 		if (targets == null || targets.isEmpty())
 		{
-			synchronized (pathfinderMutex)
-			{
-				if (pathfinder != null)
-				{
-					pathfinder.cancel();
-				}
-				pathfinder = null;
-			}
-
+			removeSearch();
 			worldMapPointManager.removeIf(x -> x == marker);
 			marker = null;
 			startPointSet = false;

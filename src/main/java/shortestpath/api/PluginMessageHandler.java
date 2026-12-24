@@ -159,7 +159,7 @@ public class PluginMessageHandler implements QueryResponder
 	private void onClearMessage(PluginMessage event)
 	{
 		scheduler.withSchedulerLock(() -> settings.clearOverrides());
-		scheduler.setTarget(WorldPointUtil.UNDEFINED);
+		scheduler.clear();
 	}
 
 	/**

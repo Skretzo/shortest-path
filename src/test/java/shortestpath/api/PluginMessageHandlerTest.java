@@ -285,7 +285,7 @@ public class PluginMessageHandlerTest
 
 		assertTrue(settings.getOverrides().isEmpty());
 		verify(scheduler).withSchedulerLock(any(Runnable.class));
-		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
+		verify(scheduler).clear();
 	}
 
 	@Test

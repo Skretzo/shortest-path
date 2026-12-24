@@ -136,6 +136,27 @@ public class PathSchedulerRestartTest
 	}
 
 	@Test
+	public void aNewPathClearedInTheSameTickIsNotShown()
+	{
+		newPath(FALADOR);
+		scheduler.clear();
+		assertNull(scheduler.getActiveSearch());
+		endTick();
+
+		assertNull(scheduler.getActiveSearch());
+	}
+
+	@Test
+	public void aNewPathStaysWhenThePlayerArrivesInTheSameTick()
+	{
+		newPath(FALADOR);
+		coordinator.offRouteTick(LUMBRIDGE, false, WorldPointUtil.UNDEFINED);
+		endTick();
+
+		assertEquals(at(FALADOR), scheduler.getActiveSearch().getTargets());
+	}
+
+	@Test
 	public void theLaterOfTwoNewPathsIsShown()
 	{
 		newPath(BANK);
