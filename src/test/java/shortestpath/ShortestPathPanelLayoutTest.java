@@ -1550,7 +1550,7 @@ public class ShortestPathPanelLayoutTest
 		card.setDetailOpen(true);
 		assertTrue("the balloon card still expands", card.isDetailOpen());
 
-		CollapsibleEnumGroup<?> basket = groupByLabel("Log Basket Routes");
+		CollapsibleEnumGroup basket = groupByLabel("Log Basket Routes");
 		assertNotNull("the detail carries the Log Basket Routes group", basket);
 		basket.setDetailOpen(true);
 		List<JCheckBox> boxes = labeledCheckboxesIn(basket);
@@ -1717,7 +1717,7 @@ public class ShortestPathPanelLayoutTest
 		assertNotNull("a restriction row", row);
 		assertWellChrome(row, "restriction row");
 
-		CollapsibleEnumGroup<?> group = groupByLabel("Ancient");
+		CollapsibleEnumGroup group = groupByLabel("Ancient");
 		assertNotNull("a collapsible enum group", group);
 		assertWellChrome(group, "enum group");
 	}
@@ -1825,24 +1825,24 @@ public class ShortestPathPanelLayoutTest
 
 	/** The {@link CollapsibleEnumGroup} carrying {@code label} anywhere in
 	 * the panel tree — groups nest inside family-card detail wells now. */
-	private CollapsibleEnumGroup<?> groupByLabel(String label)
+	private CollapsibleEnumGroup groupByLabel(String label)
 	{
 		return groupByLabel(panel, label);
 	}
 
-	private static CollapsibleEnumGroup<?> groupByLabel(Container root, String label)
+	private static CollapsibleEnumGroup groupByLabel(Container root, String label)
 	{
 		for (Component child : root.getComponents())
 		{
 			if (child instanceof CollapsibleEnumGroup
 				&& label.equals(stripHtml(
-					((CollapsibleEnumGroup<?>) child).getNameLabel().getText())))
+					((CollapsibleEnumGroup) child).getNameLabel().getText())))
 			{
-				return (CollapsibleEnumGroup<?>) child;
+				return (CollapsibleEnumGroup) child;
 			}
 			if (child instanceof Container)
 			{
-				CollapsibleEnumGroup<?> found = groupByLabel((Container) child, label);
+				CollapsibleEnumGroup found = groupByLabel((Container) child, label);
 				if (found != null)
 				{
 					return found;
@@ -1938,7 +1938,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		ancient.setDetailOpen(true);
 		JCheckBox kharyrll = optionBox(ancient, "Kharyrll");
@@ -1958,7 +1958,7 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 		CategoryPanel poh = pohCategory();
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertFalse("groups start collapsed", ancient.isDetailOpen());
 
@@ -1973,7 +1973,7 @@ public class ShortestPathPanelLayoutTest
 	public void emptyQueryRestoresGroupCollapsedState()
 	{
 		newPanel();
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		ancient.applyQuery("member", true);
 		assertTrue(ancient.isDetailOpen());
@@ -1991,7 +1991,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertEquals("0/8", ancient.getCountLabel().getText());
 		ancient.setDetailOpen(true);
@@ -2012,7 +2012,7 @@ public class ShortestPathPanelLayoutTest
 		settings.onConfigChanged(event("usePoh"));
 		flushEdt();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		ancient.setDetailOpen(true);
 		JCheckBox member = optionBox(ancient, "Kharyrll");
@@ -2040,7 +2040,7 @@ public class ShortestPathPanelLayoutTest
 	{
 		newPanel();
 
-		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
+		CollapsibleEnumGroup ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
 		assertEquals("group name inherits the label LAF foreground",
 			new JLabel().getForeground(), ancient.getNameLabel().getForeground());
@@ -2098,7 +2098,7 @@ public class ShortestPathPanelLayoutTest
 					groupsBetween++;
 				}
 				String groupLabel = stripHtml(
-					((CollapsibleEnumGroup<?>) child).getNameLabel().getText());
+					((CollapsibleEnumGroup) child).getNameLabel().getText());
 				if ("All items".equals(groupLabel))
 				{
 					mountedGroup = i;

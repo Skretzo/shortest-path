@@ -112,7 +112,7 @@ class CategoryPanel extends JPanel
 				{
 					if (child instanceof CollapsibleEnumGroup)
 					{
-						CollapsibleEnumGroup<?> group = (CollapsibleEnumGroup<?>) child;
+						CollapsibleEnumGroup group = (CollapsibleEnumGroup) child;
 						group.applyQuery(query, !all && group.matchesMember(query));
 					}
 				}

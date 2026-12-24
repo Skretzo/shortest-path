@@ -10,6 +10,7 @@ import javax.swing.border.EmptyBorder;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.shadowlabel.JShadowedLabel;
+import org.apache.commons.text.WordUtils;
 import shortestpath.items.OwnedItems;
 import shortestpath.requirement.TeleportRestriction;
 import shortestpath.settings.*;
@@ -83,15 +84,13 @@ class RestrictionListPanel extends JPanel
 		// text renders as a single clipped line.
 		disabledHint = hintLabel(ShortestPathPanel.html(
 			ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
-		ownedEmpty = hintLabel(ShortestPathPanel.html(
-			ShortestPathPanel.OWNED_EMPTY_LINE_1 + "<br>" + ShortestPathPanel.OWNED_EMPTY_LINE_2));
+		ownedEmpty = hintLabel(ShortestPathPanel.html("No teleport items detected in inventory, equipment or bank.<br>"
+			+ "Bank items are remembered from the last time you opened it on this account."));
 
-		footer = new JPanel(new BorderLayout());
-		footer.setOpaque(false);
-		footer.setBorder(new EmptyBorder(8, 0, 4, 0));
 		JButton reset = new JButton("Reset Restrictions");
 		reset.addActionListener(e -> confirmReset());
-		footer.add(reset, BorderLayout.CENTER);
+		footer = ShortestPathPanel.row(reset, null);
+		footer.setBorder(new EmptyBorder(8, 0, 4, 0));
 
 		// External edits to a key rebuild the checklist state in place.
 		panel.bind(this::syncFromConfig, "blockedTeleportItems", "useTeleportationItems",
@@ -317,10 +316,7 @@ class RestrictionListPanel extends JPanel
 		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		label.setBorder(new EmptyBorder(8, 8, 8, 8));
-		JPanel wrapper = new JPanel(new BorderLayout());
-		wrapper.setOpaque(false);
-		wrapper.add(label, BorderLayout.CENTER);
-		return wrapper;
+		return ShortestPathPanel.row(label, null);
 	}
 
 	/**
@@ -360,7 +356,7 @@ class RestrictionListPanel extends JPanel
 			// The colour goes on before the text: an HTML label renders its text again on
 			// every foreground change, so colouring it afterwards would render it twice.
 			nameLabel.setForeground(isBlocked() ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
-			nameLabel.setText(ShortestPathPanel.html(ShortestPathPanel.titleCase(family.name())));
+			nameLabel.setText(ShortestPathPanel.html(WordUtils.capitalize(family.name(), ' ', '(', '-')));
 			// Clicking the label expands the row; the uncheck tooltip belongs
 			// on the checkbox alone. The label tooltip carries the full family
 			// name for names that clip at row width.
@@ -396,20 +392,11 @@ class RestrictionListPanel extends JPanel
 		@Override
 		void buildDetail()
 		{
-			JPanel thresholdRow = new JPanel(new BorderLayout());
-			thresholdRow.setOpaque(false);
-			JLabel thresholdLabel = new JLabel(ShortestPathPanel.html("Min. Tiles Saved"));
-			thresholdLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			thresholdLabel.setFont(FontManager.getRunescapeSmallFont());
-			String thresholdTooltip = "Tiles this teleport must save to be used. 0 uses the family threshold.";
-			thresholdLabel.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
-			thresholdRow.add(thresholdLabel, BorderLayout.CENTER);
-
-			thresholdSpinner = new JSpinner(new SpinnerNumberModel(
-				Integer.valueOf(currentThreshold()), Integer.valueOf(0), null, Integer.valueOf(1)));
-			((JSpinner.DefaultEditor) thresholdSpinner.getEditor()).getTextField()
-				.setColumns(ShortestPathPanel.SPINNER_FIELD_WIDTH);
-			thresholdSpinner.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
+			String tooltip = ShortestPathPanel.html("Tiles this teleport must save to be used. 0 uses the family threshold.");
+			JLabel thresholdLabel = ShortestPathPanel.smallLabel(ShortestPathPanel.html("Min. Tiles Saved"));
+			thresholdLabel.setToolTipText(tooltip);
+			thresholdSpinner = ShortestPathPanel.numberSpinner(currentThreshold(), null);
+			thresholdSpinner.setToolTipText(tooltip);
 			thresholdSpinner.addChangeListener(e ->
 			{
 				if (panel.mirroring)
@@ -424,8 +411,7 @@ class RestrictionListPanel extends JPanel
 				}
 				writeCsv();
 			});
-			thresholdRow.add(thresholdSpinner, BorderLayout.EAST);
-			detail.add(thresholdRow);
+			detail.add(ShortestPathPanel.row(thresholdLabel, thresholdSpinner));
 
 			if (family.options().size() > 1)
 			{
@@ -445,10 +431,7 @@ class RestrictionListPanel extends JPanel
 		 */
 		private void buildOptionsBlock()
 		{
-			JLabel optionsHeader = new JLabel("Options:");
-			optionsHeader.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			optionsHeader.setFont(FontManager.getRunescapeSmallFont());
-			detail.add(optionsHeader);
+			detail.add(ShortestPathPanel.smallLabel("Options:"));
 
 			int rep = family.displayItemId();
 			family.options().forEach((dest, label) ->

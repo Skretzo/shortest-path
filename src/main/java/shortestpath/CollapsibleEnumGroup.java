@@ -1,11 +1,9 @@
 package shortestpath;
 
-import java.awt.*;
+import java.awt.BorderLayout;
 import java.util.*;
-import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.client.ui.*;
 import lombok.Getter;
 
 /**
@@ -15,21 +13,21 @@ import lombok.Getter;
  * default; clicking the header toggles it.
  *
  * <p>Member read/write rides the exact mechanics the flat sub-list used:
- * checked state mirrors {@code currentSet(keyName)}, a toggle writes a
- * mutated {@link EnumSet} copy through {@link ShortestPathPanel#write}. Grouping
+ * checked state mirrors the stored set, a toggle writes a mutated copy
+ * through {@link ShortestPathPanel#write}. Grouping
  * is display structure only — the config key, type and persistence are
  * untouched.</p>
  */
-class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
+class CollapsibleEnumGroup extends ExpandableSurface
 {
-	private final Map<E, JCheckBox> boxes = new LinkedHashMap<>();
+	private final Map<Enum<?>, JCheckBox> boxes = new LinkedHashMap<>();
 	@Getter
-	private final JLabel countLabel = new JLabel();
+	private final JLabel countLabel = ShortestPathPanel.smallLabel("");
 
-	CollapsibleEnumGroup(ShortestPathPanel panel, String keyName, Class<E> type,
-		String groupLabel, List<E> members, String description)
+	CollapsibleEnumGroup(ShortestPathPanel panel, String keyName, String groupLabel,
+		List<? extends Enum<?>> members, String description)
 	{
-		super(new EmptyBorder(0, ShortestPathPanel.SUB_LIST_INDENT, 4, 0));
+		super(new EmptyBorder(0, 16, 4, 0));
 
 		setOpaque(false);
 
@@ -37,17 +35,16 @@ class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
 		expander.setBorder(new EmptyBorder(0, 0, 0, 5));
 		nameLabel.setText(ShortestPathPanel.html(groupLabel));
 		nameLabel.setToolTipText(ShortestPathPanel.html(description));
-		countLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		countLabel.setFont(FontManager.getRunescapeSmallFont());
 		header.add(countLabel, BorderLayout.EAST);
 
-		for (E member : members)
+		for (Enum<?> member : members)
 		{
 			JCheckBox checkBox = new JCheckBox(ShortestPathPanel.html(member.toString()));
 			checkBox.setToolTipText(ShortestPathPanel.html(description));
 			checkBox.addActionListener(e ->
 			{
-				Set<E> updated = panel.currentSet(keyName, type);
+				// A tree set keeps the constants in their declared order, which is the order they are stored in.
+				Set<Enum<?>> updated = new TreeSet<>(panel.settings.<Set<Enum<?>>>configured(keyName));
 				if (checkBox.isSelected())
 				{
 					updated.add(member);
@@ -64,21 +61,15 @@ class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
 
 		panel.bind(() ->
 		{
-			Set<E> selected = panel.currentSet(keyName, type);
+			Set<Enum<?>> selected = panel.settings.configured(keyName);
 			boxes.forEach((member, box) -> box.setSelected(selected.contains(member)));
-			selected.retainAll(members);
-			countLabel.setText(selected.size() + "/" + members.size());
+			countLabel.setText(members.stream().filter(selected::contains).count() + "/" + members.size());
 		}, keyName);
 	}
 
-	/**
-	 * Whether {@code query} (already lowercased) hits a member label —
-	 * the nested expansion hook {@link CategoryPanel#applyQuery} runs so
-	 * a member-name query opens a group stacked inside a card's detail
-	 * well the same way it opens a free-standing one.
-	 */
+	/** Whether {@code query} (already lowercased) hits a member label. */
 	boolean matchesMember(String query)
 	{
-		return boxes.keySet().stream().anyMatch(member -> member.toString().toLowerCase(Locale.ROOT).contains(query));
+		return boxes.keySet().stream().anyMatch(member -> ShortestPathPanel.searchable(member.toString()).contains(query));
 	}
 }
