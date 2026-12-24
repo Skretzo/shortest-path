@@ -68,9 +68,11 @@ final class SeaSearch
 	int leastTicks(int[] from)
 	{
 		int least = Integer.MAX_VALUE;
+		// Worked out from every move, so once for all the tiles
+		double perTile = moves.ticksPerTile();
 		// Less two cells' diagonals, as the tiles can be anywhere in their cells
 		for (int tile : from)
-			least = Math.min(least, cells.ticks(toGoal, tile, moves.ticksPerTile(), SeaCells.OCTILE, 2 * SeaCells.CELL * 1.415));
+			least = Math.min(least, cells.ticks(toGoal, tile, perTile, SeaCells.OCTILE, 2 * SeaCells.CELL * 1.415));
 		return least == Integer.MAX_VALUE ? least : Math.max(straightTicks(from), least / PER_TICK);
 	}
 
