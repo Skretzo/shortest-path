@@ -10,7 +10,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
-import shortestpath.pathfinder.astar.QueryTransports;
 import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
@@ -20,7 +19,6 @@ import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
 import shortestpath.pathfinder.astar.SearchRestrictions;
 import shortestpath.pathfinder.astar.SiteGraph;
-import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.pathfinder.astar.TargetOverlay;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -203,7 +201,6 @@ public class AStarPathfinderTest
 		AStarForwardSearch.Result result = AStarTesting.search(target,
 			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
 
-		assertFalse(result.reached());
 		assertFalse(result.reached());
 		assertEquals(1, result.path().size());
 		assertEquals(RoutingStaticTestFixture.A, result.path().get(0).getPackedPosition());

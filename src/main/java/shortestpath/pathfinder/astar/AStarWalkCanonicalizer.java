@@ -37,7 +37,7 @@ import shortestpath.transport.Transport;
  * <p>
  * A leg need not end on the tile the search chose. The leg before a global teleport may end on any
  * tile the teleport can be cast from, and the leg before a transport on any origin of the same
- * action (the prepared account's local action class). It ends on the first such tile the game's
+ * action. It ends on the first such tile the game's
  * search discovers at exactly the leg's length, so the cost is unchanged; a qualifying tile nearer
  * than that is never taken, and without one the leg ends on the search's own end tile. Every other leg keeps its end tile: the
  * final destination, a bank visit, or a transport taken straight after banking.

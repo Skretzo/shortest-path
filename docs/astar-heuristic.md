@@ -57,7 +57,7 @@ still exists as a node, which is how pure transport chains work.
 ## 2. Relaxed account graph (`SiteGraph`)
 
 Each node has two states, `stateId(node, banked) = node * 2 + (banked ? 1 : 0)`.
-The graph stores the *reverse* CSR of these explicit edges (`EdgeKind`):
+The graph stores the *reverse* CSR of these explicit edges:
 
 | Edge | From → to | Cost | Starts generator |
 |---|---|---|---|
@@ -68,8 +68,7 @@ The graph stores the *reverse* CSR of these explicit edges (`EdgeKind`):
 | `SEPARATOR` | both directions, both layers | crossing cost (1) | yes |
 
 The single abstract **hub** node replaces a banks × destinations bipartite
-graph. It exists only when transports and bank paths are enabled, the account
-may use at least one bank, and at least one banked global destination exists.
+graph. Without a bank the account may use, or a banked global, it has no edges.
 
 `RoutingStatic` holds every bank in the world. Which of them the account may
 use is `PreparedRoutingAccount.bankAccessible`, compiled from the same set
@@ -237,8 +236,7 @@ Generators are an optimisation, not an approximation. If `label(s) =
 label(g) + cheb(g, s)`, the triangle inequality gives `label(g) + cheb(x, g) ≤
 label(s) + cheb(x, s)` for every `x`. The cone of `s` is therefore dominated,
 and dropping it leaves the minimum unchanged. Lookups scan the generator
-bucket, falling back to the raw bucket if it is empty, and `estimateRaw` is
-kept as the oracle for differential tests.
+bucket; `ReverseLabelsOracle` in the tests scans every seed to check them.
 
 ## 6. Lookup in the forward search
 
@@ -254,7 +252,7 @@ Both paths also take the exact `label` when the tile is itself a site or a
 target. Every bucket scan computes `min(label_i + chebyshev(x, tile_i))`.
 
 The value depends only on the state, so each search caches it in pages
-allocated on first touch (`SearchSpace.heuristicPage`). It is computed once per
+allocated on first touch (a `PagedSearchArray`). It is computed once per
 state rather than at every improving relaxation, every pop, and for the banked
 twin of a bank-dominated state.
 
@@ -282,7 +280,7 @@ twin of a bank-dominated state.
    Never drop an attachment or a transport.
 2. `INF` means prune. Never turn a missing value into 0.
 3. The tests check the clique and sparse labels against each other, and the
-   generator scan must equal the raw scan (`PreparedHeuristic.estimateRaw`).
+   generator scan must equal the raw scan (`ReverseLabelsOracle`).
    `SparseManhattanTest` and `MultiTargetTest` check both.
 4. Packed tiles are signed `int`s, and planes 2 and 3 are negative. Anything
    ordered by tile must use `Integer.compareUnsigned`: the routing data is

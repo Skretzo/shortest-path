@@ -20,7 +20,7 @@ import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
  * hub states, casting the globals one capability allows in one layer, come after every tile state, and the offered
  * transports in the queue after those.
  *
- * <p>An instance is one search. Nothing in its relax loop allocates.
+ * <p>An instance is one search. Its relax loop allocates only when a transport improves a state.
  */
 @Accessors(fluent = true)
 public final class AStarForwardSearch
@@ -280,6 +280,7 @@ public final class AStarForwardSearch
 		{
 			int mask = stat.walkingMask(node);
 			int south = stat.southNode(node), north = stat.northNode(node);
+			// W, E, S, N, SW, SE, NW, NE: the order GameWalkOrder breaks ties in
 			if ((mask & 64) != 0) relaxWalking(node - 1, from, cost);
 			if ((mask & 4) != 0) relaxWalking(node + 1, from, cost);
 			if ((mask & 16) != 0) relaxWalking(south, from, cost);

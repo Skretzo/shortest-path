@@ -7,7 +7,9 @@ import shortestpath.pathfinder.CollisionMap;
 /** Shorthands for tests that need less than a whole query: targets without seed costs, searches without restrictions. */
 public final class AStarTesting
 {
-	public static final Runnable NO_PROGRESS = () -> {};
+	public static final Runnable NO_PROGRESS = () ->
+	{
+	};
 
 	private AStarTesting()
 	{

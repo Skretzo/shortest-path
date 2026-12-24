@@ -5,8 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertThrows;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -74,7 +72,7 @@ public class AStarRoutingSessionTest
 	}
 
 	@Test
-	public void graphIsReusedForAnEqualFingerprintFromAFreshCompile() throws Exception
+	public void graphIsReusedForAnEqualAccountFromAFreshCompile() throws Exception
 	{
 		RoutingStatic stat = RoutingStaticTestFixture.create();
 		AStarRoutingSession session = new AStarRoutingSession();
@@ -101,6 +99,24 @@ public class AStarRoutingSessionTest
 		assertFalse(after.reused());
 		assertNotSame(before, after.value());
 		assertFalse(AStarTesting.target(session, after.value(), collision, D).reused());
+	}
+
+	/** The route shows the graph's transports, so a spell must not stand in for a tablet that costs the same. */
+	@Test
+	public void swappingToAnotherKindOfTeleportRebuildsTheGraph() throws Exception
+	{
+		RoutingStatic stat = RoutingStaticTestFixture.create();
+		AStarRoutingSession session = new AStarRoutingSession();
+		Transport.TransportBuilder teleport = new Transport.TransportBuilder().destination(D).duration(2);
+		session.graph(stat, account(teleport.type(TransportType.TELEPORTATION_SPELL).maxWildernessLevel(20).build()));
+
+		Transport tablet = teleport.type(TransportType.TELEPORTATION_TABLET).maxWildernessLevel(20).build();
+		AStarRoutingSession.Lookup<SiteGraph> swapped = session.graph(stat, account(tablet));
+		assertFalse(swapped.reused());
+		assertSame(tablet, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
+
+		assertFalse("usable deeper in the wilderness",
+			session.graph(stat, account(teleport.maxWildernessLevel(30).build())).reused());
 	}
 
 	@Test

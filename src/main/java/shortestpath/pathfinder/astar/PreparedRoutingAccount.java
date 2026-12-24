@@ -4,7 +4,7 @@ import java.util.*;
 import java.util.function.ToIntFunction;
 import shortestpath.PrimitiveIntHashMap;
 import shortestpath.pathfinder.*;
-import shortestpath.transport.Transport;
+import shortestpath.transport.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -104,8 +104,7 @@ public final class PreparedRoutingAccount
 		{
 			this.rows = rows.stream().sorted(Comparator.<Row>comparingInt(row -> row.origin ^ Integer.MIN_VALUE)
 				.thenComparingInt(row -> row.destination ^ Integer.MIN_VALUE).thenComparingInt(row -> row.cost)
-				.thenComparing(row -> row.transport.getType())
-				.thenComparingInt(row -> row.transport.getMaxWildernessLevel())).toArray(Row[]::new);
+				.thenComparing(row -> row.type).thenComparingInt(row -> row.maxWildernessLevel)).toArray(Row[]::new);
 			origins = Arrays.stream(this.rows).mapToInt(row -> row.origin).toArray();
 		}
 
@@ -122,11 +121,16 @@ public final class PreparedRoutingAccount
 		}
 	}
 
-	/** One transport from one origin: it may have others, as every transport in the house has the landing tile. */
+	/**
+	 * One transport from one origin: it may have others, as every transport in the house has the landing tile.
+	 * Equality leaves the transport itself out but covers its type: a graph kept for an equal account shows its own
+	 * transports, and must not show a spell once the player has a tablet instead.
+	 */
 	@EqualsAndHashCode
 	static final class Row
 	{
-		final int origin, destination, cost;
+		final int origin, destination, cost, maxWildernessLevel;
+		final TransportType type;
 		@EqualsAndHashCode.Exclude
 		final Transport transport;
 
@@ -135,6 +139,8 @@ public final class PreparedRoutingAccount
 			this.origin = origin;
 			this.transport = transport;
 			destination = transport.getDestination();
+			type = transport.getType();
+			maxWildernessLevel = transport.getMaxWildernessLevel();
 			cost = CostArithmetic.add(transport.getDuration(), additionalCost.applyAsInt(transport));
 		}
 	}

@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.astar;
 
-import java.io.IOException;
 import shortestpath.WorldPointUtil;
 import shortestpath.poh.PohService;
 
