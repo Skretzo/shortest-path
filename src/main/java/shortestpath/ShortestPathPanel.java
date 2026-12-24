@@ -90,11 +90,11 @@ public class ShortestPathPanel extends PluginPanel
 	final Settings settings;
 	// Held for the restrictions category (per-item sprites, owned-items
 	// detection) so the constructor signature does not churn as cards land.
-	private final Client client;
-	private final ClientThread clientThread;
+	final Client client;
+	final ClientThread clientThread;
 	private final ItemManager itemManager;
 	private final SpriteManager spriteManager;
-	private final ItemStateService itemState;
+	final ItemStateService itemState;
 	// The Settings tile posts an overlay-config menu click on the shared
 	// bus; the event's overlay must resolve back to this plugin so the
 	// config surface knows which settings page to open.
@@ -244,8 +244,7 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		CategoryPanel restrictionsCategory = new CategoryPanel("Teleport Restrictions", this::showHome);
 		categories.add(restrictionsCategory);
-		restrictionListPanel = new RestrictionListPanel(this, settings, client,
-			clientThread, itemState, restrictionsCategory.matchText());
+		restrictionListPanel = new RestrictionListPanel(this, restrictionsCategory.matchText());
 		restrictionsCategory.addRow(new SearchRow(restrictionListPanel,
 			"Teleport Restrictions", searchable("teleport restrictions")));
 
@@ -426,12 +425,11 @@ public class ShortestPathPanel extends PluginPanel
 				}
 				return on + "/" + total + " on";
 			case "Teleport Restrictions":
-				if (RestrictionListPanel.teleportItemsOff(settings))
+				if (restrictionListPanel.itemsDisabled)
 				{
 					return "Items disabled";
 				}
-				int restricted = restrictionListPanel == null
-					? 0 : restrictionListPanel.restrictionCount();
+				int restricted = restrictionListPanel.restrictionCount();
 				return restricted == 0 ? "All allowed" : restricted + " restricted";
 			case "Player-Owned House":
 				return Boolean.TRUE.equals(settings.configured("usePoh")) ? "On" : "Off";

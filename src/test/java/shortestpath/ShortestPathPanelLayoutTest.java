@@ -990,8 +990,7 @@ public class ShortestPathPanelLayoutTest
 
 	private RestrictionListPanel newRestrictions(ItemStateService itemState, boolean[] showing)
 	{
-		return new RestrictionListPanel(panel, settings, client,
-			clientThread, itemState, "teleport restrictions")
+		return new RestrictionListPanel(panel, "teleport restrictions")
 		{
 			@Override
 			public boolean isShowing()
