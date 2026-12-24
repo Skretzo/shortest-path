@@ -37,10 +37,6 @@ import shortestpath.settings.*;
  */
 class RestrictionListPanel extends JPanel
 {
-	private static final int ICON_LABEL_GAP = 4;
-	private static final int DETAIL_INDENT = ShortestPathPanel.CARD_ICON_SIZE + ICON_LABEL_GAP;
-	private static final int EXPANDER_WIDTH = 18;
-
 	private final ShortestPathPanel panel;
 	private final Settings settings;
 	private final Client client;
@@ -150,21 +146,15 @@ class RestrictionListPanel extends JPanel
 			boolean anyShown = false;
 			for (RestrictionRow row : rows)
 			{
-				if (query.isEmpty())
-				{
-					row.clearSearchExpanded();
-				}
-				if (shows(row, query))
+				boolean shown = shows(row, query);
+				if (shown)
 				{
 					add(row);
 					anyShown = true;
-					// A hit on a member label rather than the family name
-					// opens the row detail so the matched item is visible.
-					if (!query.isEmpty() && !row.nameLower.contains(query))
-					{
-						row.setSearchExpanded();
-					}
 				}
+				// A hit on a member label rather than the family name
+				// opens the row detail so the matched item is visible.
+				row.applyQuery(query, shown && !row.nameLower.contains(query));
 			}
 
 			if (anyShown)
@@ -436,8 +426,7 @@ class RestrictionListPanel extends JPanel
 		final String searchText;
 
 		private final JLabel iconLabel;
-		private final JLabel nameLabel;
-		private final JCheckBox allow;
+		private final JCheckBox allow = new JCheckBox();
 		private JSpinner thresholdSpinner;
 		// canonical packedDest -> option checkbox, in the options map's
 		// first-seen order — kept so syncFromModel can mirror external edits.
@@ -445,30 +434,16 @@ class RestrictionListPanel extends JPanel
 
 		RestrictionRow(TeleportRestriction.Family family)
 		{
-			super(new EmptyBorder(4, DETAIL_INDENT, 4, 0));
+			super(ShortestPathPanel.DETAIL_BORDER);
 			this.family = family;
-			this.nameLower = family.name().toLowerCase(Locale.ROOT);
-			StringBuilder sb = new StringBuilder(nameLower);
-			for (String label : family.memberLabels().values())
-			{
-				sb.append(' ').append(label.toLowerCase(Locale.ROOT));
-			}
-			for (String optionLabel : family.options().values())
-			{
-				sb.append(' ').append(optionLabel.toLowerCase(Locale.ROOT));
-			}
-			this.searchText = sb.toString();
+			this.nameLower = ShortestPathPanel.searchable(family.name());
+			this.searchText = ShortestPathPanel.searchable(family.name(),
+				String.join(" ", family.memberLabels().values()), String.join(" ", family.options().values()));
 
 			setOpaque(false);
 			setBorder(new EmptyBorder(4, 0, 4, 0));
 
-			JPanel header = new JPanel(new BorderLayout(ICON_LABEL_GAP, 0));
-
-			iconLabel = new JLabel();
-			iconLabel.setPreferredSize(new Dimension(
-				ShortestPathPanel.CARD_ICON_SIZE, ShortestPathPanel.CARD_ICON_SIZE));
-			iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
-			panel.loadItemIcon(family.displayItemId(), iconLabel);
+			iconLabel = panel.iconLabel(family.displayItemId());
 			header.add(iconLabel, BorderLayout.WEST);
 
 			// The wrap makes long family names break onto a second line at
@@ -476,24 +451,16 @@ class RestrictionListPanel extends JPanel
 			// names (the raw name stays the search identity below).
 			// The colour goes on before the text: an HTML label renders its text again on
 			// every foreground change, so colouring it afterwards would render it twice.
-			nameLabel = new JLabel();
-			nameLabel.setForeground(nameColor(!isBlocked()));
+			nameLabel.setForeground(isBlocked() ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
 			nameLabel.setText(ShortestPathPanel.html(ShortestPathPanel.titleCase(family.name())));
 			// Clicking the label expands the row; the uncheck tooltip belongs
 			// on the checkbox alone. The label tooltip carries the full family
 			// name for names that clip at row width.
 			nameLabel.setToolTipText(ShortestPathPanel.html(family.name()));
-			header.add(nameLabel, BorderLayout.CENTER);
+			nameLabel.setBorder(new EmptyBorder(0, 0, 0, 4));
 
-			JPanel controls = new JPanel();
-			controls.setOpaque(false);
-			controls.setLayout(new BoxLayout(controls, BoxLayout.X_AXIS));
-
-			expander = newExpander();
-			expander.setPreferredSize(new Dimension(EXPANDER_WIDTH, 0));
-			controls.add(expander);
-
-			allow = new JCheckBox();
+			Box controls = Box.createHorizontalBox();
+			controls.add(newExpander(iconLabel));
 			allow.setToolTipText(ShortestPathPanel.html("Uncheck to never route via " + family.name()));
 			allow.addActionListener(e ->
 			{
@@ -511,18 +478,6 @@ class RestrictionListPanel extends JPanel
 			});
 			controls.add(allow);
 			header.add(controls, BorderLayout.EAST);
-
-			// Clicking anywhere on the header (icon/name area) also toggles the
-			// detail well, mirroring the transport cards.
-			add(header);
-			installExpandListener(header, iconLabel, nameLabel);
-
-			// The shared expandable chrome: the header paints as an
-			// opaque dark bar while the detail well keeps the category
-			// background behind a thin orange border, like the cards.
-			ShortestPathPanel.styleExpandable(header, detail);
-
-			add(detail);
 		}
 
 		/**
@@ -665,25 +620,10 @@ class RestrictionListPanel extends JPanel
 			applyAllowedState(!blockedNow);
 		}
 
-		private Color nameColor(boolean allowed)
-		{
-			return allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR;
-		}
-
 		private void applyAllowedState(boolean allowed)
 		{
-			nameLabel.setForeground(nameColor(allowed));
-			iconLabel.setEnabled(allowed);
+			applyEnabled(iconLabel, allowed);
 			expander.setEnabled(allowed);
-			ShortestPathPanel.applyRowDisabledState(detail, allowed);
-		}
-
-		/** The header name — {@link SearchExpandable} reads it to tell
-		 * name-label matches from detail-label matches. */
-		@Override
-		public JLabel getNameLabel()
-		{
-			return nameLabel;
 		}
 	}
 }

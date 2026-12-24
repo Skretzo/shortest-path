@@ -1136,9 +1136,9 @@ public class ShortestPathPanelLayoutTest
 		List<String> names = new ArrayList<>();
 		for (Component child : list.getComponents())
 		{
-			if (child instanceof SearchExpandable)
+			if (child instanceof ExpandableSurface)
 			{
-				names.add(stripHtml(((SearchExpandable) child).getNameLabel().getText()));
+				names.add(stripHtml(((ExpandableSurface) child).getNameLabel().getText()));
 			}
 		}
 		return names;
@@ -1978,7 +1978,7 @@ public class ShortestPathPanelLayoutTest
 		newPanel();
 		CollapsibleEnumGroup<?> ancient = groupByLabel("Ancient");
 		assertNotNull(ancient);
-		ancient.setSearchExpanded();
+		ancient.applyQuery("member", true);
 		assertTrue(ancient.isDetailOpen());
 
 		pohCategory().applyQuery("");

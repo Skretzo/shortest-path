@@ -6,7 +6,7 @@ import java.util.List;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.client.ui.*;
-import lombok.*;
+import lombok.Getter;
 
 /**
  * One collapsible bucket inside a {@code Set<Enum>} config sub-list: a
@@ -23,10 +23,8 @@ import lombok.*;
 class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
 {
 	private final Map<E, JCheckBox> boxes = new LinkedHashMap<>();
-
-	private final JPanel header;
-	@Getter private final JLabel nameLabel;
-	@Getter(AccessLevel.PACKAGE) private final JLabel countLabel;
+	@Getter
+	private final JLabel countLabel = new JLabel();
 
 	CollapsibleEnumGroup(ShortestPathPanel panel, String keyName, Class<E> type,
 		String groupLabel, List<E> members, String description)
@@ -35,28 +33,13 @@ class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
 
 		setOpaque(false);
 
-		header = new JPanel(new BorderLayout());
-
-		expander = newExpander();
-		expander.setPreferredSize(new Dimension(ShortestPathPanel.SECTION_TOGGLE_WIDTH, 0));
+		header.add(newExpander(countLabel), BorderLayout.WEST);
 		expander.setBorder(new EmptyBorder(0, 0, 0, 5));
-		header.add(expander, BorderLayout.WEST);
-
-		nameLabel = new JLabel(ShortestPathPanel.html(groupLabel));
+		nameLabel.setText(ShortestPathPanel.html(groupLabel));
 		nameLabel.setToolTipText(ShortestPathPanel.html(description));
-		header.add(nameLabel, BorderLayout.CENTER);
-
-		countLabel = new JLabel();
 		countLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		countLabel.setFont(FontManager.getRunescapeSmallFont());
 		header.add(countLabel, BorderLayout.EAST);
-		add(header);
-
-		add(detail);
-
-		// The shared expandable chrome: dark header bar over the
-		// category-toned, orange-bordered detail well.
-		ShortestPathPanel.styleExpandable(header, detail);
 
 		for (E member : members)
 		{
@@ -86,7 +69,6 @@ class CollapsibleEnumGroup<E extends Enum<E>> extends ExpandableSurface
 			selected.retainAll(members);
 			countLabel.setText(selected.size() + "/" + members.size());
 		}, keyName);
-		installExpandListener(header, nameLabel, countLabel);
 	}
 
 	/**

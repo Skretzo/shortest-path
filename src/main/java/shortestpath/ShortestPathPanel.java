@@ -47,8 +47,10 @@ import shortestpath.transport.BalloonRoute;
  */
 public class ShortestPathPanel extends PluginPanel
 {
-	static final int SECTION_TOGGLE_WIDTH = 18;
-	static final int CARD_ICON_SIZE = 16;
+	private static final int CARD_ICON_SIZE = 16;
+	private static final int ICON_LABEL_GAP = 4;
+	/** Indents a detail well under the icon column, so its rows line up with the name. */
+	static final Border DETAIL_BORDER = new EmptyBorder(4, CARD_ICON_SIZE + ICON_LABEL_GAP, 4, 0);
 	static final int SPINNER_FIELD_WIDTH = 6;
 	static final int SUB_LIST_INDENT = 16;
 	/** The highest threshold every spinner row accepts. */
@@ -62,20 +64,6 @@ public class ShortestPathPanel extends PluginPanel
 	 */
 	private static final int TILE_EDGE = (PluginPanel.PANEL_WIDTH - 2 * 8 - TILE_GAP) / 2;
 	private static final int TILE_ICON_SIZE = 32;
-	/**
-	 * The chrome every expandable surface shares — transport cards,
-	 * restriction rows and collapsible enum groups alike: the collapsed
-	 * header bar carries an opaque dark tone while the expanded detail
-	 * well keeps the category background, ringed by a thin orange border
-	 * that marks the open well as a distinct region. Applied through
-	 * {@link #styleExpandable} so no site can drift to its own colours.
-	 * The detail well's frame is the header-dark tone with the top edge
-	 * left open — the well reads as a boxed continuation of the header
-	 * bar rather than a separate ringed region.
-	 */
-	static final Color EXPANDABLE_HEADER_BACKGROUND = ColorScheme.DARKER_GRAY_COLOR;
-	static final Color EXPANDABLE_DETAIL_BACKGROUND = ColorScheme.DARK_GRAY_COLOR;
-	static final Color EXPANDABLE_DETAIL_BORDER = ColorScheme.DARKER_GRAY_COLOR;
 	private static final String SEARCH_TOOLTIP = "Search transports, unlocks and restrictions";
 	private static final String OWNED_FILTER_KEY = "restrictionsOwnedOnly";
 	private static final int FOOTER_BUTTON_EDGE = 22;
@@ -430,7 +418,7 @@ public class ShortestPathPanel extends PluginPanel
 					if (row.component instanceof TransportFamilyCard)
 					{
 						total++;
-						if (((TransportFamilyCard) row.component).isMasterOn())
+						if (((TransportFamilyCard) row.component).getMasterControl().isSelected())
 						{
 							on++;
 						}
@@ -546,9 +534,6 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		String name = configName(useKey);
 		String title = name.startsWith("Use ") ? name.substring("Use ".length()) : name;
-		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description(useKey), iconItemId, flat);
-		transportCards.add(card);
-
 		List<SearchRow> rows = new ArrayList<>();
 		String costKey = "cost" + useKey.substring("use".length());
 		if (ConfigKey.forKey(costKey) != null)
@@ -559,9 +544,10 @@ public class ShortestPathPanel extends PluginPanel
 		StringBuilder search = new StringBuilder(name);
 		for (SearchRow row : rows)
 		{
-			card.addDetailRow(row.component);
 			search.append(' ').append(row.text);
 		}
+		TransportFamilyCard card = new TransportFamilyCard(this, useKey, title, description(useKey), iconItemId, flat, rows);
+		transportCards.add(card);
 		category.addRow(new SearchRow(card, title, searchable(search.toString())));
 	}
 
@@ -781,9 +767,14 @@ public class ShortestPathPanel extends PluginPanel
 		}
 	}
 
-	void loadItemIcon(int itemId, JLabel label)
+	/** The icon slot at the left of a card's header, the gap to the name included. */
+	JLabel iconLabel(int itemId)
 	{
+		JLabel label = new JLabel("", SwingConstants.CENTER);
+		label.setBorder(new EmptyBorder(0, 0, 0, ICON_LABEL_GAP));
+		label.setPreferredSize(new Dimension(CARD_ICON_SIZE + ICON_LABEL_GAP, CARD_ICON_SIZE));
 		loadItemIcon(itemId, label, CARD_ICON_SIZE);
+		return label;
 	}
 
 	/**
@@ -842,28 +833,6 @@ public class ShortestPathPanel extends PluginPanel
 	static String html(String text)
 	{
 		return "<html>" + text + "</html>";
-	}
-
-	/**
-	 * Pins the shared expandable contract on a surface's two children:
-	 * the header bar turns opaque in {@link #EXPANDABLE_HEADER_BACKGROUND}
-	 * and the detail well keeps the {@link #EXPANDABLE_DETAIL_BACKGROUND}
-	 * category tone framed by a 3px {@link #EXPANDABLE_DETAIL_BORDER}
-	 * border on its left, bottom and right edges — the top edge stays
-	 * open so the well joins the header bar above it. The frame wraps —
-	 * never replaces — the border each call site already installed, so
-	 * the detail indents and paddings survive. Their children keep their
-	 * transparent fills so the tones show through.
-	 */
-	static void styleExpandable(JComponent header, JComponent detail)
-	{
-		header.setOpaque(true);
-		header.setBackground(EXPANDABLE_HEADER_BACKGROUND);
-		detail.setOpaque(true);
-		detail.setBackground(EXPANDABLE_DETAIL_BACKGROUND);
-		detail.setBorder(new CompoundBorder(
-			new MatteBorder(0, 3, 3, 3, EXPANDABLE_DETAIL_BORDER),
-			detail.getBorder()));
 	}
 
 	/**
@@ -930,10 +899,6 @@ public class ShortestPathPanel extends PluginPanel
 			return;
 		}
 		component.setEnabled(enabled);
-		if (component instanceof DimmableJPanel)
-		{
-			((DimmableJPanel) component).setDimmed(!enabled);
-		}
 		if (component instanceof Container)
 		{
 			for (Component child : ((Container) component).getComponents())
