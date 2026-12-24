@@ -3,12 +3,15 @@ package shortestpath.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -19,6 +22,7 @@ import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.ConfigSection;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.Util;
 
 /**
  * Demotion-boundary gate for the settings split: the sidebar panel owns every
@@ -186,6 +190,52 @@ public class ConfigDemotionTest
 		});
 		assertTrue("panel-owned keys missing a keyed row or metadata: " + missing,
 			missing.isEmpty());
+	}
+
+	/**
+	 * Every row of {@code config-keys.tsv} is one {@link ConfigKey} with its
+	 * own key name. Loading keeps the last of two rows with the same name and
+	 * ignores a row without a constant, so a merge that leaves an extra row
+	 * could change a default unnoticed.
+	 */
+	@Test
+	public void everyTableRowIsOneKey() throws IOException
+	{
+		List<String> rows = new ArrayList<>();
+		Util.each("/config-keys.tsv", (line, cols) ->
+		{
+			assertEquals("columns of " + line, 8, cols.length);
+			rows.add(cols[0]);
+		});
+		List<String> keys = new ArrayList<>();
+		for (ConfigKey key : ConfigKey.values())
+		{
+			assertSame("key name used twice: " + key.getKey(), key, ConfigKey.forKey(key.getKey()));
+			keys.add(key.name());
+		}
+		Collections.sort(rows);
+		Collections.sort(keys);
+		assertEquals(keys, rows);
+	}
+
+	/**
+	 * The sidebar takes the name and tooltip of its route options from the
+	 * table. The two exceptions are the on/off keys behind the house sets,
+	 * which have no control.
+	 */
+	@Test
+	public void routeKeysHaveALabelAndTooltip()
+	{
+		Set<String> unnamed = new TreeSet<>();
+		for (ConfigKey key : ConfigKey.values())
+		{
+			if (key.getEffects().contains(Effect.ROUTE_INVALIDATING)
+				&& (key.getLabel().isEmpty() || key.getDescription().isEmpty()))
+			{
+				unnamed.add(key.getKey());
+			}
+		}
+		assertEquals(Set.of("usePohMountedItems", "useTeleportationPortalsPoh"), unnamed);
 	}
 
 	/**
