@@ -25,10 +25,13 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.InOrder;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import net.runelite.api.CameraFocusableEntity;
@@ -50,6 +53,10 @@ import net.runelite.api.worldmap.WorldMap;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.ui.overlay.Overlay;
+import net.runelite.client.ui.overlay.OverlayLayer;
+import net.runelite.client.ui.overlay.OverlayManager;
+import net.runelite.client.ui.overlay.OverlayPosition;
 import net.runelite.client.util.AsyncBufferedImage;
 
 import shortestpath.ItemVariations;
@@ -277,12 +284,12 @@ public class OverlayTranscriptTest
 		settings.applyOverrides(Map.of(key, value));
 	}
 
-	private void check(String scenario, net.runelite.client.ui.overlay.Overlay... overlays)
+	private void check(String scenario, Overlay... overlays)
 	{
 		List<String> transcript = new ArrayList<>();
 		BufferedImage image = new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D g = new RecordingGraphics2D(image.createGraphics(), transcript);
-		for (net.runelite.client.ui.overlay.Overlay overlay : overlays)
+		for (Overlay overlay : overlays)
 		{
 			overlay.render(g);
 		}
@@ -874,12 +881,12 @@ public class OverlayTranscriptTest
 		check("highlight-spellbook-on", injector.getInstance(HighlightOverlay.class));
 	}
 
-	/** An item that is showing at {@code bounds}, alone in the container {@code containerId}. */
-	private void showItem(int containerId, int itemId, Rectangle bounds)
+	/** A stack of {@code quantity} items showing at {@code bounds}, alone in the container {@code containerId}. */
+	private void showItem(int containerId, int itemId, int quantity, Rectangle bounds)
 	{
 		Widget item = mock(Widget.class);
 		when(item.getItemId()).thenReturn(itemId);
-		when(item.getItemQuantity()).thenReturn(1);
+		when(item.getItemQuantity()).thenReturn(quantity);
 		when(item.getBounds()).thenReturn(bounds);
 		Widget container = mock(Widget.class);
 		when(container.getChildren()).thenReturn(new Widget[]{item});
@@ -901,8 +908,8 @@ public class OverlayTranscriptTest
 		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(
 			new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("1 Rune scimitar"), Set.of(4151)));
 		when(annotator.isBankOpen()).thenReturn(true);
-		showItem(InterfaceID.Inventory.ITEMS, dramen, new Rectangle(10, 10, 30, 30));
-		showItem(InterfaceID.Bankmain.ITEMS, 4151, new Rectangle(120, 20, 30, 30));
+		showItem(InterfaceID.Inventory.ITEMS, dramen, 1, new Rectangle(10, 10, 30, 30));
+		showItem(InterfaceID.Bankmain.ITEMS, 4151, 1, new Rectangle(120, 20, 30, 30));
 		check("highlight-inventory-and-bank", injector.getInstance(HighlightOverlay.class));
 	}
 
@@ -918,5 +925,159 @@ public class OverlayTranscriptTest
 		check("highlight-scroll-book-closed", injector.getInstance(HighlightOverlay.class));
 		widgets.put(InterfaceID.Bookofscrolls.CONTENTS, mock(Widget.class));
 		check("highlight-scroll-book-open", injector.getInstance(HighlightOverlay.class));
+	}
+
+	private static final int CARRIED_ITEM = 8013;
+	private static final int WORN_ITEM = 1712;
+	private static final int BANK_ITEM = 4151;
+
+	// Where showEverythingToHighlight puts each of them; a scroll's box is 2 pixels wider on every side
+	private static final String SPELL = "drawRect 30,30 23x23";
+	private static final String SCROLL = "drawRect 58,58 23x23";
+	private static final String CARRIED = "drawImage @10,10";
+	private static final String WORN = "drawImage @200,10";
+	private static final String BANKED = "drawImage @120,20";
+
+	/**
+	 * A route whose next step takes a spell or a scroll that uses a carried and a worn item, and which picks up an item
+	 * at a bank later, with the interfaces of all five showing.
+	 */
+	private void showEverythingToHighlight()
+	{
+		Transport spell = transport(Transport.UNDEFINED_ORIGIN, packed(BASE + 21, BASE + 20),
+			TransportType.TELEPORTATION_SPELL, "Varrock Teleport");
+		Transport scroll = transport(Transport.UNDEFINED_ORIGIN, packed(BASE + 21, BASE + 20),
+			TransportType.TELEPORTATION_ITEM, "Master scroll book: Digsite teleport").withItemRequirements(new TransportItems(
+				new int[][]{{CARRIED_ITEM, WORN_ITEM}}, null, null, new int[]{1}));
+		when(annotator.transportsForEdge(any(), any())).thenReturn(new LinkedHashSet<>(List.of(spell, scroll)));
+		when(search.getPath()).thenReturn(bankedPath());
+		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(
+			new RoutePlan.BankStop(2, packed(BASE + 22, BASE + 20), List.of("2 Rune scimitar"), Set.of(BANK_ITEM)));
+		when(annotator.isBankOpen()).thenReturn(true);
+
+		widgets.put(InterfaceID.MagicSpellbook.SPELLLAYER, mock(Widget.class));
+		showButton(InterfaceID.MagicSpellbook.VARROCK_TELEPORT, new Rectangle(30, 30, 24, 24));
+		widgets.put(InterfaceID.Bookofscrolls.CONTENTS, mock(Widget.class));
+		showButton(InterfaceID.Bookofscrolls.TELEPORTSCROLL_DIGSITE, new Rectangle(60, 60, 20, 20));
+		showItem(InterfaceID.Inventory.ITEMS, CARRIED_ITEM, 3, new Rectangle(10, 10, 30, 30));
+		showItem(InterfaceID.Wornitems.SLOT2, WORN_ITEM, 500, new Rectangle(200, 10, 30, 30));
+		showItem(InterfaceID.Bankmain.ITEMS, BANK_ITEM, 2, new Rectangle(120, 20, 30, 30));
+	}
+
+	private void showButton(int widgetId, Rectangle bounds)
+	{
+		Widget button = mock(Widget.class);
+		// Like the client, a new rectangle each time: the overlay grows the one it gets
+		when(button.getBounds()).thenAnswer(inv -> new Rectangle(bounds));
+		widgets.put(widgetId, button);
+	}
+
+	/** The boxes and outlines the highlight overlay draws, in drawing order. */
+	private List<String> highlights()
+	{
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		injector.getInstance(HighlightOverlay.class).render(graphics);
+		graphics.dispose();
+		return transcript.stream()
+			.filter(line -> line.startsWith("drawRect ") || line.startsWith("drawImage "))
+			.map(line -> line.substring(0, line.indexOf(" | ")))
+			.collect(Collectors.toList());
+	}
+
+	@Test
+	public void eachHighlightSettingHidesOnlyItsOwnHighlights()
+	{
+		showEverythingToHighlight();
+		assertEquals(List.of(SPELL, SCROLL, CARRIED, WORN, BANKED), highlights());
+
+		override("highlightSpellbookSpells", false);
+		assertEquals(List.of(SCROLL, CARRIED, WORN, BANKED), highlights());
+
+		// The scroll book's pages are items too
+		override("highlightInventoryItems", false);
+		assertEquals(List.of(SPELL, BANKED), highlights());
+
+		override("highlightBankPickupItems", false);
+		assertEquals(List.of(SPELL, SCROLL, CARRIED, WORN), highlights());
+	}
+
+	@Test
+	public void bankItemsAreHighlightedOnlyWhileTheBankIsOpen()
+	{
+		showEverythingToHighlight();
+		when(annotator.isBankOpen()).thenReturn(false);
+
+		assertEquals(List.of(SPELL, SCROLL, CARRIED, WORN), highlights());
+	}
+
+	@Test
+	public void aWornItemIsOutlinedAsOneItemAndOthersAsTheirStack()
+	{
+		showEverythingToHighlight();
+		highlights();
+
+		verify(itemManager).getItemOutline(eq(CARRIED_ITEM), eq(3), any());
+		verify(itemManager).getItemOutline(eq(WORN_ITEM), eq(1), any());
+		verify(itemManager).getItemOutline(eq(BANK_ITEM), eq(2), any());
+	}
+
+	@Test
+	public void aSpellOfAnotherSpellbookHighlightsSpellbookSwap()
+	{
+		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(transport(Transport.UNDEFINED_ORIGIN,
+			packed(BASE + 21, BASE + 20), TransportType.TELEPORTATION_SPELL_HOME,
+			"Spellbook Swap (Standard): Lumbridge Home Teleport")));
+		widgets.put(InterfaceID.MagicSpellbook.SPELLLAYER, mock(Widget.class));
+		showButton(InterfaceID.MagicSpellbook.TELEPORT_HOME_STANDARD, new Rectangle(90, 90, 24, 24));
+		showButton(InterfaceID.MagicSpellbook.SPELLBOOK_SWAP, new Rectangle(30, 30, 24, 24));
+
+		assertEquals(List.of(SPELL), highlights());
+	}
+
+	// ---------------------------------------------------------------
+	// Registration
+	// ---------------------------------------------------------------
+
+	@Test
+	public void everyOverlayIsRegisteredInDrawingOrderAndRemoved()
+	{
+		OverlayManager manager = mock(OverlayManager.class);
+		PluginOverlays overlays = injector.getInstance(PluginOverlays.class);
+		overlays.register(manager);
+		overlays.unregister(manager);
+
+		InOrder order = inOrder(manager);
+		List<Class<? extends Overlay>> types = List.of(PathTileOverlay.class, PathMinimapOverlay.class,
+			PathMapOverlay.class, PathMapTooltipOverlay.class, HighlightOverlay.class);
+		for (Class<? extends Overlay> type : types)
+		{
+			order.verify(manager).add(any(type));
+		}
+		for (Class<? extends Overlay> type : types)
+		{
+			order.verify(manager).remove(any(type));
+		}
+		order.verifyNoMoreInteractions();
+	}
+
+	@Test
+	public void highlightsAreDrawnOverTheInterfaces()
+	{
+		HighlightOverlay highlights = injector.getInstance(HighlightOverlay.class);
+
+		assertEquals(OverlayLayer.ABOVE_WIDGETS, highlights.getLayer());
+		assertEquals(OverlayPosition.DYNAMIC, highlights.getPosition());
+		assertEquals(Overlay.PRIORITY_LOW, highlights.getPriority(), 0);
+	}
+
+	@Test
+	public void theMapRouteIsDrawnRightAfterTheMap()
+	{
+		PathMapOverlay map = injector.getInstance(PathMapOverlay.class);
+
+		assertEquals(OverlayLayer.MANUAL, map.getLayer());
+		assertEquals(List.of(InterfaceID.Worldmap.MAP_CONTAINER), map.getDrawHooks());
 	}
 }
