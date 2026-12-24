@@ -4,6 +4,7 @@ import java.util.Set;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.settings.*;
 import shortestpath.transport.BalloonRoute;
 
@@ -19,9 +20,8 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	private Integer calculationCutoff = 5;
 	private Integer unreachableTargetDistance = 2;
 	private Boolean collisionAwareBlockedTargets = true;
-	private TeleportationItem useTeleportationItems = TeleportationItem.INVENTORY_NON_CONSUMABLE;
-	private Boolean includeBankPath = false;
-	private Integer costBankVisit = 0;
+	private TeleportationItem useTeleportationItems;
+	private Integer costBankVisit; // unset: the shipped default
 	private Boolean unlockCanoeAxe = false;
 	private Boolean unlockXericsHonour = false;
 	private Boolean unlockDragontoothPassage = false;
@@ -55,12 +55,6 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public void setUseTeleportationItemsValue(TeleportationItem useTeleportationItems)
 	{
 		this.useTeleportationItems = useTeleportationItems;
-	}
-
-	@SuppressWarnings("unused")
-	public void setIncludeBankPathValue(boolean includeBankPath)
-	{
-		this.includeBankPath = includeBankPath;
 	}
 
 	@SuppressWarnings("unused")
@@ -149,7 +143,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	public void disableTransportToggles()
 	{
 		for (String key : new String[]{
-			"avoidWilderness", "includeBankPath",
+			"avoidWilderness",
 			"useAgilityShortcuts", "useGrappleShortcuts", "useBoats", "useCanoes",
 			"useCharterShips", "useShips", "useFairyRings", "useGnomeGliders",
 			"useHotAirBalloons", "useMagicCarpets", "useMagicMushtrees",
@@ -172,6 +166,26 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 		set("costQuetzalWhistle", 0);
 	}
 
+	/**
+	 * The combined teleport item mode the test configured, or null when it set none. It answers
+	 * the three settings that replaced it, unless the test set one of those itself.
+	 */
+	protected TeleportationItem teleportationItemMode()
+	{
+		Object mode = extras.get(TeleportationItem.KEY);
+		return mode != null ? (TeleportationItem) mode : useTeleportationItems;
+	}
+
+	/** The routing policy a combined teleport item mode stands for. */
+	public static TeleportationItemPolicy policy(TeleportationItem mode)
+	{
+		java.util.Map<String, Object> values = mode.settings();
+		return new TeleportationItemPolicy(
+			(TeleportItemFilter) values.get("inventoryTeleportItems"),
+			(TeleportItemFilter) values.get("bankTeleportItems"),
+			(TeleportItemCheck) values.get("teleportItemCheck"));
+	}
+
 	public Object value(String keyName)
 	{
 		if (extras.containsKey(keyName))
@@ -186,10 +200,11 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 				return unreachableTargetDistance;
 			case "collisionAwareBlockedTargets":
 				return collisionAwareBlockedTargets;
-			case "useTeleportationItems":
-				return useTeleportationItems;
-			case "includeBankPath":
-				return includeBankPath;
+			case "inventoryTeleportItems":
+			case "bankTeleportItems":
+			case "teleportItemCheck":
+				TeleportationItem mode = teleportationItemMode();
+				return mode != null ? mode.settings().get(keyName) : null;
 			case "costBankVisit":
 				return costBankVisit;
 			case "unlockCanoeAxe":
@@ -228,17 +243,30 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 
 	public TeleportationItem useTeleportationItems()
 	{
-		return (TeleportationItem) def("useTeleportationItems");
+		return teleportationItemMode();
+	}
+
+	@Override
+	public TeleportItemFilter inventoryTeleportItems()
+	{
+		return (TeleportItemFilter) def("inventoryTeleportItems");
+	}
+
+	@Override
+	public TeleportItemFilter bankTeleportItems()
+	{
+		return (TeleportItemFilter) def("bankTeleportItems");
+	}
+
+	@Override
+	public TeleportItemCheck teleportItemCheck()
+	{
+		return (TeleportItemCheck) def("teleportItemCheck");
 	}
 
 	public boolean useTeleportationMinigames()
 	{
 		return Boolean.TRUE.equals(def("useTeleportationMinigames"));
-	}
-
-	public boolean includeBankPath()
-	{
-		return Boolean.TRUE.equals(def("includeBankPath"));
 	}
 
 	public int costBankVisit()

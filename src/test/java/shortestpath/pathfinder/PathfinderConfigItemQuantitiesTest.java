@@ -19,6 +19,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
 
@@ -64,7 +65,7 @@ public class PathfinderConfigItemQuantitiesTest
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_QUANTITY_1)).thenReturn(2);
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		refresh(false, TeleportationItem.NONE);
+		refresh(TeleportationItem.NONE);
 
 		assertTrue(varrockTeleportUsable(BankVisitState.CARRIED));
 	}
@@ -76,7 +77,7 @@ public class PathfinderConfigItemQuantitiesTest
 		setupInventory(new Item(ItemID.AIRRUNE, 2), new Item(ItemID.FIRERUNE, 1), new Item(ItemID.LAWRUNE, 1));
 		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.AIRRUNE, 1)});
 
-		refresh(true, TeleportationItem.INVENTORY_AND_BANK);
+		refresh(TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse(varrockTeleportUsable(BankVisitState.CARRIED));
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
@@ -96,44 +97,43 @@ public class PathfinderConfigItemQuantitiesTest
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_TYPE_1)).thenReturn(POUCH_AIR);
 		when(client.getVarbitValue(VarbitID.RUNE_POUCH_QUANTITY_1)).thenReturn(2);
 
-		refresh(true, TeleportationItem.INVENTORY_AND_BANK);
+		refresh(TeleportationItem.INVENTORY_AND_BANK);
 
 		assertFalse(varrockTeleportUsable(BankVisitState.CARRIED));
 		assertTrue(varrockTeleportUsable(BankVisitState.BANKED));
 	}
 
-	/**
-	 * includeBankPath is forced on only by the modes that gather banked
-	 * items; every other mode leaves the configured value alone.
-	 */
 	@Test
-	public void bankCapableModesForceBankPath()
+	public void theBankPathIsOnExactlyWhenNeitherFilterIsNone()
 	{
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		for (TeleportationItem mode : TeleportationItem.values())
+		for (TeleportItemFilter inventoryFilter : TeleportItemFilter.values())
 		{
-			boolean bankCapable = mode == TeleportationItem.INVENTORY_AND_BANK
-				|| mode == TeleportationItem.INVENTORY_AND_BANK_NON_CONSUMABLE
-				|| mode == TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE;
+			for (TeleportItemFilter bankFilter : TeleportItemFilter.values())
+			{
+				config.set("inventoryTeleportItems", inventoryFilter);
+				config.set("bankTeleportItems", bankFilter);
+				refresh(TeleportationItem.NONE);
 
-			refresh(false, mode);
-
-			assertEquals("includeBankPath for " + mode,
-				bankCapable, pathfinderConfig.isBankPathEnabled());
+				assertEquals("bank path for " + inventoryFilter + " + " + bankFilter,
+					bankFilter != TeleportItemFilter.NONE && inventoryFilter != TeleportItemFilter.NONE,
+					pathfinderConfig.isBankPathEnabled());
+			}
 		}
 	}
 
 	@Test
-	public void configuredBankPathStaysOnRegardlessOfMode()
+	public void theRemovedToggleNoLongerEnablesTheBankPath()
 	{
 		setupInventory();
 		when(bank.getItems()).thenReturn(new Item[0]);
 
-		refresh(true, TeleportationItem.NONE);
+		config.set("includeBankPath", true);
+		refresh(TeleportationItem.NONE);
 
-		assertTrue(pathfinderConfig.isBankPathEnabled());
+		assertFalse(pathfinderConfig.isBankPathEnabled());
 	}
 
 	private void setupInventory(Item... items)
@@ -142,14 +142,13 @@ public class PathfinderConfigItemQuantitiesTest
 		when(inventory.getItems()).thenReturn(items);
 	}
 
-	private void refresh(boolean includeBankPath, TeleportationItem useTeleportationItems)
+	private void refresh(TeleportationItem useTeleportationItems)
 	{
 		pathfinderConfig = new TestPathfinderConfig(client, config, QuestState.FINISHED, true, true);
 		config.set("calculationCutoff", 30);
 		config.set("currencyThreshold", 10000000);
 		config.set("useTeleportationSpells", true);
 		config.set("useTeleportationItems", useTeleportationItems);
-		config.set("includeBankPath", includeBankPath);
 		when(client.getDBTableRows(DBTableID.Quest.ID)).thenReturn(List.of());
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
