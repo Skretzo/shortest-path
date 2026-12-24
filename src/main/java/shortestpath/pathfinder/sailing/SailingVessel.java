@@ -25,17 +25,14 @@ public final class SailingVessel
 		/** The game's number for the boat type, as a boat slot's type varbit and the sailing_boat table hold it. */
 		private final int gameType;
 		// The game's world-entity bounds, in local units: across, along (negative toward the bow), width and length
-		private final int boundsX, boundsY, boundsWidth, boundsHeight;
+		private final List<Integer> bounds;
 		// How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles
 		private final double reach;
 
 		Kind(int gameType, int boundsX, int boundsY, int boundsWidth, int boundsHeight)
 		{
 			this.gameType = gameType;
-			this.boundsX = boundsX;
-			this.boundsY = boundsY;
-			this.boundsWidth = boundsWidth;
-			this.boundsHeight = boundsHeight;
+			bounds = List.of(boundsX, boundsY, boundsWidth, boundsHeight);
 			// The farthest corner of the rectangle from the tile's centre, and a local unit more for the game's
 			// rounding when it turns the hull
 			double corner = 0;
@@ -50,9 +47,9 @@ public final class SailingVessel
 		}
 
 		/** The game's world-entity bounds: across, along, width and length, in local units. */
-		int[] bounds()
+		List<Integer> bounds()
 		{
-			return new int[] {boundsX, boundsY, boundsWidth, boundsHeight};
+			return bounds;
 		}
 
 		/** How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles. */
@@ -75,13 +72,9 @@ public final class SailingVessel
 		}
 
 		/** The standard kind with exactly these bounds, or {@code null}. */
-		public static Kind ofBounds(int boundsX, int boundsY, int boundsWidth, int boundsHeight)
+		public static Kind ofBounds(List<Integer> bounds)
 		{
-			for (Kind kind : values())
-			{
-				if (kind.boundsX == boundsX && kind.boundsY == boundsY && kind.boundsWidth == boundsWidth
-					&& kind.boundsHeight == boundsHeight) return kind;
-			}
+			for (Kind kind : values()) if (kind.bounds.equals(bounds)) return kind;
 			return null;
 		}
 

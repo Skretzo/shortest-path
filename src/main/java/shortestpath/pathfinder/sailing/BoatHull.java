@@ -67,8 +67,8 @@ public final class BoatHull
 	/** A new hull for {@code vessel}'s kind. Hulls cache what they sweep, so each search gets its own. */
 	public static BoatHull of(SailingVessel vessel)
 	{
-		int[] bounds = vessel.kind().bounds();
-		return new BoatHull(bounds[0], bounds[1], bounds[2], bounds[3],
+		List<Integer> bounds = vessel.kind().bounds();
+		return new BoatHull(bounds.get(0), bounds.get(1), bounds.get(2), bounds.get(3),
 			vessel.kind() == SailingVessel.Kind.SKIFF ? SKIFF_OPEN : Set.of());
 	}
 

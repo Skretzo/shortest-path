@@ -24,7 +24,7 @@ public class SailingStateTest
 		int boatPoint, int pivotX, int pivotY)
 	{
 		return new SailingState(aboard, baseSpeed, SeaArea.NONE, List.of(), 0,
-			hasBoat, hasBounds, boundsX, boundsY, boundsWidth, boundsHeight,
+			hasBoat, hasBounds ? List.of(boundsX, boundsY, boundsWidth, boundsHeight) : List.of(),
 			boatPoint, pivotX, pivotY);
 	}
 
@@ -41,11 +41,7 @@ public class SailingStateTest
 		assertFalse(empty.isAboard());
 		assertEquals(0, empty.getBaseSpeed());
 		assertFalse(empty.hasBoat());
-		assertFalse(empty.hasBounds());
-		assertEquals(0, empty.getBoundsX());
-		assertEquals(0, empty.getBoundsY());
-		assertEquals(0, empty.getBoundsWidth());
-		assertEquals(0, empty.getBoundsHeight());
+		assertEquals(List.of(), empty.getBounds());
 		assertEquals(WorldPointUtil.UNDEFINED, empty.getBoatPoint());
 		assertEquals(0, empty.getPivotX());
 		assertEquals(0, empty.getPivotY());
@@ -61,11 +57,7 @@ public class SailingStateTest
 		assertTrue(state.isAboard());
 		assertEquals(192, state.getBaseSpeed());
 		assertTrue(state.hasBoat());
-		assertTrue(state.hasBounds());
-		assertEquals(1, state.getBoundsX());
-		assertEquals(2, state.getBoundsY());
-		assertEquals(3, state.getBoundsWidth());
-		assertEquals(2, state.getBoundsHeight());
+		assertEquals(List.of(1, 2, 3, 2), state.getBounds());
 		assertEquals(boatPoint, state.getBoatPoint());
 		assertEquals(16, state.getPivotX());
 		assertEquals(-24, state.getPivotY());
@@ -78,9 +70,9 @@ public class SailingStateTest
 		SailingState moved = state(true, 192, true, true, 1, 2, 3, 2,
 			WorldPointUtil.packWorldPoint(3011, 3121, 0), 0, 5);
 
-		assertTrue("identical snapshots are materially equal", a.materiallyEquals(material()));
-		assertTrue("boat movement never counts as a material change", a.materiallyEquals(moved));
-		assertTrue(moved.materiallyEquals(a));
+		assertTrue("identical snapshots are materially equal", a.equals(material()));
+		assertTrue("boat movement never counts as a material change", a.equals(moved));
+		assertTrue(moved.equals(a));
 	}
 
 	@Test
@@ -88,13 +80,13 @@ public class SailingStateTest
 	{
 		SailingState a = material();
 
-		assertFalse(a.materiallyEquals(state(false, 192, true, true, 1, 2, 3, 2,
+		assertFalse(a.equals(state(false, 192, true, true, 1, 2, 3, 2,
 			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse("losing the boat entity is material",
-			a.materiallyEquals(state(true, 192, false, true, 1, 2, 3, 2,
+			a.equals(state(true, 192, false, true, 1, 2, 3, 2,
 				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 		assertFalse("losing the bounds is material",
-			a.materiallyEquals(state(true, 192, true, false, 1, 2, 3, 2,
+			a.equals(state(true, 192, true, false, 1, 2, 3, 2,
 				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
@@ -103,13 +95,13 @@ public class SailingStateTest
 	{
 		SailingState a = material();
 
-		assertFalse(a.materiallyEquals(state(true, 192, true, true, 2, 2, 3, 2,
+		assertFalse(a.equals(state(true, 192, true, true, 2, 2, 3, 2,
 			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
-		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 3, 3, 2,
+		assertFalse(a.equals(state(true, 192, true, true, 1, 3, 3, 2,
 			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
-		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 2, 4, 2,
+		assertFalse(a.equals(state(true, 192, true, true, 1, 2, 4, 2,
 			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
-		assertFalse(a.materiallyEquals(state(true, 192, true, true, 1, 2, 3, 3,
+		assertFalse(a.equals(state(true, 192, true, true, 1, 2, 3, 3,
 			a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
@@ -119,13 +111,13 @@ public class SailingStateTest
 		SailingState a = material();
 
 		assertFalse("the route sails at the base speed, so a change there is material",
-			a.materiallyEquals(state(true, 128, true, true, 1, 2, 3, 2,
+			a.equals(state(true, 128, true, true, 1, 2, 3, 2,
 				a.getBoatPoint(), a.getPivotX(), a.getPivotY())));
 	}
 
 	@Test
 	public void materiallyEqualsRejectsNull()
 	{
-		assertFalse(material().materiallyEquals(null));
+		assertFalse(material().equals(null));
 	}
 }

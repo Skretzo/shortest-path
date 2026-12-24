@@ -124,8 +124,7 @@ public final class SailingFleet
 
 	private static SailingVessel.Kind aboardKind(SailingState state)
 	{
-		SailingVessel.Kind kind = !state.hasBounds() ? null : SailingVessel.Kind.ofBounds(state.getBoundsX(),
-			state.getBoundsY(), state.getBoundsWidth(), state.getBoundsHeight());
+		SailingVessel.Kind kind = SailingVessel.Kind.ofBounds(state.getBounds());
 		if (kind != null) return kind;
 		for (SailingBoat boat : state.getBoats())
 		{
