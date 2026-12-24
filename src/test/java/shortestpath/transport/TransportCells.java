@@ -15,6 +15,12 @@ public final class TransportCells
 	{
 	}
 
+	/** The levels in their extended-index layout. */
+	public static int[] levels(SkillLevels levels)
+	{
+		return java.util.stream.IntStream.range(0, SkillLevels.LENGTH).map(levels::get).toArray();
+	}
+
 	public static SkillLevels skills(String cell)
 	{
 		return Tsv.skills(cell);

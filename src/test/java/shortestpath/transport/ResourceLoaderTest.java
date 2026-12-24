@@ -323,8 +323,8 @@ public class ResourceLoaderTest
 
 		SkillLevels skillLevels = transport.getSkillLevels();
 
-		Assert.assertEquals("Total level should be 1500", 1500, skillLevels.totalLevel());
-		Assert.assertEquals("Combat level should be 100", 100, skillLevels.combatLevel());
+		Assert.assertEquals("Total level should be 1500", 1500, skillLevels.get(SkillLevels.TOTAL_LEVEL_INDEX));
+		Assert.assertEquals("Combat level should be 100", 100, skillLevels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		Assert.assertEquals("Quest points should be 200", 200, skillLevels.get(SkillLevels.QUEST_POINTS_INDEX));
 		Assert.assertEquals(700, skillLevels.get(SkillLevels.MUSIC_TRACKS_INDEX));
 	}
@@ -341,8 +341,8 @@ public class ResourceLoaderTest
 		SkillLevels skillLevels = getFirstTransport(transports.get(origin)).getSkillLevels();
 
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(Skill.AGILITY));
-		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.totalLevel());
-		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.combatLevel());
+		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.TOTAL_LEVEL_INDEX));
+		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.QUEST_POINTS_INDEX));
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.MUSIC_TRACKS_INDEX));
 	}
@@ -359,7 +359,7 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		// All skill levels should be 0 (default)
-		for (int level : transport.getSkillLevels().toArray())
+		for (int level : TransportCells.levels(transport.getSkillLevels()))
 		{
 			Assert.assertEquals("All skill levels should be 0", 0, level);
 		}
@@ -378,7 +378,7 @@ public class ResourceLoaderTest
 
 		Assert.assertEquals("Magic level should be 25", 25, transport.getSkillLevels().get(Skill.MAGIC));
 		Assert.assertEquals("Ranged level should be 60", 60, transport.getSkillLevels().get(Skill.RANGED));
-		Assert.assertEquals("Total level should be 1200", 1200, transport.getSkillLevels().totalLevel());
+		Assert.assertEquals("Total level should be 1200", 1200, transport.getSkillLevels().get(SkillLevels.TOTAL_LEVEL_INDEX));
 
 		// Other skills should be 0
 		Assert.assertEquals("Attack should be 0", 0, transport.getSkillLevels().get(Skill.ATTACK));
@@ -825,7 +825,7 @@ public class ResourceLoaderTest
 		Assert.assertNull("Item requirements should be null", transport.getItemRequirements());
 
 		// All skill levels should be 0
-		for (int level : transport.getSkillLevels().toArray())
+		for (int level : TransportCells.levels(transport.getSkillLevels()))
 		{
 			Assert.assertEquals("Skill levels should be 0", 0, level);
 		}

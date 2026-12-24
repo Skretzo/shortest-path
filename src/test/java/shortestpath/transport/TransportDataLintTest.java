@@ -15,6 +15,7 @@ import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import org.junit.Assert;
 import org.junit.Test;
+import shortestpath.requirement.model.SkillLevels;
 import shortestpath.Util;
 import shortestpath.WorldPointUtil;
 import shortestpath.overlay.ScrollBookHighlightOverlay;
@@ -40,7 +41,7 @@ public class TransportDataLintTest
 				&& t.getSkillLevels().get(Skill.THIEVING) == 46 && t.getItemRequirements() == null));
 		Assert.assertTrue(transports.get(towerInside).stream().anyMatch(t ->
 			t.getDestination() == towerOutside && "Open Door 11723".equals(t.getObjectInfo())
-				&& t.getSkillLevels().isEmpty()));
+				&& t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		int west = WorldPointUtil.packWorldPoint(2655, 9714, 0);
 		int east = WorldPointUtil.packWorldPoint(2656, 9714, 0);
@@ -49,12 +50,12 @@ public class TransportDataLintTest
 				&& t.getSkillLevels().get(Skill.THIEVING) == 31 && t.getItemRequirements() == null));
 		Assert.assertTrue(transports.get(east).stream().anyMatch(t ->
 			t.getDestination() == west && "Open Gate 11722".equals(t.getObjectInfo())
-				&& t.getSkillLevels().isEmpty()));
+				&& t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		int sewerEntrance = WorldPointUtil.packWorldPoint(2631, 9694, 0);
 		int manhole = WorldPointUtil.packWorldPoint(2632, 3295, 0);
 		Assert.assertTrue(transports.get(manhole).stream().anyMatch(t ->
-			t.getDestination() == sewerEntrance && t.getSkillLevels().isEmpty()));
+			t.getDestination() == sewerEntrance && t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		for (int y : new int[]{9663, 9664})
 		{
@@ -190,7 +191,7 @@ public class TransportDataLintTest
 					String existingInfo = duplicateInfo.get(signature);
 					String newInfo = String.format("MaxWilderness: %d, Skills: %s",
 						transport.getMaxWildernessLevel(),
-						Arrays.toString(transport.getSkillLevels().toArray()));
+						Arrays.toString(TransportCells.levels(transport.getSkillLevels())));
 
 					duplicatesFound.add(String.format("Exact duplicate transport: %s\n" +
 							"First occurrence: %s\n" +
@@ -205,7 +206,7 @@ public class TransportDataLintTest
 					// Store information about this transport for error reporting
 					String info = String.format("MaxWilderness: %d, Skills: %s",
 						transport.getMaxWildernessLevel(),
-						Arrays.toString(transport.getSkillLevels().toArray()));
+						Arrays.toString(TransportCells.levels(transport.getSkillLevels())));
 					duplicateInfo.put(signature, info);
 				}
 			}

@@ -176,7 +176,7 @@ public class PlayerStateSourceTest
 		assertEquals(QuestState.FINISHED, context.getQuestStates().get(Quest.TREE_GNOME_VILLAGE));
 		assertEquals(QuestState.FINISHED, context.getQuestStates().get(Quest.BONE_VOYAGE));
 		assertEquals(99, context.getBoostedSkillLevelsAndMore().get(Skill.COOKING));
-		assertEquals(1500, context.getBoostedSkillLevelsAndMore().totalLevel());
+		assertEquals(1500, context.getBoostedSkillLevelsAndMore().get(SkillLevels.TOTAL_LEVEL_INDEX));
 		assertEquals(42, context.getBoostedSkillLevelsAndMore().get(SkillLevels.QUEST_POINTS_INDEX));
 		assertEquals(200, context.getCurrentMaxQuestPoints());
 		assertFalse(context.isOnSailingBoat());

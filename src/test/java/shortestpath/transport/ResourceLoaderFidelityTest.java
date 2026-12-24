@@ -493,7 +493,7 @@ public class ResourceLoaderFidelityTest
 						}
 						SkillLevels levels = Tsv.skills(token);
 						int set = 0;
-						for (int level : levels.toArray())
+						for (int level : TransportCells.levels(levels))
 						{
 							if (level != 0)
 							{
