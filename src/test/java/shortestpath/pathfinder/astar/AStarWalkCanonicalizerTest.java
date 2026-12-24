@@ -44,7 +44,7 @@ public class AStarWalkCanonicalizerTest
 		Grid grid = new Grid();
 		List<PathStep> route = steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 4);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 4);
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(4), result.clickPoints());
@@ -58,7 +58,7 @@ public class AStarWalkCanonicalizerTest
 		// The search went NE then E; the game expands E before NE, so it walks E then NE.
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 1);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 2);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 2);
 
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 1)), describe(result.path()));
 		assertEquals(List.of(2), result.clickPoints());
@@ -71,7 +71,7 @@ public class AStarWalkCanonicalizerTest
 		// SE SE S S S S to (2,-6): as short as the game's S S S S SE SE, which it walks instead.
 		List<PathStep> route = steps(0, 0, 1, -1, 2, -2, 2, -3, 2, -4, 2, -5, 2, -6);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 6);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 6);
 
 		assertEquals(List.of(6), result.clickPoints());
 		assertEquals(gamePath(grid, pack(0, 0), pack(2, -6)), tiles(result.path(), 0, 6));
@@ -93,7 +93,7 @@ public class AStarWalkCanonicalizerTest
 		for (int d = 1; d <= 12; d++) route.add(step(30 + d, d));
 		int end = route.size() - 1;
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, end);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, end);
 
 		assertTrue("expected several clicks: " + result.clickPoints(), result.clickPoints().size() > 1);
 		assertEquals(end, (int) result.clickPoints().get(result.clickPoints().size() - 1));
@@ -111,7 +111,7 @@ public class AStarWalkCanonicalizerTest
 		// route the search paid for stands.
 		List<PathStep> route = steps(0, 0, 0, 1, 1, 1, 2, 1, 2, 0, 3, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 5);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 5);
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(1, 2, 3, 4, 5), result.keptStepIndices());
@@ -125,7 +125,7 @@ public class AStarWalkCanonicalizerTest
 		// The search's queue order drifts north and back; the same five ticks run straight east.
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 0, 3, 1, 4, 0, 5, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 5);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 5);
 
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0)), describe(result.path()));
 		assertEquals(List.of(5), result.clickPoints());
@@ -145,7 +145,7 @@ public class AStarWalkCanonicalizerTest
 		}
 		List<PathStep> route = steps(xy);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 60);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 60);
 
 		assertEquals(gamePath(grid, pack(0, 0), pack(60, 0)), tiles(result.path(), 0, 60));
 		assertEquals(60, result.path().size() - 1);
@@ -158,7 +158,7 @@ public class AStarWalkCanonicalizerTest
 		// The search drifts sideways before and after a blocked tile it crosses; the game cannot.
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 0, 3, 1, 4, 0, 5, 0, 6, 0, 7, 1, 8, 0, 9, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 9);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 9);
 
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 9, 0)),
 			describe(result.path()));
@@ -173,7 +173,7 @@ public class AStarWalkCanonicalizerTest
 		Grid grid = new Grid(Set.of(pack(6, 0)));
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 1, 3, 1, 4, 1, 5, 0, 6, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 6);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 6);
 
 		// (6,0) is unreachable in game, so the click falls back to (5,0), and the last step is
 		// kept; it is recorded as a kept step, not a click, as no click lands on it.
@@ -195,8 +195,7 @@ public class AStarWalkCanonicalizerTest
 		route.add(new PathStep(pack(102, 101), BankVisitState.BANKED));
 		int[] costs = {0, 1, 2, 2, 5, 6, 7};
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.canonicalize(AStarRoute.of(route, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs));
 
 		List<PathStep> expected = new ArrayList<>(steps(0, 0, 1, 0, 2, 1));
 		expected.add(new PathStep(pack(2, 1), BankVisitState.BANKED));
@@ -214,8 +213,9 @@ public class AStarWalkCanonicalizerTest
 		// Step 2 to 3 is a transport between adjacent tiles: not part of either leg.
 		List<PathStep> route = steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 1, 5, 1);
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.rewrite(route, new int[]{0, 2, 3, 5});
+		route.set(3, new PathStep(route.get(3).getPackedPosition(), BankVisitState.CARRIED,
+			new Transport.TransportBuilder().type(TransportType.TRANSPORT).build()));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
 
 		assertEquals(List.of(2, 5), result.clickPoints());
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 1)), describe(result.path()));
@@ -240,8 +240,7 @@ public class AStarWalkCanonicalizerTest
 			List<PathStep> raw = new ArrayList<>(steps(e[0], e[1]));
 			for (int tile : walk) raw.add(new PathStep(tile, BankVisitState.CARRIED));
 
-			AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-				.canonicalize(AStarRoute.of(raw, costs(raw.size())));
+			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(raw, costs(raw.size())));
 
 			assertEquals(raw.size(), result.path().size());
 			assertEquals(describe(raw.subList(0, 1)), describe(result.path().subList(0, 1)));
@@ -264,8 +263,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = steps(0, 0, 1, 0);
 		SearchRestrictions restrictions = SearchRestrictions.of(false, tile -> tile == pack(1, 0));
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS, restrictions)
-			.rewrite(route, new int[]{0, 1});
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, AStarRoute.of(route, costs(route.size())));
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(), result.clickPoints());
@@ -281,8 +279,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 1, 3, 1);
 		SearchRestrictions restrictions = SearchRestrictions.of(false, tile -> tile == pack(2, 0));
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS, restrictions)
-			.rewrite(route, new int[]{0, 3});
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, AStarRoute.of(route, costs(route.size())));
 
 		assertEquals(describe(steps(0, 0, 1, 0, 2, 1, 3, 1)), describe(result.path()));
 		assertEquals(List.of(3), result.clickPoints());
@@ -290,7 +287,7 @@ public class AStarWalkCanonicalizerTest
 		assertFalse("the splice stepped into a gated tile", tiles(result.path(), 0, 3).contains(pack(2, 0)));
 
 		// Without the restriction the walk goes through (2,0).
-		AStarWalkCanonicalizer.Result free = rewrite(grid, route, 0, 3);
+		AStarWalkCanonicalizer free = rewrite(grid, route, 0, 3);
 		assertEquals(List.of(3), free.clickPoints());
 		assertTrue(tiles(free.path(), 0, 3).contains(pack(2, 0)));
 	}
@@ -303,7 +300,7 @@ public class AStarWalkCanonicalizerTest
 		Grid grid = new Grid(Set.of(pack(0, 0), pack(1, 0), pack(2, 0), pack(3, 0)));
 		List<PathStep> route = steps(0, 0, 1, 0, 2, 0, 3, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 3);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 3);
 
 		assertEquals(List.of(), result.clickPoints());
 		assertEquals(List.of(1, 2, 3), result.keptStepIndices());
@@ -322,7 +319,7 @@ public class AStarWalkCanonicalizerTest
 		Grid grid = new Grid(blocked);
 		List<PathStep> route = steps(0, 0, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0, 8, 0, 9, 0);
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 9);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 9);
 
 		assertEquals(List.of(5, 9), result.clickPoints());
 		assertEquals(List.of(6, 7, 8), result.keptStepIndices());
@@ -363,7 +360,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = new ArrayList<>();
 		for (int tile : corridor) route.add(new PathStep(tile, BankVisitState.CARRIED));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, route.size() - 1);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, route.size() - 1);
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(27, route.size() - 1), result.clickPoints());
@@ -379,7 +376,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> inside = new ArrayList<>(steps(0, 0));
 		for (int x = 1; x <= 35; x++) inside.add(step(x, 0));
 
-		AStarWalkCanonicalizer.Result reached = rewrite(grid, inside, 0, 35);
+		AStarWalkCanonicalizer reached = rewrite(grid, inside, 0, 35);
 
 		assertEquals(List.of(35), reached.clickPoints());
 		assertClicksFollowTheGame(grid, inside, reached, 0);
@@ -391,7 +388,7 @@ public class AStarWalkCanonicalizerTest
 		for (int x = 1; x <= 34; x++) beyond.add(step(x, 0));
 		beyond.add(step(35, 1));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, beyond, 0, 35);
+		AStarWalkCanonicalizer result = rewrite(grid, beyond, 0, 35);
 
 		assertEquals(List.of(34, 35), result.clickPoints());
 		assertEquals(gamePath(grid, pack(0, 0), pack(35, 1)), tiles(result.path(), 0, 35));
@@ -413,7 +410,7 @@ public class AStarWalkCanonicalizerTest
 		for (int y = 5; y <= 33; y++) route.add(step(0, y));
 		route.addAll(steps(1, 34, 0, 35));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 35);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 35);
 
 		assertEquals(describe(steps(0, 33, 0, 34, 0, 35)), describe(result.path().subList(33, 36)));
 		assertEquals(gamePath(grid, pack(4, 0), pack(0, 35)), tiles(result.path(), 0, 35));
@@ -432,7 +429,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = new ArrayList<>(steps(6, 0, 5, 1, 4, 2, 3, 3, 2, 4, 1, 5, 0, 6));
 		for (int y = 7; y <= 40; y++) route.add(step(0, y));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 40);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 40);
 
 		assertEquals(gamePath(grid, pack(6, 0), pack(0, 40)), tiles(result.path(), 0, 40));
 		assertEquals(pack(6, 34), result.path().get(34).getPackedPosition());
@@ -450,7 +447,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = new ArrayList<>(steps(0, 0, -1, -1));
 		for (int x = -2; x >= -12; x--) route.add(step(x, -2 - x));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 12);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 12);
 
 		assertEquals(List.of(1), result.keptStepIndices());
 		assertEquals(pack(-1, 0), result.path().get(1).getPackedPosition());
@@ -482,8 +479,7 @@ public class AStarWalkCanonicalizerTest
 		costs[21] = 20 + 4;
 		IntPredicate castable = tile -> TeleportCapability.at(tile).allows(TeleportCapability.OVER_20);
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.canonicalize(new AStarRoute(route, arrivals, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), new AStarRoute(route, arrivals, costs));
 
 		int end = result.path().get(20).getPackedPosition();
 		assertEquals(firstDiscovered(grid, start, 20, castable), end);
@@ -517,8 +513,7 @@ public class AStarWalkCanonicalizerTest
 		costs[51] = 50 + 4;
 		IntPredicate castable = tile -> TeleportCapability.at(tile).allows(TeleportCapability.OVER_20);
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.canonicalize(new AStarRoute(route, arrivals, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), new AStarRoute(route, arrivals, costs));
 
 		int end = result.path().get(50).getPackedPosition();
 		assertEquals(firstDiscovered(grid, start, 50, castable), end);
@@ -548,8 +543,7 @@ public class AStarWalkCanonicalizerTest
 		IntPredicate castable = tile -> TeleportCapability.at(tile).allows(TeleportCapability.OVER_20);
 		assertNotEquals("a castable tile exists 11 ticks away", -1, firstDiscovered(grid, start, 11, castable));
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.canonicalize(new AStarRoute(route, arrivals, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), new AStarRoute(route, arrivals, costs));
 
 		int end = result.path().get(14).getPackedPosition();
 		assertEquals(firstDiscovered(grid, start, 14, castable), end);
@@ -569,7 +563,7 @@ public class AStarWalkCanonicalizerTest
 		// Ten ticks to either origin; the search went to the far one.
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 7, 5, 8, 5, 9, 5, 10, 50, 50);
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, account, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, account, route);
 
 		int expected = firstDiscovered(grid, pack(0, 0), 10, tile -> tile == pack(0, 10) || tile == pack(5, 10));
 		assertEquals(expected, result.path().get(10).getPackedPosition());
@@ -589,7 +583,7 @@ public class AStarWalkCanonicalizerTest
 			transport(pack(5, 10), destination, "Climb-up Ladder 1"));
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 7, 5, 8, 5, 9, 5, 10, 50, 50);
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, account, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, account, route);
 
 		// The origin 6 ticks away does not qualify for a 10 tick leg; the 10 tick one does.
 		assertEquals(pack(5, 10), result.path().get(10).getPackedPosition());
@@ -607,7 +601,7 @@ public class AStarWalkCanonicalizerTest
 			transport(pack(5, 10), destination, "Climb-up Ladder 2"));
 		List<PathStep> route = steps(0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 6, 5, 7, 5, 8, 5, 9, 5, 10, 50, 50);
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, account, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, account, route);
 
 		assertEquals(pack(5, 10), result.path().get(10).getPackedPosition());
 		assertEquals(gamePath(grid, pack(0, 0), pack(5, 10)), tiles(result.path(), 0, 10));
@@ -625,7 +619,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = new ArrayList<>(steps(0, 0, 1, 1, 1, 2, 0, 3, 0, 4, 0, 5));
 		route.add(new PathStep(pack(0, 6), BankVisitState.CARRIED, open));
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, account, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, account, route);
 
 		// The game never walks onto the door: the last step is kept and the leg still ends there.
 		assertEquals(door, result.path().get(5).getPackedPosition());
@@ -644,7 +638,7 @@ public class AStarWalkCanonicalizerTest
 		route.add(new PathStep(pack(1, 3), BankVisitState.BANKED));
 		route.add(new PathStep(pack(0, 4), BankVisitState.BANKED));
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, NO_TRANSPORTS, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, route);
 
 		List<PathStep> expected = new ArrayList<>(steps(0, 0, 0, 1, 0, 2));
 		expected.add(new PathStep(pack(0, 2), BankVisitState.BANKED));
@@ -667,31 +661,10 @@ public class AStarWalkCanonicalizerTest
 		route.add(new PathStep(pack(5, 10), BankVisitState.BANKED));
 		route.add(new PathStep(pack(50, 50), BankVisitState.BANKED));
 
-		AStarWalkCanonicalizer.Result result = canonicalize(grid, account, route);
+		AStarWalkCanonicalizer result = canonicalize(grid, account, route);
 
 		assertEquals(pack(5, 10), result.path().get(10).getPackedPosition());
 		assertEquals(pack(5, 10), result.path().get(11).getPackedPosition());
-	}
-
-	@Test
-	public void equalRoutesAreCanonicalisedIdentically()
-	{
-		Grid grid = new Grid(Set.of(pack(3, 3)));
-		AStarWalkCanonicalizer canonicalizer = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS);
-		AStarRoute route = AStarRoute.of(steps(0, 0, 1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 4, 6, 4, 7, 4, 8), costs(9));
-		AStarRoute other = AStarRoute.of(steps(2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0), costs(6));
-
-		AStarWalkCanonicalizer.Result first = canonicalizer.canonicalize(route);
-		AStarWalkCanonicalizer.Result again = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS).canonicalize(route);
-		canonicalizer.canonicalize(other);
-		AStarWalkCanonicalizer.Result reused = canonicalizer.canonicalize(route);
-
-		assertEquals(describe(first.path()), describe(again.path()));
-		assertEquals(describe(first.path()), describe(reused.path()));
-		assertEquals(first.clickPoints(), again.clickPoints());
-		assertEquals(first.clickPoints(), reused.clickPoints());
-		assertEquals(first.keptStepIndices(), again.keptStepIndices());
-		assertEquals(first.keptStepIndices(), reused.keptStepIndices());
 	}
 
 	@Test
@@ -718,8 +691,7 @@ public class AStarWalkCanonicalizerTest
 			raw.add(new PathStep(from, BankVisitState.CARRIED));
 			for (int tile : walk) raw.add(new PathStep(tile, BankVisitState.CARRIED));
 
-			AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-				.canonicalize(AStarRoute.of(raw, costs(raw.size())));
+			AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(raw, costs(raw.size())));
 
 			assertEquals(raw.size(), result.path().size());
 			assertEquals(from, result.path().get(0).getPackedPosition());
@@ -744,8 +716,7 @@ public class AStarWalkCanonicalizerTest
 		// The search went NE then E; the game expands E before NE, so it walks E then NE, on plane 2.
 		List<PathStep> route = List.of(plane2(0, 0), plane2(1, 1), plane2(2, 1));
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS)
-			.rewrite(route, new int[]{0, 2});
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
 
 		assertEquals(describe(List.of(plane2(0, 0), plane2(1, 0), plane2(2, 1))), describe(result.path()));
 		for (PathStep step : result.path())
@@ -762,7 +733,7 @@ public class AStarWalkCanonicalizerTest
 		List<PathStep> route = new ArrayList<>(steps(0, 0));
 		for (int x = 1; x <= 100; x++) route.add(step(x, 0));
 
-		AStarWalkCanonicalizer.Result result = rewrite(grid, route, 0, 100);
+		AStarWalkCanonicalizer result = rewrite(grid, route, 0, 100);
 
 		assertEquals(describe(route), describe(result.path()));
 		assertEquals(List.of(35, 70, 100), result.clickPoints());
@@ -791,8 +762,7 @@ public class AStarWalkCanonicalizerTest
 		int preferred = firstDiscovered(grid, start, 20, castable);
 		SearchRestrictions restrictions = SearchRestrictions.of(false, tile -> tile == preferred);
 
-		AStarWalkCanonicalizer.Result result = new AStarWalkCanonicalizer(grid, NO_TRANSPORTS, restrictions)
-			.canonicalize(new AStarRoute(route, arrivals, costs));
+		AStarWalkCanonicalizer result = canonicalize(grid, NO_TRANSPORTS, restrictions, new AStarRoute(route, arrivals, costs));
 
 		int end = result.path().get(20).getPackedPosition();
 		assertNotEquals("the gated tile must not be walked onto", preferred, end);
@@ -822,8 +792,8 @@ public class AStarWalkCanonicalizerTest
 			banked.add(new PathStep(pack(tile[0], tile[1]), BankVisitState.BANKED));
 		}
 
-		AStarWalkCanonicalizer.Result carriedResult = canonicalize(grid, account, carried);
-		AStarWalkCanonicalizer.Result bankedResult = canonicalize(grid, account, banked);
+		AStarWalkCanonicalizer carriedResult = canonicalize(grid, account, carried);
+		AStarWalkCanonicalizer bankedResult = canonicalize(grid, account, banked);
 
 		assertEquals(pack(5, 10), carriedResult.path().get(10).getPackedPosition());
 		assertEquals(pack(0, 10), bankedResult.path().get(10).getPackedPosition());
@@ -869,15 +839,45 @@ public class AStarWalkCanonicalizerTest
 
 	// ---- helpers ----
 
-	private static AStarWalkCanonicalizer.Result rewrite(CollisionMap grid, List<PathStep> route, int from, int to)
+	private static AStarWalkCanonicalizer rewrite(CollisionMap grid, List<PathStep> route, int from, int to)
 	{
-		return new AStarWalkCanonicalizer(grid, NO_TRANSPORTS).rewrite(route, new int[]{from, to});
+		assertEquals("the leg is the whole route", List.of(0, route.size() - 1), List.of(from, to));
+		return new AStarWalkCanonicalizer(grid, NO_TRANSPORTS, SearchRestrictions.none(),
+			AStarRoute.of(route, costs(route.size())));
 	}
 
-	private static AStarWalkCanonicalizer.Result canonicalize(Grid grid, PreparedRoutingAccount account,
-		List<PathStep> route)
+	private static AStarWalkCanonicalizer canonicalize(Grid grid, PreparedRoutingAccount account, List<PathStep> route)
 	{
-		return new AStarWalkCanonicalizer(grid, account).canonicalize(AStarRoute.of(route, costs(route.size())));
+		return canonicalize(grid, account, SearchRestrictions.none(), AStarRoute.of(route, costs(route.size())));
+	}
+
+	/** Canonicalizes a route whose steps that are no walk have a transport, as the search's do. */
+	private static AStarWalkCanonicalizer canonicalize(CollisionMap grid, PreparedRoutingAccount account,
+		SearchRestrictions restrictions, AStarRoute route)
+	{
+		List<PathStep> steps = new ArrayList<>(route.steps());
+		byte[] arrivals = new byte[steps.size()];
+		int[] costs = new int[steps.size()];
+		for (int i = 0; i < steps.size(); i++)
+		{
+			arrivals[i] = route.arrival(i);
+			costs[i] = route.cost(i);
+			PathStep to = steps.get(i);
+			if (i > 0 && to.getTransport() == null && steps.get(i - 1).getBankVisitState() == to.getBankVisitState()
+				&& !walks(grid, account, steps.get(i - 1), to))
+				steps.set(i, new PathStep(to.getPackedPosition(), to.getBankVisitState(),
+					new Transport.TransportBuilder().type(TransportType.TRANSPORT).build()));
+		}
+		return new AStarWalkCanonicalizer(grid, account, restrictions, new AStarRoute(steps, arrivals, costs));
+	}
+
+	/** Whether the search walks from one step to the other; it also steps onto a blocked transport origin next to it. */
+	private static boolean walks(CollisionMap grid, PreparedRoutingAccount account, PathStep from, PathStep to)
+	{
+		int a = from.getPackedPosition(), b = to.getPackedPosition();
+		return Arrays.stream(grid.ordinaryWalkingNeighbors(a)).anyMatch(next -> next == b)
+			|| WorldPointUtil.distanceBetween(a, b, WorldPointUtil.MANHATTAN_DISTANCE_METRIC) == 1 && grid.isBlocked(b)
+			&& account.localView(from.getBankVisitState()).leaves(b);
 	}
 
 	/**
@@ -889,7 +889,7 @@ public class AStarWalkCanonicalizerTest
 	 * last boundary must be its final step: a dropped trailing click, or no boundary at all, fails.
 	 */
 	private static void assertClicksFollowTheGame(CollisionMap grid, List<PathStep> searched,
-		AStarWalkCanonicalizer.Result result, int legStart)
+		AStarWalkCanonicalizer result, int legStart)
 	{
 		Set<Integer> kept = new HashSet<>(result.keptStepIndices());
 		List<Integer> boundaries = new ArrayList<>(result.clickPoints());

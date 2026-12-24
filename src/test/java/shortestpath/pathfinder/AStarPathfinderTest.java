@@ -43,6 +43,7 @@ public class AStarPathfinderTest
 	public void blockedTransportLandingRemainsAHeuristicSeed() throws Exception
 	{
 		CollisionMap collision = mock(CollisionMap.class);
+		when(collision.isBlocked(anyInt())).thenCallRealMethod();
 		when(collision.isBlocked(anyInt(), anyInt(), anyInt())).thenReturn(true);
 		when(collision.ordinaryWalkingNeighbors(anyInt())).thenReturn(new int[0]);
 		PathfinderConfig config = mock(PathfinderConfig.class);
@@ -66,6 +67,7 @@ public class AStarPathfinderTest
 		int snapped = RoutingStaticTestFixture.T3_SEARCH_1;
 		int blocked = RoutingStaticTestFixture.T3_TARGET;
 		CollisionMap collision = mock(CollisionMap.class);
+		when(collision.isBlocked(anyInt())).thenCallRealMethod();
 		when(collision.isBlocked(anyInt(), anyInt(), anyInt())).thenReturn(true);
 		when(collision.isBlocked(1001, 1000, 0)).thenReturn(false);
 		when(collision.isBlocked(1001, 1002, 0)).thenReturn(false);

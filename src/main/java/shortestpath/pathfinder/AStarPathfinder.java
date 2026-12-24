@@ -384,7 +384,7 @@ public final class AStarPathfinder implements ActiveSearch
 			// Blocked targets attach to neighbouring components in the relaxed graph, but only
 			// transport landings can actually end a route on them. Keep their snapped goals instead.
 			int[] packedTargets = goals.tiles().stream()
-				.filter(tile -> !TargetGoals.isBlocked(collision, tile) || transportDestination.test(tile))
+				.filter(tile -> !collision.isBlocked(tile) || transportDestination.test(tile))
 				.mapToInt(Integer::intValue).toArray();
 			int[] targetLayers = java.util.Arrays.stream(packedTargets).map(goals::acceptedLayers).toArray();
 			AStarForwardSearch.Result best = null;
@@ -455,8 +455,8 @@ public final class AStarPathfinder implements ActiveSearch
 					List<Integer> finalKept = List.of();
 					try
 					{
-						AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account,
-							restrictions).canonicalize(found);
+						AStarWalkCanonicalizer walked = new AStarWalkCanonicalizer(collision, account, restrictions,
+							found);
 						finalPath = walked.path();
 						finalClicks = walked.clickPoints();
 						finalKept = walked.keptStepIndices();

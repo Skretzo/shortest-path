@@ -354,13 +354,13 @@ public final class AStarForwardSearch
 		private void addBlockedOrigins(int tile, BankVisitState banked, int from, int cost)
 		{
 			CollisionMap collision = target.collision();
-			if (collision.isBlocked(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile), WorldPointUtil.unpackWorldPlane(tile))) return;
+			if (collision.isBlocked(tile)) return;
 			int x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile), plane = WorldPointUtil.unpackWorldPlane(tile);
 			for (int direction = 0; direction < 4; direction++)
 			{
 				int next = WorldPointUtil.packWorldPoint(x + GameWalkOrder.ORDER_DX[direction],
 					y + GameWalkOrder.ORDER_DY[direction], plane);
-				if (collision.isBlocked(WorldPointUtil.unpackWorldX(next), WorldPointUtil.unpackWorldY(next), WorldPointUtil.unpackWorldPlane(next)) && target.account().localView(banked).leaves(next))
+				if (collision.isBlocked(next) && target.account().localView(banked).leaves(next))
 					relaxWalking(next, banked, from, cost);
 			}
 		}
