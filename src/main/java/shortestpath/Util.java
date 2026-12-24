@@ -29,10 +29,17 @@ public class Util
 	 * @throws IllegalArgumentException if {@code path} is not absolute.
 	 * @throws IOException if an I/O error occurs while reading.
 	 */
-	public static void each(String path, BiConsumer<String, String[]> row) throws IOException
+	public static void each(String path, BiConsumer<String, String[]> row)
 	{
-		resourceString(path).lines().filter(line -> !line.isEmpty() && !line.startsWith("#"))
-			.forEach(line -> row.accept(line, line.split("\t", -1)));
+		try
+		{
+			resourceString(path).lines().filter(line -> !line.isEmpty() && !line.startsWith("#"))
+				.forEach(line -> row.accept(line, line.split("\t", -1)));
+		}
+		catch (RuntimeException e)
+		{
+			throw new IllegalStateException("failed to load " + path, e);
+		}
 	}
 
 	/**
@@ -46,15 +53,19 @@ public class Util
 	 * @throws IllegalArgumentException if {@code path} is not absolute.
 	 * @throws IOException if an I/O error occurs while reading.
 	 */
-	public static String resourceString(String path) throws IOException
+	public static String resourceString(String path)
 	{
 		if (!path.startsWith("/"))
 		{
 			throw new IllegalArgumentException("resource path must be absolute: " + path);
 		}
-		try (InputStream in = Objects.requireNonNull(Util.class.getResourceAsStream(path)))
+		try (InputStream in = Util.class.getResourceAsStream(path))
 		{
 			return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+		}
+		catch (IOException e)
+		{
+			throw new UncheckedIOException(e);
 		}
 	}
 

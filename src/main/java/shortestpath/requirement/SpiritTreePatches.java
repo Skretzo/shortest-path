@@ -25,16 +25,9 @@ public final class SpiritTreePatches
 	static
 	{
 		Map<String, int[]> patches = new LinkedHashMap<>();
-		try
-		{
-			Util.each("/spirit-tree-patches.tsv", (line, c) ->
-				patches.put(c[0], new int[]{Integer.parseInt(c[1]), Integer.parseInt(c[2]),
-					Integer.parseInt(c[3]), Integer.parseInt(c[4]), Integer.parseInt(c[5]), Integer.parseInt(c[6])}));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load spirit-tree-patches.tsv", e);
-		}
+		Util.each("/spirit-tree-patches.tsv", (line, c) ->
+			patches.put(c[0], new int[]{Integer.parseInt(c[1]), Integer.parseInt(c[2]),
+				Integer.parseInt(c[3]), Integer.parseInt(c[4]), Integer.parseInt(c[5]), Integer.parseInt(c[6])}));
 		PATCHES = Collections.unmodifiableMap(patches);
 
 		Map<Integer, String> byRegion = new LinkedHashMap<>();

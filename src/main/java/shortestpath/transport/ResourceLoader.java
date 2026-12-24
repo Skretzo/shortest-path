@@ -59,14 +59,7 @@ public final class ResourceLoader
 
 	private static String contents(String path)
 	{
-		try
-		{
-			return Util.resourceString(path);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		return Util.resourceString(path);
 	}
 
 	public static void addTransportsFromContents(
@@ -241,15 +234,8 @@ public final class ResourceLoader
 	 */
 	private static void addDestinations(Map<String, Set<Integer>> destinations, String path)
 	{
-		try
-		{
-			String s = Util.resourceString(path);
-			parseDestinations(destinations, path, s);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		String s = Util.resourceString(path);
+		parseDestinations(destinations, path, s);
 	}
 
 	/**
@@ -338,15 +324,8 @@ public final class ResourceLoader
 	public static Map<Integer, List<DestinationRequirements>> bankRequirements()
 	{
 		final String path = "/destinations/game_features/bank.tsv";
-		try
-		{
-			String s = Util.resourceString(path);
-			return parseBankRequirements(s);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		String s = Util.resourceString(path);
+		return parseBankRequirements(s);
 	}
 
 	/**
@@ -355,19 +334,12 @@ public final class ResourceLoader
 	 */
 	public static Map<Integer, String> bankNames()
 	{
-		try
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (TransportRecord row : tsvParser.parse(Util.resourceString("/destinations/game_features/bank.tsv")))
 		{
-			Map<Integer, String> names = new LinkedHashMap<>();
-			for (TransportRecord row : tsvParser.parse(Util.resourceString("/destinations/game_features/bank.tsv")))
-			{
-				names.putIfAbsent(WORLD_POINT_PARSER.parse(row.getDestination()), row.get("Info").trim());
-			}
-			return names;
+			names.putIfAbsent(WORLD_POINT_PARSER.parse(row.getDestination()), row.get("Info").trim());
 		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		return names;
 	}
 
 	/**

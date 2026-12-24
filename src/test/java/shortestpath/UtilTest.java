@@ -148,7 +148,7 @@ public class UtilTest
 	@Test
 	public void eachMissingResourceThrowsNpe()
 	{
-		Assert.assertThrows(NullPointerException.class,
+		Assert.assertThrows(IllegalStateException.class,
 			() -> Util.each("/no-such-resource.tsv", (line, cols) ->
 			{
 			}));
@@ -163,7 +163,7 @@ public class UtilTest
 			{
 				throw boom;
 			}));
-		Assert.assertSame(boom, thrown);
+		Assert.assertSame(boom, thrown.getCause());
 	}
 
 	// --- resourceString ---------------------------------------------------

@@ -205,14 +205,7 @@ public class PohService
 	private static Map<String, String> nameAliases()
 	{
 		Map<String, String> aliases = new HashMap<>();
-		try
-		{
-			Util.each("/poh-name-aliases.tsv", (line, c) -> aliases.put(c[0], c[1]));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load poh-name-aliases.tsv", e);
-		}
+		Util.each("/poh-name-aliases.tsv", (line, c) -> aliases.put(c[0], c[1]));
 		return Map.copyOf(aliases);
 	}
 

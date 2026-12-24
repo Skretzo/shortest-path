@@ -18,17 +18,10 @@ public final class ItemVariations
 
 	static
 	{
-		try
+		Util.each("/item-variations.tsv", (line, cols) ->
 		{
-			Util.each("/item-variations.tsv", (line, cols) ->
-			{
-				BY_NAME.put(cols[0], new ItemVariations(cols[0], parseIds(cols, 1), parseIds(cols, 2), parseIds(cols, 3)));
-			});
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load item-variations.tsv", e);
-		}
+			BY_NAME.put(cols[0], new ItemVariations(cols[0], parseIds(cols, 1), parseIds(cols, 2), parseIds(cols, 3)));
+		});
 	}
 
 	private static int[] parseIds(String[] cols, int index)

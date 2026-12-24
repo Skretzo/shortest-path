@@ -169,24 +169,17 @@ public enum TransportType
 	static Map<String, String[]> loadRows(String path)
 	{
 		Map<String, String[]> rows = new HashMap<>();
-		try
+		Util.each(path, (line, cols) ->
 		{
-			Util.each(path, (line, cols) ->
+			if (cols.length != ROW_COLUMNS)
 			{
-				if (cols.length != ROW_COLUMNS)
-				{
-					throw new IllegalStateException("malformed transport-types.tsv row: " + line);
-				}
-				if (rows.put(cols[0], cols) != null)
-				{
-					throw new IllegalStateException("duplicate transport-types.tsv row: " + cols[0]);
-				}
-			});
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load " + path.substring(1), e);
-		}
+				throw new IllegalStateException("malformed transport-types.tsv row: " + line);
+			}
+			if (rows.put(cols[0], cols) != null)
+			{
+				throw new IllegalStateException("duplicate transport-types.tsv row: " + cols[0]);
+			}
+		});
 		return Collections.unmodifiableMap(rows);
 	}
 
