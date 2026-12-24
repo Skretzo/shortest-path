@@ -330,33 +330,6 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void incompatibleCollectionTypes()
-	{
-		PrimitiveIntHashMap<Object> map = new PrimitiveIntHashMap<>(8);
-
-		// Put a list of strings
-		List<String> stringList = new ArrayList<>(Arrays.asList("hello", "world"));
-		map.put(10, stringList);
-
-		// Try to append a list of integers - this should handle the ClassCastException
-		// gracefully
-		List<Integer> intList = new ArrayList<>(Arrays.asList(1, 2, 3));
-		try
-		{
-			Object prev = map.put(10, intList);
-			// If we get here, the implementation should have handled the type mismatch
-			assertSame(stringList, prev);
-		}
-		catch (ClassCastException e)
-		{
-			// This is also acceptable behavior - the implementation throws when types don't
-			// match
-			// In this case, verify the original value is still there
-			assertSame(stringList, map.get(10));
-		}
-	}
-
-	@Test
 	public void bucketGrowthIntegerOverflow()
 	{
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(8);
@@ -390,19 +363,17 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void appendToUnmodifiableCollectionReplaces()
+	public void puttingACollectionReplacesTheOneThere()
 	{
 		PrimitiveIntHashMap<List<String>> map = new PrimitiveIntHashMap<>(8);
-		List<String> fixed = Arrays.asList("x", "y"); // fixed-size list => addAll throws UnsupportedOperationException
+		List<String> first = new ArrayList<>(Arrays.asList("x", "y"));
 		List<String> replacement = new ArrayList<>(Arrays.asList("a", "b", "c"));
 
-		assertNull(map.put(42, fixed));
-		List<String> prev = map.put(42, replacement);
+		assertNull(map.put(42, first));
 
-		// Should have replaced rather than appended due to
-		// UnsupportedOperationException
-		assertSame(fixed, prev);
+		assertSame(first, map.put(42, replacement));
 		assertSame(replacement, map.get(42));
+		assertEquals("the replaced collection is left alone", Arrays.asList("x", "y"), first);
 		assertEquals(Arrays.asList("a", "b", "c"), map.get(42));
 		assertEquals(1, map.size());
 	}
