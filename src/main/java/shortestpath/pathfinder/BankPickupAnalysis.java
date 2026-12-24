@@ -4,6 +4,7 @@ import java.util.*;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
+import lombok.AllArgsConstructor;
 
 /**
  * The raw result of the bank-pickup analysis for a path: which pickup
@@ -13,16 +14,11 @@ import shortestpath.transport.Transport;
  * item-id to quantity maps that display joins by "or" after formatting each
  * map into an item-name phrase.
  */
+@AllArgsConstructor
 public class BankPickupAnalysis
 {
 	public final List<List<Map<Integer, Long>>> pickupAlternatives;
 	public final Set<Integer> bankItemIds;
-
-	public BankPickupAnalysis(List<List<Map<Integer, Long>>> pickupAlternatives, Set<Integer> bankItemIds)
-	{
-		this.pickupAlternatives = pickupAlternatives;
-		this.bankItemIds = bankItemIds;
-	}
 
 	/**
 	 * Walks the remaining path from {@code pathIndex} and collects, per edge whose
@@ -38,22 +34,16 @@ public class BankPickupAnalysis
 		int pathIndex,
 		TransportItems targetItems)
 	{
-		List<List<Map<Integer, Long>>> resultAlternatives = new ArrayList<>();
-		Set<Integer> resultIds = new HashSet<>();
-
 		// The eligibility snapshot captured at refresh time holds the carried/bank
 		// pools and answers every item question below; without it there is nothing
 		// to show.
 		TransportEligibility eligibility = pathfinderConfig.getEligibility();
-		if (eligibility == null)
-		{
-			return new BankPickupAnalysis(resultAlternatives, resultIds);
-		}
-
-		// Each group is one edge's pickup alternatives, e.g. the raw maps behind
-		// "Air rune (3), Law rune or Varrock teleport".
 		List<List<Map<Integer, Long>>> groups = new ArrayList<>();
 		Set<Integer> itemIds = new HashSet<>();
+		if (eligibility == null)
+		{
+			return new BankPickupAnalysis(groups, itemIds);
+		}
 		// Trip-level dedup: an identical pickup map emitted by more than one
 		// edge — e.g. the fairy staff every ring now asks for — is shown once.
 		Set<Map<Integer, Long>> seenPickups = new HashSet<>();
@@ -78,52 +68,16 @@ public class BankPickupAnalysis
 			else
 			{
 				TransportAvailability availability = pathfinderConfig.getTransportAvailability(banked);
-				for (Transport t : availability.getTransportsAt(stepPoint))
-				{
-					if (t.getDestination() == nextPoint)
-					{
-						edgeAlternatives.add(t);
-					}
-				}
-				for (Transport t : availability.getUsableTeleports())
-				{
-					if (t.getDestination() == nextPoint)
-					{
-						edgeAlternatives.add(t);
-					}
-				}
-			}
-			if (edgeAlternatives.isEmpty())
-			{
-				continue;
+				edgeAlternatives.addAll(Arrays.asList(availability.getTransportsAt(stepPoint)));
+				edgeAlternatives.addAll(Arrays.asList(availability.getUsableTeleports()));
+				edgeAlternatives.removeIf(t -> t.getDestination() != nextPoint);
 			}
 
 			// If at least one alternative requires no items, nothing to pick up for this edge.
-			boolean anyAlternativeIsFree = false;
-			for (Transport t : edgeAlternatives)
-			{
-				if (t.getItemRequirements() == null || t.getItemRequirements().size() == 0)
-				{
-					anyAlternativeIsFree = true;
-					break;
-				}
-			}
-			if (anyAlternativeIsFree)
-			{
-				continue;
-			}
 
 			// If any alternative is fully satisfied by the player already, no pickup needed.
-			boolean satisfied = false;
-			for (Transport t : edgeAlternatives)
-			{
-				if (eligibility.satisfiedByPlayer(t))
-				{
-					satisfied = true;
-					break;
-				}
-			}
-			if (satisfied)
+			if (edgeAlternatives.stream().anyMatch(t -> t.getItemRequirements() == null
+				|| t.getItemRequirements().size() == 0 || eligibility.satisfiedByPlayer(t)))
 			{
 				continue;
 			}
@@ -153,15 +107,11 @@ public class BankPickupAnalysis
 			TransportEligibility.BankPickupPlan targetPlan = eligibility.targetPickupPlan(targetItems);
 			for (Map.Entry<Integer, Long> entry : targetPlan.items.entrySet())
 			{
-				Map<Integer, Long> single = new LinkedHashMap<>();
-				single.put(entry.getKey(), entry.getValue());
-				groups.add(List.of(single));
+				groups.add(List.of(Map.of(entry.getKey(), entry.getValue())));
 			}
 			itemIds.addAll(targetPlan.bankItemIds);
 		}
 
-		resultAlternatives.addAll(groups);
-		resultIds.addAll(itemIds);
-		return new BankPickupAnalysis(resultAlternatives, resultIds);
+		return new BankPickupAnalysis(groups, itemIds);
 	}
 }
