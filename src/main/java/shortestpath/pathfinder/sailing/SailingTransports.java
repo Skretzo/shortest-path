@@ -4,6 +4,8 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import lombok.*;
+import lombok.experimental.Accessors;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
@@ -20,6 +22,9 @@ import shortestpath.transport.*;
  * {@code boat_tablets.tsv} and {@code boat_items.tsv}. A row with a destination brings any boat, with or without a
  * teleport focus, to the mooring there, as the capes bring one to the Pandemonium.
  */
+@Getter
+@Accessors(fluent = true)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public final class SailingTransports
 {
 	public static final SailingTransports NONE = new SailingTransports(List.of(), Map.of());
@@ -38,13 +43,8 @@ public final class SailingTransports
 	static final Transport MOORED = new Transport.TransportBuilder().build();
 
 	private final List<Transport> all;
+	/** For each different boat, the moorings it can be boarded at, and each way it can be ({@link #MOORED}). */
 	private final Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings;
-
-	private SailingTransports(List<Transport> all, Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings)
-	{
-		this.all = all;
-		this.boardings = boardings;
-	}
 
 	/**
 	 * The fleet's transports. The boat spells, and the house's boat portal, are offered where {@code allowed} lets
@@ -140,19 +140,6 @@ public final class SailingTransports
 		return new Transport.TransportBuilder().origin(origin).destination(destination).type(TransportType.SAILING)
 			.duration(ticks + way.getDuration()).itemRequirements(way.getItemRequirements())
 			.sailing(new Transport.Sailing(vessel.kind().gameType(), tiles)).displayInfo(info).build();
-	}
-
-	public Collection<Transport> all()
-	{
-		return all;
-	}
-
-	/**
-	 * For each different boat, the moorings it can be boarded at, and each way it can be ({@link #MOORED}).
-	 */
-	Map<SailingVessel, Map<SailingMooring, Set<Transport>>> boardings()
-	{
-		return boardings;
 	}
 
 	public static String name(SailingVessel vessel)
