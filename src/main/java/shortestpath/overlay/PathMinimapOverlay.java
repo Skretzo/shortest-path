@@ -1,12 +1,13 @@
 package shortestpath.overlay;
 
 import shortestpath.settings.*;
-import com.google.inject.Inject;
 
 import java.awt.*;
+import java.util.List;
+import javax.inject.Inject;
+import lombok.RequiredArgsConstructor;
 
 import net.runelite.api.*;
-import net.runelite.api.Point;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.WorldPointUtil;
@@ -14,6 +15,7 @@ import shortestpath.pathfinder.*;
 import shortestpath.scheduler.*;
 import shortestpath.widgets.WidgetGeometry;
 
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class PathMinimapOverlay extends Overlay
 {
 	// Tiles from the player beyond which nothing shows on the minimap, however far it is zoomed out
@@ -25,32 +27,10 @@ public class PathMinimapOverlay extends Overlay
 	private final PathScheduler scheduler;
 	private final WidgetGeometry geometry;
 
-	@Inject
-	private PathMinimapOverlay(Client client, Settings settings, PathRenderState renderState,
-		PathScheduler scheduler, WidgetGeometry geometry)
 	{
-		this.client = client;
-		this.settings = settings;
-		this.renderState = renderState;
-		this.scheduler = scheduler;
-		this.geometry = geometry;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_LOW);
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
-	}
-
-	public static void renderMinimapRect(Client client, Graphics2D graphics, Point center, Color color)
-	{
-		double angle = client.getCameraYawTarget() * Perspective.UNIT14;
-		double tileSize = client.getMinimapZoom();
-		int x = (int) Math.round(center.getX() - tileSize / 2);
-		int y = (int) Math.round(center.getY() - tileSize / 2);
-		int width = (int) Math.round(tileSize);
-		int height = (int) Math.round(tileSize);
-		graphics.setColor(color);
-		graphics.rotate(angle, center.getX(), center.getY());
-		graphics.fillRect(x, y, width, height);
-		graphics.rotate(-angle, center.getX(), center.getY());
 	}
 
 	@Override
@@ -67,13 +47,10 @@ public class PathMinimapOverlay extends Overlay
 		{
 			return null;
 		}
-		else
-		{
-			graphics.setClip(minimapClipArea);
-		}
+		graphics.setClip(minimapClipArea);
 		graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_OFF);
 
-		java.util.List<PathStep> pathPoints = search.getPath();
+		List<PathStep> pathPoints = search.getPath();
 		Color walkingColor = renderState.getPathColor();
 		Color sailingColor = renderState.getSailingPathColor();
 		int plane = client.getTopLevelWorldView().getPlane();
@@ -96,8 +73,7 @@ public class PathMinimapOverlay extends Overlay
 			int fx = WorldPointUtil.unpackWorldX(from), fy = WorldPointUtil.unpackWorldY(from);
 			int dx = WorldPointUtil.unpackWorldX(pathPoint) - fx, dy = WorldPointUtil.unpackWorldY(pathPoint) - fy;
 			// Far off the minimap, a move's tiles would only be projected to be thrown away
-			if (here != null && (here.getX() < Math.min(fx, fx + dx) - OFF_MINIMAP || here.getX() > Math.max(fx, fx + dx) + OFF_MINIMAP
-				|| here.getY() < Math.min(fy, fy + dy) - OFF_MINIMAP || here.getY() > Math.max(fy, fy + dy) + OFF_MINIMAP))
+			if (here != null && (offMinimap(here.getX(), fx, dx) || offMinimap(here.getY(), fy, dy)))
 			{
 				continue;
 			}
@@ -119,8 +95,20 @@ public class PathMinimapOverlay extends Overlay
 		ProjectedTiles.eachProjectedTile(client, location, null,
 			lp -> Perspective.localToMinimap(client, lp), posOnMinimap ->
 			{
-				renderMinimapRect(client, graphics, posOnMinimap, color);
+				double angle = client.getCameraYawTarget() * Perspective.UNIT14;
+				double size = client.getMinimapZoom();
+				int width = (int) Math.round(size);
+				graphics.setColor(color);
+				graphics.rotate(angle, posOnMinimap.getX(), posOnMinimap.getY());
+				graphics.fillRect((int) Math.round(posOnMinimap.getX() - size / 2),
+					(int) Math.round(posOnMinimap.getY() - size / 2), width, width);
+				graphics.rotate(-angle, posOnMinimap.getX(), posOnMinimap.getY());
 				return false;
 			});
+	}
+
+	private static boolean offMinimap(int player, int from, int move)
+	{
+		return player < Math.min(from, from + move) - OFF_MINIMAP || player > Math.max(from, from + move) + OFF_MINIMAP;
 	}
 }
