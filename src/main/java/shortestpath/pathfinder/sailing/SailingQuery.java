@@ -34,7 +34,6 @@ public final class SailingQuery
 		int[] tiles, layers, seedCosts;
 	}
 
-	private final CollisionMap map;
 	// The account's boats and moorings; NONE if the query doesn't sail
 	private final PreparedSailingCapability sailing;
 	// The map's sea and stored legs; null if the query doesn't sail
@@ -51,7 +50,6 @@ public final class SailingQuery
 	private SailingQuery(CollisionMap map, PreparedSailingCapability sailing, int start, Set<Integer> targets)
 	{
 		boolean sails = sailing != PreparedSailingCapability.NONE;
-		this.map = map;
 		this.sailing = sailing;
 		this.flags = sails ? SeaFlags.of(map) : null;
 		this.stored = sails ? flags.legs() : null;
@@ -196,15 +194,16 @@ public final class SailingQuery
 		{
 			int[] over = over(vessel, target);
 			if (over.length == 0) continue;
+			SeaSearch search = new SeaSearch(flags, vessel, over);
 			for (SailingMooring mooring : boardings.keySet())
 			{
 				int[] castOff = flags.castOff(mooring, vessel);
 				if (!mooring.fits(vessel) || castOff.length == 0) continue;
-				int least = SeaSearch.leastTicks(flags, vessel, castOff, over);
+				int least = search.leastTicks(castOff);
 				if (least == Integer.MAX_VALUE) continue;
 				for (Transport way : boardings.get(mooring))
 				{
-					offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
+					offer(SailingMooring.BOARD_TICKS, least, most -> search.sail(castOff, most),
 						path -> boarding(vessel, mooring, target, path, way));
 				}
 				seaTargets.add(target);
@@ -229,15 +228,16 @@ public final class SailingQuery
 			fromMoored(vessel, start);
 			return;
 		}
+		SeaSearch back = new SeaSearch(flags, vessel, boat);
 		for (SailingMooring mooring : sailing.moorings())
 		{
 			int[] castOff = flags.castOff(mooring, vessel);
 			if (!mooring.fits(vessel) || castOff.length == 0) continue;
 			// Priced back to the boat, the same either way, so the cells' distances are worked out once for all
-			int least = SeaSearch.leastTicks(flags, vessel, castOff, boat);
+			int least = back.leastTicks(castOff);
 			if (least == Integer.MAX_VALUE) continue;
 			offer(SailingMooring.DISEMBARK_TICKS, least,
-				most -> SeaSearch.sail(map, flags, vessel, boat, castOff, most), path -> dock(vessel, mooring, path));
+				most -> new SeaSearch(flags, vessel, castOff).sail(boat, most), path -> dock(vessel, mooring, path));
 		}
 		toTargetsFrom(vessel, start, boat);
 	}
@@ -271,7 +271,7 @@ public final class SailingQuery
 	{
 		for (int target : atSea)
 		{
-			SeaSearch.Path path = SeaSearch.sail(map, flags, vessel, from, over(vessel, target));
+			SeaSearch.Path path = new SeaSearch(flags, vessel, over(vessel, target)).sail(from, Integer.MAX_VALUE);
 			if (path == null) continue;
 			// No label, as for docking: the player is already aboard
 			add(SailingTransports.transport(boat, target, path.ticks, null, vessel, () -> path.tiles, SailingTransports.MOORED));

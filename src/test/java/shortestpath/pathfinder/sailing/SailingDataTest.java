@@ -179,7 +179,7 @@ public class SailingDataTest
 					String name = vessel + " " + from.name() + " to " + to.name();
 					assertEquals(name, leg.ticks, SailingLegs.ticks(leg, fastest));
 					int[] tiles = SailingLegs.tiles(leg);
-					SeaSearch.Path own = SeaSearch.sail(MAP, flags, vessel, new int[] {tiles[0]}, new int[] {tiles[tiles.length - 1]});
+					SeaSearch.Path own = new SeaSearch(flags, vessel, new int[] {tiles[tiles.length - 1]}).sail(new int[] {tiles[0]}, Integer.MAX_VALUE);
 					// Over a short way a tick's rounding is most of the difference
 					if (own == null || own.ticks < 20) continue;
 					int timed = SailingLegs.ticks(leg, vessel);
@@ -317,7 +317,7 @@ public class SailingDataTest
 					SailingLegs.Leg leg = from == to || !from.fits(vessel) || !to.fits(vessel) ? null : legs.leg(vessel, from, to);
 					if (leg == null) continue;
 					int[] a = flags.castOff(from, vessel), b = flags.castOff(to, vessel);
-					int least = SeaSearch.leastTicks(flags, vessel, a, b), sailed = SailingLegs.ticks(leg, vessel);
+					int least = new SeaSearch(flags, vessel, b).leastTicks(a), sailed = SailingLegs.ticks(leg, vessel);
 					assertTrue(kind + " " + from.name() + " to " + to.name() + ": " + least + " > " + sailed, least <= sailed);
 					if (least > 0) tighter++;
 					checked++;
