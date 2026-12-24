@@ -32,7 +32,7 @@ class TransportFamilyCard extends ExpandableSurface
 	private final JPanel headerControls;
 	@Getter(AccessLevel.PACKAGE) private final JCheckBox masterControl;
 
-	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, Integer iconItemId,
+	TransportFamilyCard(ShortestPathPanel panel, String keyName, String title, String description, int iconItemId,
 		boolean flat)
 	{
 		// Indented under the icon column so detail rows line up with the name.
@@ -52,10 +52,7 @@ class TransportFamilyCard extends ExpandableSurface
 		iconLabel = new JLabel();
 		iconLabel.setPreferredSize(new Dimension(ShortestPathPanel.CARD_ICON_SIZE, ShortestPathPanel.CARD_ICON_SIZE));
 		iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
-		if (iconItemId != null)
-		{
-			panel.loadItemIcon(iconItemId, iconLabel);
-		}
+		panel.loadItemIcon(iconItemId, iconLabel);
 		nameArea.add(iconLabel, BorderLayout.WEST);
 
 		nameLabel = new JLabel(ShortestPathPanel.html(title));

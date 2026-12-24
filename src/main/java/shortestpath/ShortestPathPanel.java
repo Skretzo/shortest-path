@@ -3,6 +3,7 @@ package shortestpath;
 import java.awt.*;
 import java.awt.event.ItemEvent;
 import java.awt.image.BufferedImage;
+import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -223,50 +224,32 @@ public class ShortestPathPanel extends PluginPanel
 	{
 		CategoryPanel transports = new CategoryPanel("Transports", this::showHome);
 		categories.add(transports);
-
-		addFamilyCard(transports, "useAgilityShortcuts", ItemID.AGILITY_JUMP);
-		addFamilyCard(transports, "useGrappleShortcuts", ItemID.XBOWS_GRAPPLE_TIP_BOLT_MITHRIL_ROPE);
-		addFamilyCard(transports, "useBoats", ItemID.AHOY_TOY_BOAT);
-		addFamilyCard(transports, "useCanoes", ItemID.CANOEING_PADDLE);
-		addFamilyCard(transports, "useCharterShips", ItemID.SHILOSHIPTICKET);
-		addFamilyCard(transports, "useShips", ItemID.GRANDTREE_WARSHIP);
-		addFamilyCard(transports, "useFairyRings", ItemID.DRAMEN_STAFF);
-		addFamilyCard(transports, "useGnomeGliders", ItemID.ALUFT_GNOME_GOGGLES);
-		// The balloon card's detail well also carries the per-route basket
-		// group — the basket set is account state (which baskets are
-		// stocked), not routing state, so the group stays editable while
-		// the balloon family itself is switched off.
-		SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
-			BalloonRoute.class, "Log Basket Routes", List.of(BalloonRoute.values()));
-		basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
-		addFamilyCard(transports, "useHotAirBalloons", ItemID.ZEP_TOY_BALLOON_RED, basketRoutes);
-		// The spriteless MAGIC_CARPET placeholder renders empty — an
-		// opulent-rug sprite is the closest real item to a flying carpet.
-		addFamilyCard(transports, "useMagicCarpets", ItemID.POH_RUG_3);
-		addFamilyCard(transports, "useMagicMushtrees", ItemID.EVENT_MUSHTREE_DUMMY);
-		addFamilyCard(transports, "useMinecarts", ItemID.DWARF_MINECART_TICKET_KELDA_ICE);
-
-		addFamilyCard(transports, "useQuetzals", ItemID.HG_QUETZALWHISTLE_BASIC, spinnerRow("costQuetzalWhistle"));
-		addFamilyCard(transports, "useSpiritTrees", ItemID.PLANTPOT_SPIRIT_TREE_SAPLING);
-		addFamilyCard(transports, "useSailingMoves", ItemID.SAILING_CHARTING_SPYGLASS);
-
-		// The checkbox switches every teleport item off; which items count when it
-		// is on stays with the mode in the plugin settings.
-		addFamilyCard(transports, "teleportationItemsEnabled", ItemID.RING_OF_DUELING_8,
-			spinnerRow("costConsumableTeleportationItems"),
-			spinnerRow("costNonConsumableTeleportationItems"),
-			spinnerRow("costTeleportationBoxes"));
-		addFamilyCard(transports, "useTeleportationTablets", ItemID.POH_TABLET_VARROCKTELEPORT);
-
-		addFamilyCard(transports, "useTeleportationLevers", ItemID.POH_LEVER_OAK);
-		addFamilyCard(transports, "useTeleportationPortals", ItemID.DT2_ANIMA_PORTAL);
-		addFamilyCard(transports, "useTeleportationSpells", ItemID.LAWRUNE, checkRow("useSpellbookSwap"));
-		addFamilyCard(transports, "useTeleportationSpellsHome", ItemID.POH_TABLET_TELEPORTTOHOUSE);
-		// The MINIGAME_TELEPORT spell-icon item has no inventory sprite —
-		// the spellbook icon's flag motif maps to a real banner item.
-		addFamilyCard(transports, "useTeleportationMinigames", ItemID.CASTLEWARS_SARADOMIN_BANNER);
-		addFamilyCard(transports, "useWildernessObelisks", ItemID.POH_SUPERIOR_GARDEN_WILDERNESS_OBELISK);
-		addFamilyCard(transports, "useSeasonalTransports", ItemID.LEAGUE_TWISTED_HOME_TELEPORT);
+		try
+		{
+			Util.each("/panel-cards.tsv", (line, cols) ->
+			{
+				List<SearchRow> extraRows = new ArrayList<>();
+				for (String key : cols[2].isEmpty() ? new String[0] : cols[2].split(","))
+				{
+					extraRows.add(configRow(key));
+				}
+				if ("useHotAirBalloons".equals(cols[0]))
+				{
+					// Which baskets are stocked is account state, not routing
+					// state, so the group stays editable while the balloon
+					// family itself is switched off.
+					SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
+						BalloonRoute.class, "Log Basket Routes", List.of(BalloonRoute.values()));
+					basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
+					extraRows.add(basketRoutes);
+				}
+				addFamilyCard(transports, cols[0], Integer.parseInt(cols[1]), false, extraRows);
+			});
+		}
+		catch (IOException e)
+		{
+			throw new IllegalStateException("failed to load panel-cards.tsv", e);
+		}
 	}
 
 	private void buildRestrictionsCategory()
@@ -308,10 +291,10 @@ public class ShortestPathPanel extends PluginPanel
 		categories.add(poh);
 
 		List<SearchRow> detail = new ArrayList<>();
-		detail.add(checkRow("usePohFairyRing"));
-		detail.add(checkRow("usePohSpiritTree"));
-		detail.add(checkRow("usePohObelisk"));
-		detail.add(comboRow("pohJewelleryBoxTier"));
+		for (String key : List.of("usePohFairyRing", "usePohSpiritTree", "usePohObelisk", "pohJewelleryBoxTier"))
+		{
+			detail.add(configRow(key));
+		}
 		// The five nexus groups and the mounted group share identical
 		// chrome — the captions split them into their two named sets.
 		detail.add(captionRow("Portal Nexus", configName("pohNexusPortals")));
@@ -320,7 +303,7 @@ public class ShortestPathPanel extends PluginPanel
 		detail.add(enumSetGroupRow("pohMountedItems", PohMountedItem.class,
 			"All items", List.of(PohMountedItem.values())));
 
-		addFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE, true, detail.toArray(new SearchRow[0]));
+		addFamilyCard(poh, "usePoh", ItemID.POH_TABLET_TELEPORTTOHOUSE, true, detail);
 	}
 
 	// ---- Navigation ---------------------------------------------------------
@@ -552,20 +535,14 @@ public class ShortestPathPanel extends PluginPanel
 	 * minus its leading "Use " (the checkbox carries the on/off meaning). Its
 	 * detail starts with the family's {@code cost*} threshold, the key named
 	 * like {@code useKey} with the other prefix, when there is one.
-	 */
-	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, SearchRow... extraRows)
-	{
-		addFamilyCard(category, useKey, iconItemId, false, extraRows);
-	}
-
-	/**
-	 * {@code flat} drops the collapsible chrome — used where a card is a
+	 *
+	 * <p>{@code flat} drops the collapsible chrome — used where a card is a
 	 * section's only row (the house section), so its detail sits always
 	 * expanded beneath the master row rather than behind a lone boxed
 	 * expander.
 	 */
-	private void addFamilyCard(CategoryPanel category, String useKey, Integer iconItemId, boolean flat,
-		SearchRow... extraRows)
+	private void addFamilyCard(CategoryPanel category, String useKey, int iconItemId, boolean flat,
+		List<SearchRow> extraRows)
 	{
 		String name = configName(useKey);
 		String title = name.startsWith("Use ") ? name.substring("Use ".length()) : name;
@@ -576,9 +553,9 @@ public class ShortestPathPanel extends PluginPanel
 		String costKey = "cost" + useKey.substring("use".length());
 		if (ConfigKey.forKey(costKey) != null)
 		{
-			rows.add(spinnerRow(costKey));
+			rows.add(configRow(costKey));
 		}
-		rows.addAll(List.of(extraRows));
+		rows.addAll(extraRows);
 		StringBuilder search = new StringBuilder(name);
 		for (SearchRow row : rows)
 		{
@@ -610,6 +587,13 @@ public class ShortestPathPanel extends PluginPanel
 		control.setToolTipText(html(description(keyName)));
 		bind(mirror, keyName);
 		return labeledRow(configName(keyName), description(keyName), control);
+	}
+
+	/** The row for a key: a checkbox, a spinner or a combo box, by the key's type. */
+	private SearchRow configRow(String keyName)
+	{
+		Class<?> type = ConfigKey.forKey(keyName).getType();
+		return type == Boolean.class ? checkRow(keyName) : type == Integer.class ? spinnerRow(keyName) : comboRow(keyName);
 	}
 
 	private SearchRow checkRow(String keyName)
