@@ -173,6 +173,7 @@ public final class SailingQuery
 		for (int target : atSea)
 		{
 			int[] over = over(vessel, target);
+			if (over.length == 0) continue;
 			SeaSearch search = new SeaSearch(flags, vessel, over);
 			for (SailingMooring mooring : boardings.keySet())
 			{

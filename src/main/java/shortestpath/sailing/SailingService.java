@@ -40,9 +40,8 @@ public class SailingService
 
 	/**
 	 * The last published snapshot — {@link SailingState#EMPTY} until the first
-	 * refresh, so {@link #getState()} never returns null. Written solely
-	 * through {@link #publish} as a single volatile write of an immutable
-	 * value; readers on the render and pathfinder threads see whole
+	 * refresh, so {@link #getState()} never returns null. Written only
+	 * as a single volatile write of an immutable value; readers on the render and pathfinder threads see whole
 	 * snapshots, never a torn field mix.
 	 */
 	@Getter private volatile SailingState state = SailingState.EMPTY;
@@ -146,8 +145,9 @@ public class SailingService
 			DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0);
 		if (percent < 0) return -1;
 		// A hull surcharge, plus half again if the boat capsized, or double if it was bottled
-		return base + base * percent / 100
+		long cost = base + (long) base * percent / 100
 			+ (dock == SailingBoat.DOCK_CAPSIZED ? base / 2 : dock == SailingBoat.DOCK_BOTTLED ? base : 0);
+		return cost > Integer.MAX_VALUE ? -1 : (int) cost;
 	}
 
 	private static int dbInt(PlayerStateSource source, int row, int column, int index)

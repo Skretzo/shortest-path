@@ -476,7 +476,7 @@ public class PohService
 	private static boolean isSlotName(String rawText)
 	{
 		String cleaned = rawText == null ? "" : Text.removeTags(rawText).trim();
-		return !cleaned.isEmpty() && !"Slots".equalsIgnoreCase(cleaned) && !"Available".equalsIgnoreCase(cleaned);
+		return !normalize(cleaned).isEmpty() && !"Slots".equalsIgnoreCase(cleaned) && !"Available".equalsIgnoreCase(cleaned);
 	}
 
 	// Records the mapping of a "key : name" text, and whether it was one

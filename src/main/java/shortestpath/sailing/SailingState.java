@@ -17,6 +17,10 @@ import shortestpath.WorldPointUtil;
  * Deliberately plain values only — no {@code Client},
  * {@code WorldEntity}, {@code LocalPoint}, or hull-type references — so the
  * sailing package never couples to the entity graph or the search engine.
+ *
+ * <p>Equality covers what a route depends on. The boat's position is left out
+ * on purpose: ordinary boat movement never changes a route's sailing inputs,
+ * and an unequal snapshot plans the route again.
  */
 @Getter
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
@@ -55,5 +59,4 @@ public final class SailingState
 	/** The boat's position within its tile in local units, signed from the tile centre; 0 when there is no boat point. */
 	@EqualsAndHashCode.Exclude
 	private final int pivotX, pivotY;
-
 }
