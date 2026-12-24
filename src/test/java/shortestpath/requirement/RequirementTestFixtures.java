@@ -226,7 +226,7 @@ final class RequirementTestFixtures
 		private Map<Quest, QuestState> questStates = Map.of();
 		private Map<Integer, Integer> varbitValues = Map.of();
 		private Map<Integer, Integer> varPlayerValues = Map.of();
-		private TransportEligibility eligibility = TransportEligibility.forPlayerAndBank(
+		private TransportEligibility eligibility = EligibilityFixtures.forPlayerAndBank(
 			Map.of(), Map.of(), -1, Map.of());
 		private Set<Unlock> unlocks = Set.of();
 		private RespawnPoint respawnPoint = RespawnPoint.LUMBRIDGE;

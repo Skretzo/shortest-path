@@ -8,7 +8,7 @@ import shortestpath.pathfinder.*;
 import shortestpath.requirement.model.*;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.*;
-import lombok.Getter;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 /**
@@ -44,11 +44,8 @@ public final class TransportEligibility
 	 * Fairy-ring staff requirement: a Dramen/Lunar staff, unless the Lumbridge Elite
 	 * diary is complete. This is the single representation of that rule.
 	 */
-	private static final TransportItems DRAMEN_STAFF = new TransportItems(
-		new int[][]{null},
-		new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-		new int[][]{null},
-		new int[]{1});
+	private static final TransportItems DRAMEN_STAFF = new TransportItems(List.of(
+		new ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1)));
 
 	private final Map<Integer, Integer> carriedItems;
 	private final Map<Integer, Integer> bankPathItems;
@@ -65,12 +62,6 @@ public final class TransportEligibility
 	 * transport may land on to be granted {@link Unlock#BALLOON_LOG_BASKET}.
 	 */
 	private final Set<Integer> balloonLogBasketDestinations;
-	/**
-	 * {@link #unlocks} plus {@link Unlock#BALLOON_LOG_BASKET} — precomputed
-	 * once so {@link #unlocksFor} hands out the same immutable set to every
-	 * eligible balloon transport instead of allocating per call.
-	 */
-	private final Set<Unlock> unlocksWithBalloonBasket;
 	@Getter @Accessors(fluent = true) private final HeldItems heldItems;
 
 	public TransportEligibility(
@@ -96,34 +87,18 @@ public final class TransportEligibility
 		this.currencyThreshold = currencyThreshold;
 		this.unlocks = Set.copyOf(unlocks);
 		this.balloonLogBasketDestinations = Set.copyOf(balloonLogBasketDestinations);
-		Set<Unlock> withBasket = EnumSet.noneOf(Unlock.class);
-		withBasket.addAll(unlocks);
-		withBasket.add(Unlock.BALLOON_LOG_BASKET);
-		this.unlocksWithBalloonBasket = Collections.unmodifiableSet(withBasket);
 		// What the player holds is a projection of this same collection: the carried
 		// pool, plus the bank contents and a banked pouch's runes once the bank has
 		// been seen — the one item snapshot also answers the target-status question.
-		Map<Integer, Integer> carriedAndBanked = new HashMap<>(carriedItems);
-		bankHas.forEach((itemId, quantity) -> carriedAndBanked.merge(itemId, quantity, Integer::sum));
-		bankPouchRunes.forEach((itemId, quantity) -> carriedAndBanked.merge(itemId, quantity, Integer::sum));
-		this.heldItems = new HeldItems(carriedItems, carriedAndBanked, bankSeen);
+		this.heldItems = new HeldItems(carriedItems, merged(merged(carriedItems, bankHas), bankPouchRunes), bankSeen);
 	}
 
-	/**
-	 * Builds a snapshot whose bank-path pool is the carried pool merged with the bank
-	 * contents, with no fairy-ring staff requirement, a {@link TeleportationItem#NONE}
-	 * setting, no currency threshold and no declared unlocks.
-	 */
-	public static TransportEligibility forPlayerAndBank(
-		Map<Integer, Integer> playerItems,
-		Map<Integer, Integer> bankHas,
-		int bankPouchId,
-		Map<Integer, Integer> bankPouchRunes)
+	/** The items of both maps, their quantities summed. */
+	private static Map<Integer, Integer> merged(Map<Integer, Integer> first, Map<Integer, Integer> second)
 	{
-		Map<Integer, Integer> bankPathItems = new HashMap<>(playerItems);
-		bankHas.forEach((itemId, quantity) -> bankPathItems.merge(itemId, quantity, Integer::sum));
-		return new TransportEligibility(playerItems, bankPathItems, bankHas, bankPouchId, bankPouchRunes,
-			false, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
+		Map<Integer, Integer> merged = new HashMap<>(first);
+		second.forEach((itemId, quantity) -> merged.merge(itemId, quantity, Integer::sum));
+		return merged;
 	}
 
 	/**
@@ -147,21 +122,18 @@ public final class TransportEligibility
 		Set<Unlock> unlocks,
 		Set<Integer> balloonLogBasketDestinations)
 	{
-		Map<Integer, Integer> carriedItems = collectItems(source, bank,
-			teleportationItemSetting, true, true, false, true);
-		Map<Integer, Integer> bankPathItems = includeBankPath
-			? collectItems(source, bank, teleportationItemSetting, true, true, true, true)
-			: carriedItems;
-		Map<Integer, Integer> bankHas = bank == null ? new HashMap<>() : new HashMap<>(bank);
-		int bankPouchId = -1;
-		for (int pouchId : OwnedItems.RUNE_POUCHES)
+		Map<Integer, Integer> carriedItems = new HashMap<>();
+		OwnedItems.addContainer(carriedItems, source.itemContainer(InventoryID.INV));
+		OwnedItems.addContainer(carriedItems, source.itemContainer(InventoryID.WORN));
+		Map<Integer, Integer> bankHas = bank == null ? Map.of() : bank;
+		Map<Integer, Integer> bankPathItems = new HashMap<>(carriedItems);
+		if (includeBankPath && TeleportationItemPolicy.includesBank(teleportationItemSetting))
 		{
-			if (bankHas.containsKey(pouchId))
-			{
-				bankPouchId = pouchId;
-				break;
-			}
+			bankPathItems = merged(carriedItems, bankHas);
 		}
+		source.addRunePouchContents(carriedItems);
+		source.addRunePouchContents(bankPathItems);
+		int bankPouchId = OwnedItems.RUNE_POUCHES.stream().filter(bankHas::containsKey).findFirst().orElse(-1);
 		Map<Integer, Integer> bankPouchRunes = bankPouchId == -1
 			? Map.of()
 			: source.runePouchContents();
@@ -171,52 +143,6 @@ public final class TransportEligibility
 			fairyRingStaffRequired, teleportationItemSetting, currencyThreshold,
 			unlocks, bank != null, balloonLogBasketDestinations);
 	}
-
-	/**
-	 * Item id to quantity over the selected containers, summed across containers.
-	 */
-	private static Map<Integer, Integer> collectItems(
-		PlayerStateSource source,
-		Map<Integer, Integer> bank,
-		TeleportationItem teleportationItemSetting,
-		boolean checkInventory,
-		boolean checkEquipment,
-		boolean checkBank,
-		boolean checkRunePouch)
-	{
-		Map<Integer, Integer> itemsAndQuantities = new HashMap<>(28 + 11 + 500);
-
-		if (checkInventory)
-		{
-			OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.INV));
-		}
-
-		if (checkEquipment)
-		{
-			OwnedItems.addContainer(itemsAndQuantities, source.itemContainer(InventoryID.WORN));
-		}
-
-		if (checkBank && bank != null
-			&& TeleportationItemPolicy.includesBank(teleportationItemSetting))
-		{
-			bank.forEach((itemId, quantity) -> itemsAndQuantities.merge(itemId, quantity, Integer::sum));
-		}
-
-		if (checkRunePouch)
-		{
-			source.addRunePouchContents(itemsAndQuantities);
-		}
-
-		return itemsAndQuantities;
-	}
-
-	/**
-	 * What the player held when this snapshot was captured — carried items, those plus the
-	 * last-seen bank, and whether the bank has been opened this session. The searches read
-	 * it to decide each target's {@code TargetStatus}; it is derived from the same pools
-	 * the eligibility verdicts use, so both can never observe different item state.
-	 */
-
 
 	/**
 	 * The unlocks one transport's requirements are evaluated with: the declared
@@ -229,10 +155,14 @@ public final class TransportEligibility
 	 */
 	private Set<Unlock> unlocksFor(Transport transport)
 	{
-		return TransportType.HOT_AIR_BALLOON.equals(transport.getType())
-			&& balloonLogBasketDestinations.contains(transport.getDestination())
-			? unlocksWithBalloonBasket
-			: unlocks;
+		if (transport.getType() != TransportType.HOT_AIR_BALLOON
+			|| !balloonLogBasketDestinations.contains(transport.getDestination()))
+		{
+			return unlocks;
+		}
+		Set<Unlock> withBasket = EnumSet.of(Unlock.BALLOON_LOG_BASKET);
+		withBasket.addAll(unlocks);
+		return withBasket;
 	}
 
 	/** Injects the staff requirement for every fairy ring unless Lumbridge Elite is complete. */
@@ -258,27 +188,20 @@ public final class TransportEligibility
 	 */
 	public boolean usable(Transport transport, BankVisitState banked)
 	{
-		Map<Integer, Integer> ownedItems = banked == BankVisitState.BANKED ? bankPathItems : carriedItems;
-
 		// Mirror the requirement chain's teleportation-item gate: the shared
 		// policy verdict bypasses the pools or rejects outright, and
 		// item evaluation falls through to the selected pool below.
-		if (TeleportRestriction.isItemTeleportType(transport.getType()))
-		{
-			switch (TeleportationItemPolicy.verdict(teleportationItemSetting, transport.isConsumable()))
-			{
-				case BYPASS:
-					return true;
-				case REJECT:
-					return false;
-				case EVALUATE_CARRIED_ITEMS:
-					ownedItems = carriedItems;
-					break;
-				default:
-					break;
-			}
-		}
+		TeleportationItemPolicy.Verdict verdict = TeleportRestriction.isItemTeleportType(transport.getType())
+			? TeleportationItemPolicy.verdict(teleportationItemSetting, transport.isConsumable())
+			: TeleportationItemPolicy.Verdict.EVALUATE_ITEMS;
+		return verdict == TeleportationItemPolicy.Verdict.BYPASS
+			|| verdict != TeleportationItemPolicy.Verdict.REJECT && satisfied(transport,
+				banked == BankVisitState.BANKED && verdict == TeleportationItemPolicy.Verdict.EVALUATE_ITEMS
+					? bankPathItems : carriedItems, currencyThreshold);
+	}
 
+	private boolean satisfied(Transport transport, Map<Integer, Integer> ownedItems, int currencyThreshold)
+	{
 		TransportItems transportItems = transport.getItemRequirements();
 		return transportItems == null
 			|| transportItems.isSatisfiedBy(ownedItems, heldItems.carriedAndBanked(), TransportItems.CURRENCIES, currencyThreshold,
@@ -291,10 +214,7 @@ public final class TransportEligibility
 	 */
 	public boolean satisfiedByPlayer(Transport transport)
 	{
-		TransportItems transportItems = transport.getItemRequirements();
-		return transportItems == null
-			|| transportItems.isSatisfiedBy(carriedItems, heldItems.carriedAndBanked(), TransportItems.CURRENCIES, Integer.MAX_VALUE,
-				unlocksFor(transport));
+		return satisfied(transport, carriedItems, Integer.MAX_VALUE);
 	}
 
 	/**
@@ -316,10 +236,10 @@ public final class TransportEligibility
 		// combination rune variants (mist, dust, etc.) when the pouch already covers
 		// the requirement.
 		Set<Unlock> transportUnlocks = unlocksFor(transport);
-		Map<Integer, Integer> carried = carriedWithBankPouch(transport, carriedItems, bankHas, bankPouchRunes,
-			transportUnlocks);
-		if (carried != carriedItems)
+		Map<Integer, Integer> carried = carriedItems;
+		if (takesBankPouch(transport, transportUnlocks))
 		{
+			carried = merged(carriedItems, bankPouchRunes);
 			items.put(bankPouchId, 1L);
 			bankItemIds.add(bankPouchId);
 		}
@@ -327,72 +247,53 @@ public final class TransportEligibility
 		boolean fullySupplied = true;
 		for (ItemRequirement req : transport.getItemRequirements().getRequirements())
 		{
-			if (playerSatisfies(req, carried, bankHas, transportUnlocks))
+			if (playerSatisfies(req, carried, transportUnlocks))
 			{
 				continue;
 			}
 
 			// Highlight every bank item that covers part of the shortfall: all item
 			// variants of each OR branch at that branch's quantity, plus any covering
-			// staff or offhand the bank holds.
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				addCovering(branch.getItemIds(), pickupQuantity(branch), carried, bankHas, bankItemIds);
-			}
-			addCovering(req.getStaffIds(), 1, Map.of(), bankHas, bankItemIds);
-			addCovering(req.getOffhandIds(), 1, Map.of(), bankHas, bankItemIds);
-
-			if (!fullySupplied)
-			{
-				continue; // pickup resolution already failed; keep scanning for ids only
-			}
-
-			// Resolve the pickup under the canonical witness order. First top up a
-			// variant the player already carries, across all OR branches, which saves a
-			// slot, then fall back to the branches in declaration order (pure item
-			// variant first within each branch). The displayed item id is the carried
-			// variant when topping up, else the chosen branch's canonical id.
+			// staff or offhand the bank holds. Resolve the pickup under the canonical
+			// witness order: topping up a variant the player already carries, across all
+			// OR branches, saves a slot, so it beats the branches in declaration order
+			// (pure item variant first within each branch). The displayed item id is the
+			// carried variant when topping up, else the chosen branch's canonical id.
 			ItemRequirement.Branch chosen = null;
-			int foundId = -1;
+			int carriedId = -1;
 			for (ItemRequirement.Branch branch : req.getBranches())
 			{
-				foundId = findCarriedCovering(branch.getItemIds(), pickupQuantity(branch), carried, bankHas);
-				if (foundId != -1)
+				for (int id : covering(branch.getItemIds(), pickupQuantity(branch), carried, bankHas))
 				{
-					chosen = branch;
-					break;
-				}
-			}
-			if (chosen == null)
-			{
-				for (ItemRequirement.Branch branch : req.getBranches())
-				{
-					foundId = findCovering(branch.getItemIds(), pickupQuantity(branch), carried, bankHas);
-					if (foundId != -1)
+					bankItemIds.add(id);
+					boolean toppingUp = carriedId == -1 && carried.getOrDefault(id, 0) > 0;
+					if (toppingUp)
+					{
+						carriedId = id;
+					}
+					if (toppingUp || chosen == null)
 					{
 						chosen = branch;
-						break;
 					}
 				}
 			}
+			List<Integer> substitutes = covering(req.getStaffIds(), 1, Map.of(), bankHas);
+			substitutes.addAll(covering(req.getOffhandIds(), 1, Map.of(), bankHas));
+			bankItemIds.addAll(substitutes);
+
 			if (chosen != null)
 			{
-				int carriedQty = carried.getOrDefault(foundId, 0);
-				int displayId = carriedQty > 0 ? foundId : chosen.getItemIds()[0];
-				items.merge(displayId, (long) (pickupQuantity(chosen) - carriedQty), Long::sum);
-				continue;
+				items.merge(carriedId != -1 ? carriedId : chosen.getItemIds()[0],
+					(long) (pickupQuantity(chosen) - carried.getOrDefault(carriedId, 0)), Long::sum);
 			}
-			foundId = findCovering(req.getStaffIds(), 1, Map.of(), bankHas);
-			if (foundId == -1)
+			else if (!substitutes.isEmpty())
 			{
-				foundId = findCovering(req.getOffhandIds(), 1, Map.of(), bankHas);
+				items.merge(substitutes.get(0), 1L, Long::sum);
 			}
-			if (foundId == -1)
+			else
 			{
 				fullySupplied = false; // bank can't satisfy this requirement
-				continue;
 			}
-			items.merge(foundId, 1L, Long::sum);
 		}
 		return new BankPickupPlan(fullySupplied ? items : null, bankItemIds);
 	}
@@ -411,28 +312,21 @@ public final class TransportEligibility
 		Set<Integer> bankItemIds = new HashSet<>();
 		for (ItemRequirement group : targetItems.getRequirements())
 		{
-			boolean carried = false;
-			for (ItemRequirement.Branch branch : group.getBranches())
-			{
-				carried |= findCovering(branch.getItemIds(), branch.getQuantity(), carriedItems, Map.of()) != -1;
-			}
-			if (carried)
+			if (playerSatisfies(group, carriedItems, Set.of()))
 			{
 				continue;
 			}
 			boolean phrased = false;
 			for (ItemRequirement.Branch branch : group.getBranches())
 			{
-				int foundId = findCovering(branch.getItemIds(), branch.getQuantity(), carriedItems, bankHas);
-				if (foundId == -1)
+				for (int id : covering(branch.getItemIds(), branch.getQuantity(), carriedItems, bankHas))
 				{
-					continue;
-				}
-				addCovering(branch.getItemIds(), branch.getQuantity(), carriedItems, bankHas, bankItemIds);
-				if (!phrased)
-				{
-					items.put(foundId, (long) branch.getQuantity() - carriedItems.getOrDefault(foundId, 0));
-					phrased = true;
+					bankItemIds.add(id);
+					if (!phrased)
+					{
+						items.put(id, (long) branch.getQuantity() - carriedItems.getOrDefault(id, 0));
+						phrased = true;
+					}
 				}
 			}
 		}
@@ -444,16 +338,11 @@ public final class TransportEligibility
 	 * the pickup items (id to quantity; {@code null} when the
 	 * bank cannot fully supply the transport) and the bank item ids to highlight.
 	 */
+	@AllArgsConstructor(access = AccessLevel.PRIVATE)
 	public static final class BankPickupPlan
 	{
 		public final Map<Integer, Long> items;
 		public final Set<Integer> bankItemIds;
-
-		private BankPickupPlan(Map<Integer, Long> items, Set<Integer> bankItemIds)
-		{
-			this.items = items;
-			this.bankItemIds = bankItemIds;
-		}
 	}
 
 	/**
@@ -462,95 +351,37 @@ public final class TransportEligibility
 	 * offhand that substitutes for it. An unlock branch is met by declaring its unlock;
 	 * it can never be covered by items, so it never contributes a pickup.
 	 */
-	private static boolean playerSatisfies(ItemRequirement req, Map<Integer, Integer> playerHas,
-		Map<Integer, Integer> bankHas, Set<Unlock> unlocks)
+	private boolean playerSatisfies(ItemRequirement req, Map<Integer, Integer> playerHas, Set<Unlock> unlocks)
 	{
 		for (ItemRequirement.Branch branch : req.getBranches())
 		{
-			if (branch.getUnlock() != null)
-			{
-				if (unlocks.contains(branch.getUnlock()))
-				{
-					return true;
-				}
-				continue;
-			}
-			if (findCovering(branch.getItemIds(), pickupQuantity(branch), playerHas, branch.isFromBank() ? bankHas : Map.of()) != -1)
+			if (branch.getUnlock() != null && unlocks.contains(branch.getUnlock())
+				|| !covering(branch.getItemIds(), pickupQuantity(branch), playerHas,
+					branch.isFromBank() ? bankHas : Map.of()).isEmpty())
 			{
 				return true;
 			}
 		}
-		return findCovering(req.getStaffIds(), 1, Map.of(), playerHas) != -1
-			|| findCovering(req.getOffhandIds(), 1, Map.of(), playerHas) != -1;
+		return !covering(req.getStaffIds(), 1, Map.of(), playerHas).isEmpty()
+			|| !covering(req.getOffhandIds(), 1, Map.of(), playerHas).isEmpty();
 	}
 
 	/**
-	 * Returns true if {@code source} holds enough of {@code id} to make up what {@code carried}
-	 * lacks of {@code requiredQty}.
+	 * The ids of {@code itemIds} that {@code source} holds enough of to make up what {@code carried} lacks of
+	 * {@code requiredQty}. Item variations list the pure item first, so it comes before combination variants.
 	 */
-	private static boolean covers(int id, int requiredQty, Map<Integer, Integer> carried, Map<Integer, Integer> source)
-	{
-		return source.getOrDefault(id, 0) >= requiredQty - carried.getOrDefault(id, 0);
-	}
-
-	/**
-	 * Returns the first ID in {@code itemIds} that {@code source} {@link #covers covers}, or -1 if none does.
-	 * Item variations list the pure item first, so it is preferred over combination variants.
-	 */
-	private static int findCovering(int[] itemIds, int requiredQty, Map<Integer, Integer> carried, Map<Integer, Integer> source)
-	{
-		if (itemIds == null)
-		{
-			return -1;
-		}
-		for (int id : itemIds)
-		{
-			if (covers(id, requiredQty, carried, source))
-			{
-				return id;
-			}
-		}
-		return -1;
-	}
-
-	/**
-	 * Returns the first ID in {@code itemIds} that the player already carries some of and that
-	 * {@code source} {@link #covers covers}, or -1 if none does.
-	 */
-	private static int findCarriedCovering(int[] itemIds, int requiredQty, Map<Integer, Integer> carried,
+	private static List<Integer> covering(int[] itemIds, int requiredQty, Map<Integer, Integer> carried,
 		Map<Integer, Integer> source)
 	{
-		if (itemIds == null)
+		List<Integer> covering = new ArrayList<>();
+		for (int id : itemIds == null ? new int[0] : itemIds)
 		{
-			return -1;
-		}
-		for (int id : itemIds)
-		{
-			if (carried.getOrDefault(id, 0) > 0 && covers(id, requiredQty, carried, source))
+			if (source.getOrDefault(id, 0) >= requiredQty - carried.getOrDefault(id, 0))
 			{
-				return id;
+				covering.add(id);
 			}
 		}
-		return -1;
-	}
-
-	/**
-	 * Adds every ID in {@code itemIds} that {@code source} {@link #covers covers} to {@code out}.
-	 */
-	private static void addCovering(int[] itemIds, int requiredQty, Map<Integer, Integer> carried,
-		Map<Integer, Integer> source, Set<Integer> out)
-	{
-		if (itemIds == null)
-		{
-			return;
-		}
-		for (int id : itemIds)
-		{
-			if (covers(id, requiredQty, carried, source))
-			{
-				out.add(id);
-			}
-		}
+		return covering;
 	}
 
 	/**
@@ -559,30 +390,22 @@ public final class TransportEligibility
 	 */
 	private static int pickupQuantity(ItemRequirement.Branch branch)
 	{
-		return branch.getQuantity() > 0 ? branch.getQuantity() : 1;
+		return Math.max(branch.getQuantity(), 1);
 	}
 
 	/**
-	 * Returns what the player carries plus the bank rune pouch's runes, if the pouch is taken.
-	 * The pouch is taken when, for at least one requirement the player doesn't already meet,
+	 * Whether to take the bank rune pouch: when, for at least one requirement the player doesn't already meet,
 	 * either the pouch alone covers the shortfall of any OR branch at that branch's quantity,
 	 * or loose bank items alone cover the shortfall of no OR branch but the pouch and loose
 	 * bank items together cover the shortfall of one of them (counted per item ID, never
 	 * across variants).
-	 * Otherwise the pouch is not taken and {@code playerHas} itself is returned.
 	 */
-	private static Map<Integer, Integer> carriedWithBankPouch(Transport transport,
-		Map<Integer, Integer> playerHas,
-		Map<Integer, Integer> bankHas,
-		Map<Integer, Integer> bankPouchRunes,
-		Set<Unlock> unlocks)
+	private boolean takesBankPouch(Transport transport, Set<Unlock> unlocks)
 	{
-		// Pouch runes plus loose bank items, per item ID.
-		Map<Integer, Integer> pouchAndBank = new HashMap<>(bankHas);
-		bankPouchRunes.forEach((runeId, amount) -> pouchAndBank.merge(runeId, amount, Integer::sum));
+		Map<Integer, Integer> pouchAndBank = merged(bankHas, bankPouchRunes);
 		for (ItemRequirement req : transport.getItemRequirements().getRequirements())
 		{
-			if (playerSatisfies(req, playerHas, bankHas, unlocks))
+			if (playerSatisfies(req, carriedItems, unlocks))
 			{
 				continue;
 			}
@@ -592,17 +415,15 @@ public final class TransportEligibility
 			for (ItemRequirement.Branch branch : req.getBranches())
 			{
 				int qty = pickupQuantity(branch);
-				pouchAlone = pouchAlone || findCovering(branch.getItemIds(), qty, playerHas, bankPouchRunes) != -1;
-				looseAlone = looseAlone || findCovering(branch.getItemIds(), qty, playerHas, bankHas) != -1;
-				combined = combined || findCovering(branch.getItemIds(), qty, playerHas, pouchAndBank) != -1;
+				pouchAlone |= !covering(branch.getItemIds(), qty, carriedItems, bankPouchRunes).isEmpty();
+				looseAlone |= !covering(branch.getItemIds(), qty, carriedItems, bankHas).isEmpty();
+				combined |= !covering(branch.getItemIds(), qty, carriedItems, pouchAndBank).isEmpty();
 			}
-			if (pouchAlone || (!looseAlone && combined))
+			if (pouchAlone || !looseAlone && combined)
 			{
-				Map<Integer, Integer> carried = new HashMap<>(playerHas);
-				bankPouchRunes.forEach((runeId, amount) -> carried.merge(runeId, amount, Integer::sum));
-				return carried;
+				return true;
 			}
 		}
-		return playerHas;
+		return false;
 	}
 }

@@ -28,6 +28,7 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import shortestpath.requirement.EligibilityFixtures;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
@@ -73,7 +74,7 @@ public class BankPickupTargetItemsTest
 	private void pickups(TransportItems target)
 	{
 		TransportEligibility.BankPickupPlan plan =
-			TransportEligibility.forPlayerAndBank(playerHas, bankHas, -1, Map.of()).targetPickupPlan(target);
+			EligibilityFixtures.forPlayerAndBank(playerHas, bankHas, -1, Map.of()).targetPickupPlan(target);
 		for (Map.Entry<Integer, Long> entry : plan.items.entrySet())
 		{
 			Map<Integer, Long> single = new java.util.LinkedHashMap<>();
@@ -140,7 +141,7 @@ public class BankPickupTargetItemsTest
 		PathfinderConfig config = mock(PathfinderConfig.class);
 		when(config.getTransportAvailability(any())).thenReturn(TransportAvailabilityFixture.of());
 		when(config.getUnlocks()).thenReturn(Set.of());
-		when(config.getEligibility()).thenReturn(TransportEligibility.forPlayerAndBank(Map.of(), Map.of(ItemID.SPADE, 1), -1, Map.of()));
+		when(config.getEligibility()).thenReturn(EligibilityFixtures.forPlayerAndBank(Map.of(), Map.of(ItemID.SPADE, 1), -1, Map.of()));
 		TransportItems spade = needs(anyOf(Map.of(ItemID.SPADE, 1)));
 		List<PathStep> path = List.of(new PathStep(BANK_TILE, BankVisitState.CARRIED), new PathStep(BANK_TILE, BankVisitState.BANKED),
 			new PathStep(NEXT_TILE, BankVisitState.BANKED), new PathStep(TARGET, BankVisitState.BANKED));
