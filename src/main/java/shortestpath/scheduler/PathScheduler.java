@@ -503,7 +503,7 @@ public class PathScheduler
 	public void setTargets(Set<Integer> targets, boolean append)
 	{
 		boolean clear = targets == null || targets.isEmpty();
-		Player localPlayer = client.getLocalPlayer();
+		Player localPlayer = clear ? null : client.getLocalPlayer();
 		if (!clear && !startPointSet && localPlayer == null)
 		{
 			return;

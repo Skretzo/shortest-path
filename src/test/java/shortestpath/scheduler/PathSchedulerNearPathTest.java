@@ -4,6 +4,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
@@ -29,6 +30,7 @@ public class PathSchedulerNearPathTest
 	private static final int HOUSE = packed(PohService.POH_LANDING_X, PohService.POH_LANDING_Y);
 	private static final int RING = packed(2412, 4434);
 
+	private Client client;
 	private PathScheduler scheduler;
 	private ActiveSearch route;
 
@@ -40,7 +42,8 @@ public class PathSchedulerNearPathTest
 	@Before
 	public void setUp() throws Exception
 	{
-		scheduler = new PathScheduler(mock(Client.class), mock(ClientThread.class),
+		client = mock(Client.class);
+		scheduler = new PathScheduler(client, mock(ClientThread.class),
 			Settings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class), new DebugState());
 
 		// Walk to the bank for a dramen staff, teleport home, then leave by the house's fairy ring
@@ -89,5 +92,15 @@ public class PathSchedulerNearPathTest
 		scheduler.setTarget(WorldPointUtil.UNDEFINED);
 
 		assertTrue(scheduler.isNearPath(HOUSE));
+	}
+
+	@Test
+	public void clearingTheRouteDoesNotReadTheClient()
+	{
+		scheduler.setTarget(WorldPointUtil.UNDEFINED);
+
+		assertNull(scheduler.getActiveSearch());
+		// The client may only be read on its own thread, and the hotkey that clears the route is not on it
+		verifyNoInteractions(client);
 	}
 }
