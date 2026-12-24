@@ -2,7 +2,6 @@ package shortestpath;
 
 import com.google.inject.*;
 import java.awt.event.KeyEvent;
-import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.events.*;
@@ -33,8 +32,6 @@ import shortestpath.settings.*;
 import shortestpath.spirittree.SpiritTreeService;
 import shortestpath.widgets.*;
 
-@Slf4j
-@SuppressWarnings("SameParameterValue")
 @PluginDescriptor(name = "Shortest Path", description = "Draws the shortest path to a chosen destination on the map<br>"
 	+
 	"Right click on the world map or shift right click a tile to use", tags = {"pathfinder", "map", "waypoint",
@@ -196,10 +193,7 @@ public class ShortestPathPlugin extends Plugin
 			.priority(5)
 			.panel(panel)
 			.build();
-		if (config.showSidebarPanel())
-		{
-			clientToolbar.addNavigation(navButton);
-		}
+		syncSidebarButton();
 	}
 
 	@Override
@@ -245,12 +239,7 @@ public class ShortestPathPlugin extends Plugin
 	public void onConfigChanged(ConfigChanged event)
 	{
 		ConfigChange change = settings.onConfigChanged(event);
-		if (change == null)
-		{
-			return;
-		}
-
-		if (configManager.getProfile().getId() != activeConfigProfileId)
+		if (change == null || configManager.getProfile().getId() != activeConfigProfileId)
 		{
 			return;
 		}
@@ -298,11 +287,6 @@ public class ShortestPathPlugin extends Plugin
 		// The new profile may carry a different sidebar-visibility value —
 		// re-resolve the nav button.
 		syncSidebarButton();
-		if (pathfinderConfig == null)
-		{
-			return;
-		}
-
 		if (!coordinator.profileChanged())
 		{
 			clientThread.invokeLater(pathfinderConfig::refresh);
@@ -324,10 +308,6 @@ public class ShortestPathPlugin extends Plugin
 	@Subscribe
 	public void onWorldChanged(WorldChanged event)
 	{
-		if (pathfinderConfig == null)
-		{
-			return;
-		}
 		coordinator.worldChanged(client.getTickCount());
 	}
 
@@ -418,15 +398,16 @@ public class ShortestPathPlugin extends Plugin
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
+		int varbit = event.getVarbitId();
 		// Rune pouch contents and the Lumbridge Elite diary feed the eligibility
 		// snapshot but change without firing a container event.
-		itemState.onVarbitChanged(event.getVarbitId());
+		itemState.onVarbitChanged(varbit);
 		// The boat varbits feed the sailing snapshot and may declare a
 		// route-invalidating change through the service.
-		sailing.onVarbitChanged(event.getVarbitId());
+		sailing.onVarbitChanged(varbit);
 		// The spellbook gates which teleport spells the route may cast, and the
 		// penguin suit gates the avalanche and the boat on the Iceberg.
-		if (event.getVarbitId() == VarbitID.SPELLBOOK || event.getVarbitId() == VarbitID.PENG_TRANSMOG)
+		if (varbit == VarbitID.SPELLBOOK || varbit == VarbitID.PENG_TRANSMOG)
 		{
 			Player player = client.getLocalPlayer();
 			coordinator.playerStateChanged(player == null ? WorldPointUtil.UNDEFINED
@@ -461,15 +442,15 @@ public class ShortestPathPlugin extends Plugin
 	@Subscribe
 	public void onWidgetLoaded(WidgetLoaded event)
 	{
-		annotator.widgetLoaded(event.getGroupId());
-		coordinator.widgetLoaded(event.getGroupId());
+		int group = event.getGroupId();
+		annotator.widgetLoaded(group);
+		coordinator.widgetLoaded(group);
 
-		if (event.getGroupId() == InterfaceID.TELENEXUS_TELEPORT)
+		if (group == InterfaceID.TELENEXUS_TELEPORT)
 		{
 			pohService.dialogOpened();
 		}
-		if (event.getGroupId() == InterfaceID.TELENEXUS_TELEPORT
-			|| event.getGroupId() == InterfaceID.TELENEXUS)
+		if (group == InterfaceID.TELENEXUS_TELEPORT || group == InterfaceID.TELENEXUS)
 		{
 			pohService.nexusDialogOpened(clientThread);
 		}
@@ -477,14 +458,9 @@ public class ShortestPathPlugin extends Plugin
 		// Refresh the spirit tree cache on every menu open: the menu is
 		// authoritative for the planted patches it lists, and other detection
 		// sources (in-region varbits, persisted profile state) fill in the rest.
-		switch (event.getGroupId())
+		if (group == InterfaceID.MENU || group == InterfaceID.MENU_NEW)
 		{
-			case InterfaceID.MENU:
-				clientThread.invokeLater(() -> spiritTrees.onMenuOpened(false));
-				break;
-			case InterfaceID.MENU_NEW:
-				clientThread.invokeLater(() -> spiritTrees.onMenuOpened(true));
-				break;
+			clientThread.invokeLater(() -> spiritTrees.onMenuOpened(group == InterfaceID.MENU_NEW));
 		}
 	}
 
