@@ -268,6 +268,29 @@ public class ResourceLoaderTest
 	}
 
 	@Test
+	public void combinedTransportRequiresTheQuestsOfBothRows()
+	{
+		ResourceLoader.addTransportsFromContents(transports, "# Origin\tDestination\tQuests\n" +
+			"3100 3100 0\t\tCook's Assistant\n" +
+			"\t3300 3300 0\tDemon Slayer\n", TransportType.FAIRY_RING, 0);
+
+		Transport combined = getFirstTransport(transports.get(WorldPointUtil.packWorldPoint(3100, 3100, 0)));
+		Assert.assertEquals(Set.of(Quest.COOKS_ASSISTANT, Quest.DEMON_SLAYER), combined.getQuests());
+	}
+
+	@Test
+	public void combinedTransportRequiresTheHigherLevelOfBothRows()
+	{
+		ResourceLoader.addTransportsFromContents(transports, "# Origin\tDestination\tSkills\n" +
+			"3100 3100 0\t\t50 Agility;20 Magic\n" +
+			"\t3300 3300 0\t40 Agility;30 Magic\n", TransportType.FAIRY_RING, 0);
+
+		Transport combined = getFirstTransport(transports.get(WorldPointUtil.packWorldPoint(3100, 3100, 0)));
+		Assert.assertEquals(50, combined.getSkillLevels().get(Skill.AGILITY));
+		Assert.assertEquals(30, combined.getSkillLevels().get(Skill.MAGIC));
+	}
+
+	@Test
 	public void testOriginOnlyTransport()
 	{
 		// Test transport with origin but no destination (should not be added to map)

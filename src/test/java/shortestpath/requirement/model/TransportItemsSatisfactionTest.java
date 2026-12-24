@@ -188,6 +188,22 @@ public class TransportItemsSatisfactionTest
 	}
 
 	@Test
+	public void passBranchWinsOverABlockedCoinBranchListedFirst()
+	{
+		Assert.assertTrue(satisfiedWithThreshold(Tsv.items("COINS=5|SHANTAY_PASS=1"), 0,
+			ItemID.SHANTAY_PASS, 1,
+			ItemID.COINS, 100));
+	}
+
+	@Test
+	public void zeroQuantityRequiresOwningNone()
+	{
+		TransportItems noMap = Tsv.items("SKAVID_MAP=0");
+		Assert.assertTrue(satisfied(noMap));
+		Assert.assertFalse(satisfied(noMap, ItemID.SKAVIDMAP, 1));
+	}
+
+	@Test
 	public void staffCoveringOneRuneBranchSatisfiesOrGroup()
 	{
 		TransportItems runes = Tsv.items("AIR_RUNE=3|WATER_RUNE=5&LAW_RUNE=1");
