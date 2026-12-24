@@ -115,10 +115,9 @@ public class ConfigDemotionTest
 	/**
 	 * The keyed rows that are <i>also</i> declared as {@code @ConfigItem}s so
 	 * the stock config panel can reach them — their sidebar read/write path is
-	 * unchanged (raw {@code ConfigManager} keyed reads), and they keep their
-	 * bundled {@code config-items.tsv} metadata because {@code Settings.item}
-	 * resolves the TSV on every seam, including the descriptor-less wrap seam
-	 * the panel tests run on. 24 names.
+	 * unchanged (raw {@code ConfigManager} keyed reads), and their
+	 * {@code config-keys.tsv} rows carry the label and tooltip the sidebar
+	 * shows. 24 names.
 	 */
 	private static final Set<String> DECLARED_KEYED_KEYS = new TreeSet<>(Arrays.asList(
 		"aStarHeuristicWeight",
@@ -190,12 +189,10 @@ public class ConfigDemotionTest
 	}
 
 	/**
-	 * Every declared keyed row must keep all three halves of its contract:
-	 * a keyed {@link ConfigKey} row (the read/write path the sidebar and the
-	 * keyed seam share), a declared {@code @ConfigItem} getter (the stock
-	 * panel surface), and a bundled {@code config-items.tsv} row (the
-	 * metadata source {@code Settings.item} resolves first on every seam).
-	 * Losing any one strands the key on one of the two surfaces.
+	 * Every declared keyed row must keep both halves of its contract: a keyed
+	 * {@link ConfigKey} row (the sidebar surface) and a declared
+	 * {@code @ConfigItem} getter (the stock panel surface). Losing one strands
+	 * the key on the other surface.
 	 */
 	@Test
 	public void declaredKeyedRowsStayKeyedAnnotatedAndMetadataComplete()
@@ -232,10 +229,9 @@ public class ConfigDemotionTest
 
 	/**
 	 * For a declared keyed key the TSV row and the {@code @ConfigItem}
-	 * annotation describe the same setting twice — the TSV feeds
-	 * {@code Settings.item} (sidebar + every descriptor-less seam) while the
-	 * annotation feeds the stock panel — so name, description and range
-	 * bounds must agree verbatim, or the two surfaces drift.
+	 * annotation describe the same setting twice — the TSV feeds the sidebar
+	 * while the annotation feeds the stock panel — so name and description
+	 * must agree verbatim, or the two surfaces drift.
 	 */
 	@Test
 	public void declaredKeyedMetadataMatchesTheAnnotation()

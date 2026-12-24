@@ -28,7 +28,7 @@ import shortestpath.settings.*;
  * {@link ShortestPathPanel} treats it as one searchable row and delegates the
  * per-family matching here so a member-label hit can force its row open.
  * Container reads for the Owned filter run on the client thread via
- * {@link ClientThread#invokeLater}, at most once per tick and only while the
+ * {@code ClientThread.invokeLater}, at most once per tick and only while the
  * Owned list is showing; the Swing rebuild hops back to the EDT only when the
  * set of owned families changes.
  * </p>

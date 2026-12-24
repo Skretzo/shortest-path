@@ -22,7 +22,7 @@ import shortestpath.transport.TransportType;
  *
  * <p>Routing reads its settings in {@code PathfinderConfig}, either as a
  * {@code ConfigKey.X} constant or through a transport type's enabled, cost
- * and differential-cost keys; a {@code flag:} set default also reads its flag.
+ * and differential-cost keys; a set also reads the flag key its default follows.
  */
 public class RoutingKeyParityTest
 {

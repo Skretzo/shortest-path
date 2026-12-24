@@ -1,6 +1,6 @@
 #key	icon-item	extra-rows
-# Each row is a card of the Transports section: its on/off key, the item drawn as its icon, and the keys
-# of its extra detail rows. A matching cost* threshold comes first by itself.
+# Each row is a card of the Transports section: its on/off key, the item drawn as its icon, and the keys		
+# of its extra detail rows. A matching cost* threshold comes first by itself.		
 useAgilityShortcuts	6514	
 useGrappleShortcuts	9419	
 useBoats	4253	
@@ -9,23 +9,23 @@ useCharterShips	621
 useShips	795	
 useFairyRings	772	
 useGnomeGliders	9472	
-# the log basket routes follow the threshold (ShortestPathPanel)
+# the log basket routes follow the threshold (ShortestPathPanel)		
 useHotAirBalloons	9937	
-# the MAGIC_CARPET placeholder has no sprite, so this is an opulent rug
+# the MAGIC_CARPET placeholder has no sprite, so this is an opulent rug		
 useMagicCarpets	8318	
 useMagicMushtrees	31176	
 useMinecarts	5020	
 useQuetzals	29271	costQuetzalWhistle
 useSpiritTrees	5375	
 useSailingMoves	31803	
-# switches every teleport item off; which items count stays with the mode in the plugin settings
+# switches every teleport item off; which items count stays with the mode in the plugin settings		
 teleportationItemsEnabled	2552	costConsumableTeleportationItems,costNonConsumableTeleportationItems,costTeleportationBoxes
 useTeleportationTablets	8007	
 useTeleportationLevers	8364	
 useTeleportationPortals	28369	
 useTeleportationSpells	563	useSpellbookSwap
 useTeleportationSpellsHome	8013	
-# the MINIGAME_TELEPORT item has no sprite, so this is a banner like its spellbook icon
+# the MINIGAME_TELEPORT item has no sprite, so this is a banner like its spellbook icon		
 useTeleportationMinigames	4037	
 useWildernessObelisks	21788	
 useSeasonalTransports	24369	

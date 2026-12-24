@@ -534,14 +534,14 @@ public class ShortestPathPanel extends PluginPanel
 
 	/**
 	 * One {@link CollapsibleEnumGroup} over {@code members} as a searchable
-	 * row: display text is the group label, search text covers the config
+	 * row: its search text covers the config
 	 * name, the label and every member label so a member-only query still
 	 * surfaces (and expands) the group.
 	 */
 	private SearchRow enumSetGroupRow(String keyName, String groupLabel, List<? extends Enum<?>> members)
 	{
 		return new SearchRow(new CollapsibleEnumGroup(this, keyName, groupLabel, members, description(keyName)),
-			searchable(configName(keyName), groupLabel, members.toString()));
+			searchable(configName(keyName), groupLabel, members.stream().map(Object::toString).collect(Collectors.joining(" "))));
 	}
 
 	// ---- Config access ------------------------------------------------------
