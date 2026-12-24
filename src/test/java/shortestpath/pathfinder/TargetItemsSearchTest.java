@@ -163,8 +163,7 @@ public class TargetItemsSearchTest
 		for (PathfinderResult result : List.of(legacy(config, spadeAt(NEAR)), aStar(config, spadeAt(NEAR))))
 		{
 			assertTrue(result.isReached());
-			// 61 tiles of route plus the default Bank Visit Threshold
-			assertEquals(61 + 10, result.getPathCost());
+			assertEquals(61, result.getPathCost());
 			assertTrue(banked(result));
 			assertEquals(NEAR, result.getArrival().getTarget().getPoint());
 			assertEquals(TargetStatus.BANK, result.getArrival().getStatus());

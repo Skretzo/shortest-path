@@ -21,7 +21,7 @@ public class TestShortestPathConfig implements ShortestPathConfig, KeyedValues
 	private Integer unreachableTargetDistance = 2;
 	private Boolean collisionAwareBlockedTargets = true;
 	private TeleportationItem useTeleportationItems;
-	private Integer costBankVisit; // unset: the shipped default
+	private Integer costBankVisit = 0;
 	private Boolean unlockCanoeAxe = false;
 	private Boolean unlockXericsHonour = false;
 	private Boolean unlockDragontoothPassage = false;

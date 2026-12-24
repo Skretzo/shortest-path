@@ -173,20 +173,16 @@ public class SettingsTest
 	}
 
 	@Test
-	public void everyChosenOldModeMovesToTheThreeSettings()
+	public void everyOldModeMovesToTheThreeSettings()
 	{
 		Settings stored = profileSettings();
 		for (Object[] row : OLD_MODES)
 		{
-			if ("INVENTORY_NON_CONSUMABLE".equals(row[0]))
-			{
-				continue;
-			}
 			profile.put("useTeleportationItems", row[0]);
 			profile.put("includeBankPath", "true");
 			// RuneLite stores the defaults of the new keys before the plugin starts.
-			profile.put("inventoryTeleportItems", TeleportItemFilter.ALL);
-			profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+			profile.put("inventoryTeleportItems", TeleportItemFilter.PERMANENT);
+			profile.put("bankTeleportItems", TeleportItemFilter.NONE);
 			profile.put("teleportItemCheck", TeleportItemCheck.CARRIED);
 
 			stored.loadFromProfile();
@@ -195,46 +191,6 @@ public class SettingsTest
 				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "teleportItemCheck", row[4]),
 				profile);
 		}
-	}
-
-	@Test
-	public void theStoredZeroBankVisitThresholdBecomesTheStoredDefaultForModesWithoutBankItems()
-	{
-		// Stored, not removed: RuneLite's settings page shows a missing number as 0
-		Settings stored = profileSettings();
-		for (Object[] row : OLD_MODES)
-		{
-			profile.put("useTeleportationItems", row[0]);
-			profile.put("costBankVisit", "0");
-
-			stored.loadFromProfile();
-
-			assertEquals((String) row[0], row[3] == TeleportItemFilter.NONE ? (Object) 10 : "0",
-				profile.get("costBankVisit"));
-		}
-
-		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
-		profile.put("costBankVisit", "25");
-		stored.loadFromProfile();
-		assertEquals("a chosen threshold stays", "25", profile.get("costBankVisit"));
-
-		profile.put("costBankVisit", "0");
-		stored.loadFromProfile();
-		assertEquals("a 0 set after the conversion stays", "0", profile.get("costBankVisit"));
-	}
-
-	@Test
-	public void theStoredOldDefaultIsDroppedSoTheNewDefaultsApply()
-	{
-		// RuneLite stored the old default for players who never chose a mode
-		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
-		Settings stored = profileSettings();
-
-		stored.loadFromProfile();
-
-		assertEquals(Map.of(), profile);
-		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
-		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 	}
 
 	@Test
@@ -251,11 +207,17 @@ public class SettingsTest
 	}
 
 	@Test
-	public void aProfileWithoutAnOldValueIsLeftAlone()
+	public void aProfileWithoutAnOldValueKeepsTheDefaultsWhichMeanTheOldDefaultMode()
 	{
-		profileSettings().loadFromProfile();
+		Settings stored = profileSettings();
+
+		stored.loadFromProfile();
 
 		assertEquals(Map.of(), profile);
+		for (Map.Entry<String, Object> setting : TeleportationItem.INVENTORY_NON_CONSUMABLE.settings().entrySet())
+		{
+			assertEquals(setting.getKey(), setting.getValue(), stored.configured(setting.getKey()));
+		}
 	}
 
 	@Test
@@ -274,11 +236,11 @@ public class SettingsTest
 	{
 		Settings stored = profileSettings();
 		profile.put("useTeleportationItems", "INVENTORY");
-		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.PERMANENT, stored.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
 
 		stored.loadFromProfile();
 
-		assertEquals(TeleportItemFilter.NONE, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
 	}
 
 	@Test
