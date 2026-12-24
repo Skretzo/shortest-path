@@ -58,6 +58,7 @@ public final class AStarPathfinder implements ActiveSearch
 	@Getter private volatile List<Integer> clickPoints = List.of();
 	@Getter private volatile List<Integer> keptStepIndices = List.of();
 	@Getter private volatile boolean graphReused;
+	// Whether this search's target set was already prepared in the session
 	@Getter private volatile boolean targetReused;
 
 	/**
@@ -201,7 +202,6 @@ public final class AStarPathfinder implements ActiveSearch
 		return aboard.vessel().reaches(target, boatTile) ? target : WorldPointUtil.UNDEFINED;
 	}
 
-	/** Whether this search's target set was already prepared in the session. */
 	// Static data is built once; only the search that built it spends measurable time on it.
 	private static final long STATIC_BUILD_THRESHOLD_NANOS = 1_000_000;
 
