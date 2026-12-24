@@ -112,7 +112,7 @@ public class MenuVerbs
 		}
 		else if (entry.getOption().equals(CLEAR) && entry.getTarget().equals(PATH))
 		{
-			scheduler.setTarget(WorldPointUtil.UNDEFINED);
+			scheduler.clear();
 		}
 		else if (entry.getOption().equals(FIND_CLOSEST))
 		{
