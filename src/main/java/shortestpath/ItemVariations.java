@@ -20,7 +20,8 @@ public final class ItemVariations
 	{
 		Util.each("/item-variations.tsv", (line, cols) ->
 		{
-			BY_NAME.put(cols[0], new ItemVariations(cols[0], parseIds(cols, 1), parseIds(cols, 2), parseIds(cols, 3)));
+			BY_NAME.put(cols[0], new ItemVariations(cols[0], Objects.requireNonNull(parseIds(cols, 1), line),
+				parseIds(cols, 2), parseIds(cols, 3)));
 		});
 	}
 
