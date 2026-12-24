@@ -13,7 +13,6 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.settings.PreferredBank;
-import shortestpath.settings.Settings;
 import shortestpath.settings.TestSettings;
 
 /** The preferredBank and costOtherBanks settings reach the account the search runs on. */

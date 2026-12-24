@@ -11,9 +11,8 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.eventbus.*;
+import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.*;
-import net.runelite.client.game.*;
 import net.runelite.client.input.*;
 import net.runelite.client.plugins.*;
 import net.runelite.client.ui.*;
@@ -96,12 +95,6 @@ public class ShortestPathPlugin extends Plugin
 	private MenuVerbs menuVerbs;
 	@Inject
 	private ClientToolbar clientToolbar;
-	@Inject
-	private ItemManager itemManager;
-	@Inject
-	private SpriteManager spriteManager;
-	@Inject
-	private EventBus eventBus;
 	private ShortestPathPanel panel;
 	private NavigationButton navButton;
 	private PathfinderConfig pathfinderConfig;
@@ -185,8 +178,7 @@ public class ShortestPathPlugin extends Plugin
 		pohService.loadFromProfile();
 		itemState.loadFromProfile();
 
-		panel = new ShortestPathPanel(settings, client, clientThread, itemManager,
-			spriteManager, itemState, eventBus, this);
+		panel = injector.getInstance(ShortestPathPanel.class);
 		navButton = NavigationButton.builder()
 			.tooltip("Shortest Path")
 			.icon(ImageUtil.loadImageResource(ShortestPathPlugin.class, "/shortestpath/panel_icon.png"))

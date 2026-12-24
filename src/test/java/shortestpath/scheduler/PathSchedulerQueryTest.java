@@ -42,7 +42,6 @@ import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.pathfinder.sailing.SailingFleet;
 import shortestpath.pathfinder.sailing.PreparedSailingCapability;
 import shortestpath.pathfinder.sailing.SailingTransports;
-import shortestpath.settings.Settings;
 import shortestpath.settings.TestSettings;
 
 /**

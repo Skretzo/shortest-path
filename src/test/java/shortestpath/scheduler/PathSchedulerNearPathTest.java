@@ -18,7 +18,6 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
-import shortestpath.settings.Settings;
 import shortestpath.settings.TestSettings;
 
 /** Whether the player still counts as on a route that visits a bank on the way. */

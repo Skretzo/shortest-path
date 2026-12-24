@@ -16,7 +16,6 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import org.junit.Before;
 import org.junit.Test;
-import shortestpath.TestShortestPathConfig;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
 

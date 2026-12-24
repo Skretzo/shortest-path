@@ -11,7 +11,6 @@ import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.events.ConfigChanged;
-import shortestpath.ShortestPathConfig;
 
 /**
  * Reads and writes the plugin's settings. A key's value is, in order: the

@@ -68,7 +68,6 @@ import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.OverlayMenuClicked;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
-import net.runelite.client.plugins.Plugin;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -98,7 +97,7 @@ public class ShortestPathPanelLayoutTest
 	private TestShortestPathConfig config = new TestShortestPathConfig();
 	private Settings settings;
 	private ShortestPathPanel panel;
-	private Plugin plugin;
+	private ShortestPathPlugin plugin;
 	private Client client;
 	private ClientThread clientThread;
 	// Every item id passed to ItemManager.getImage while the panel builds —
@@ -207,7 +206,7 @@ public class ShortestPathPanelLayoutTest
 			postedEvents.add(i.getArgument(0));
 			return null;
 		}).when(eventBus).post(any());
-		plugin = mock(Plugin.class);
+		plugin = mock(ShortestPathPlugin.class);
 		panel = new ShortestPathPanel(settings, client, clientThread, itemManager,
 			spriteManager, itemState, eventBus, plugin);
 		return panel;

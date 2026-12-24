@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import javax.inject.Inject;
 import javax.swing.*;
 import javax.swing.border.*;
 import javax.swing.event.*;
@@ -109,10 +110,11 @@ public class ShortestPathPanel extends PluginPanel
 	private final JPanel grid = new JPanel(new DynamicGridLayout(0, 2, TILE_GAP, TILE_GAP));
 	private final List<Tile> tiles = new ArrayList<>();
 
+	@Inject
 	ShortestPathPanel(Settings settings, Client client,
 		ClientThread clientThread, ItemManager itemManager,
 		SpriteManager spriteManager, ItemStateService itemState,
-		EventBus eventBus, Plugin plugin)
+		EventBus eventBus, ShortestPathPlugin plugin)
 	{
 		super(false);
 
