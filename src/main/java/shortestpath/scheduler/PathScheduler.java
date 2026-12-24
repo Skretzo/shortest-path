@@ -270,13 +270,15 @@ public class PathScheduler
 	{
 		// The previous route is only on screen until its recalculation finishes; the player is
 		// expected to be off it, so it must not trigger yet another recalculation.
-		if (pathfinder.isShowingProvisionalPath())
+		// Read once, as the player can clear the route from another thread.
+		ActiveSearch search = pathfinder;
+		if (search == null || search.isShowingProvisionalPath())
 		{
 			return true;
 		}
 		boolean sameLocation = lastLocation == location;
 		lastLocation = location;
-		List<PathStep> path = pathfinder.getPath();
+		List<PathStep> path = search.getPath();
 		int maxDistance = settings.num(ConfigKey.RECALCULATE_DISTANCE);
 		if (path == null || path.isEmpty() || maxDistance < 0 || sameLocation)
 		{
