@@ -40,8 +40,8 @@ public class BankedTargetTest
 	{
 		PreparedTarget target = prepare(new int[] {TARGET}, new int[] {2}, false, 5);
 		assertEquals(CostArithmetic.INF, ReverseLabelsOracle.estimate(target.heuristic(), START, BankVisitState.CARRIED));
-		assertEquals(0, target.heuristic().reverse.label(target.overlay().targetNode(), BankVisitState.BANKED));
-		AStarForwardSearch.Result result = target.search(START, () -> false, 1);
+		assertEquals(0, target.heuristic().reverse.label(target.overlay().targetNode(0), BankVisitState.BANKED));
+		AStarForwardSearch.Result result = AStarTesting.search(target, START, () -> false, 1);
 		assertFalse(result.reached());
 		assertEquals(0, result.counters().get(STATES_POPPED));
 		assertEquals(0, result.counters().get(UNIQUE_STATES_REACHED));
@@ -55,7 +55,7 @@ public class BankedTargetTest
 		assertEquals(7, ReverseLabelsOracle.estimate(target.heuristic(), TARGET, BankVisitState.CARRIED));
 		for (double weight : new double[] {1, 1.5})
 		{
-			AStarForwardSearch.Result result = target.search(TARGET, () -> false, weight);
+			AStarForwardSearch.Result result = AStarTesting.search(target, TARGET, () -> false, weight);
 			assertTrue(result.reached());
 			assertEquals(7, result.cost());
 			assertTrue(result.path().stream().anyMatch(step -> step.getPackedPosition() == BANK
@@ -69,8 +69,8 @@ public class BankedTargetTest
 	{
 		PreparedTarget target = prepare(new int[] {TARGET}, new int[] {3}, true, 5);
 		for (BankVisitState layer : BankVisitState.values())
-			assertEquals(0, target.heuristic().reverse.label(target.overlay().targetNode(), layer));
-		AStarForwardSearch.Result result = target.search(START, () -> false, 1);
+			assertEquals(0, target.heuristic().reverse.label(target.overlay().targetNode(0), layer));
+		AStarForwardSearch.Result result = AStarTesting.search(target, START, () -> false, 1);
 		assertTrue(result.reached());
 		assertEquals(2, result.cost());
 		assertTrue(result.path().stream().allMatch(step -> step.getBankVisitState() == BankVisitState.CARRIED));
@@ -86,7 +86,7 @@ public class BankedTargetTest
 			assertEquals(0, labels.label(labels.overlay().targetNode(0), BankVisitState.BANKED));
 			assertTrue(labels.label(labels.overlay().targetNode(0), BankVisitState.CARRIED) != 0);
 			assertEquals(0, labels.label(labels.overlay().targetNode(1), BankVisitState.CARRIED));
-			AStarForwardSearch.Result result = target.search(START, () -> false, 1);
+			AStarForwardSearch.Result result = AStarTesting.search(target, START, () -> false, 1);
 			assertTrue(result.reached());
 			assertEquals(bankCost == 1 ? 3 : 5, result.cost());
 			assertEquals(bankCost == 1 ? TARGET : FAR,
@@ -125,7 +125,7 @@ public class BankedTargetTest
 	{
 		PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
 			TransportAvailabilityFixture.of(), true, accessible ? Set.of(BANK) : Set.of(), bankCost, java.util.Set.of(), 0, true, ignored -> 0);
-		return PreparedTarget.prepare(new SiteGraph(stat, account), collision, tiles, masks);
+		return AStarTesting.prepare(new SiteGraph(stat, account), collision, tiles, masks);
 	}
 
 	private static int tile(int x)

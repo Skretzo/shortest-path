@@ -13,21 +13,8 @@ import static shortestpath.pathfinder.astar.AStarForwardSearch.Counter.*;
 /** Correctness-first forward search over tiles, capability hubs, and bank layers. */
 public final class AStarForwardSearch
 {
-	/** A {@code progressed} callback for a search whose caller does not track progress. */
-	public static final Runnable NO_PROGRESS = AStarForwardSearch::ignoreProgress;
-
 	private AStarForwardSearch()
 	{
-	}
-
-	private static void ignoreProgress()
-	{
-	}
-
-	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start)
-	{
-		return search(target, heuristic, start, () -> false, true, 1, SearchRestrictions.none(), NO_PROGRESS,
-			(tile, banked) -> target.isTarget(tile), StartOverlay.none(target.routingStatic()));
 	}
 
 	/**
@@ -36,29 +23,12 @@ public final class AStarForwardSearch
 	 * only removes edges, so the heuristic can only under-estimate the distances left.
 	 * {@code progressed} runs whenever the closest-reached-tile record improves; the caller's
 	 * without-progress cutoff restarts then.
-	 */
-	static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
-		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
-		Runnable progressed)
-	{
-		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed,
-			target::accepts, StartOverlay.none(target.routingStatic()));
-	}
-
-	/**
-	 * {@code goal} decides which target states finish the search; it must only accept target
+	 *
+	 * <p>{@code goal} decides which target states finish the search; it must only accept target
 	 * tiles, and leaves the prepared heuristic admissible since it can only accept fewer states.
-	 * The search also walks the land {@code startOverlay} adds around the start.
+	 * The search also walks the land {@code startOverlay} adds around the start, and takes
+	 * {@code extra}: transports for this query alone, such as sailing to a target at sea.
 	 */
-	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
-		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
-		Runnable progressed, GoalTest goal, StartOverlay startOverlay)
-	{
-		return search(target, heuristic, start, cancelled, optimized, heuristicWeight, restrictions, progressed, goal,
-			startOverlay, QueryTransports.NONE);
-	}
-
-	/** As above, also taking {@code extra}: transports for this query alone, such as sailing to a target at sea. */
 	public static Result search(TargetOverlay target, PreparedHeuristic heuristic, int start,
 		BooleanSupplier cancelled, boolean optimized, double heuristicWeight, SearchRestrictions restrictions,
 		Runnable progressed, GoalTest goal, StartOverlay startOverlay, QueryTransports extra)
@@ -878,7 +848,7 @@ public final class AStarForwardSearch
 			int[] sites = new int[extraCount];
 			for (int i = 0; i < extraCount; i++)
 	{ int tile = extras[i], site = stat.siteIndex(tile), targetIndex = target.targetIndex(tile); sites[i] = site;
-		components[i] = targetIndex >= 0 ? target.componentsView(targetIndex) : site >= 0 ? stat.siteComponents(site) : stat.attachments(tile, target.collision());
+		components[i] = targetIndex >= 0 ? target.components(targetIndex) : site >= 0 ? stat.siteComponents(site) : stat.attachments(tile, target.collision());
 	}
 			SearchSpace space = new SearchSpace(stat, target.account(), extras, components, sites, overlayExtras);
 			space.restrictions = restrictions;

@@ -23,19 +23,19 @@ public class SparseManhattanTest
 	public void sparseSteinerLabelsMatchCliqueForSyntheticTarget() throws Exception
 	{
 		RoutingStatic stat = syntheticSparse();
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, emptyAccount()),
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, emptyAccount()),
 			attachments(A, OTHER_PLANE), TARGET);
 		ReverseLabels sparse = ReverseLabels.computeSparse(target);
 		ReverseLabels clique = ReverseLabelsOracle.computeClique(target);
 		assertArrayEquals(ReverseLabelsOracle.labels(clique), ReverseLabelsOracle.labels(sparse));
-		assertEquals(0, sparse.label(sparse.overlay().targetNode(), BankVisitState.CARRIED));
+		assertEquals(0, sparse.label(sparse.overlay().targetNode(0), BankVisitState.CARRIED));
 	}
 
 	@Test
 	public void reducedGeneratorsMatchRawSeedsAndRetainOracle() throws Exception
 	{
 		RoutingStatic stat = syntheticSparse();
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, emptyAccount()),
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, emptyAccount()),
 			attachments(A, OTHER_PLANE), TARGET);
 		ReverseLabels reverse = ReverseLabelsOracle.compute(target);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, reverse);
@@ -57,7 +57,7 @@ public class SparseManhattanTest
 		for (int[] masks : new int[][] {{2}, {2, 3}, {1, 2}})
 		{
 			int[] tiles = masks.length == 1 ? new int[] {TARGET} : new int[] {TARGET, C};
-			TargetOverlay overlay = new TargetOverlay(new SiteGraph(stat, emptyAccount()),
+			TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(stat, emptyAccount()),
 				attachments(A, OTHER_PLANE), tiles, masks);
 			ReverseLabels sparse = ReverseLabels.computeSparse(overlay);
 			assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(overlay)), ReverseLabelsOracle.labels(sparse));
@@ -77,7 +77,7 @@ public class SparseManhattanTest
 	@Test
 	public void emptyComponentsStayUnreachableBeforeAndAfterBanking() throws Exception
 	{
-		TargetOverlay target = new TargetOverlay(new SiteGraph(syntheticSparse(), emptyAccount()),
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(syntheticSparse(), emptyAccount()),
 			attachments(A), TARGET);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 

@@ -112,7 +112,7 @@ public class ExactWalksTest
 	public void reverseLabelsWalkTheCorridor() throws Exception
 	{
 		RoutingStatic stat = corridor();
-		TargetOverlay overlay = new TargetOverlay(new SiteGraph(stat, account()), collision(), C);
+		TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(stat, account()), collision(), C);
 		ReverseLabels sparse = ReverseLabelsOracle.compute(overlay);
 		assertEquals(10, sparse.label(stat.siteIndex(A), BankVisitState.CARRIED));
 		assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(overlay)), ReverseLabelsOracle.labels(sparse));

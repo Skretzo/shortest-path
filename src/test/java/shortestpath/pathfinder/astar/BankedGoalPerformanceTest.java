@@ -58,13 +58,13 @@ public class BankedGoalPerformanceTest
 				long started = System.nanoTime();
 				AStarRoutingSession session = scenario.equals("cached-carried") ? cached : new AStarRoutingSession();
 				SiteGraph graph = session.graph(stat, account).value();
-				AStarRoutingSession.Lookup<PreparedTarget> lookup = session.target(graph, collision,
+				AStarRoutingSession.Lookup<PreparedTarget> lookup = AStarTesting.target(session, graph, collision,
 					new int[] {destination}, new int[] {bankedOnly ? 2 : 3});
 				PreparedTarget target = lookup.value();
 				long forwardStarted = System.nanoTime();
-				result = target.search(start, () -> false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS,
+				result = target.search(start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
 					(tile, banked) -> !bankedOnly || banked == BankVisitState.BANKED,
-					StartOverlay.none(target.overlay().routingStatic()));
+					StartOverlay.none(target.overlay().routingStatic()), QueryTransports.NONE);
 				long finished = System.nanoTime();
 				assertEquals(!scenario.equals("bank-unreachable"), result.reached());
 				if (bankedOnly && !accessible) assertEquals(0, result.counters().get(STATES_POPPED));

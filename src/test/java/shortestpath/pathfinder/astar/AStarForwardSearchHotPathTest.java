@@ -41,11 +41,11 @@ public class AStarForwardSearchHotPathTest
 			SyntheticCollisionMap.symmetricAdjacency(edges), 1);
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(), Set.of(), new int[0],
 			corridor[0]).routingStatic;
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account()), collision,
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account()), collision,
 			corridor[corridor.length - 1]);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, corridor[0]);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, corridor[0]);
 
 		assertTrue(result.reached());
 		assertEquals(corridor.length - 1, result.cost());
@@ -103,8 +103,8 @@ public class AStarForwardSearchHotPathTest
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 		int[] checks = {0};
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, RoutingStaticTestFixture.A,
-			() -> ++checks[0] >= 4, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, RoutingStaticTestFixture.A,
+			() -> ++checks[0] >= 4, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertTrue(result.cancelled());
 		assertEquals(List.of(RoutingStaticTestFixture.A), tiles(result.path()));
@@ -127,9 +127,9 @@ public class AStarForwardSearchHotPathTest
 			Transport transport = local(origin, destination, 3);
 			RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(origin, Set.of(transport)),
 				Set.of(), new int[0], start).routingStatic;
-			TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account(transport)), collision, destination);
+			TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account(transport)), collision, destination);
 
-			AStarForwardSearch.Result result = AStarForwardSearch.search(target,
+			AStarForwardSearch.Result result = AStarTesting.search(target,
 				PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 
 			assertTrue(result.reached());
@@ -158,8 +158,8 @@ public class AStarForwardSearchHotPathTest
 		TargetOverlay target = target(stat, account, TARGET);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target, heuristic, DEEP_WILDERNESS, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, DEEP_WILDERNESS, () -> false, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target, heuristic, DEEP_WILDERNESS, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, DEEP_WILDERNESS, () -> false, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertEquals(oracle.cost(), result.cost());
 		assertEquals(6, result.cost());
@@ -199,12 +199,12 @@ public class AStarForwardSearchHotPathTest
 		int start, int destination)
 	{
 		TargetOverlay target = target(stat, account, destination);
-		return AStarForwardSearch.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
+		return AStarTesting.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int destination)
 	{
-		return new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), destination);
+		return AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), destination);
 	}
 
 	private static PreparedRoutingAccount account(Transport... transports)

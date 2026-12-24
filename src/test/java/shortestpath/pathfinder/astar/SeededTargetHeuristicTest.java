@@ -34,16 +34,15 @@ public class SeededTargetHeuristicTest
 		SiteGraph graph = new SiteGraph(stat, account);
 		int[] targets = {tile(10), tile(25), tile(40)};
 		int[] seeds = {30, 2, 7};
-		long[] canonical = TargetOverlay.canonicalTargets(targets, null);
-		TargetOverlay overlay = new TargetOverlay(graph, collision, canonical,
-			TargetOverlay.canonicalSeedCosts(canonical, targets, seeds));
+		TargetOverlay overlay = new TargetOverlay(graph, collision,
+			new TargetOverlay.Key(targets, new int[] {3, 3, 3}, seeds));
 		PreparedHeuristic seeded = PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay));
 		for (int x = 10; x <= 40; x++)
 		{
 			int expected = CostArithmetic.INF;
 			for (int i = 0; i < targets.length; i++)
 			{
-				PreparedTarget single = PreparedTarget.prepare(graph, collision, targets[i]);
+				PreparedTarget single = AStarTesting.prepare(graph, collision, targets[i]);
 				expected = Math.min(expected, CostArithmetic.add(seeds[i],
 					ReverseLabelsOracle.estimate(single.heuristic(), tile(x), BankVisitState.CARRIED)));
 			}

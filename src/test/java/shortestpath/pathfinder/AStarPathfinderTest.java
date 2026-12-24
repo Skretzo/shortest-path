@@ -10,6 +10,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import shortestpath.pathfinder.astar.QueryTransports;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
@@ -197,8 +199,8 @@ public class AStarPathfinderTest
 		TargetOverlay target = target(stat, account, RoutingStaticTestFixture.D);
 
 		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()));
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
+			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
 
 		assertTrue(result.cancelled());
 		assertFalse(result.reached());
@@ -267,12 +269,12 @@ public class AStarPathfinderTest
 
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)
 	{
-		return AStarForwardSearch.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
+		return AStarTesting.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int target)
 	{
-		return new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), target);
+		return AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), target);
 	}
 
 	private static CollisionMap emptyCollision()

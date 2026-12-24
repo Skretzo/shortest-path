@@ -93,8 +93,8 @@ public class GraveyardRoutesTest
 		TransportAvailability availability = TransportAvailabilityFixture.of(active.toArray(new Transport[0]));
 		PreparedRoutingAccount account = PreparedRoutingAccount.compile(availability, availability, false,
 			Set.of(), 0, Set.of(), 0, true, ignored -> 0);
-		TargetOverlay target = new TargetOverlay(new SiteGraph(TestWorldData.routingStatic(), account), collision, end);
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(TestWorldData.routingStatic(), account), collision, end);
+		AStarForwardSearch.Result result = AStarTesting.search(target,
 			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 		assertEquals(name, expected, result.reached());
 		List<int[]> points = new ArrayList<>();

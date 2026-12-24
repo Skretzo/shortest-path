@@ -8,6 +8,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import org.junit.Test;
+import shortestpath.pathfinder.astar.QueryTransports;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.CostArithmetic;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
@@ -106,8 +108,8 @@ public class AStarForwardSearchTest
 		BooleanSupplier cancelled = () -> true;
 
 		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()));
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
+			StartOverlay.none(target.routingStatic()), QueryTransports.NONE);
 
 		assertTrue(result.cancelled());
 		assertFalse(result.reached());
@@ -117,7 +119,7 @@ public class AStarForwardSearchTest
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)
 	{
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
-		return AStarForwardSearch.search(target, heuristic, start);
+		return AStarTesting.search(target, heuristic, start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int target,
@@ -130,7 +132,7 @@ public class AStarForwardSearchTest
 		Map<Integer, int[]> neighbours, int blocked)
 	{
 		SiteGraph graph = new SiteGraph(stat, account);
-		return new TargetOverlay(graph, collision(neighbours, blocked), target);
+		return AStarTesting.overlay(graph, collision(neighbours, blocked), target);
 	}
 
 	private static CollisionMap collision(Map<Integer, int[]> neighbours)

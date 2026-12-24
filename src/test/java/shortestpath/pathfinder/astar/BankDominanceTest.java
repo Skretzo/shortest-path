@@ -18,11 +18,11 @@ public class BankDominanceTest
 	{
 		RoutingStatic stat = dominanceStatic();
 		PreparedRoutingAccount account = account();
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), D);
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), D);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target, heuristic, A, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result optimized = AStarForwardSearch.search(target, heuristic, A, () -> false, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target, heuristic, A, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result optimized = AStarTesting.search(target, heuristic, A, () -> false, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertEquals(oracle.reached(), optimized.reached());
 		assertEquals(oracle.cost(), optimized.cost());

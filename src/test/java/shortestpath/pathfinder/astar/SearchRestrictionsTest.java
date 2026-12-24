@@ -123,12 +123,12 @@ public class SearchRestrictionsTest
 	private static AStarForwardSearch.Result search(int start, int target, SearchRestrictions restrictions,
 		PreparedRoutingAccount account)
 	{
-		TargetOverlay overlay = new TargetOverlay(new SiteGraph(routingStatic(), account), emptyCollision(), target);
+		TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(routingStatic(), account), emptyCollision(), target);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay));
-		AStarForwardSearch.Result result = AStarForwardSearch.search(overlay, heuristic, start,
-			() -> false, true, 1, restrictions, AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(overlay, heuristic, start,
-			() -> false, false, 1, restrictions, AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result result = AStarTesting.search(overlay, heuristic, start,
+			() -> false, true, 1, restrictions, AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(overlay, heuristic, start,
+			() -> false, false, 1, restrictions, AStarTesting.NO_PROGRESS);
 		assertEquals("optimised search agrees with the unoptimised one", oracle.reached(), result.reached());
 		assertEquals("optimised search agrees with the unoptimised one", oracle.cost(), result.cost());
 		return result;

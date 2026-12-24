@@ -100,7 +100,6 @@ public class AStarGoalLayersTest
 		assertEquals(7, banked.getResult().getPathCost());
 		assertTrue(search(BANKED, session).isTargetReused());
 		assertTrue(search(CARRIED, session).isTargetReused());
-		assertEquals(2, session.cachedTargetCount());
 	}
 
 	private void bankAccess(boolean accessible)

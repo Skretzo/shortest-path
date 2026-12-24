@@ -115,12 +115,12 @@ public class WildernessGlobalTeleportTest
 	private static AStarForwardSearch.Result search(int start, Transport... transports)
 	{
 		PreparedRoutingAccount account = account(transports);
-		TargetOverlay target = new TargetOverlay(new SiteGraph(routingStatic(), account), emptyCollision(), TARGET);
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(routingStatic(), account), emptyCollision(), TARGET);
+		AStarForwardSearch.Result result = AStarTesting.search(target,
 			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 		assertTrue(result.reached());
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 		assertEquals("optimised search agrees with the unoptimised one", oracle.cost(), result.cost());
 		return result;
 	}

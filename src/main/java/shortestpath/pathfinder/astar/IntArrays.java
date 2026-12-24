@@ -1,5 +1,7 @@
 package shortestpath.pathfinder.astar;
 
+import java.util.Arrays;
+
 /** Unsigned-ordered primitive-array lookups shared by the astar structures. */
 final class IntArrays
 {
@@ -32,7 +34,14 @@ final class IntArrays
 			else result[count++] = b[j++];
 			if (compare == 0) j++;
 		}
-		return count == result.length ? result : java.util.Arrays.copyOf(result, count);
+		return count == result.length ? result : Arrays.copyOf(result, count);
+	}
+
+	/** The distinct values, in unsigned order. */
+	static int[] sortedUnsigned(int[] values)
+	{
+		return Arrays.stream(values).map(value -> value ^ Integer.MIN_VALUE).sorted().distinct()
+			.map(value -> value ^ Integer.MIN_VALUE).toArray();
 	}
 
 	static int binarySearch(int[] values, int target)
