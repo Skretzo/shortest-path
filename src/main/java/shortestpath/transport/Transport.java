@@ -16,7 +16,7 @@ import shortestpath.requirement.model.*;
  */
 @Slf4j
 @Getter
-@Builder(builderMethodName = "", buildMethodName = "create")
+@Builder(builderMethodName = "", buildMethodName = "buildUnchecked")
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class Transport
 {
@@ -259,7 +259,7 @@ public class Transport
 
 		public Transport build()
 		{
-			Transport transport = create();
+			Transport transport = buildUnchecked();
 			if (type != null)
 			{
 				if (type.isTeleport())
