@@ -24,6 +24,9 @@ public final class SailingVessel
 
 		// The game's world-entity bounds, in local units: across, along (negative toward the bow), width and length
 		final List<Integer> bounds;
+		// The shapes this kind's hull sweeps, by heading, move and side (BoatHull#shape), shared by every search on any
+		// thread and never modified. Only as many as there are moves up to BoatSpeed#MAX
+		final Map<Long, int[]> shapes = new java.util.concurrent.ConcurrentHashMap<>();
 		// How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles
 		private final double reach;
 

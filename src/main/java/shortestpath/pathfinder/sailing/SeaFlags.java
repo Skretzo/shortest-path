@@ -193,9 +193,9 @@ public final class SeaFlags
 
 	private int number(int x, int y)
 	{
-		int index = extent.tileIndex(x, y);
-		short[] numbers = index < 0 ? null : regions[index / TILES];
-		return numbers == null ? 0 : numbers[index & TILES - 1];
+		int region = extent.index(x >> REGION_SHIFT, y >> REGION_SHIFT);
+		short[] numbers = region < 0 ? null : regions[region];
+		return numbers == null ? 0 : numbers[(y & REGION_MASK) << REGION_SHIFT | x & REGION_MASK];
 	}
 
 	private int number(int tile)

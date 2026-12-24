@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.*;
 import static net.runelite.api.Constants.REGION_SIZE;
 import net.runelite.api.Perspective;
 import shortestpath.WorldPointUtil;
@@ -17,7 +16,7 @@ import shortestpath.pathfinder.*;
  * spare: the hull must fit widened by {@link #MARGIN} to one side or the other, so a gap only as wide as the boat,
  * which the game lets through only when the boat is lined up exactly, is never sailed.
  * <p>
- * An instance belongs to one search: it caches the shapes it sweeps and the blocked tiles it has looked at.
+ * An instance belongs to one search: it caches the blocked tiles it has looked at. The shapes it sweeps are its kind's.
  */
 public final class BoatHull
 {
@@ -41,14 +40,12 @@ public final class BoatHull
 	// The boat's kind, whose bounds are the rectangle in the boat's own frame
 	private final SailingVessel.Kind kind;
 
-	// Tiles the hull covers, relative to the tile it starts on: {first row, then each row's first and last column}
-	private final Map<Long, int[]> shapes = new HashMap<>();
 	// Tiles that block a boat, as one bit per tile and one long per row of each region and plane, filled in as the
 	// search reaches them
 	private final SplitFlagMap.RegionExtent extent;
 	private final long[][] blockedRows;
 
-	/** A new hull for {@code vessel}'s kind. Hulls cache what they sweep, so each search gets its own. */
+	/** A new hull for {@code vessel}'s kind. Hulls cache the blocked tiles they look at, so each search gets its own. */
 	public BoatHull(SailingVessel vessel)
 	{
 		kind = vessel.kind();
@@ -135,17 +132,12 @@ public final class BoatHull
 		return rows;
 	}
 
-	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on
+	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on:
+	// {first row, then each row's first and last column}
 	int[] shape(int heading, int dx, int dy, int shift)
 	{
 		long key = ((long) (shift + 512) << 50) | ((long) heading << 40) | ((long) (dx & 0xFFFFF) << 20) | (dy & 0xFFFFF);
-		int[] shape = shapes.get(key);
-		if (shape == null)
-		{
-			shape = rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy, shift));
-			shapes.put(key, shape);
-		}
-		return shape;
+		return kind.shapes.computeIfAbsent(key, k -> rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy, shift)));
 	}
 
 	// The hull's corners where it starts and where it ends, in tiles around the start tile's centre:
