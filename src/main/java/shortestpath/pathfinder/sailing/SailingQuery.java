@@ -183,7 +183,9 @@ public final class SailingQuery
 				if (least == Integer.MAX_VALUE) continue;
 				for (Transport way : boardings.get(mooring))
 				{
-					offer(SailingMooring.BOARD_TICKS, least, most -> search.sail(castOff, most),
+					// Not the search above: an offer lasts as long as the query, and would keep that search's distances,
+					// about a megabyte, for every target
+					offer(SailingMooring.BOARD_TICKS, least, most -> new SeaSearch(flags, vessel, over).sail(castOff, most),
 						path -> boarding(vessel, mooring, target, path, way));
 				}
 				seaTargets.add(target);
