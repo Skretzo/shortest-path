@@ -124,10 +124,8 @@ final class ProjectedTiles
 		for (int i = 0; i < path.size(); i++)
 		{
 			PathStep currentStep = path.get(i);
-			int pathPoint = currentStep.getPackedPosition();
 			if (markerPredicate.test(path, i)
-				&& !PohService.isInsidePoh(WorldPointUtil.unpackWorldX(pathPoint),
-					WorldPointUtil.unpackWorldY(pathPoint)))
+				&& !PohService.isInsidePoh(currentStep.getPackedPosition()))
 			{
 				markerDraw.accept(currentStep, i);
 			}

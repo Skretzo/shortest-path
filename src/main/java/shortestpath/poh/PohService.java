@@ -46,6 +46,7 @@ public class PohService
 	// Co-ordinates for Basic theme landing tile
 	public static final int POH_LANDING_X = 1858;
 	public static final int POH_LANDING_Y = 7051;
+	public static final int POH_LANDING = WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0);
 
 	/**
 	 * Checks if the given coordinates are inside the POH (Player Owned House) area.
@@ -59,6 +60,12 @@ public class PohService
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
 	}
 
+	/** {@link #isInsidePoh(int, int)} for a packed tile. */
+	public static boolean isInsidePoh(int tile)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
+	}
+
 	/**
 	 * Remaps POH transport destinations to the house landing tile.
 	 * Transports that arrive inside the POH (e.g., fairy ring DIQ, spirit tree "Your house")
@@ -67,17 +74,13 @@ public class PohService
 	 */
 	public static void remapPohDestinations(Map<Integer, Set<Transport>> transports)
 	{
-		int pohLanding = WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0);
 		for (Set<Transport> transportSet : transports.values())
 		{
 			for (Transport transport : transportSet)
 			{
-				int destination = transport.getDestination();
-				int destX = WorldPointUtil.unpackWorldX(destination);
-				int destY = WorldPointUtil.unpackWorldY(destination);
-				if (destination != pohLanding && isInsidePoh(destX, destY))
+				if (isInsidePoh(transport.getDestination()))
 				{
-					transport.setDestination(pohLanding);
+					transport.setDestination(POH_LANDING);
 				}
 			}
 		}

@@ -147,9 +147,7 @@ public class PathTileOverlay extends Overlay
 					int tracerWindow = Math.min(path.size(), TRACER_WINDOW_TILES);
 					int tracerIndex = (int) ((System.currentTimeMillis() / TRACER_STEP_MS) % tracerWindow);
 					int tracerPoint = path.get(tracerIndex).getPackedPosition();
-					int tracerX = WorldPointUtil.unpackWorldX(tracerPoint);
-					int tracerY = WorldPointUtil.unpackWorldY(tracerPoint);
-					if (!PohService.isInsidePoh(tracerX, tracerY))
+					if (!PohService.isInsidePoh(tracerPoint))
 					{
 						Point current = ProjectedTiles.tileCenter(client, tracerPoint);
 						if (current != null)
@@ -596,7 +594,7 @@ public class PathTileOverlay extends Overlay
 			boolean atBankVisit = pickupLabel && origin == stop.tile
 				&& (hint.index == stop.index || hint.index == stop.index + 1);
 			boolean replacedByPickup = atBankVisit && !settings.bool(ConfigKey.SHOW_BANK_PICKUP_INFO);
-			if (!onViewedPlane(origin) || (playerInPoh && insidePoh(origin)) || replacedByPickup)
+			if (!onViewedPlane(origin) || (playerInPoh && PohService.isInsidePoh(origin)) || replacedByPickup)
 			{
 				continue;
 			}
@@ -614,7 +612,7 @@ public class PathTileOverlay extends Overlay
 		for (int i = progress; i < path.size(); i++)
 		{
 			int location = path.get(i).getPackedPosition();
-			if (insidePoh(location))
+			if (PohService.isInsidePoh(location))
 			{
 				String exit = annotator.getPohExitInfo(location, path, i - 1);
 				if (exit != null)
@@ -626,17 +624,12 @@ public class PathTileOverlay extends Overlay
 		return null;
 	}
 
-	private static boolean insidePoh(int location)
-	{
-		return PohService.isInsidePoh(WorldPointUtil.unpackWorldX(location), WorldPointUtil.unpackWorldY(location));
-	}
-
 	// Inside an instance the stored template plane can differ from the viewed instance plane without
 	// being on a different floor (a POH with a basement shifts its ground floor up a plane), so house
 	// tiles skip the plane check; every draw re-maps the tile through toLocalInstance anyway.
 	private boolean onViewedPlane(int location)
 	{
-		return WorldPointUtil.unpackWorldPlane(location) == client.getTopLevelWorldView().getPlane() || insidePoh(location);
+		return WorldPointUtil.unpackWorldPlane(location) == client.getTopLevelWorldView().getPlane() || PohService.isInsidePoh(location);
 	}
 
 	private boolean playerInsidePoh(Player player)
@@ -646,6 +639,6 @@ public class PathTileOverlay extends Overlay
 		{
 			playerWorldPoint = WorldPoint.fromLocalInstance(client, player.getLocalLocation());
 		}
-		return insidePoh(WorldPointUtil.packWorldPoint(playerWorldPoint));
+		return PohService.isInsidePoh(WorldPointUtil.packWorldPoint(playerWorldPoint));
 	}
 }

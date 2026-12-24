@@ -301,84 +301,44 @@ public class PathAnnotator
 	 */
 	public String getPohExitInfo(int destination, List<PathStep> path, int currentIndex)
 	{
-		if (path == null || currentIndex < -1)
+		if (path == null || currentIndex < -1 || !PohService.isInsidePoh(destination))
 		{
 			return null;
 		}
-
-		int destX = WorldPointUtil.unpackWorldX(destination);
-		int destY = WorldPointUtil.unpackWorldY(destination);
-
-		// Check if destination is inside POH
-		if (!PohService.isInsidePoh(destX, destY))
-		{
-			return null;
-		}
-
-		String immediateExitInfo = null;
 
 		// Look ahead in the path to find the next transport that exits POH
-		for (int i = currentIndex + 1; i < path.size() - 1; i++)
+		for (int i = currentIndex + 1; i < path.size() - 1 && PohService.isInsidePoh(path.get(i).getPackedPosition()); i++)
 		{
-			int stepLocation = path.get(i).getPackedPosition();
-			int nextLocation = path.get(i + 1).getPackedPosition();
-
-			int stepX = WorldPointUtil.unpackWorldX(stepLocation);
-			int stepY = WorldPointUtil.unpackWorldY(stepLocation);
-			int nextX = WorldPointUtil.unpackWorldX(nextLocation);
-			int nextY = WorldPointUtil.unpackWorldY(nextLocation);
-
-			// Check if this step is inside POH but next step is outside (exit transport)
-			boolean stepInsidePoh = PohService.isInsidePoh(stepX, stepY);
-			boolean nextInsidePoh = PohService.isInsidePoh(nextX, nextY);
-
-			if (stepInsidePoh && !nextInsidePoh)
+			if (PohService.isInsidePoh(path.get(i + 1).getPackedPosition()))
 			{
-				// Found the exit transport - get its display info using bank-aware lookup
-				PathStep currentStep = path.get(i);
-				PathStep nextStep = path.get(i + 1);
-				for (Transport transport : transportsForEdge(currentStep, nextStep))
+				continue;
+			}
+			// Found the exit transport - get its display info using bank-aware lookup
+			for (Transport transport : transportsForEdge(path.get(i), path.get(i + 1)))
+			{
+				String exitInfo = formatTransportDisplay(transport);
+				if (exitInfo == null || exitInfo.isEmpty())
 				{
-					String exitInfo = formatTransportDisplay(transport);
-					if (exitInfo != null && !exitInfo.isEmpty())
-					{
-						TransportType exitType = transport.getType();
-						if (TransportType.TELEPORTATION_BOX.equals(exitType))
-						{
-							String objInfo = transport.getObjectInfo();
-							String label = OBJINFO_FALLBACK_LABEL;
-							if (objInfo != null)
-							{
-								for (List<String> pair : OBJINFO_LABELS)
-								{
-									if (objInfo.contains(pair.get(0)))
-									{
-										label = pair.get(1);
-										break;
-									}
-								}
-							}
-							immediateExitInfo = label + exitInfo;
-						}
-						else
-						{
-							String prefix = exitType == null ? null : EXIT_PREFIX.get(exitType);
-							immediateExitInfo = prefix == null ? exitInfo : prefix + exitInfo;
-						}
-					}
-					break;
+					return null;
 				}
-				break;
+				TransportType exitType = transport.getType();
+				if (exitType != TransportType.TELEPORTATION_BOX)
+				{
+					return exitType == null ? exitInfo : EXIT_PREFIX.getOrDefault(exitType, "") + exitInfo;
+				}
+				String objInfo = transport.getObjectInfo();
+				for (List<String> pair : OBJINFO_LABELS)
+				{
+					if (objInfo != null && objInfo.contains(pair.get(0)))
+					{
+						return pair.get(1) + exitInfo;
+					}
+				}
+				return OBJINFO_FALLBACK_LABEL + exitInfo;
 			}
-
-			// If we've left POH without finding a transport, stop looking
-			if (!stepInsidePoh)
-			{
-				break;
-			}
+			return null;
 		}
-
-		return immediateExitInfo;
+		return null;
 	}
 
 	public CollisionMap getMap()
