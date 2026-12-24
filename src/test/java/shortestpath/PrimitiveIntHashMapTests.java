@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import org.junit.Assert;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -18,7 +19,8 @@ public class PrimitiveIntHashMapTests
 	// Copy of the map's private hash to synthesize collisions in tests
 	private static int testHash(int value)
 	{
-		return value ^ (value >>> 5) ^ (value >>> 25);
+		int hash = value * 0x9E3779B1;
+		return hash ^ (hash >>> 16);
 	}
 
 	@Test(expected = IllegalArgumentException.class)
@@ -167,14 +169,13 @@ public class PrimitiveIntHashMapTests
 	{
 		// Five keys that all hash to one of the eight slots; a sixth would grow the map
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(1);
-		int mask = 8 - 1; // maxSize for initial map (given MINIMUM_SIZE=8)
+		int mask = 8 - 1;
 
-		int targetSlot = 0; // any slot works; pick 0
+		int targetSlot = 0; // the first slot, so that the probed slots after it do not wrap around
 		List<Integer> collidingKeys = new ArrayList<>();
 		for (int k = 0; collidingKeys.size() < 5 && k < 100_000; k++)
 		{
-			int slot = (testHash(k) & 0x7FFFFFFF) & mask;
-			if (slot == targetSlot)
+			if ((testHash(k) & mask) == targetSlot)
 			{
 				collidingKeys.add(k);
 			}
@@ -192,6 +193,8 @@ public class PrimitiveIntHashMapTests
 			int key = collidingKeys.get(idx);
 			assertEquals("v" + idx, map.get(key));
 		}
+		// Keys that share a slot take the ones after it in turn, so another order means they did not collide
+		assertArrayEquals(collidingKeys.stream().mapToInt(Integer::intValue).toArray(), map.keys());
 	}
 
 	@Test
