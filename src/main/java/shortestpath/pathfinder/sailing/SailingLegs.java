@@ -2,6 +2,7 @@ package shortestpath.pathfinder.sailing;
 
 import java.nio.ByteBuffer;
 import java.util.*;
+import lombok.AllArgsConstructor;
 import shortestpath.WorldPointUtil;
 import shortestpath.sailing.BoatSpeed;
 import shortestpath.sailing.SeaArea;
@@ -25,53 +26,34 @@ public final class SailingLegs
 {
 	/** The sailing layer's entry for the legs. */
 	public static final String ENTRY = "legs";
-	private static final int HEADINGS = SailingMoves.HEADINGS, HEADING_MASK = HEADINGS - 1, SLOW_BIT = 1 << 4, TICKS_SHIFT = 5;
-	private static final Leg[] NONE = new Leg[0];
+	private static final int HEADING_MASK = SailingMoves.HEADINGS - 1, SLOW_BIT = 1 << 4, TICKS_SHIFT = 5;
 	// A tick weighs this many units of turning, as the search that sailed the legs weighed them
 	private static final int TURNING_PER_TICK = 4;
-	private static final SailingMoves FULL = SailingMoves.forSpeed(BoatSpeed.tilesPerTick(BoatSpeed.FASTEST));
-	private static final SailingMoves MOVES = FULL.withSlow();
+	// The fastest boat's move on each heading, then the slowed ones: so a run's low bits are its move's index
+	private static final SailingMoves MOVES = SailingMoves.forSpeed(BoatSpeed.tilesPerTick(BoatSpeed.FASTEST)).withSlow();
 
 	/** A stored leg. */
+	@AllArgsConstructor
 	static final class Leg
 	{
 		final int ticks, areas, start, heading;
 		final int[] runs;
 		/** Ticks and turning, weighed as the search that sailed it weighed them. */
 		final int cost;
-
-		Leg(int ticks, int areas, int start, int heading, int[] runs)
-		{
-			this.ticks = ticks;
-			this.areas = areas;
-			this.start = start;
-			this.heading = heading;
-			this.runs = runs;
-			int turning = 0, facing = heading;
-			for (int run : runs)
-			{
-				int turn = Math.abs((run & HEADING_MASK) - facing);
-				turn = Math.min(turn, HEADINGS - turn);
-				turning += turn * turn;
-				facing = run & HEADING_MASK;
-			}
-			cost = ticks * TURNING_PER_TICK + turning;
-		}
 	}
 
 	// By kind, then by mooring ids: every leg from one to the other
-	private final Map<SailingVessel.Kind, Leg[][][]> legs = new EnumMap<>(SailingVessel.Kind.class);
+	private Leg[][][][] legs = {};
 
-	SailingLegs(byte[] data, int moorings)
+	SailingLegs(byte[] data)
 	{
 		if (data == null) return;
 		List<SailingMooring> byId = SailingMoorings.all();
+		legs = new Leg[SailingVessel.Kind.values().length][byId.size()][byId.size()][0];
 		ByteBuffer in = ByteBuffer.wrap(data);
 		for (int kinds = unsigned(in); kinds > 0; kinds--)
 		{
-			SailingVessel.Kind kind = SailingVessel.Kind.values()[unsigned(in)];
-			Leg[][][] all = new Leg[moorings][moorings][];
-			for (Leg[][] from : all) Arrays.fill(from, NONE);
+			Leg[][][] all = legs[unsigned(in)];
 			for (int count = in.getInt(); count > 0; count--)
 			{
 				int from = unsigned(in), to = unsigned(in);
@@ -80,31 +62,35 @@ public final class SailingLegs
 				int start = WorldPointUtil.packWorldPoint(
 					WorldPointUtil.unpackWorldX(berth) + unsigned(in) - SailingMooring.DOCKING_RANGE,
 					WorldPointUtil.unpackWorldY(berth) + unsigned(in) - SailingMooring.DOCKING_RANGE, 0);
-				int heading = unsigned(in);
+				int heading = unsigned(in), facing = heading, cost = ticks * TURNING_PER_TICK;
 				int[] runs = new int[readVarint(in)];
-				for (int r = 0; r < runs.length; r++) runs[r] = readVarint(in);
+				for (int r = 0; r < runs.length; r++)
+				{
+					runs[r] = readVarint(in);
+					int turn = Math.abs((runs[r] & HEADING_MASK) - facing);
+					turn = Math.min(turn, SailingMoves.HEADINGS - turn);
+					cost += turn * turn;
+					facing = runs[r] & HEADING_MASK;
+				}
 				Leg[] pair = Arrays.copyOf(all[from][to], all[from][to].length + 1);
-				pair[pair.length - 1] = new Leg(ticks, areas, start, heading, runs);
+				pair[pair.length - 1] = new Leg(ticks, areas, start, heading, runs, cost);
 				all[from][to] = pair;
 			}
-			legs.put(kind, all);
 		}
 	}
 
 	/** Whether the map has the legs. */
 	public boolean present()
 	{
-		return !legs.isEmpty();
+		return legs.length != 0;
 	}
 
 	/** The leg {@code vessel} sails from {@code from} to {@code to}: the cheapest its parts allow; null if none. */
 	Leg leg(SailingVessel vessel, SailingMooring from, SailingMooring to)
 	{
-		Leg[][][] all = legs.get(vessel.kind());
-		if (all == null) return null;
 		int parts = mask(vessel.areas());
 		Leg best = null;
-		for (Leg leg : all[from.id()][to.id()])
+		for (Leg leg : legs[vessel.kind().ordinal()][from.id()][to.id()])
 		{
 			if ((leg.areas & ~parts) == 0 && (best == null || leg.cost < best.cost)) best = leg;
 		}
@@ -191,13 +177,7 @@ public final class SailingLegs
 	// The move a run holds: its heading at full speed or slowed
 	private static int move(int run)
 	{
-		int heading = run & HEADING_MASK;
-		boolean slow = (run & SLOW_BIT) != 0;
-		for (int m = 0; m < MOVES.size(); m++)
-		{
-			if (MOVES.heading(m) == heading && (m >= FULL.size()) == slow) return m;
-		}
-		throw new IllegalStateException("no move for run " + run);
+		return run & (SLOW_BIT | HEADING_MASK);
 	}
 
 	private static int unsigned(ByteBuffer in)

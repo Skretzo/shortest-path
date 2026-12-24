@@ -102,7 +102,7 @@ final class SeaFlood
 			most = Math.max(most, cost[k]);
 		}
 		SeaFlood flood = new SeaFlood(map);
-		BoatHull hull = BoatHull.of(vessel);
+		BoatHull hull = new BoatHull(vessel);
 		TileInts d = flood.distance;
 		// Each stop's place number + 2, so that 0 is no stop
 		TileInts stopAt = null;

@@ -61,7 +61,7 @@ public final class SeaFlags
 	private SeaFlags(CollisionMap map, byte[] data, byte[] legData)
 	{
 		this.map = map;
-		legs = new SailingLegs(legData, SailingMoorings.all().size());
+		legs = new SailingLegs(legData);
 		extent = map.regionExtent();
 		regions = new short[extent.count()][];
 		present = data != null;

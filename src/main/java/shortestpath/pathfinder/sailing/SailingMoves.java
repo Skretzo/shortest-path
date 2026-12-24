@@ -1,6 +1,6 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.List;
+import java.util.*;
 import net.runelite.api.Perspective;
 import shortestpath.PrimitiveIntList;
 import shortestpath.sailing.BoatSpeed;

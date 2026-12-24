@@ -36,15 +36,10 @@ public final class BoatHull
 	 * up the delta, as it sails in game. Only for the skiff, as a raft fits there anyway and would cut across the
 	 * sandbar. Remove once the moves can follow such bends.
 	 */
-	private static final Set<Integer> SKIFF_OPEN = Set.of(WorldPointUtil.packWorldPoint(3273, 2706, 0));
+	private static final int SKIFF_OPEN = WorldPointUtil.packWorldPoint(3273, 2706, 0);
 
-	// The rectangle in the boat's own frame, in local units (128 per tile): its centre across and along the boat
-	// (the bow is toward negative along) and its size
-	private final int boundsX;
-	private final int boundsY;
-	private final int boundsWidth;
-	private final int boundsHeight;
-	private final Set<Integer> open;
+	// The boat's kind, whose bounds are the rectangle in the boat's own frame
+	private final SailingVessel.Kind kind;
 
 	// Tiles the hull covers, relative to the tile it starts on: {first row, then each row's first and last column}
 	private final Map<Long, int[]> shapes = new HashMap<>();
@@ -53,23 +48,12 @@ public final class BoatHull
 	private final SplitFlagMap.RegionExtent extent;
 	private final long[][] blockedRows;
 
-	private BoatHull(int boundsX, int boundsY, int boundsWidth, int boundsHeight, Set<Integer> open)
+	/** A new hull for {@code vessel}'s kind. Hulls cache what they sweep, so each search gets its own. */
+	public BoatHull(SailingVessel vessel)
 	{
-		this.open = open;
-		this.boundsX = boundsX;
-		this.boundsY = boundsY;
-		this.boundsWidth = boundsWidth;
-		this.boundsHeight = boundsHeight;
+		kind = vessel.kind();
 		extent = SplitFlagMap.getRegionExtents();
 		blockedRows = new long[extent.count() * PLANES][];
-	}
-
-	/** A new hull for {@code vessel}'s kind. Hulls cache what they sweep, so each search gets its own. */
-	public static BoatHull of(SailingVessel vessel)
-	{
-		List<Integer> bounds = vessel.kind().bounds();
-		return new BoatHull(bounds.get(0), bounds.get(1), bounds.get(2), bounds.get(3),
-			vessel.kind() == SailingVessel.Kind.SKIFF ? SKIFF_OPEN : Set.of());
 	}
 
 	/**
@@ -130,35 +114,21 @@ public final class BoatHull
 		if (rows == null)
 		{
 			rows = new long[REGION_SIZE];
-			final int baseX = regionX << REGION_SHIFT;
-			final int baseY = regionY << REGION_SHIFT;
-			// Which tiles are blocked, including a border one tile wide around the region
-			final int size = REGION_SIZE + 2;
-			boolean[] blocked = new boolean[size * size];
-			for (int row = 0; row < size; row++)
-			{
-				for (int column = 0; column < size; column++)
-				{
-					blocked[row * size + column] = map.isBlocked(baseX + column - 1, baseY + row - 1, z);
-				}
-			}
 			for (int row = 0; row < REGION_SIZE; row++)
 			{
-				long bits = 0;
 				for (int column = 0; column < REGION_SIZE; column++)
 				{
-					final int x = baseX + column;
-					final int y = baseY + row;
-					final int i = (row + 1) * size + column + 1;
+					final int x = (regionX << REGION_SHIFT) + column;
+					final int y = (regionY << REGION_SHIFT) + row;
 					// A side that can't be crossed into an open tile has a wall on it
-					boolean wall = (!map.n(x, y, z) && !blocked[i + size]) || (!map.s(x, y, z) && !blocked[i - size])
-						|| (!map.e(x, y, z) && !blocked[i + 1]) || (!map.w(x, y, z) && !blocked[i - 1]);
-					if ((blocked[i] || wall) && !open.contains(WorldPointUtil.packWorldPoint(x, y, z)))
+					if ((map.isBlocked(x, y, z) || !map.n(x, y, z) && !map.isBlocked(x, y + 1, z)
+						|| !map.s(x, y, z) && !map.isBlocked(x, y - 1, z) || !map.e(x, y, z) && !map.isBlocked(x + 1, y, z)
+						|| !map.w(x, y, z) && !map.isBlocked(x - 1, y, z))
+						&& (kind != SailingVessel.Kind.SKIFF || WorldPointUtil.packWorldPoint(x, y, z) != SKIFF_OPEN))
 					{
-						bits |= 1L << column;
+						rows[row] |= 1L << column;
 					}
 				}
-				rows[row] = bits;
 			}
 			blockedRows[index] = rows;
 		}
@@ -193,8 +163,8 @@ public final class BoatHull
 			{
 				for (int along = -1; along <= 1; along += 2)
 				{
-					int modelX = boundsX + across * boundsWidth / 2 + (across == Integer.signum(shift) ? shift : 0);
-					int modelY = boundsY + along * boundsHeight / 2;
+					int modelX = kind.bounds.get(0) + across * kind.bounds.get(2) / 2 + (across == Integer.signum(shift) ? shift : 0);
+					int modelY = kind.bounds.get(1) + along * kind.bounds.get(3) / 2;
 					int x = end * dx * Perspective.LOCAL_TILE_SIZE + ((modelX * cos + modelY * sin) >> 16);
 					int y = end * dy * Perspective.LOCAL_TILE_SIZE + ((modelY * cos - modelX * sin) >> 16);
 					points[i++] = (double) x / Perspective.LOCAL_TILE_SIZE;

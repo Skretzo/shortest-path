@@ -147,7 +147,7 @@ public class BoatHullTest
 
 	private static BoatHull hull(SailingVessel.Kind kind)
 	{
-		return BoatHull.of(SailingVessel.of(kind, BoatSpeed.ESTIMATED));
+		return new BoatHull(SailingVessel.of(kind, BoatSpeed.ESTIMATED));
 	}
 
 	// Whether the boat's hull, where the path ends and facing the way it sailed there, covers the target

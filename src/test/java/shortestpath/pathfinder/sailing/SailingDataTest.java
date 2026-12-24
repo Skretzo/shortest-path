@@ -102,7 +102,7 @@ public class SailingDataTest
 		int sailed = 0;
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
-			BoatHull hull = BoatHull.of(SailingVessel.of(kind, BoatSpeed.FASTEST));
+			BoatHull hull = new BoatHull(SailingVessel.of(kind, BoatSpeed.FASTEST));
 			for (SailingVessel vessel : List.of(SailingVessel.of(kind, BoatSpeed.FASTEST), SailingVessel.of(kind, BoatSpeed.FASTEST).withAreas(SeaArea.ALL)))
 			{
 				for (int i = 0; i < moorings.size(); i += 2)
@@ -236,7 +236,7 @@ public class SailingDataTest
 		assertFalse(transports.isEmpty());
 		for (Transport transport : transports)
 		{
-			assertEquals(SailingVessel.Kind.RAFT.gameType(), transport.getSailing().getBoatType());
+			assertEquals(SailingVessel.Kind.RAFT.ordinal(), transport.getSailing().getBoatType());
 			assertTrue(transport.getSailing().getTiles().get().length > 0);
 		}
 	}
@@ -277,7 +277,7 @@ public class SailingDataTest
 			{
 				SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).withAreas(SeaArea.ALL);
 				if (!mooring.fits(vessel)) continue;
-				BoatHull hull = BoatHull.of(vessel);
+				BoatHull hull = new BoatHull(vessel);
 				for (int tile : flags.castOff(mooring, vessel))
 				{
 					// Never the berth: a boat state, in docking range, its hull clear facing some heading

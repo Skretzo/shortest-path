@@ -15,23 +15,20 @@ import shortestpath.sailing.*;
 @Accessors(fluent = true)
 public final class SailingVessel
 {
-	/** The boat kinds, smallest first. */
+	/** The boat kinds, smallest first, in the order of the game's boat type numbers ({@link SailingBoat#RAFT} on). */
 	public enum Kind
 	{
-		RAFT(SailingBoat.RAFT, 0, 0, 128, 384),
-		SKIFF(SailingBoat.SKIFF, 0, 0, 256, 640),
-		SLOOP(SailingBoat.SLOOP, 0, -256, 384, 1280);
+		RAFT(0, 0, 128, 384),
+		SKIFF(0, 0, 256, 640),
+		SLOOP(0, -256, 384, 1280);
 
-		/** The game's number for the boat type, as a boat slot's type varbit and the sailing_boat table hold it. */
-		private final int gameType;
 		// The game's world-entity bounds, in local units: across, along (negative toward the bow), width and length
-		private final List<Integer> bounds;
+		final List<Integer> bounds;
 		// How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles
 		private final double reach;
 
-		Kind(int gameType, int boundsX, int boundsY, int boundsWidth, int boundsHeight)
+		Kind(int boundsX, int boundsY, int boundsWidth, int boundsHeight)
 		{
-			this.gameType = gameType;
 			bounds = List.of(boundsX, boundsY, boundsWidth, boundsHeight);
 			// The farthest corner of the rectangle from the tile's centre, and a local unit more for the game's
 			// rounding when it turns the hull
@@ -46,29 +43,16 @@ public final class SailingVessel
 			this.reach = (corner + 1) / 128;
 		}
 
-		/** The game's world-entity bounds: across, along, width and length, in local units. */
-		List<Integer> bounds()
-		{
-			return bounds;
-		}
-
 		/** How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles. */
 		double reach()
 		{
 			return reach;
 		}
 
-		/** The game's number for this kind of boat. */
-		int gameType()
-		{
-			return gameType;
-		}
-
 		/** The kind the game's boat type {@code gameType} is, or {@code null} for a boat the router doesn't sail. */
 		public static Kind ofGameType(int gameType)
 		{
-			for (Kind kind : values()) if (kind.gameType == gameType) return kind;
-			return null;
+			return gameType >= 0 && gameType < values().length ? values()[gameType] : null;
 		}
 
 		/** The standard kind with exactly these bounds, or {@code null}. */
@@ -136,9 +120,4 @@ public final class SailingVessel
 		return Tiles.distance(tile, target) <= kind.reach;
 	}
 
-	@Override
-	public String toString()
-	{
-		return kind + "@" + BoatSpeed.tilesPerTick(speed) + (areas.isEmpty() ? "" : areas.toString());
-	}
 }

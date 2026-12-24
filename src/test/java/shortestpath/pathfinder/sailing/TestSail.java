@@ -35,7 +35,7 @@ final class TestSail
 		SteeredSearch.Estimate inBox = tile -> WorldPointUtil.unpackWorldX(tile) >= x0 && WorldPointUtil.unpackWorldX(tile) <= x1
 			&& WorldPointUtil.unpackWorldY(tile) >= y0 && WorldPointUtil.unpackWorldY(tile) <= y1 ? 0 : SteeredSearch.NO_ROUTE;
 		SteeredSearch search = new SteeredSearch(map, SeaFlags.of(map), vessel, SeaGate.NONE);
-		BoatHull cover = BoatHull.of(vessel);
+		BoatHull cover = new BoatHull(vessel);
 		SteeredSearch.Path sailed = search.sail(new int[] {start}, -1, inBox,
 			(tile, facing) -> covers(cover, target, tile, facing), SteeredSearch.NO_ROUTE - 1, Integer.MAX_VALUE, () -> false);
 		search.release();

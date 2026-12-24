@@ -122,7 +122,7 @@ final class SeaSearch
 		boolean aimed = straightTicks(from) > CELLS_FROM;
 		double perTile = moves.ticksPerTile();
 		int fullMoves = vessel.moves().size(), settled = 0;
-		BoatHull hull = BoatHull.of(vessel);
+		BoatHull hull = new BoatHull(vessel);
 		// Each tile's least cost so far, and the move that reached it at that cost (-1 for a start)
 		int tiles = extent.count() * Constants.REGION_SIZE * Constants.REGION_SIZE;
 		PagedSearchArray cost = new PagedSearchArray(tiles, Integer.MAX_VALUE), via = new PagedSearchArray(tiles, -1);

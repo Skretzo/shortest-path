@@ -44,7 +44,7 @@ final class SeaCells
 		grid = new SplitFlagMap.RegionExtent(xs.getMin() / CELL, ys.getMin() / CELL, (xs.getMax() + 63) / CELL,
 			(ys.getMax() + 63) / CELL);
 		joins = new short[grid.count()];
-		BoatHull hull = BoatHull.of(vessel);
+		BoatHull hull = new BoatHull(vessel);
 		// Only the regions with sea, as the box round them spans the sea above ground and Wyrmscraig Cavern's pool below
 		for (int base : bases)
 		{

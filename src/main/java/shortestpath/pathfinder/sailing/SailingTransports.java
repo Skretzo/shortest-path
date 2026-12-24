@@ -139,7 +139,7 @@ public final class SailingTransports
 			: way.getDisplayInfo().replace("Boat", name(vessel)) + ", then sail to " + to;
 		return new Transport.TransportBuilder().origin(origin).destination(destination).type(TransportType.SAILING)
 			.duration(ticks + way.getDuration()).itemRequirements(way.getItemRequirements())
-			.sailing(new Transport.Sailing(vessel.kind().gameType(), tiles)).displayInfo(info).build();
+			.sailing(new Transport.Sailing(vessel.kind().ordinal(), tiles)).displayInfo(info).build();
 	}
 
 	public static String name(SailingVessel vessel)
@@ -161,6 +161,6 @@ public final class SailingTransports
 			transport = landing < path.size() ? path.get(landing).getTransport() : null;
 			if (transport == null || transport.getOrigin() != path.get(i).getPackedPosition()) return false;
 		}
-		return transport.getSailing() != null && transport.getSailing().getBoatType() == vessel.kind().gameType();
+		return transport.getSailing() != null && transport.getSailing().getBoatType() == vessel.kind().ordinal();
 	}
 }
