@@ -8,7 +8,6 @@ import shortestpath.WorldPointUtil;
 /** The wilderness as plain areas: the reference the production bands are checked against. */
 public class WildernessAreas
 {
-
 	private static final WorldArea WILDERNESS_ABOVE_GROUND = new WorldArea(2944, 3525, 448, 448, 0);
 	private static final WorldArea WILDERNESS_UNDERGROUND = new WorldArea(2944, 9918, 518, 458, 0);
 
