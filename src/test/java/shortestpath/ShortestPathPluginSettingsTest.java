@@ -96,6 +96,7 @@ public class ShortestPathPluginSettingsTest
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 		inject("coordinator", coordinator);
 		inject("pathfinderConfig", mock(PathfinderConfig.class));
+		profile.put("costBankVisit", "0");
 		postConfigChangesToThePlugin();
 
 		plugin.onProfileChanged(new ProfileChanged());

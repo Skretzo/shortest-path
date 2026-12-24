@@ -59,7 +59,7 @@ public interface ShortestPathConfig extends Config
 	)
 	default TeleportItemFilter inventoryTeleportItems()
 	{
-		return TeleportItemFilter.PERMANENT;
+		return TeleportItemFilter.ALL;
 	}
 
 	@ConfigItem(
@@ -121,7 +121,7 @@ public interface ShortestPathConfig extends Config
 	)
 	default TeleportItemFilter bankTeleportItems()
 	{
-		return TeleportItemFilter.NONE;
+		return TeleportItemFilter.ALL;
 	}
 
 	@ConfigItem(
@@ -162,7 +162,7 @@ public interface ShortestPathConfig extends Config
 	@Range(min = 0, max = 10000)
 	default int costBankVisit()
 	{
-		return 0;
+		return 10;
 	}
 
 	@ConfigSection(
