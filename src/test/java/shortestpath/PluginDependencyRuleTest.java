@@ -188,6 +188,8 @@ public class PluginDependencyRuleTest
 			"ItemStateService reports item changes to the injected RefreshCoordinator");
 		LEAF_EDGES.put("spirittree -> scheduler",
 			"SpiritTreeService reports tree changes to the injected RefreshCoordinator");
+		LEAF_EDGES.put("scheduler -> poh",
+			"RefreshCoordinator starts a route from the house landing tile while the player is in their house");
 		LEAF_EDGES.put("scheduler -> settings",
 			"RefreshCoordinator reads ConfigChange/ShortestPathConfig through the config channel");
 		// sailing package — the sailing service's seams. The outbound edges

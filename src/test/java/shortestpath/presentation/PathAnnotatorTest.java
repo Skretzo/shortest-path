@@ -34,18 +34,15 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 
-import shortestpath.PrimitiveIntHashMap;
 import shortestpath.WorldPointUtil;
 import shortestpath.items.ItemStateService;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.BankPickupAnalysis;
-import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.poh.PohService;
 import shortestpath.poh.PohTestServices;
-import shortestpath.requirement.TransportEligibility;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 

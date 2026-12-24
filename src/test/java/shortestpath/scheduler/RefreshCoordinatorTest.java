@@ -22,8 +22,6 @@ import org.mockito.InOrder;
 
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.events.ConfigChanged;
 
 import shortestpath.LogCapture;
@@ -33,7 +31,6 @@ import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.Targets;
 import shortestpath.poh.*;
 import shortestpath.settings.ConfigChange;
-import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
 
 /**

@@ -7,7 +7,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -19,7 +18,6 @@ import static org.mockito.Mockito.when;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -36,7 +34,6 @@ import net.runelite.api.gameval.DBTableID;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.ClientPlayerStateSource;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 
 /**
  * Pins the capture arm of the sailing producer: a refresh reads the four

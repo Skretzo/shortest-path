@@ -148,7 +148,7 @@ public class BankPickupTargetItemsTest
 		assertEquals(List.of("1 Spade"), new PathAnnotator(client, null, null).pickupPhrases(atBank));
 		assertEquals(Set.of(ItemID.SPADE), atBank.bankItemIds);
 
-		assertTrue("without target items nothing is listed", 
+		assertTrue("without target items nothing is listed",
 			BankPickupAnalysis.analyze(config, path, 0, null).pickupAlternatives.isEmpty());
 	}
 }
