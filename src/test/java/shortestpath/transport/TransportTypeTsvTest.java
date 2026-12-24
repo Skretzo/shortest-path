@@ -142,7 +142,7 @@ public class TransportTypeTsvTest
 
 		assertFalse(TransportType.GRAPPLE_SHORTCUT.hasResourcePath());
 		assertFalse(TransportType.TRANSPORT.hasEnabledKey());
-		assertFalse(TransportType.TRANSPORT.hasCostKey());
+		assertNull(TransportType.TRANSPORT.getCostKey());
 		assertFalse(TransportType.TELEPORTATION_BOX.hasEnabledKey());
 		assertFalse(TransportType.TELEPORTATION_ITEM.hasEnabledKey());
 		assertFalse(TransportType.TELEPORTATION_PORTAL_POH.hasEnabledKey());

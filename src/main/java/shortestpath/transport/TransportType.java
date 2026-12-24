@@ -235,11 +235,6 @@ public enum TransportType
 		return enabledKey != null;
 	}
 
-	public boolean hasCostKey()
-	{
-		return costKey != null;
-	}
-
 	/**
 	 * Stores which transport type this transport shares destinations with, if any.
 	 * Used for delayed visit pathfinding so both types can compete in the priority queue.
