@@ -116,7 +116,7 @@ public class SpellbookSwapSpellsTest
 		assertEquals(TransportType.TELEPORTATION_SPELL_HOME, twin.getType());
 		assertEquals(home.getDuration() + 4, twin.getDuration());
 		assertTrue(twin.getVarRequirements().containsAll(home.getVarRequirements().stream()
-			.filter(VarRequirement::isVarPlayer).collect(java.util.stream.Collectors.toSet())));
+			.filter(requirement -> !requirement.isVarbit()).collect(java.util.stream.Collectors.toSet())));
 		assertEquals(4, twin.getItemRequirements().size());
 	}
 

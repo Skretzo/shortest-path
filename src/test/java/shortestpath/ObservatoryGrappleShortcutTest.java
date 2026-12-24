@@ -140,7 +140,7 @@ public class ObservatoryGrappleShortcutTest
 		Assert.assertNotNull("Transport should have quest requirements", quests);
 		Assert.assertEquals("Should have exactly one quest requirement", 1, quests.size());
 		Assert.assertTrue("Should require Observatory Quest", quests.contains(Quest.OBSERVATORY_QUEST));
-		Assert.assertTrue("Transport should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Transport should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	/**

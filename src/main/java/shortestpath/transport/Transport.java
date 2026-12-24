@@ -235,14 +235,6 @@ public class Transport
 	}
 
 	/**
-	 * Whether the transport has one or more quest requirements
-	 */
-	public boolean isQuestLocked()
-	{
-		return !quests.isEmpty();
-	}
-
-	/**
 	 * Whether this transport's display info contains the given substring.
 	 * Returns false if displayInfo is null.
 	 */

@@ -52,19 +52,8 @@ public final class Requirements
 	private final RequirementHooks hooks;
 
 	/**
-	 * Whether the transport may run this refresh — {@code true} when every
-	 * gate passed ({@link RejectionReason#NONE}). The boolean adapter lets
-	 * callers outside this package consume the verdict without naming the
-	 * enum.
-	 */
-	public boolean usable(Transport transport)
-	{
-		return check(transport) == RejectionReason.NONE;
-	}
-
-	/**
 	 * Whether the bank-destination requirement set is satisfied by this
-	 * refresh's snapshot — the bank-side counterpart of {@link #usable}.
+	 * refresh's snapshot — the bank-side counterpart of {@link #check(Transport)}.
 	 */
 	public boolean satisfied(DestinationRequirements requirements)
 	{

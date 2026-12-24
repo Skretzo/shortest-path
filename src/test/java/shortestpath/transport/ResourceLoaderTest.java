@@ -578,7 +578,7 @@ public class ResourceLoaderTest
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertEquals("Should have one quest requirement", 1, quests.size());
 		Assert.assertTrue("Should contain Sea Slug quest", quests.contains(Quest.SEA_SLUG));
-		Assert.assertTrue("Should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -596,7 +596,7 @@ public class ResourceLoaderTest
 		Assert.assertEquals("Should have two quest requirements", 2, quests.size());
 		Assert.assertTrue("Should contain Sea Slug quest", quests.contains(Quest.SEA_SLUG));
 		Assert.assertTrue("Should contain Rum Deal quest", quests.contains(Quest.RUM_DEAL));
-		Assert.assertTrue("Should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -612,7 +612,7 @@ public class ResourceLoaderTest
 
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertTrue("Should have no quest requirements", quests.isEmpty());
-		Assert.assertFalse("Should not be quest locked", transport.isQuestLocked());
+		Assert.assertFalse("Should not be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -628,7 +628,7 @@ public class ResourceLoaderTest
 
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertTrue("Should have no quest requirements for invalid quest", quests.isEmpty());
-		Assert.assertFalse("Should not be quest locked", transport.isQuestLocked());
+		Assert.assertFalse("Should not be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -654,7 +654,7 @@ public class ResourceLoaderTest
 
 		Assert.assertNotNull("Quest point cape teleport should be loaded", cape);
 		Assert.assertEquals("Quest points should be dynamic", SkillLevels.MAX_LEVEL, cape.getSkillLevels().get(SkillLevels.QUEST_POINTS_INDEX));
-		Assert.assertFalse("Cape teleport should not have quest-name requirements", cape.isQuestLocked());
+		Assert.assertFalse("Cape teleport should not have quest-name requirements", !cape.getQuests().isEmpty());
 	}
 
 	@Test
@@ -733,7 +733,7 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		Set<VarRequirement> varPlayers = transport.getVarRequirements().stream()
-			.filter(VarRequirement::isVarPlayer).collect(Collectors.toSet());
+			.filter(requirement -> !requirement.isVarbit()).collect(Collectors.toSet());
 		Assert.assertEquals("Should have two varplayer requirements", 2, varPlayers.size());
 
 		// Verify expected varplayer IDs are present
@@ -767,7 +767,7 @@ public class ResourceLoaderTest
 		Assert.assertTrue("Should have no varbit requirements", transport.getVarRequirements().stream()
 			.noneMatch(VarRequirement::isVarbit));
 		Assert.assertTrue("Should have no varplayer requirements", transport.getVarRequirements().stream()
-			.noneMatch(VarRequirement::isVarPlayer));
+			.noneMatch(requirement -> !requirement.isVarbit()));
 	}
 
 	@Test

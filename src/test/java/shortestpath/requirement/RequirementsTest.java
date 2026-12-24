@@ -1635,8 +1635,8 @@ public class RequirementsTest
 		Transport plain = transport(TransportType.BOAT).build();
 		Transport gated = transport(TransportType.BOAT)
 			.quests(Set.of(Quest.BONE_VOYAGE)).build();
-		assertTrue(requirements.usable(plain));
-		assertFalse(requirements.usable(gated));
+		assertTrue(requirements.check(plain) == RejectionReason.NONE);
+		assertFalse(requirements.check(gated) == RejectionReason.NONE);
 		assertEquals(RejectionReason.NONE, requirements.check(plain));
 		assertEquals(RejectionReason.QUEST, requirements.check(gated));
 	}
