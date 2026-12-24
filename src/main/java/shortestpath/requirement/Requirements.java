@@ -347,13 +347,8 @@ public final class Requirements
 	 */
 	private static boolean requiresModeLockedItem(TransportItems items)
 	{
-		for (int[] alternatives : items.getItems())
-		{
-			if (alternatives.length > 0 && DEADMAN_ONLY_ITEM_IDS.containsAll(Ints.asList(alternatives)))
-			{
-				return true;
-			}
-		}
-		return false;
+		return items.getRequirements().stream().flatMap(requirement -> requirement.getBranches().stream())
+			.map(ItemRequirement.Branch::getItemIds)
+			.anyMatch(ids -> ids != null && ids.length > 0 && DEADMAN_ONLY_ITEM_IDS.containsAll(Ints.asList(ids)));
 	}
 }

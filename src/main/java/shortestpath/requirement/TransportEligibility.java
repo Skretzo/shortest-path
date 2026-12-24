@@ -204,7 +204,7 @@ public final class TransportEligibility
 	{
 		TransportItems transportItems = transport.getItemRequirements();
 		return transportItems == null
-			|| transportItems.isSatisfiedBy(ownedItems, heldItems.carriedAndBanked(), TransportItems.CURRENCIES, currencyThreshold,
+			|| transportItems.isSatisfiedBy(ownedItems, heldItems.carriedAndBanked(), currencyThreshold,
 				unlocksFor(transport));
 	}
 

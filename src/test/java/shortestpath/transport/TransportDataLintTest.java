@@ -108,7 +108,7 @@ public class TransportDataLintTest
 			{
 				Assert.assertEquals("each row accepts only its amulet", tier == itemTier,
 					teleport.getItemRequirements().isSatisfiedBy(
-						Map.of(13132 + itemTier, 1), Set.of(), Integer.MAX_VALUE));
+						Map.of(13132 + itemTier, 1), Map.of(), Integer.MAX_VALUE, Set.of()));
 			}
 		}
 	}

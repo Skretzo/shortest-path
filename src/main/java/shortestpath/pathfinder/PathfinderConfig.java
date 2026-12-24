@@ -723,34 +723,8 @@ public class PathfinderConfig implements RequirementHooks
 			return 0;
 		}
 		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements == null)
-		{
-			return 0;
-		}
-		int max = 0;
-		for (ItemRequirement requirement : itemRequirements.getRequirements())
-		{
-			for (ItemRequirement.Branch branch : requirement.getBranches())
-			{
-				max = Math.max(max, maxOverride(branch.getItemIds()));
-				max = Math.max(max, maxOverride(branch.getStaffIds()));
-				max = Math.max(max, maxOverride(branch.getOffhandIds()));
-			}
-		}
-		return max;
-	}
-
-	private int maxOverride(int[] ids)
-	{
-		int max = 0;
-		if (ids != null)
-		{
-			for (int itemId : ids)
-			{
-				max = Math.max(max, itemThresholdOverrides.getOrDefault(itemId, 0));
-			}
-		}
-		return max;
+		return itemRequirements == null ? 0
+			: itemRequirements.ids().map(itemId -> itemThresholdOverrides.getOrDefault(itemId, 0)).max().orElse(0);
 	}
 
 	static Map<String, Set<Integer>> filterDestinations(Map<String, Set<Integer>> allDestinations)

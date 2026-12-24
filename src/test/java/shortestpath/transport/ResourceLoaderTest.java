@@ -398,8 +398,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement", 1, requiredItems.length);
 		Assert.assertEquals("Should have one quantity requirement", 1, quantities.length);
@@ -419,8 +419,8 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		TransportItems items = transport.getItemRequirements();
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have two item requirements", 2, requiredItems.length);
 		Assert.assertEquals("Should have two quantity requirements", 2, quantities.length);
@@ -456,8 +456,8 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		TransportItems items = transport.getItemRequirements();
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement (OR group)", 1, items.size());
 		Assert.assertEquals("Should have one row per OR alternative", 2, requiredItems.length);
@@ -469,7 +469,7 @@ public class ResourceLoaderTest
 		Assert.assertArrayEquals(new int[]{5, 10}, quantities);
 
 		// The flat requirement still exposes both alternatives
-		Assert.assertArrayEquals(new int[]{995, 561}, items.getRequirements().get(0).getItemIds());
+		Assert.assertArrayEquals(new int[]{995, 561}, items.ids().toArray());
 	}
 
 	@Test
@@ -485,8 +485,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 
 		// Each OR branch keeps its own quantity.
-		Assert.assertEquals("Shantay pass branch should retain quantity 1", 1, items.getQuantities()[0]);
-		Assert.assertEquals("Coins branch should retain quantity 5", 5, items.getQuantities()[1]);
+		Assert.assertEquals("Shantay pass branch should retain quantity 1", 1, ItemRows.quantities(items)[0]);
+		Assert.assertEquals("Coins branch should retain quantity 5", 5, ItemRows.quantities(items)[1]);
 		Assert.assertEquals("OR alternatives form a single requirement", 1, items.size());
 	}
 
@@ -516,8 +516,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement", 1, requiredItems.length);
 		Assert.assertEquals("Quantity should be 100", 100, quantities[0]);
@@ -554,8 +554,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		// Should have 3 item groups: coins AND (nature|air) runes AND earth runes,
 		// with one getter row per OR branch

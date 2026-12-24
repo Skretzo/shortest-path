@@ -9,6 +9,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Assert;
 import org.junit.Test;
 import shortestpath.ItemVariations;
+import shortestpath.transport.ItemRows;
 import shortestpath.transport.parser.Tsv;
 
 /**
@@ -215,7 +216,7 @@ public class TransportItemsSatisfactionTest
 		ItemRequirement.Branch unlock = req.getBranches().get(1);
 		Assert.assertNull(unlock.getItemIds());
 		Assert.assertEquals(Unlock.CANOE_AXE, unlock.getUnlock());
-		Assert.assertTrue(unlock.isUnlockOnly());
+		Assert.assertTrue(unlock.getUnlock() != null);
 	}
 
 	@Test
@@ -296,7 +297,7 @@ public class TransportItemsSatisfactionTest
 	{
 		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1&13393=1&UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
-		for (int[] alternatives : items.getItems())
+		for (int[] alternatives : ItemRows.items(items))
 		{
 			Assert.assertNotNull(alternatives);
 		}
@@ -326,7 +327,7 @@ public class TransportItemsSatisfactionTest
 		ItemRequirement.Branch unlock = req.getBranches().get(1);
 		Assert.assertNull(unlock.getItemIds());
 		Assert.assertEquals(Unlock.BALLOON_LOG_BASKET, unlock.getUnlock());
-		Assert.assertTrue(unlock.isUnlockOnly());
+		Assert.assertTrue(unlock.getUnlock() != null);
 	}
 
 	@Test
@@ -402,18 +403,18 @@ public class TransportItemsSatisfactionTest
 
 	private static boolean satisfied(TransportItems items, int... idAndQuantity)
 	{
-		return items.isSatisfiedBy(counts(idAndQuantity), TransportItems.CURRENCIES, Integer.MAX_VALUE);
+		return items.isSatisfiedBy(counts(idAndQuantity), Map.of(), Integer.MAX_VALUE, Set.of());
 	}
 
 	private static boolean satisfiedWithUnlocks(TransportItems items, Set<Unlock> unlocks, int... idAndQuantity)
 	{
 		Map<Integer, Integer> counts = counts(idAndQuantity);
-		return items.isSatisfiedBy(counts, counts, TransportItems.CURRENCIES, Integer.MAX_VALUE, unlocks);
+		return items.isSatisfiedBy(counts, counts, Integer.MAX_VALUE, unlocks);
 	}
 
 	private static boolean satisfiedWithThreshold(TransportItems items, int threshold, int... idAndQuantity)
 	{
-		return items.isSatisfiedBy(counts(idAndQuantity), TransportItems.CURRENCIES, threshold);
+		return items.isSatisfiedBy(counts(idAndQuantity), Map.of(), threshold, Set.of());
 	}
 
 	private static Map<Integer, Integer> counts(int... idAndQuantity)
@@ -433,7 +434,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems faladorTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("WATER_RUNE").getIds(),
@@ -451,7 +452,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems houseTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("EARTH_RUNE").getIds(),
@@ -469,7 +470,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems varrockTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("FIRE_RUNE").getIds(),
@@ -487,7 +488,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems earthAndFire()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("EARTH_RUNE").getIds(),
 				ItemVariations.fromName("FIRE_RUNE").getIds()},

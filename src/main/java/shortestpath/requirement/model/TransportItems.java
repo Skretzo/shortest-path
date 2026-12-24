@@ -1,6 +1,8 @@
 package shortestpath.requirement.model;
 
 import java.util.*;
+import java.util.function.*;
+import java.util.stream.IntStream;
 
 import lombok.*;
 import net.runelite.api.gameval.ItemID;
@@ -29,23 +31,6 @@ public final class TransportItems
 	}
 
 	/**
-	 * Creates TransportItems from legacy array format for backwards compatibility.
-	 */
-	public TransportItems(int[][] items, int[][] staves, int[][] offhands, int[] quantities)
-	{
-		List<ItemRequirement> reqs = new ArrayList<>();
-		for (int i = 0; i < items.length; i++)
-		{
-			reqs.add(new ItemRequirement(
-				items[i],
-				staves != null && i < staves.length ? staves[i] : new int[0],
-				offhands != null && i < offhands.length ? offhands[i] : new int[0],
-				quantities[i]));
-		}
-		this.requirements = Collections.unmodifiableList(reqs);
-	}
-
-	/**
 	 * Whether every ANDed requirement retains an unblocked OR alternative —
 	 * the transport-set gate for player-declared per-item restrictions. A
 	 * transport drops out of consideration only when some requirement's last
@@ -55,18 +40,7 @@ public final class TransportItems
 	 */
 	public boolean survivesBlockedItems(Set<Integer> blockedIds)
 	{
-		if (blockedIds.isEmpty())
-		{
-			return true;
-		}
-		for (ItemRequirement req : requirements)
-		{
-			if (!req.hasUnblockedAlternative(blockedIds))
-			{
-				return false;
-			}
-		}
-		return true;
+		return survives(ItemRequirement.Branch::ids, blockedIds::contains);
 	}
 
 	/**
@@ -80,18 +54,21 @@ public final class TransportItems
 	public boolean survivesOptionBlocks(int packedDest,
 		Map<Integer, Integer> repIndex, Map<Integer, Set<Integer>> blockedDests)
 	{
-		if (blockedDests.isEmpty())
-		{
-			return true;
-		}
-		for (ItemRequirement req : requirements)
-		{
-			if (!req.hasUnoptionBlockedAlternative(packedDest, repIndex, blockedDests))
-			{
-				return false;
-			}
-		}
-		return true;
+		return survives(branch -> Arrays.stream(branch.getItemIds() == null ? new int[0] : branch.getItemIds()),
+			id -> blockedDests.getOrDefault(repIndex.getOrDefault(id, -1), Set.of()).contains(packedDest));
+	}
+
+	// A branch survives with an id that is not blocked, or with no ids at all, as an unlock
+	private boolean survives(Function<ItemRequirement.Branch, IntStream> ids, IntPredicate blocked)
+	{
+		return requirements.stream().allMatch(req -> req.getBranches().stream().anyMatch(branch ->
+			ids.apply(branch).count() == 0 || !ids.apply(branch).allMatch(blocked)));
+	}
+
+	/** Every id that meets any of these requirements, substitutes included. */
+	public IntStream ids()
+	{
+		return requirements.stream().flatMap(req -> req.getBranches().stream()).flatMapToInt(ItemRequirement.Branch::ids);
 	}
 
 	/**
@@ -129,32 +106,20 @@ public final class TransportItems
 	 * (tome), then at most one staff. Combination staves may cover multiple leftover
 	 * rune types because the same item id appears in more than one staff list. Two
 	 * different staves cannot be used together.
-	 */
-	public boolean isSatisfiedBy(Map<Integer, Integer> itemCounts, Set<Integer> currencies, int currencyThreshold)
-	{
-		return isSatisfiedBy(itemCounts, itemCounts, currencies, currencyThreshold, Set.of());
-	}
-
-	/**
-	 * As {@link #isSatisfiedBy(Map, Set, int)}, with an additional set of
-	 * player-declared {@link Unlock unlocks}. An unlock branch of an OR group
+	 *
+	 * {@code unlocks} are the player-declared {@link Unlock unlocks}. An unlock branch of an OR group
 	 * is satisfied when its unlock is declared; it never relieves item terms
 	 * of other branches and is never covered by items, staves or offhands.
 	 * {@code withBank} counts the items of a {@link ItemRequirement.Branch#isFromBank} branch.
 	 */
 	public boolean isSatisfiedBy(Map<Integer, Integer> itemCounts, Map<Integer, Integer> withBank,
-		Set<Integer> currencies, int currencyThreshold, Set<Unlock> unlocks)
+		int currencyThreshold, Set<Unlock> unlocks)
 	{
-		if (requirements.isEmpty())
-		{
-			return true;
-		}
-
-		List<ItemRequirement> leftover = new ArrayList<>();
 		boolean usedOffhand = false;
+		Set<Integer> staves = null;
 		for (ItemRequirement req : requirements)
 		{
-			Boolean itemsResult = satisfiedByItems(req, itemCounts, withBank, currencies, currencyThreshold, unlocks);
+			Boolean itemsResult = satisfiedByItems(req, itemCounts, withBank, currencyThreshold, unlocks);
 			if (itemsResult == null)
 			{
 				return false;
@@ -163,19 +128,24 @@ public final class TransportItems
 			{
 				continue;
 			}
-			if (!usedOffhand && hasOwnedOffhand(req, itemCounts))
+			if (!usedOffhand && !owned(req, ItemRequirement.Branch::getOffhandIds, itemCounts).isEmpty())
 			{
 				usedOffhand = true;
 				continue;
 			}
-			leftover.add(req);
+			// One staff must cover everything left over
+			Set<Integer> covering = owned(req, ItemRequirement.Branch::getStaffIds, itemCounts);
+			if (staves != null)
+			{
+				covering.retainAll(staves);
+			}
+			if (covering.isEmpty())
+			{
+				return false;
+			}
+			staves = covering;
 		}
-
-		if (leftover.isEmpty())
-		{
-			return true;
-		}
-		return existsOneStaffCovering(leftover, itemCounts);
+		return true;
 	}
 
 	/**
@@ -184,216 +154,50 @@ public final class TransportItems
 	 * but every covering branch exceeds the currency threshold. A satisfied branch wins
 	 * over a blocked one, whatever their order.
 	 */
-	private static Boolean satisfiedByItems(
-		ItemRequirement req,
-		Map<Integer, Integer> itemCounts,
-		Map<Integer, Integer> withBank,
-		Set<Integer> currencies,
-		int currencyThreshold,
-		Set<Unlock> unlocks)
+	private static Boolean satisfiedByItems(ItemRequirement req, Map<Integer, Integer> itemCounts,
+		Map<Integer, Integer> withBank, int currencyThreshold, Set<Unlock> unlocks)
 	{
 		boolean blocked = false;
 		for (ItemRequirement.Branch branch : req.getBranches())
 		{
-			Unlock unlock = branch.getUnlock();
-			if (unlock != null)
+			if (branch.getUnlock() != null && unlocks.contains(branch.getUnlock()))
 			{
-				if (unlocks.contains(unlock))
-				{
-					return true;
-				}
-				continue;
+				return true;
 			}
-
-			int[] itemIds = branch.getItemIds();
-			if (itemIds == null)
+			int quantity = branch.getQuantity();
+			for (int itemId : branch.getItemIds() == null ? new int[0] : branch.getItemIds())
 			{
-				continue;
-			}
-			for (int itemId : itemIds)
-			{
-				if (!hasQuantity(branch.isFromBank() ? withBank : itemCounts, itemId, branch.getQuantity(), false))
+				int owned = (branch.isFromBank() ? withBank : itemCounts).getOrDefault(itemId, 0);
+				if (quantity > 0 ? owned >= quantity : owned == 0)
 				{
-					continue;
-				}
-				if (currencies != null && currencies.contains(itemId) && branch.getQuantity() > currencyThreshold)
-				{
+					if (!CURRENCIES.contains(itemId) || quantity <= currencyThreshold)
+					{
+						return true;
+					}
 					blocked = true;
 					break;
 				}
-				return true;
 			}
 		}
 		return blocked ? null : false;
 	}
 
-	/**
-	 * {@code true} when any OR branch has an owned offhand id at that branch's quantity.
-	 */
-	private static boolean hasOwnedOffhand(ItemRequirement req, Map<Integer, Integer> itemCounts)
+	/** The player's staves or offhands, by {@code ids}, that cover any OR branch; one covers any quantity. */
+	private static Set<Integer> owned(ItemRequirement req, Function<ItemRequirement.Branch, int[]> ids,
+		Map<Integer, Integer> itemCounts)
 	{
+		Set<Integer> owned = new HashSet<>();
 		for (ItemRequirement.Branch branch : req.getBranches())
 		{
-			if (hasOwnedSubstitute(branch.getOffhandIds(), itemCounts, branch.getQuantity(), true))
+			int[] substitutes = ids.apply(branch);
+			for (int itemId : substitutes == null ? new int[0] : substitutes)
 			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	private static boolean existsOneStaffCovering(List<ItemRequirement> leftover, Map<Integer, Integer> itemCounts)
-	{
-		Set<Integer> candidates = null;
-		for (ItemRequirement req : leftover)
-		{
-			Set<Integer> ownedStaves = new HashSet<>();
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				ownedStaves.addAll(ownedIds(branch.getStaffIds(), itemCounts, branch.getQuantity(), true));
-			}
-			if (ownedStaves.isEmpty())
-			{
-				return false;
-			}
-			if (candidates == null)
-			{
-				candidates = ownedStaves;
-			}
-			else
-			{
-				candidates.retainAll(ownedStaves);
-			}
-			if (candidates.isEmpty())
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private static boolean hasOwnedSubstitute(int[] ids, Map<Integer, Integer> itemCounts, int requiredQuantity, boolean unlimited)
-	{
-		return !ownedIds(ids, itemCounts, requiredQuantity, unlimited).isEmpty();
-	}
-
-	private static Set<Integer> ownedIds(int[] ids, Map<Integer, Integer> itemCounts, int requiredQuantity, boolean unlimited)
-	{
-		if (ids == null || ids.length == 0)
-		{
-			return Set.of();
-		}
-		Set<Integer> owned = new HashSet<>();
-		for (int itemId : ids)
-		{
-			if (hasQuantity(itemCounts, itemId, requiredQuantity, unlimited))
-			{
-				owned.add(itemId);
+				if (branch.getQuantity() > 0 == itemCounts.getOrDefault(itemId, 0) > 0)
+				{
+					owned.add(itemId);
+				}
 			}
 		}
 		return owned;
-	}
-
-	private static boolean hasQuantity(Map<Integer, Integer> itemCounts, int itemId, int requiredQuantity, boolean unlimited)
-	{
-		int quantity = itemCounts.getOrDefault(itemId, 0);
-		if (unlimited)
-		{
-			return requiredQuantity > 0 && quantity >= 1 || requiredQuantity == 0 && quantity == 0;
-		}
-		return requiredQuantity > 0 && quantity >= requiredQuantity || requiredQuantity == 0 && quantity == 0;
-	}
-
-	// Legacy getters for backwards compatibility. They emit one row per OR
-	// branch, in requirement order and then branch order; a requirement
-	// without OR alternatives still gives one row. Use size() or
-	// getRequirements() to count AND groups.
-	private int branchCount()
-	{
-		int n = 0;
-		for (ItemRequirement req : requirements)
-		{
-			n += req.getBranches().size();
-		}
-		return n;
-	}
-
-	public int[][] getItems()
-	{
-		int[][] items = new int[branchCount()][];
-		int i = 0;
-		for (ItemRequirement req : requirements)
-		{
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				// Unlock-only branches carry no item ids; emit an empty array so
-				// consumers iterating alternatives never dereference a null.
-				int[] itemIds = branch.getItemIds();
-				items[i++] = itemIds == null ? new int[0] : itemIds;
-			}
-		}
-		return items;
-	}
-
-	public int[][] getStaves()
-	{
-		int[][] staves = new int[branchCount()][];
-		int i = 0;
-		for (ItemRequirement req : requirements)
-		{
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				staves[i++] = branch.getStaffIds();
-			}
-		}
-		return staves;
-	}
-
-	public int[][] getOffhands()
-	{
-		int[][] offhands = new int[branchCount()][];
-		int i = 0;
-		for (ItemRequirement req : requirements)
-		{
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				offhands[i++] = branch.getOffhandIds();
-			}
-		}
-		return offhands;
-	}
-
-	public int[] getQuantities()
-	{
-		int[] quantities = new int[branchCount()];
-		int i = 0;
-		for (ItemRequirement req : requirements)
-		{
-			for (ItemRequirement.Branch branch : req.getBranches())
-			{
-				quantities[i++] = branch.getQuantity();
-			}
-		}
-		return quantities;
-	}
-
-	private String toString(int[][] array)
-	{
-		StringBuilder text = new StringBuilder();
-		for (int[] inner : array)
-		{
-			text.append((text.length() == 0) ? "" : ", ").append(Arrays.toString(inner));
-		}
-		return "[" + text + "]";
-	}
-
-	@Override
-	public String toString()
-	{
-		return "[" +
-			toString(getItems()) + ", " +
-			toString(getStaves()) + ", " +
-			toString(getOffhands()) + ", " +
-			Arrays.toString(getQuantities()) + "]";
 	}
 }

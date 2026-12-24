@@ -146,7 +146,7 @@ public class ItemRequirementParserTest
 		Assert.assertEquals("One OR branch", 1, requirement.getBranches().size());
 
 		ItemRequirement.Branch branch = requirement.getBranches().get(0);
-		Assert.assertTrue("Branch must be unlock-only", branch.isUnlockOnly());
+		Assert.assertTrue("Branch must be unlock-only", branch.getUnlock() != null);
 		Assert.assertEquals("Branch carries the named unlock", Unlock.XERICS_HONOUR, branch.getUnlock());
 	}
 
@@ -170,10 +170,10 @@ public class ItemRequirementParserTest
 
 		ItemRequirement requirement = items.getRequirements().get(0);
 		Assert.assertEquals("Item branch plus unlock branch", 2, requirement.getBranches().size());
-		Assert.assertFalse("First branch is the carried item", requirement.getBranches().get(0).isUnlockOnly());
+		Assert.assertFalse("First branch is the carried item", requirement.getBranches().get(0).getUnlock() != null);
 
 		ItemRequirement.Branch unlockBranch = requirement.getBranches().get(1);
-		Assert.assertTrue("Second branch is unlock-only", unlockBranch.isUnlockOnly());
+		Assert.assertTrue("Second branch is unlock-only", unlockBranch.getUnlock() != null);
 		Assert.assertEquals(Unlock.CANOE_AXE, unlockBranch.getUnlock());
 	}
 
@@ -184,10 +184,10 @@ public class ItemRequirementParserTest
 
 		Assert.assertNotNull("AND group with an unlock must parse", items);
 		Assert.assertEquals("Item requirement and unlock gate", 2, items.getRequirements().size());
-		Assert.assertFalse(items.getRequirements().get(0).getBranches().get(0).isUnlockOnly());
+		Assert.assertFalse(items.getRequirements().get(0).getBranches().get(0).getUnlock() != null);
 
 		ItemRequirement.Branch gate = items.getRequirements().get(1).getBranches().get(0);
-		Assert.assertTrue("Second requirement is an unlock-only gate", gate.isUnlockOnly());
+		Assert.assertTrue("Second requirement is an unlock-only gate", gate.getUnlock() != null);
 		Assert.assertEquals(Unlock.XERICS_HONOUR, gate.getUnlock());
 	}
 }

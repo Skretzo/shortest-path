@@ -542,11 +542,8 @@ public class TeleportRestrictionTest
 		// The injected requirement's shape — one AND entry whose OR branches
 		// are the staff variants, the same construction
 		// TransportEligibility#wrapFairyRingStaff merges onto the ring.
-		TransportItems ringRequirement = new TransportItems(
-			new int[][]{null},
-			new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-			new int[][]{null},
-			new int[]{1});
+		TransportItems ringRequirement = new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1)));
 		Assert.assertFalse("blocking every staff variant disables the ring",
 			ringRequirement.survivesBlockedItems(staves.memberItemIds()));
 		Set<Integer> partial = new HashSet<>(staves.memberItemIds());

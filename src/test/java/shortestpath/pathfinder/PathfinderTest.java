@@ -60,6 +60,7 @@ import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.TransportEligibility;
+import shortestpath.transport.ItemRows;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.poh.PohMountedItem;
@@ -3351,7 +3352,7 @@ public class PathfinderTest
 		TransportItems expected;
 		if (actual != null)
 		{
-			expected = new TransportItems(
+			expected = ItemRows.of(
 				new int[][]{
 					ItemVariations.fromName("AIR_RUNE").getIds(),
 					ItemVariations.fromName("FIRE_RUNE").getIds(),
@@ -3376,7 +3377,7 @@ public class PathfinderTest
 		}
 		if (actual != null)
 		{
-			expected = new TransportItems(
+			expected = ItemRows.of(
 				new int[][]{
 					ItemVariations.fromName("FIRE_RUNE").getIds(),
 					ItemVariations.fromName("LAW_RUNE").getIds()},
@@ -3730,7 +3731,7 @@ public class PathfinderTest
 				{
 					continue;
 				}
-				int[][] reqs = items.getItems();
+				int[][] reqs = ItemRows.items(items);
 				for (int[] inner : reqs)
 				{
 					if (inner == null)

@@ -31,12 +31,12 @@ public class ZanarisMarketAccessTest
 			Assert.assertFalse(Arrays.stream(map.ordinaryWalkingNeighbors(inside)).anyMatch(p -> p == outside));
 			Transport entry = edge(transports, outside, inside);
 			Assert.assertNotNull(entry.getItemRequirements());
-			Assert.assertFalse(entry.getItemRequirements().isSatisfiedBy(Map.of(), Set.of(), 0));
-			Assert.assertFalse(entry.getItemRequirements().isSatisfiedBy(Map.of(ItemID.UNCUT_DIAMOND, 1), Set.of(), 0));
-			Assert.assertTrue(entry.getItemRequirements().isSatisfiedBy(Map.of(ItemID.DIAMOND, 1), Set.of(), 0));
+			Assert.assertFalse(entry.getItemRequirements().isSatisfiedBy(Map.of(), Map.of(), 0, Set.of()));
+			Assert.assertFalse(entry.getItemRequirements().isSatisfiedBy(Map.of(ItemID.UNCUT_DIAMOND, 1), Map.of(), 0, Set.of()));
+			Assert.assertTrue(entry.getItemRequirements().isSatisfiedBy(Map.of(ItemID.DIAMOND, 1), Map.of(), 0, Set.of()));
 			Transport exit = edge(transports, inside, outside);
 			Assert.assertTrue(exit.getItemRequirements() == null
-				|| exit.getItemRequirements().isSatisfiedBy(Map.of(), Set.of(), 0));
+				|| exit.getItemRequirements().isSatisfiedBy(Map.of(), Map.of(), 0, Set.of()));
 		}
 	}
 

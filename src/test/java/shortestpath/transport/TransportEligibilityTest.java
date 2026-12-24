@@ -587,7 +587,7 @@ public class TransportEligibilityTest
 	{
 		// A ring that also declared an item requirement would need both —
 		// the merge ANDs the injected staff onto the existing OR groups.
-		TransportItems law = new TransportItems(
+		TransportItems law = ItemRows.of(
 			new int[][]{ItemVariations.fromName("LAW_RUNE").getIds()},
 			new int[][]{null}, new int[][]{null}, new int[]{1});
 		Transport ring = new Transport.TransportBuilder().type(TransportType.FAIRY_RING)
