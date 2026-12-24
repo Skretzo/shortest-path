@@ -95,7 +95,7 @@ public class PlayerStateSourceTest
 		}
 		when(client.getIntStack()).thenReturn(new int[]{1 << 2});
 		when(client.getDBTableField(1, DBTableID.Music.COL_DISPLAYNAME, 0)).thenReturn(new Object[]{"Adventure"});
-		Logger logger = (Logger) LoggerFactory.getLogger(ClientPlayerStateSource.class);
+		Logger logger = (Logger) LoggerFactory.getLogger(PlayerStateSource.class);
 		Level previousLevel = logger.getLevel();
 		ListAppender<ILoggingEvent> appender = new ListAppender<>();
 		appender.start();
@@ -103,11 +103,11 @@ public class PlayerStateSourceTest
 		logger.setLevel(Level.DEBUG);
 		try
 		{
-			assertEquals(1, new ClientPlayerStateSource(client).musicTracks().getUnlocked());
+			assertEquals(1, new PlayerStateSource(client).musicTracks().getUnlocked());
 			assertEquals("Music cape: 1 required tracks locked (1 unlocked / 2 required): [Adventure]",
 				appender.list.get(0).getFormattedMessage());
 			// Both rows share varp index 1, so the script should only run once.
-			verify(client, times(1)).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 1);
+			verify(client, times(1)).runScript(PlayerStateSource.GET_MUSIC_VARP, 1);
 		}
 		finally
 		{
@@ -232,7 +232,7 @@ public class PlayerStateSourceTest
 	}
 
 	// ------------------------------------------------------------------
-	// ClientPlayerStateSource loud off-thread contract — the single
+	// PlayerStateSource loud off-thread contract — the single
 	// sanctioned client-mock test on this path.
 	// ------------------------------------------------------------------
 
@@ -250,7 +250,7 @@ public class PlayerStateSourceTest
 	@Test
 	public void everyCaptureGetterThrowsOffTheClientThread()
 	{
-		PlayerStateSource source = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource source = new PlayerStateSource(offThreadClient());
 		Map<Integer, Integer> owned = new HashMap<>();
 
 		assertThrows(IllegalStateException.class, source::checkOnClientThread);
@@ -274,7 +274,7 @@ public class PlayerStateSourceTest
 	@Test
 	public void captureEntryFailsLoudlyOffTheClientThread()
 	{
-		PlayerStateSource source = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource source = new PlayerStateSource(offThreadClient());
 		assertThrows(IllegalStateException.class, () -> RequirementContext.capture(
 			source, new TestRequirementHooks(),
 			RequirementTestFixtures.policy(MODE), 0L, List.of(), List.of(), null,
@@ -286,12 +286,12 @@ public class PlayerStateSourceTest
 	{
 		// Off the client thread the predicate reports false; it must not
 		// throw — the stale-eligibility envelope depends on it.
-		PlayerStateSource offThread = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource offThread = new PlayerStateSource(offThreadClient());
 		assertFalse(offThread.isOnClientThread());
 
 		Client onThread = mock(Client.class);
 		when(onThread.getClientThread()).thenReturn(Thread.currentThread());
-		PlayerStateSource on = new ClientPlayerStateSource(onThread);
+		PlayerStateSource on = new PlayerStateSource(onThread);
 		assertTrue(on.isOnClientThread());
 		on.checkOnClientThread();
 	}

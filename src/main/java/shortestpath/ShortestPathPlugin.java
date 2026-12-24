@@ -364,7 +364,7 @@ public class ShortestPathPlugin extends Plugin
 	{
 		pohService.refreshFromDialog();
 		pohService.persistIfDirty();
-		respawn.onGameTick(new ClientPlayerStateSource(client));
+		respawn.onGameTick(new PlayerStateSource(client));
 		sailing.onGameTick();
 
 		coordinator.gameTick(client.getTickCount());

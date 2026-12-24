@@ -243,7 +243,7 @@ public class PathfinderConfig implements RequirementHooks
 	{
 		this.client = client;
 		this.settings = settings;
-		this.playerStateSource = new ClientPlayerStateSource(client);
+		this.playerStateSource = new PlayerStateSource(client);
 		this.mapData = SplitFlagMap.fromResources();
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(mapData));
 		Map<Integer, Set<Transport>> loadedTransports = ResourceLoader.transports();
@@ -269,7 +269,7 @@ public class PathfinderConfig implements RequirementHooks
 	{
 		this.client = client;
 		this.settings = Settings.wrap(config);
-		this.playerStateSource = new ClientPlayerStateSource(client);
+		this.playerStateSource = new PlayerStateSource(client);
 		this.mapData = mapData;
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(this.mapData));
 		this.allTransports = flatten(allTransports);
@@ -284,16 +284,6 @@ public class PathfinderConfig implements RequirementHooks
 		this.filteredDestinations = filteredDestinations;
 		this.destinations = allDestinations;
 		this.bankRequirements = bankRequirements;
-	}
-
-	/**
-	 * Pure combat-level formula, extracted for testability; the canonical
-	 * implementation lives on {@link PlayerStateSource} so the capture path
-	 * and this shim always agree.
-	 */
-	static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
-	{
-		return PlayerStateSource.computeCombatLevel(attack, strength, defence, hitpoints, magic, ranged, prayer);
 	}
 
 	public CollisionMap getMap()

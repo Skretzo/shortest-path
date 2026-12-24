@@ -134,7 +134,7 @@ public class PluginDependencyRuleTest
 	 * {@code spirittree -> requirement} edge is the service reading
 	 * {@code PlayerStateSource} for the availability refresh and the
 	 * patch table in {@code SpiritTreePatches}; requirement code consumes
-	 * the patch table directly and asks {@code ClientPlayerStateSource}
+	 * the patch table directly and asks {@code PlayerStateSource}
 	 * for the modal-widget state, so no requirement -> spirittree edge
 	 * remains.
 	 */
@@ -149,7 +149,7 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("pathfinder -> items",
 			"PathfinderConfig holds the ItemStateService reference (revision counter and bank state) for the config-owned bank-pickup projection");
 		LEAF_EDGES.put("requirement -> items",
-			"ClientPlayerStateSource and TransportEligibility.collect read OwnedItems");
+			"PlayerStateSource and TransportEligibility.collect read OwnedItems");
 
 		// spirittree package — the extraction's seams.
 		LEAF_EDGES.put("pathfinder -> spirittree",
@@ -211,7 +211,7 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("sailing -> scheduler",
 			"SailingService declares SailingChange facts to the injected RefreshCoordinator");
 		LEAF_EDGES.put("sailing -> requirement",
-			"SailingService reads PlayerStateSource and builds a ClientPlayerStateSource on the event arm");
+			"SailingService reads PlayerStateSource and builds a PlayerStateSource on the event arm");
 		LEAF_EDGES.put("sailing -> settings",
 			"SailingChange carries Effect values");
 		LEAF_EDGES.put("scheduler -> sailing",
