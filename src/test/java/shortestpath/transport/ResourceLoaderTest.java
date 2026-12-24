@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -1593,23 +1594,34 @@ public class ResourceLoaderTest
 	}
 
 	@Test
-	public void transportsWithEqualVarRequirementsShareOneSet()
+	public void transportsShareOneInstanceOfEqualValues()
 	{
-		Map<Set<VarRequirement>, Set<VarRequirement>> seen = new HashMap<>();
-		int shared = 0;
-		for (Set<Transport> bucket : ResourceLoader.transports().values())
+		Map<String, Function<Transport, Object>> values = Map.of(
+			"items", Transport::getItemRequirements,
+			"vars", Transport::getVarRequirements,
+			"quests", Transport::getQuests,
+			"display info", Transport::getDisplayInfo,
+			"object info", Transport::getObjectInfo);
+		List<Transport> loaded = ResourceLoader.transports().values().stream()
+			.flatMap(Set::stream).collect(Collectors.toList());
+		values.forEach((name, value) ->
 		{
-			for (Transport transport : bucket)
+			Map<Object, Object> seen = new HashMap<>();
+			int shared = 0;
+			for (Transport transport : loaded)
 			{
-				Set<VarRequirement> requirements = transport.getVarRequirements();
-				Set<VarRequirement> first = seen.putIfAbsent(requirements, requirements);
-				if (first != null && !requirements.isEmpty())
+				Object current = value.apply(transport);
+				if (current != null && !current.equals(Set.of()))
 				{
-					Assert.assertSame(first, requirements);
-					shared++;
+					Object first = seen.putIfAbsent(current, current);
+					if (first != null)
+					{
+						Assert.assertSame(name, first, current);
+						shared++;
+					}
 				}
 			}
-		}
-		Assert.assertTrue("the transport data repeats requirements", shared > 0);
+			Assert.assertTrue("the transport data repeats " + name, shared > 0);
+		});
 	}
 }
