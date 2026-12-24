@@ -209,11 +209,14 @@ public class WorldPointUtil
 		return topLevel.worldEntities().byIndex(worldView.getId());
 	}
 
-	/** The template tile a point in the scene shows, or {@link #UNDEFINED} when its world view is gone. */
+	/**
+	 * The template tile a point in the scene shows, or {@link #UNDEFINED} when its world view is gone
+	 * or the point lies outside an instance's scene, where no template chunk covers it.
+	 */
 	public static int fromLocalInstance(Client client, LocalPoint localPoint)
 	{
 		WorldView worldView = client.getWorldView(localPoint.getWorldView());
-		if (worldView == null)
+		if (worldView == null || worldView.isInstance() && !localPoint.isInScene())
 		{
 			return UNDEFINED;
 		}
