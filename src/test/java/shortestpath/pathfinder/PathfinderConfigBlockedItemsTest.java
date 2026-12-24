@@ -378,9 +378,10 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		config.set("costQuetzals", 5);
 		config.set("costConsumableTeleportationItems", 7);
+		config.set("costQuetzalWhistle", 3);
 		PathfinderConfig cfg = refreshConfig(TeleportationItem.ALL, "29271:40", WHISTLE);
 
-		// Without the override this whistle costs 5 + 7 = 12; the pinned
+		// Without the override this whistle costs 5 + 7 + 3 = 15; the pinned
 		// override is the whole cost for the item, not an added component.
 		assertEquals(40, cfg.getAdditionalTransportCost(WHISTLE));
 	}
@@ -390,9 +391,10 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		config.set("costQuetzals", 5);
 		config.set("costConsumableTeleportationItems", 7);
+		config.set("costQuetzalWhistle", 3);
 		PathfinderConfig cfg = refreshConfig(TeleportationItem.ALL, "", WHISTLE);
 
-		assertEquals(12, cfg.getAdditionalTransportCost(WHISTLE));
+		assertEquals(15, cfg.getAdditionalTransportCost(WHISTLE));
 	}
 
 	@Test
