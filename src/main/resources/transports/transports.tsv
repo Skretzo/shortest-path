@@ -7770,3 +7770,18 @@
 3484 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
 3485 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
 3493 9725 0	3485 3322 0	Open Solid bronze door 4106							
+									
+# Temple of Ikov dungeon: the ladders, the stairs to the Boots of Lightness room (lit with a light source, a dark copy without), and Winelda over the lava									
+2677 3404 0	2677 9804 0	Climb-down Ladder 17384						2	
+2677 9804 0	2677 3404 0	Climb-up Ladder 17385						3	
+2676 9805 0	2676 3405 0	Climb-up Ladder 17385						3	
+2678 9805 0	2678 3405 0	Climb-up Ladder 17385						3	
+2677 9806 0	2677 3406 0	Climb-up Ladder 17385						3	
+2649 9808 0	2641 9741 0	Climb-down Stairs 98						1	
+2641 9741 0	2649 9805 0	Climb-up Stairs 96						1	
+2649 9808 0	2641 9764 0	Climb-down Stairs 98		LIGHT_SOURCE=1				1	
+2641 9764 0	2649 9805 0	Climb-up Stairs 96						1	
+2657 9875 0	2664 9876 0	Talk-to Winelda 3447			Temple of Ikov			9	
+2658 9892 0	2658 3492 0	Climb-up Ladder 17385						3	
+2658 3492 0	2658 9892 0	Climb-down Ladder 17384			Temple of Ikov			2	
+									
