@@ -41,7 +41,7 @@ public final class StartOverlay
 	{
 		if (stat.searchIndex(start) >= 0 || stat.attachments(start, collision).length != 0) return none(stat);
 		Set<Integer> seen = new HashSet<>();
-		PrimitiveIntList pocket = new PrimitiveIntList();
+		PrimitiveIntList pocket = new PrimitiveIntList(10);
 		seen.add(start);
 		pocket.add(start);
 		for (int i = 0; i < pocket.size(); i++)

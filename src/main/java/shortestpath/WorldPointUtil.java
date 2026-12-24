@@ -432,7 +432,7 @@ public class WorldPointUtil
 	{
 		WorldView worldView = client.getTopLevelWorldView();
 
-		PrimitiveIntList worldPoints = new PrimitiveIntList();
+		PrimitiveIntList worldPoints = new PrimitiveIntList(10);
 		if (!worldView.isInstance())
 		{
 			worldPoints.add(packedPoint);

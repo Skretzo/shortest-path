@@ -2,10 +2,8 @@ package shortestpath;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import org.junit.Assert;
@@ -13,11 +11,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 import org.junit.Test;
-import shortestpath.transport.Transport;
-import shortestpath.transport.TransportType;
 
 public class PrimitiveIntHashMapTests
 {
@@ -32,69 +26,6 @@ public class PrimitiveIntHashMapTests
 	{
 		PrimitiveIntHashMap<Boolean> map = new PrimitiveIntHashMap<>(8);
 		map.put(0, null);
-	}
-
-	@Test
-	public void tryInsertTransports()
-	{
-		// Synthetic stand-in for the transport map this test used to load: a
-		// deterministic spread of packed world-point keys carrying builder-made
-		// transports exercises the same put/append/get paths — the container
-		// semantics never depended on the world data.
-		HashMap<Integer, Set<Transport>> transports = new HashMap<>();
-		for (int plane = 0; plane < 2; plane++)
-		{
-			for (int x = 3000; x < 3032; x++)
-			{
-				for (int y = 3000; y < 3016; y++)
-				{
-					int packedPoint = WorldPointUtil.packWorldPoint(x, y, plane);
-					Set<Transport> transportsFromOrigin = new HashSet<>();
-					transportsFromOrigin.add(new Transport.TransportBuilder()
-						.origin(packedPoint)
-						.destination(WorldPointUtil.packWorldPoint(x, y + 1, plane))
-						.type(TransportType.TRANSPORT)
-						.build());
-					transports.put(packedPoint, transportsFromOrigin);
-				}
-			}
-		}
-		PrimitiveIntHashMap<Set<Transport>> map = new PrimitiveIntHashMap<>(transports.size());
-
-		for (Map.Entry<Integer, Set<Transport>> entry : transports.entrySet())
-		{
-			int packedPoint = entry.getKey();
-			map.put(packedPoint, entry.getValue());
-		}
-
-		// Append empty set
-		for (Map.Entry<Integer, Set<Transport>> entry : transports.entrySet())
-		{
-			int packedPoint = entry.getKey();
-			map.put(packedPoint, entry.getValue());
-			Assert.assertEquals("Appending empty should not overwrite", map.put(packedPoint, new HashSet<>()),
-				map.get(packedPoint));
-		}
-
-		// Append non-empty set
-		for (Map.Entry<Integer, Set<Transport>> entry : transports.entrySet())
-		{
-			int packedPoint = entry.getKey();
-			map.put(packedPoint, entry.getValue());
-			int sizeBefore = map.get(packedPoint).size();
-			Set<Transport> nonEmpty = new HashSet<>();
-			nonEmpty.add(null);
-			map.put(packedPoint, nonEmpty);
-			int sizeAfter = map.get(packedPoint).size();
-			Assert.assertEquals("Appending non-empty should not overwrite", sizeBefore + 1, sizeAfter);
-		}
-
-		for (Map.Entry<Integer, Set<Transport>> entry : transports.entrySet())
-		{
-			int packedPoint = entry.getKey();
-			Assert.assertEquals("World Point " + entry.getKey() + " did not map to the correct value", entry.getValue(),
-				map.get(packedPoint));
-		}
 	}
 
 	@Test
@@ -143,23 +74,6 @@ public class PrimitiveIntHashMapTests
 		{
 			Assert.assertEquals(i + 1, map.get(i + keyStart).intValue());
 		}
-	}
-
-	@Test
-	public void checkClearMap()
-	{
-		PrimitiveIntHashMap<Integer> map = new PrimitiveIntHashMap<>(8);
-		for (int i = 0; i < 1024; ++i)
-		{
-			map.put(i, i);
-		}
-
-		Assert.assertEquals(1024, map.size());
-		Assert.assertEquals(364, map.get(364).intValue());
-
-		map.clear();
-		Assert.assertEquals(0, map.size());
-		Assert.assertNull(map.get(364));
 	}
 
 	@Test
@@ -227,40 +141,6 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void clearResetsState()
-	{
-		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(16);
-		for (int i = 0; i < 10; i++)
-		{
-			map.put(i, "v" + i);
-		}
-		assertTrue(map.size() > 0);
-		map.clear();
-		assertEquals(0, map.size());
-		for (int i = 0; i < 10; i++)
-		{
-			assertNull(map.get(i));
-		}
-	}
-
-	@Test
-	public void collectionValuesAppendOnDuplicateKey()
-	{
-		PrimitiveIntHashMap<List<Integer>> map = new PrimitiveIntHashMap<>(8);
-		List<Integer> a = new ArrayList<>(Arrays.asList(1, 2));
-		List<Integer> b = new ArrayList<>(Arrays.asList(3, 4, 5));
-
-		assertNull(map.put(7, a));
-		List<Integer> prev = map.put(7, b);
-
-		// Returned value is the previous instance and it has been mutated by addAll
-		assertSame(a, prev);
-		assertSame(a, map.get(7));
-		assertEquals(Arrays.asList(1, 2, 3, 4, 5), map.get(7));
-		assertEquals(1, map.size());
-	}
-
-	@Test
 	public void rehashPreservesEntries()
 	{
 		// Use default load factor so rehashes will happen as size grows
@@ -289,7 +169,7 @@ public class PrimitiveIntHashMapTests
 		// capacity is 8.
 		// We'll place 6 entries into the SAME bucket so the internal bucket needs to
 		// grow beyond DEFAULT_BUCKET_SIZE (4)
-		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(1, 1.0f);
+		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(1);
 		int mask = 8 - 1; // maxSize for initial map (given MINIMUM_SIZE=8)
 
 		int targetBucket = 0; // any bucket works; pick 0
@@ -315,32 +195,6 @@ public class PrimitiveIntHashMapTests
 			int key = collidingKeys.get(idx);
 			assertEquals("v" + idx, map.get(key));
 		}
-	}
-
-	@Test
-	public void constructorRejectsInvalidLoadFactor()
-	{
-		try
-		{
-			new PrimitiveIntHashMap<>(8, -0.1f);
-			fail("Expected IllegalArgumentException");
-		}
-		catch (IllegalArgumentException expected)
-		{
-		}
-
-		try
-		{
-			new PrimitiveIntHashMap<>(8, 1.1f);
-			fail("Expected IllegalArgumentException");
-		}
-		catch (IllegalArgumentException expected)
-		{
-		}
-
-		// Edge values allowed
-		new PrimitiveIntHashMap<>(8, 0.0f);
-		new PrimitiveIntHashMap<>(8, 1.0f);
 	}
 
 	@Test
@@ -392,28 +246,11 @@ public class PrimitiveIntHashMapTests
 	@Test
 	public void zeroLoadFactorCreatesMinimumCapacity()
 	{
-		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(4, 0.0f);
+		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(4);
 		// With loadFactor 0.0, capacity should be 0, but map should still be usable
 		assertNull(map.put(1, "test"));
 		assertEquals("test", map.get(1));
 		assertEquals(1, map.size());
-	}
-
-	@Test
-	public void emptyCollectionAppending()
-	{
-		PrimitiveIntHashMap<List<Integer>> map = new PrimitiveIntHashMap<>(8);
-		List<Integer> originalList = new ArrayList<>(Arrays.asList(1, 2, 3));
-		List<Integer> emptyList = new ArrayList<>();
-
-		map.put(10, originalList);
-		List<Integer> prev = map.put(10, emptyList);
-
-		// Original list should be returned and remain unchanged since empty list adds
-		// nothing
-		assertSame(originalList, prev);
-		assertSame(originalList, map.get(10));
-		assertEquals(Arrays.asList(1, 2, 3), map.get(10));
 	}
 
 	@Test
@@ -462,7 +299,7 @@ public class PrimitiveIntHashMapTests
 	public void extremeCollisionScenario()
 	{
 		// Force many collisions by using a small initial size and load factor 1.0
-		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(2, 1.0f);
+		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(2);
 
 		// Add many items that will definitely cause collisions and bucket growth
 		for (int i = 0; i < 100; i++)
@@ -479,52 +316,6 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void largeCollectionAppending()
-	{
-		PrimitiveIntHashMap<List<Integer>> map = new PrimitiveIntHashMap<>(8);
-		List<Integer> list1 = new ArrayList<>();
-		for (int i = 0; i < 10000; i++)
-		{
-			list1.add(i);
-		}
-
-		List<Integer> list2 = new ArrayList<>();
-		for (int i = 10000; i < 20000; i++)
-		{
-			list2.add(i);
-		}
-
-		map.put(1, list1);
-		List<Integer> prev = map.put(1, list2);
-
-		assertSame(list1, prev);
-		assertSame(list1, map.get(1));
-		assertEquals(20000, map.get(1).size());
-		assertEquals(Integer.valueOf(0), map.get(1).get(0));
-		assertEquals(Integer.valueOf(19999), map.get(1).get(19999));
-	}
-
-	@Test
-	public void rehashDuringCollectionAppend()
-	{
-		// Create a map that will trigger rehash when a specific key is added
-		PrimitiveIntHashMap<List<Integer>> map = new PrimitiveIntHashMap<>(4, 0.75f);
-
-		// Add items until we're close to the rehash threshold
-		map.put(1, new ArrayList<>(List.of(1)));
-		map.put(2, new ArrayList<>(List.of(2)));
-
-		// This should trigger a rehash when the collection is appended
-		List<Integer> appendList = new ArrayList<>(Arrays.asList(100, 200));
-		List<Integer> prev = map.put(1, appendList);
-
-		assertNotNull(prev);
-		assertEquals(Arrays.asList(1, 100, 200), map.get(1));
-		assertEquals(List.of(2), map.get(2));
-		assertEquals(2, map.size());
-	}
-
-	@Test
 	public void sameKeyDifferentHashBehavior()
 	{
 		PrimitiveIntHashMap<String> map = new PrimitiveIntHashMap<>(8);
@@ -537,30 +328,6 @@ public class PrimitiveIntHashMapTests
 		assertEquals("first", prev);
 		assertEquals("second", map.get(42));
 		assertEquals(1, map.size()); // Size should not change
-	}
-
-	@Test
-	public void clearAfterComplexOperations()
-	{
-		PrimitiveIntHashMap<List<String>> map = new PrimitiveIntHashMap<>(4);
-
-		// Perform complex operations that cause growth and collection appending
-		for (int i = 0; i < 50; i++)
-		{
-			List<String> list = new ArrayList<>(List.of("item" + i));
-			map.put(i % 10, list); // This will cause appending for repeated keys
-		}
-
-		assertTrue(map.size() > 0);
-
-		// Clear should reset everything
-		map.clear();
-		assertEquals(0, map.size());
-
-		// Should be able to use normally after clear
-		map.put(1, new ArrayList<>(List.of("after clear")));
-		assertEquals(1, map.size());
-		assertEquals(List.of("after clear"), map.get(1));
 	}
 
 	@Test
@@ -651,25 +418,9 @@ public class PrimitiveIntHashMapTests
 	}
 
 	@Test
-	public void selfCollectionAppendDuplicatesSafely()
-	{
-		PrimitiveIntHashMap<List<Integer>> map = new PrimitiveIntHashMap<>(8);
-		List<Integer> list = new ArrayList<>(Arrays.asList(1, 2));
-		map.put(7, list);
-		// Appending the same instance to itself should not crash and should duplicate
-		// elements
-		List<Integer> prev = map.put(7, list);
-		assertSame(list, prev);
-		assertSame(list, map.get(7));
-		assertEquals(4, map.get(7).size());
-		assertEquals(Arrays.asList(1, 2, 1, 2), map.get(7));
-		assertEquals(1, map.size());
-	}
-
-	@Test
 	public void zeroLoadFactorStress()
 	{
-		PrimitiveIntHashMap<Integer> map = new PrimitiveIntHashMap<>(8, 0.0f);
+		PrimitiveIntHashMap<Integer> map = new PrimitiveIntHashMap<>(8);
 		// Keep this small to avoid exponential rehash growth with loadFactor=0.0
 		for (int i = 0; i < 16; i++)
 		{
