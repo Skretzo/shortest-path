@@ -74,6 +74,8 @@ public final class AStarPathfinder implements ActiveSearch
 		double heuristicWeight, PreparedSailingCapability sailing)
 	{
 		this(start, targets, completionCallback);
+		if (!(heuristicWeight > 0) || !Double.isFinite(heuristicWeight))
+			throw new IllegalArgumentException("heuristic weight must be positive and finite");
 		this.collision = config.getMap();
 		this.routingStatic = routingStatic;
 		this.session = session == null ? new AStarRoutingSession() : session;
