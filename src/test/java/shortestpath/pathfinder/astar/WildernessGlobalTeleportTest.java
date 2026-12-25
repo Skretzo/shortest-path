@@ -105,8 +105,8 @@ public class WildernessGlobalTeleportTest
 	{
 		TeleportCapability capability = TeleportCapability.at(location);
 		Set<Integer> castable = new HashSet<>();
-		for (int i = 0; i < account.globalCount(capability, BankVisitState.CARRIED); i++)
-			castable.add(account.globalDestination(capability, BankVisitState.CARRIED, i));
+		for (int i = 0; i < account.globalView(capability, BankVisitState.CARRIED).rows.length; i++)
+			castable.add(account.globalView(capability, BankVisitState.CARRIED).rows[i].destination);
 		for (int i = 0; i < expected.length; i++)
 			assertEquals(capability + " destination " + i, expected[i],
 				castable.contains(WorldPointUtil.packWorldPoint(1000 + i, 1000, 0)));
@@ -115,12 +115,12 @@ public class WildernessGlobalTeleportTest
 	private static AStarForwardSearch.Result search(int start, Transport... transports)
 	{
 		PreparedRoutingAccount account = account(transports);
-		TargetOverlay target = new TargetOverlay(new SiteGraph(routingStatic(), account), emptyCollision(), TARGET);
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(routingStatic(), account), emptyCollision(), TARGET);
+		AStarForwardSearch.Result result = AStarTesting.search(target,
 			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 		assertTrue(result.reached());
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 		assertEquals("optimised search agrees with the unoptimised one", oracle.cost(), result.cost());
 		return result;
 	}
@@ -132,8 +132,8 @@ public class WildernessGlobalTeleportTest
 
 	private static PreparedRoutingAccount account(Transport... transports)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(transports),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(transports),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int cost)
@@ -159,11 +159,10 @@ public class WildernessGlobalTeleportTest
 		for (int i = 0; i < n; i++) members[i] = i;
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-				new char[0], new char[0], sites, offsets,
-				ids, 1, new int[] {0, n}, members, new int[0], new int[0], new int[0], new int[0]);
+			return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				sites, offsets, ids, 1, new int[0]);
 		}
-		catch (java.io.IOException e)
+		catch (RuntimeException e)
 		{
 			throw new AssertionError(e);
 		}

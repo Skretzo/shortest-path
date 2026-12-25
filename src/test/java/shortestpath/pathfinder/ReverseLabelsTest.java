@@ -3,10 +3,10 @@ package shortestpath.pathfinder;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.fail;
 
 import java.util.Arrays;
 import org.junit.Test;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.CostArithmetic;
 import shortestpath.pathfinder.astar.AStarMinHeap;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
@@ -27,24 +27,24 @@ public class ReverseLabelsTest
 	{
 		RoutingStatic stat = RoutingStaticTestFixture.createT3();
 		SiteGraph graph = new SiteGraph(stat, emptyAccount());
-		TargetOverlay target = new TargetOverlay(graph,
+		TargetOverlay target = AStarTesting.overlay(graph,
 			collision(RoutingStaticTestFixture.T3_TARGET, RoutingStaticTestFixture.T3_SEARCH_0,
 				RoutingStaticTestFixture.T3_SEARCH_1),
 			RoutingStaticTestFixture.T3_TARGET);
 
-		assertTrue(target.synthetic());
-		assertArrayEquals(new int[] {0, 1}, target.components());
+		assertTrue(target.synthetic(0));
+		assertArrayEquals(new int[] {0, 1}, target.components(0));
 		assertEquals(graph.nodeCount() + 1, target.queryNodeCount());
-		assertEquals(5, target.attachmentCount());
+		assertEquals(5, target.attachmentCount(0));
 		ReverseLabels reverse = ReverseLabelsOracle.compute(target);
-		assertEquals(0, reverse.targetLabel(BankVisitState.CARRIED));
-		assertEquals(1, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
-		assertEquals(1, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_C), BankVisitState.CARRIED));
-		assertEquals(CostArithmetic.INF, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_D), BankVisitState.CARRIED));
+		assertEquals(0, reverse.label(reverse.overlay().targetNode(0), BankVisitState.CARRIED));
+		assertEquals(1, reverse.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
+		assertEquals(1, reverse.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_C), BankVisitState.CARRIED));
+		assertEquals(CostArithmetic.INF, reverse.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_D), BankVisitState.CARRIED));
 
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, reverse);
-		assertEquals(0, heuristic.estimate(RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED));
-		assertEquals(1, heuristic.estimate(RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED));
+		assertEquals(0, ReverseLabelsOracle.estimate(heuristic, RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED));
+		assertEquals(1, ReverseLabelsOracle.estimate(heuristic, RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED));
 		assertEquals(1, heuristic.estimate(RoutingStaticTestFixture.T3_SEARCH_0, BankVisitState.CARRIED, new int[] {0}));
 		assertEquals(CostArithmetic.INF, heuristic.estimate(20000, BankVisitState.CARRIED, new int[0]));
 	}
@@ -57,16 +57,16 @@ public class ReverseLabelsTest
 			account(local(RoutingStaticTestFixture.T3_B, RoutingStaticTestFixture.T3_D, 7));
 		SiteGraph graph = new SiteGraph(stat, account);
 		TargetOverlay staticTarget =
-			new TargetOverlay(graph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D);
-		assertTrue(!staticTarget.synthetic());
-		assertEquals(graph.nodeForTile(RoutingStaticTestFixture.T3_D), staticTarget.targetNode());
+			AStarTesting.overlay(graph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D);
+		assertTrue(!staticTarget.synthetic(0));
+		assertEquals(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_D), staticTarget.targetNode(0));
 		ReverseLabels reverse = ReverseLabelsOracle.compute(staticTarget);
-		assertEquals(7, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_B), BankVisitState.CARRIED));
+		assertEquals(7, reverse.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_B), BankVisitState.CARRIED));
 
 		TargetOverlay reverseDirection =
-			new TargetOverlay(graph, collision(RoutingStaticTestFixture.T3_B), RoutingStaticTestFixture.T3_B);
+			AStarTesting.overlay(graph, collision(RoutingStaticTestFixture.T3_B), RoutingStaticTestFixture.T3_B);
 		reverse = ReverseLabelsOracle.compute(reverseDirection);
-		assertEquals(CostArithmetic.INF, reverse.label(graph.nodeForTile(RoutingStaticTestFixture.T3_D), BankVisitState.CARRIED));
+		assertEquals(CostArithmetic.INF, reverse.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_D), BankVisitState.CARRIED));
 	}
 
 	@Test
@@ -78,9 +78,8 @@ public class ReverseLabelsTest
 			local(RoutingStaticTestFixture.T3_A, RoutingStaticTestFixture.T3_B, 1));
 		SiteGraph graph = new SiteGraph(stat, account);
 		ReverseLabels stale = ReverseLabelsOracle.compute(
-			new TargetOverlay(graph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D));
-		assertEquals(8, stale.label(graph.nodeForTile(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
-		assertTrue(stale.staleCount() > 0);
+			AStarTesting.overlay(graph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D));
+		assertEquals(8, stale.label(graph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_A), BankVisitState.CARRIED));
 
 		PreparedRoutingAccount bankAccount =
 			account(new Transport[] {local(RoutingStaticTestFixture.T3_B, RoutingStaticTestFixture.T3_D, 9)},
@@ -88,19 +87,18 @@ public class ReverseLabelsTest
 					global(RoutingStaticTestFixture.T3_D, 6)},
 				true);
 		SiteGraph bankGraph = new SiteGraph(stat, bankAccount);
-		assertTrue(bankGraph.hasBankedGlobalHub());
 		TargetOverlay target =
-			new TargetOverlay(bankGraph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D);
+			AStarTesting.overlay(bankGraph, collision(RoutingStaticTestFixture.T3_D), RoutingStaticTestFixture.T3_D);
 		ReverseLabels reverse = ReverseLabelsOracle.compute(target);
-		int bank = bankGraph.nodeForTile(RoutingStaticTestFixture.T3_B);
+		int bank = bankGraph.routingStatic().siteIndex(RoutingStaticTestFixture.T3_B);
 		assertEquals(6, reverse.label(bank, BankVisitState.CARRIED));
 		assertEquals(20, reverse.label(bank, BankVisitState.BANKED));
-		assertEquals(6, reverse.label(bankGraph.bankedGlobalHubNode(), BankVisitState.BANKED));
-		assertEquals(CostArithmetic.INF, reverse.label(bankGraph.bankedGlobalHubNode(), BankVisitState.CARRIED));
+		assertEquals(6, reverse.label(AStarTesting.hub(bankGraph), BankVisitState.BANKED));
+		assertEquals(CostArithmetic.INF, reverse.label(AStarTesting.hub(bankGraph), BankVisitState.CARRIED));
 	}
 
 	@Test
-	public void heapOrderAndIdentityMismatch() throws Exception
+	public void heapOrder()
 	{
 		AStarMinHeap heap = new AStarMinHeap(1);
 		heap.push(1, 1, 2);
@@ -112,23 +110,6 @@ public class ReverseLabelsTest
 		assertEquals(0, heap.poll() ? heap.state() : -1);
 		assertEquals(0, heap.poll() ? heap.state() : -1);
 		assertTrue(!heap.poll());
-
-		RoutingStatic stat = RoutingStaticTestFixture.createT3();
-		SiteGraph graph = new SiteGraph(stat, emptyAccount());
-		TargetOverlay first =
-			new TargetOverlay(graph, collision(RoutingStaticTestFixture.T3_TARGET), RoutingStaticTestFixture.T3_TARGET);
-		PreparedHeuristic heuristic = PreparedHeuristic.prepare(first, ReverseLabelsOracle.compute(first));
-		TargetOverlay otherTarget =
-			new TargetOverlay(new SiteGraph(RoutingStaticTestFixture.createT3(), emptyAccount()),
-				collision(RoutingStaticTestFixture.T3_TARGET), RoutingStaticTestFixture.T3_TARGET);
-		try
-		{
-			heuristic.estimate(otherTarget, RoutingStaticTestFixture.T3_TARGET, BankVisitState.CARRIED);
-			fail("another static snapshot must be rejected");
-		}
-		catch (IllegalArgumentException expected)
-		{
-		}
 	}
 
 	@Test
@@ -141,12 +122,12 @@ public class ReverseLabelsTest
 				global(RoutingStaticTestFixture.T3_D, 6)},
 			true);
 		SiteGraph graph = new SiteGraph(stat, account);
-		TargetOverlay target = new TargetOverlay(graph,
+		TargetOverlay target = AStarTesting.overlay(graph,
 			collision(RoutingStaticTestFixture.T3_TARGET, RoutingStaticTestFixture.T3_SEARCH_0,
 				RoutingStaticTestFixture.T3_SEARCH_1),
 			RoutingStaticTestFixture.T3_TARGET);
 
-		assertArrayEquals(simpleLabels(target), ReverseLabelsOracle.compute(target).labels());
+		assertArrayEquals(simpleLabels(target), ReverseLabelsOracle.labels(ReverseLabelsOracle.compute(target)));
 	}
 
 	private static int[] simpleLabels(TargetOverlay target)
@@ -155,24 +136,18 @@ public class ReverseLabelsTest
 		RoutingStatic stat = target.routingStatic();
 		int[] labels = new int[target.queryNodeCount() * 2];
 		Arrays.fill(labels, CostArithmetic.INF);
-		labels[target.targetState(BankVisitState.CARRIED)] = 0;
-		labels[target.targetState(BankVisitState.BANKED)] = 0;
+		labels[target.targetState(0, BankVisitState.CARRIED)] = 0;
+		labels[target.targetState(0, BankVisitState.BANKED)] = 0;
 		boolean changed;
 		do
 		{
 			changed = false;
-			for (int state = 0; state < graph.stateCount(); state++)
-			{
-				for (int edge = graph.reverseEdgeStart(state); edge < graph.reverseEdgeEnd(state); edge++)
-				{
-					changed |= relax(labels, graph.reverseFromState(edge), labels[state], graph.reverseCost(edge));
-				}
-			}
+			for (int[] edge : AStarTesting.edges(graph)) changed |= relax(labels, edge[0], labels[edge[1]], edge[2]);
 			for (BankVisitState banked : BankVisitState.values())
 			{
-				for (int from = 0; from < graph.spatialNodeCount(); from++)
+				for (int from = 0; from < graph.routingStatic().siteCount(); from++)
 				{
-					for (int to = 0; to < graph.spatialNodeCount(); to++)
+					for (int to = 0; to < graph.routingStatic().siteCount(); to++)
 					{
 						if (from != to && sharesComponent(stat.siteComponents(from), stat.siteComponents(to)))
 						{
@@ -181,12 +156,12 @@ public class ReverseLabelsTest
 								shortestpath.WorldPointUtil.distanceBetween(stat.siteTile(from), stat.siteTile(to)));
 						}
 					}
-					if (target.synthetic() && sharesComponent(stat.siteComponents(from), target.components()))
+					if (target.synthetic(0) && sharesComponent(stat.siteComponents(from), target.components(0)))
 					{
 						int siteState = SiteGraph.stateId(from, banked);
-						int targetState = target.targetState(banked);
+						int targetState = target.targetState(0, banked);
 						int distance = shortestpath.WorldPointUtil.distanceBetween(
-							stat.siteTile(from), target.packedTarget());
+							stat.siteTile(from), target.packedTarget(0));
 						changed |= relax(labels, siteState, labels[targetState], distance);
 						changed |= relax(labels, targetState, labels[siteState], distance);
 					}
@@ -235,9 +210,9 @@ public class ReverseLabelsTest
 
 	private static PreparedRoutingAccount account(Transport[] carried, Transport[] banked, boolean bankPath)
 	{
-		return PreparedRoutingAccount.compile(
+		return new PreparedRoutingAccount(
 			availability(carried), availability(banked), bankPath,
-			java.util.Set.of(RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.T3_B), 0, java.util.Set.of(), 0, true, ignored -> 0);
+			java.util.Set.of(RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.T3_B), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static TransportAvailability availability(Transport[] transports)

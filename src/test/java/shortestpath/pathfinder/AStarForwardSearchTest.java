@@ -8,7 +8,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 import org.junit.Test;
-import shortestpath.pathfinder.astar.CostArithmetic;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
@@ -17,7 +17,6 @@ import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
 import shortestpath.pathfinder.astar.SearchRestrictions;
 import shortestpath.pathfinder.astar.SiteGraph;
-import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.pathfinder.astar.TargetOverlay;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -36,9 +35,8 @@ public class AStarForwardSearchTest
 		AStarForwardSearch.Result result = search(target, RoutingStaticTestFixture.A);
 
 		assertTrue(result.reached());
-		assertFalse(result.cancelled());
 		assertEquals(2, result.cost());
-		assertTrue((result.terminalState() & 1) == 0);
+		assertTrue(result.path().get(result.path().size() - 1).getBankVisitState() == BankVisitState.CARRIED);
 		assertTrue(result.counters().get(WALKING_RELAXATIONS) > 0);
 	}
 
@@ -56,7 +54,7 @@ public class AStarForwardSearchTest
 
 		assertTrue(result.reached());
 		assertEquals(2, result.cost());
-		assertTrue((result.terminalState() & 1) != 0);
+		assertTrue(result.path().get(result.path().size() - 1).getBankVisitState() == BankVisitState.BANKED);
 		assertTrue(result.counters().get(TRANSPORT_RELAXATIONS) > 0);
 	}
 
@@ -91,7 +89,6 @@ public class AStarForwardSearchTest
 		AStarForwardSearch.Result result = search(target, RoutingStaticTestFixture.A);
 
 		assertFalse(result.reached());
-		assertEquals(CostArithmetic.INF, result.cost());
 		assertTrue(result.counters().get(STALE_ENTRIES) > 0);
 	}
 
@@ -105,19 +102,16 @@ public class AStarForwardSearchTest
 			neighbours(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK));
 		BooleanSupplier cancelled = () -> true;
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()));
+		AStarForwardSearch.Result result = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, cancelled, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
 
-		assertTrue(result.cancelled());
 		assertFalse(result.reached());
-		assertEquals(CostArithmetic.INF, result.cost());
 	}
 
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)
 	{
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
-		return AStarForwardSearch.search(target, heuristic, start);
+		return AStarTesting.search(target, heuristic, start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int target,
@@ -130,7 +124,7 @@ public class AStarForwardSearchTest
 		Map<Integer, int[]> neighbours, int blocked)
 	{
 		SiteGraph graph = new SiteGraph(stat, account);
-		return new TargetOverlay(graph, collision(neighbours, blocked), target);
+		return AStarTesting.overlay(graph, collision(neighbours, blocked), target);
 	}
 
 	private static CollisionMap collision(Map<Integer, int[]> neighbours)
@@ -178,8 +172,8 @@ public class AStarForwardSearchTest
 
 	private static PreparedRoutingAccount account(Transport[] carried, Transport[] banked, boolean bankPath)
 	{
-		return PreparedRoutingAccount.compile(availability(carried), availability(banked), bankPath,
-			java.util.Set.of(RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.T3_B), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(availability(carried), availability(banked), bankPath,
+			java.util.Set.of(RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.T3_B), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static TransportAvailability availability(Transport[] transports)

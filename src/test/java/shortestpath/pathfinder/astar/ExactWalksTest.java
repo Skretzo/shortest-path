@@ -3,7 +3,8 @@ package shortestpath.pathfinder.astar;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -75,7 +76,7 @@ public class ExactWalksTest
 	public void pairDistancesAreWalksNotChebyshev() throws Exception
 	{
 		RoutingStatic stat = corridor();
-		int[][] table = ExactWalks.pairDistances(stat, component(stat));
+		int[][] table = new ExactWalks(stat).pairDistances(component(stat));
 		assertEquals(10, pair(stat, table, A, C));
 		assertEquals(5, pair(stat, table, A, B));
 		assertEquals(5, pair(stat, table, B, C));
@@ -88,39 +89,38 @@ public class ExactWalksTest
 	public void edgesThroughAThirdSiteAreLeftOut() throws Exception
 	{
 		RoutingStatic stat = corridor();
-		ExactWalks walks = stat.exactWalks();
-		assertTrue(walks.isExact(component(stat)));
-		int[] edges = walks.edges(component(stat));
+		int[] edges = ExactWalks.build(stat, ExactWalks.MAX_SITES)[component(stat)];
+		assertNotNull(edges);
 		for (int i = 0; i < edges.length; i += 3)
 		{
 			Set<Integer> ends = Set.of(stat.siteTile(edges[i]), stat.siteTile(edges[i + 1]));
 			assertFalse("A-C is A-B plus B-C", ends.equals(Set.of(A, C)));
 		}
 		// The component's only sites are joined without Steiner vertices.
-		assertEquals(0, stat.sparseSteinerCount());
+		assertEquals(stat.siteCount(), stat.sparse.offsets.length - 1);
 	}
 
 	@Test
 	public void componentsWithTooManySitesKeepTheirTree() throws Exception
 	{
 		RoutingStatic stat = corridor();
-		assertFalse(ExactWalks.build(stat, 3).isExact(component(stat)));
-		assertTrue(ExactWalks.build(stat, 4).isExact(component(stat)));
+		assertNull(ExactWalks.build(stat, 3)[component(stat)]);
+		assertNotNull(ExactWalks.build(stat, 4)[component(stat)]);
 	}
 
 	@Test
 	public void reverseLabelsWalkTheCorridor() throws Exception
 	{
 		RoutingStatic stat = corridor();
-		TargetOverlay overlay = new TargetOverlay(new SiteGraph(stat, account()), collision(), C);
+		TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(stat, account()), collision(), C);
 		ReverseLabels sparse = ReverseLabelsOracle.compute(overlay);
 		assertEquals(10, sparse.label(stat.siteIndex(A), BankVisitState.CARRIED));
-		assertArrayEquals(ReverseLabelsOracle.computeClique(overlay).labels(), sparse.labels());
+		assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(overlay, true)), ReverseLabelsOracle.labels(sparse));
 	}
 
 	private static PreparedRoutingAccount account()
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 }

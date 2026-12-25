@@ -1,11 +1,13 @@
 package shortestpath.pathfinder.astar;
 
 import java.util.*;
-import java.util.function.IntPredicate;
+import java.util.function.*;
+import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
+import shortestpath.transport.Transport;
 
 /**
  * Rewrites the walking legs of an A* route into the tiles the game's own walking takes when the
@@ -35,11 +37,12 @@ import shortestpath.pathfinder.*;
  * <p>
  * A leg need not end on the tile the search chose. The leg before a global teleport may end on any
  * tile the teleport can be cast from, and the leg before a transport on any origin of the same
- * action (the prepared account's local action class). It ends on the first such tile the game's
+ * action. It ends on the first such tile the game's
  * search discovers at exactly the leg's length, so the cost is unchanged; a qualifying tile nearer
  * than that is never taken, and without one the leg ends on the search's own end tile. Every other leg keeps its end tile: the
  * final destination, a bank visit, or a transport taken straight after banking.
  */
+@Accessors(fluent = true)
 public final class AStarWalkCanonicalizer
 {
 	/** Roughly the reach of a minimap click, in tiles. */
@@ -53,125 +56,48 @@ public final class AStarWalkCanonicalizer
 	private static final int MAX_CHECKPOINTS = 25;
 
 	private static final int UNVISITED = -1;
-	// The game's expansion order lives in GameWalkOrder.
 
 	private final CollisionMap map;
 	private final PreparedRoutingAccount account;
 	private final SearchRestrictions restrictions;
-
-	public AStarWalkCanonicalizer(CollisionMap map, PreparedRoutingAccount account)
-	{
-		this(map, account, SearchRestrictions.none());
-	}
+	/** The rewritten route, as long as the search's and with the same steps outside its walking legs. */
+	@Getter private final List<PathStep> path;
+	/**
+	 * Ascending indices into {@link #path()} of the tiles to click, one per click. Every
+	 * index is a real click: the game's own walking path lands on that tile.
+	 */
+	@Getter private final List<Integer> clickPoints = new ArrayList<>();
+	/**
+	 * Ascending indices into {@link #path()} of the steps no in-game click realises, such as
+	 * onto a blocked transport origin or off a blocked landing; they are not clicks.
+	 */
+	@Getter private final List<Integer> keptStepIndices = new ArrayList<>();
 
 	/**
 	 * @param restrictions the search's positional gates: the in-game paths must obey them too, or a
 	 * leg could be drawn through tiles the forward search was not allowed to enter
 	 */
-	public AStarWalkCanonicalizer(CollisionMap map, PreparedRoutingAccount account, SearchRestrictions restrictions)
+	public AStarWalkCanonicalizer(CollisionMap map, PreparedRoutingAccount account, SearchRestrictions restrictions,
+		AStarRoute route)
 	{
-		this.map = Objects.requireNonNull(map, "map");
-		this.account = Objects.requireNonNull(account, "account");
-		this.restrictions = Objects.requireNonNull(restrictions, "restrictions");
-	}
-
-	/** A rewritten route and the indices of its steps the player clicks to walk it. */
-	public static final class Result
-	{
-		/** The route, as long as the search's and with the same steps outside its walking legs. */
-		@Getter @Accessors(fluent = true) private final List<PathStep> path;
-		/**
-		 * Ascending indices into {@link #path()} of the tiles to click, one per click. Every
-		 * index is a real click: the game's own walking path lands on that tile.
-		 */
-		@Getter @Accessors(fluent = true) private final List<Integer> clickPoints;
-		/**
-		 * Ascending indices into {@link #path()} of the steps no in-game click realises, such as
-		 * onto a blocked transport origin or off a blocked landing; they are not clicks.
-		 */
-		@Getter @Accessors(fluent = true) private final List<Integer> keptStepIndices;
-
-		Result(List<PathStep> path, List<Integer> clickPoints, List<Integer> keptStepIndices)
+		this.map = map;
+		this.account = account;
+		this.restrictions = restrictions;
+		path = new ArrayList<>(route.steps());
+		for (int i = 1, start = 0; i <= path.size(); i++)
 		{
-			this.path = path;
-			this.clickPoints = clickPoints;
-			this.keptStepIndices = keptStepIndices;
+			if (i < path.size() && isWalk(route, i)) continue;
+			if (i - 1 > start) rewriteLeg(start, i - 1, goal(route, i - 1));
+			start = i;
 		}
 	}
 
-	public Result canonicalize(AStarRoute route)
+	/** Whether step {@code index} is a walking move from the previous step: every other way there leaves its mark. */
+	private static boolean isWalk(AStarRoute route, int index)
 	{
-		List<PathStep> steps = route.steps();
-		int[] legBounds = new int[8];
-		IntPredicate[] goals = new IntPredicate[4];
-		int legs = 0;
-		int legStart = 0;
-		for (int i = 1; i <= steps.size(); i++)
-		{
-			if (i < steps.size() && isWalk(route, i)) continue;
-			if (i - 1 > legStart)
-			{
-				if (legs == goals.length)
-				{
-					legBounds = Arrays.copyOf(legBounds, 4 * legs);
-					goals = Arrays.copyOf(goals, 2 * legs);
-				}
-				legBounds[2 * legs] = legStart;
-				legBounds[2 * legs + 1] = i - 1;
-				goals[legs++] = goal(route, i - 1);
-			}
-			legStart = i;
-		}
-		return rewrite(steps, Arrays.copyOf(legBounds, 2 * legs), goals);
-	}
-
-	/**
-	 * Rewrites the walking legs of {@code path}: leg {@code k} runs from step {@code legBounds[2k]}
-	 * to step {@code legBounds[2k + 1]}, and its steps are single-tile walking moves. Every leg
-	 * keeps its end tile.
-	 */
-	Result rewrite(List<PathStep> path, int[] legBounds)
-	{
-		return rewrite(path, legBounds, new IntPredicate[legBounds.length / 2]);
-	}
-
-	/** As above, with leg {@code k} free to end on any tile {@code goals[k]} accepts; null keeps its end. */
-	private Result rewrite(List<PathStep> path, int[] legBounds, IntPredicate[] goals)
-	{
-		List<PathStep> rewritten = new ArrayList<>(path);
-		List<Integer> clicks = new ArrayList<>();
-		List<Integer> kept = new ArrayList<>();
-		for (int leg = 0; leg < legBounds.length / 2; leg++)
-			rewriteLeg(rewritten, legBounds[2 * leg], legBounds[2 * leg + 1], goals[leg], clicks, kept);
-		return new Result(List.copyOf(rewritten), List.copyOf(clicks), List.copyOf(kept));
-	}
-
-	/** Whether step {@code index} is a walking move from the previous step, as the A* search walks. */
-	private boolean isWalk(AStarRoute route, int index)
-	{
-		if (route.arrival(index) != AStarRoute.FROM_STEP) return false;
-		PathStep from = route.steps().get(index - 1), to = route.steps().get(index);
-		// A transport can land one tile away; its edge paid the transport's duration, not a walk
-		// tick, so it must not be folded into a walking leg.
-		if (to.getTransport() != null) return false;
-		if (from.getBankVisitState() != to.getBankVisitState()) return false;
-		int a = from.getPackedPosition(), b = to.getPackedPosition();
-		int plane = WorldPointUtil.unpackWorldPlane(a);
-		if (plane != WorldPointUtil.unpackWorldPlane(b)) return false;
-		int ax = WorldPointUtil.unpackWorldX(a), ay = WorldPointUtil.unpackWorldY(a);
-		int bx = WorldPointUtil.unpackWorldX(b), by = WorldPointUtil.unpackWorldY(b);
-		int dx = bx - ax, dy = by - ay;
-		if (Math.max(Math.abs(dx), Math.abs(dy)) != 1) return false;
-		if (map.isBlocked(ax, ay, plane))
-		{
-			for (int next : map.ordinaryWalkingNeighbors(a))
-				if (next == b) return true;
-			return false;
-		}
-		int direction = direction(dx, dy);
-		if ((map.ordinaryWalkingMask(a) & 1 << GameWalkOrder.ORDER_BITS[direction]) != 0) return true;
-		// The A* search also steps onto a blocked transport origin next to it, to take the transport.
-		return direction < 4 && map.isBlocked(bx, by, plane) && hasLocalOrigin(b, from.getBankVisitState());
+		PathStep to = route.steps().get(index);
+		return route.casts[index] == null && to.getTransport() == null
+			&& route.steps().get(index - 1).getBankVisitState() == to.getBankVisitState();
 	}
 
 	/**
@@ -184,199 +110,142 @@ public final class AStarWalkCanonicalizer
 		PathStep last = steps.get(end);
 		int tile = last.getPackedPosition();
 		if (end + 1 == steps.size()) return null;
-		byte arrival = route.arrival(end + 1);
-		if (arrival != AStarRoute.FROM_STEP)
+		TeleportCapability capability = route.casts[end + 1];
+		if (capability != null)
 		{
 			// A global teleport: castable anywhere its hub's capability is.
-			TeleportCapability capability = AStarRoute.hubCapability(arrival);
 			return TeleportCapability.at(tile).allows(capability)
 				? other -> TeleportCapability.at(other).allows(capability) : null;
 		}
 		PathStep next = steps.get(end + 1);
 		// A bank visit, or a transport taken with banked items straight after it, stays where it is.
 		if (next.getBankVisitState() != last.getBankVisitState()) return null;
-		int[] origins = actionOrigins(tile, next.getPackedPosition(), route.cost(end + 1) - route.cost(end),
+		int[] origins = actionOrigins(tile, next.getPackedPosition(), route.costs[end + 1] - route.costs[end],
 			last.getBankVisitState());
-		return origins == null ? null : other -> contains(origins, other);
-	}
-
-	private static boolean contains(int[] values, int value)
-	{
-		for (int candidate : values)
-			if (candidate == value) return true;
-		return false;
+		return origins == null ? null : other -> IntArrays.contains(origins, other);
 	}
 
 	/**
 	 * The origins of the local transport action from {@code origin} to {@code destination} that cost
-	 * {@code cost}, or {@code null} unless exactly one action class matches.
+	 * {@code cost}, or {@code null} unless exactly one action matches.
 	 */
 	private int[] actionOrigins(int origin, int destination, int cost, BankVisitState banked)
 	{
-		PreparedRoutingAccount.View view = account.localView(banked);
-		int actionClass = Integer.MIN_VALUE;
-		for (int i = IntArrays.lowerBound(view.origins, origin); i < view.destinations.length && view.origins[i] == origin; i++)
-		{
-			if (view.destinations[i] != destination || view.costs[i] != cost) continue;
-			if (actionClass != Integer.MIN_VALUE && actionClass != view.actionClasses[i]) return null;
-			actionClass = view.actionClasses[i];
-		}
-		if (actionClass == Integer.MIN_VALUE) return null;
-		PrimitiveIntList origins = new PrimitiveIntList(4);
-		for (int i = 0; i < view.destinations.length; i++)
-		{
-			if (view.actionClasses[i] != actionClass) continue;
-			origins.add(view.origins[i]);
-		}
-		return origins.column(1, 0);
+		PreparedRoutingAccount.Row[] alike = Arrays.stream(account.localView(banked).rows)
+			.filter(row -> row.destination == destination && row.cost == cost).toArray(PreparedRoutingAccount.Row[]::new);
+		List<List<Object>> actions = Arrays.stream(alike).filter(row -> row.origin == origin)
+			.map(row -> action(row.transport)).distinct().collect(Collectors.toList());
+		// An action without an object description is never grouped with others
+		return actions.size() != 1 || actions.get(0).get(0) == null ? null : Arrays.stream(alike)
+			.filter(row -> actions.contains(action(row.transport))).mapToInt(row -> row.origin).toArray();
 	}
 
-	private boolean hasLocalOrigin(int tile, BankVisitState banked)
+	private static List<Object> action(Transport transport)
 	{
-		PreparedRoutingAccount.View view = account.localView(banked);
-		int index = IntArrays.lowerBound(view.origins, tile);
-		return index < view.destinations.length && view.origins[index] == tile;
+		return Arrays.asList(transport.getObjectInfo(), transport.getType(), transport.getMaxWildernessLevel(),
+			transport.getDisplayInfo(), transport.isConsumable(), transport.getItemRequirements());
 	}
 
-	private static int direction(int dx, int dy)
+	private int tile(int step)
 	{
-		for (int i = 0; i < 8; i++)
-			if (GameWalkOrder.ORDER_DX[i] == dx && GameWalkOrder.ORDER_DY[i] == dy) return i;
-		throw new IllegalArgumentException("not a walking move: " + dx + "," + dy);
+		return path.get(step).getPackedPosition();
 	}
 
 	/**
-	 * Replaces {@code leg[from + 1..to]} by the game's walk, appending the index of each click along
-	 * it to {@code clicks} and the index of each step the game does not walk to {@code kept}. A
-	 * {@code goal} lets the leg end on another tile than {@code leg[to]}.
+	 * Replaces steps {@code from + 1..to} by the game's walk, recording each click along it and each step the game does
+	 * not walk. A {@code goal} lets the leg end on another tile than step {@code to}'s.
 	 */
-	private void rewriteLeg(List<PathStep> leg, int from, int to, IntPredicate goal, List<Integer> clicks,
-		List<Integer> kept)
+	private void rewriteLeg(int from, int to, IntPredicate goal)
 	{
-		BankVisitState banked = leg.get(from).getBankVisitState();
-		int start = leg.get(from).getPackedPosition();
-		int plane = WorldPointUtil.unpackWorldPlane(start);
 		// The search may cross a blocked tile the game's search cannot, so the game's walk to the leg's
 		// end would not exist from before it: each side is rewritten on its own around the kept step.
 		for (int k = from + 1; k < to; k++)
 		{
-			int tile = leg.get(k).getPackedPosition();
-			if (!map.isBlocked(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile), plane)) continue;
-			if (k - 1 > from) rewriteLeg(leg, from, k - 1, null, clicks, kept);
-			kept.add(k);
-			rewriteLeg(leg, k, to, goal, clicks, kept);
+			if (!map.isBlocked(tile(k))) continue;
+			if (k - 1 > from) rewriteLeg(from, k - 1, null);
+			keptStepIndices.add(k);
+			rewriteLeg(k, to, goal);
 			return;
 		}
-		int endTile = leg.get(to).getPackedPosition();
 		// The step onto a blocked transport origin is the search's own: the game does not walk it.
-		boolean blockedEnd = map.isBlocked(WorldPointUtil.unpackWorldX(endTile), WorldPointUtil.unpackWorldY(endTile), plane);
+		boolean blockedEnd = map.isBlocked(tile(to));
 		int last = blockedEnd ? to - 1 : to;
-		if (last > from)
+		if (last > from && walk(from, last, blockedEnd ? null : goal))
 		{
-			if (walk(leg, from, last, blockedEnd ? null : goal, banked, plane))
-			{
-				// A transport may land on a blocked tile: the game walks off it, but is not clicked from it.
-				int first = from;
-				if (map.isBlocked(WorldPointUtil.unpackWorldX(start), WorldPointUtil.unpackWorldY(start), plane)) kept.add(++first);
-				clicksAlong(leg, first, last, clicks);
-			}
-			else
-			{
-				// No game walk has the leg's length: the search's own steps stand.
-				for (int k = from + 1; k <= last; k++) kept.add(k);
-			}
+			// A transport may land on a blocked tile: the game walks off it, but is not clicked from it.
+			int first = from;
+			if (map.isBlocked(tile(from))) keptStepIndices.add(++first);
+			while (first < last) clickPoints.add(first = click(first, last));
 		}
-		if (blockedEnd) kept.add(to);
+		else
+		{
+			// No game walk has the leg's length: the search's own steps stand.
+			for (int k = from + 1; k <= last; k++) keptStepIndices.add(k);
+		}
+		if (blockedEnd) keptStepIndices.add(to);
 	}
 
 	/**
-	 * Walks {@code leg[from..last]} the way the game's search would from its start to its end: a
+	 * Walks steps {@code from..last} the way the game's search would from its start to its end: a
 	 * breadth-first search in the game's order whose first-discoverer path back from the end is the
 	 * game's walk. Only tiles that can lie on a walk of the leg's length are explored, so the end
 	 * is found at exactly that length or the leg keeps its steps (returns false). With a
 	 * {@code goal}, the end is the first tile it accepts that the search discovers at that length.
 	 */
-	private boolean walk(List<PathStep> leg, int from, int last, IntPredicate goal, BankVisitState banked, int plane)
+	private boolean walk(int from, int last, IntPredicate goal)
 	{
-		int length = last - from;
-		int sx = WorldPointUtil.unpackWorldX(leg.get(from).getPackedPosition());
-		int sy = WorldPointUtil.unpackWorldY(leg.get(from).getPackedPosition());
-		int ex = WorldPointUtil.unpackWorldX(leg.get(last).getPackedPosition());
-		int ey = WorldPointUtil.unpackWorldY(leg.get(last).getPackedPosition());
-		int side = 2 * length + 1, ox = sx - length, oy = sy - length;
+		int length = last - from, side = 2 * length + 1, start = tile(from), end = tile(last), found = UNVISITED;
+		int left = WorldPointUtil.unpackWorldX(start) - length, bottom = WorldPointUtil.unpackWorldY(start) - length;
+		// Where a tile lies in the square a walk of the leg's length can reach
+		IntUnaryOperator at = tile ->
+			(WorldPointUtil.unpackWorldY(tile) - bottom) * side + WorldPointUtil.unpackWorldX(tile) - left;
 		PagedSearchArray distance = new PagedSearchArray(side * side, UNVISITED);
 		PagedSearchArray parent = new PagedSearchArray(side * side, UNVISITED);
-		int start = length * side + length, found = -1;
-		int[] queue = new int[256];
-		int head = 0, tail = 0;
-		distance.set(start, 0);
-		queue[tail++] = start;
-		while (head < tail && found < 0)
+		PrimitiveIntList queue = new PrimitiveIntList(256);
+		distance.set(at.applyAsInt(start), 0);
+		queue.add(start);
+		for (int head = 0; head < queue.size() && found == UNVISITED; head++)
 		{
-			int at = queue[head++];
-			int steps = distance.get(at);
-			if (steps >= length) break;
-			int x = ox + at % side, y = oy + at / side;
-			int packed = WorldPointUtil.packWorldPoint(x, y, plane);
-			int mask = map.ordinaryWalkingMask(packed);
-			// A blocked start is walked off as the A* search does.
-			if (at == start)
-				for (int next : map.ordinaryWalkingNeighbors(packed))
-					mask |= 1 << GameWalkOrder.ORDER_BITS[direction(WorldPointUtil.unpackWorldX(next) - x,
-						WorldPointUtil.unpackWorldY(next) - y)];
-			for (int i = 0; i < GameWalkOrder.ORDER_BITS.length && found < 0; i++)
+			int tile = queue.get(head), steps = distance.get(at.applyAsInt(tile)) + 1;
+			if (steps > length) break;
+			int mask = map.ordinaryWalkingMask(tile);
+			for (int i = 0; i < 8 && found == UNVISITED; i++)
 			{
-				if ((mask & (1 << GameWalkOrder.ORDER_BITS[i])) == 0) continue;
-				int nx = x + GameWalkOrder.ORDER_DX[i], ny = y + GameWalkOrder.ORDER_DY[i];
-				int next = (ny - oy) * side + nx - ox;
-				int nextPacked = WorldPointUtil.packWorldPoint(nx, ny, plane);
-				if (distance.get(next) != UNVISITED
-					|| goal == null && steps + 1 + Math.max(Math.abs(nx - ex), Math.abs(ny - ey)) > length
-					|| !restrictions.stepAllowed(packed, nextPacked))
-				{
-					continue;
-				}
-				distance.set(next, steps + 1);
-				parent.set(next, at);
-				if (goal == null ? nx == ex && ny == ey : steps + 1 == length && goal.test(nextPacked)) found = next;
-				if (tail == queue.length) queue = Arrays.copyOf(queue, 2 * tail);
-				queue[tail++] = next;
+				int next = GameWalkOrder.step(tile, i);
+				// A blocked start is walked off as the A* search does.
+				if ((mask & 1 << GameWalkOrder.ORDER_BITS[i]) == 0
+					&& (tile != start || !IntArrays.contains(map.ordinaryWalkingNeighbors(tile), next))
+					|| distance.get(at.applyAsInt(next)) != UNVISITED
+					|| goal == null && steps + WorldPointUtil.distanceBetween(next, end) > length
+					|| !restrictions.stepAllowed(tile, next)) continue;
+				distance.set(at.applyAsInt(next), steps);
+				parent.set(at.applyAsInt(next), tile);
+				if (goal == null ? next == end : steps == length && goal.test(next)) found = next;
+				queue.add(next);
 			}
 		}
-		if (found < 0) found = (ey - oy) * side + ex - ox;
-		if (distance.get(found) != length) return false;
-		for (int i = last, at = found; i > from; i--, at = parent.get(at))
-			leg.set(i, new PathStep(WorldPointUtil.packWorldPoint(ox + at % side, oy + at / side, plane), banked));
+		if (found == UNVISITED) found = end;
+		if (distance.get(at.applyAsInt(found)) != length) return false;
+		BankVisitState banked = path.get(from).getBankVisitState();
+		for (int i = last; i > from; i--, found = parent.get(at.applyAsInt(found))) path.set(i, new PathStep(found, banked));
 		return true;
 	}
 
 	/**
-	 * Appends the clicks along {@code leg[from..last]}, a walk the game takes: from each tile, the
-	 * furthest one within a minimap click's reach whose path needs at most {@link #MAX_CHECKPOINTS}
-	 * checkpoint tiles (its direction-change corners plus the destination), or the game would stop
-	 * short of the click.
+	 * The step to click from step {@code from} of a walk the game takes: the furthest one up to {@code last} within a
+	 * minimap click's reach whose path needs at most {@link #MAX_CHECKPOINTS} checkpoint tiles (its direction-change
+	 * corners plus the destination), or the game would stop short of the click.
 	 */
-	private static void clicksAlong(List<PathStep> leg, int from, int last, List<Integer> clicks)
+	private int click(int from, int last)
 	{
-		for (int at = from; at < last; )
+		int turns = 0;
+		for (int k = from + 2; k <= last; k++)
 		{
-			int x = WorldPointUtil.unpackWorldX(leg.get(at).getPackedPosition());
-			int y = WorldPointUtil.unpackWorldY(leg.get(at).getPackedPosition());
-			int best = at + 1, turns = 0, previousDx = 0, previousDy = 0;
-			for (int k = at + 1; k <= last; k++)
-			{
-				int tx = WorldPointUtil.unpackWorldX(leg.get(k).getPackedPosition());
-				int ty = WorldPointUtil.unpackWorldY(leg.get(k).getPackedPosition());
-				int dx = tx - WorldPointUtil.unpackWorldX(leg.get(k - 1).getPackedPosition());
-				int dy = ty - WorldPointUtil.unpackWorldY(leg.get(k - 1).getPackedPosition());
-				if (k > at + 1 && (dx != previousDx || dy != previousDy)) turns++;
-				if (turns + 1 > MAX_CHECKPOINTS || (tx - x) * (tx - x) + (ty - y) * (ty - y) > CLICK_RADIUS * CLICK_RADIUS) break;
-				previousDx = dx;
-				previousDy = dy;
-				best = k;
-			}
-			clicks.add(best);
-			at = best;
+			// Two single steps have the same direction exactly when their packed tiles differ by the same
+			if (tile(k) - tile(k - 1) != tile(k - 1) - tile(k - 2)) turns++;
+			if (turns + 1 > MAX_CHECKPOINTS || WorldPointUtil.distanceBetween(tile(from), tile(k),
+				WorldPointUtil.EUCLIDEAN_SQUARED_DISTANCE_METRIC) > CLICK_RADIUS * CLICK_RADIUS) return k - 1;
 		}
+		return last;
 	}
 }

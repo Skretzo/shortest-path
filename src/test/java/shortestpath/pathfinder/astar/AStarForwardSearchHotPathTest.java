@@ -41,11 +41,11 @@ public class AStarForwardSearchHotPathTest
 			SyntheticCollisionMap.symmetricAdjacency(edges), 1);
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(), Set.of(), new int[0],
 			corridor[0]).routingStatic;
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account()), collision,
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account()), collision,
 			corridor[corridor.length - 1]);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, corridor[0]);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, corridor[0]);
 
 		assertTrue(result.reached());
 		assertEquals(corridor.length - 1, result.cost());
@@ -63,17 +63,15 @@ public class AStarForwardSearchHotPathTest
 		for (int node = 0; node < stat.searchTileCount(); node++)
 		{
 			assertEquals(stat.searchIndex(stat.searchTile(node)) * 2,
-				AStarForwardSearch.stateForNode(node, BankVisitState.CARRIED));
+				SiteGraph.stateId(node, BankVisitState.CARRIED));
 			assertEquals(stat.searchIndex(stat.searchTile(node)) * 2 + 1,
-				AStarForwardSearch.stateForNode(node, BankVisitState.BANKED));
+				SiteGraph.stateId(node, BankVisitState.BANKED));
 			assertEquals(isBankTile(stat, stat.searchTile(node)), stat.isBankNode(node));
 			for (BankVisitState banked : BankVisitState.values())
 				assertEquals(heuristic.estimate(stat.searchTile(node), banked,
 					new int[] {stat.routingComponent(node)}), heuristic.estimateBaseNode(stat.searchTile(node),
 					banked, stat.routingComponent(node)));
 		}
-		for (int site = 0; site < stat.siteCount(); site++)
-			assertEquals(isBankTile(stat, stat.siteTile(site)), stat.isBankSite(site));
 	}
 
 	@Test
@@ -103,13 +101,12 @@ public class AStarForwardSearchHotPathTest
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 		int[] checks = {0};
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, RoutingStaticTestFixture.A,
-			() -> ++checks[0] >= 4, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, RoutingStaticTestFixture.A,
+			() -> ++checks[0] >= 3, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
-		assertTrue(result.cancelled());
-		assertEquals(List.of(RoutingStaticTestFixture.A), tiles(result.path()));
-		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK), tiles(result.closestPath()));
-		assertEquals(1, result.closestCost());
+		assertFalse(result.reached());
+		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK), tiles(result.path()));
+		assertEquals(1, result.cost());
 	}
 
 	@Test
@@ -127,14 +124,31 @@ public class AStarForwardSearchHotPathTest
 			Transport transport = local(origin, destination, 3);
 			RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(origin, Set.of(transport)),
 				Set.of(), new int[0], start).routingStatic;
-			TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account(transport)), collision, destination);
+			TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account(transport)), collision, destination);
 
-			AStarForwardSearch.Result result = AStarForwardSearch.search(target,
+			AStarForwardSearch.Result result = AStarTesting.search(target,
 				PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 
 			assertTrue(result.reached());
 			assertEquals(4, result.cost());
 			assertEquals(List.of(start, origin, destination), tiles(result.path()));
+		}
+	}
+
+	/** A tile whose mask opens the diagonals to rows without a search tile: its node plus one must not become node 0. */
+	@Test
+	public void diagonalStepsOntoAMissingRowLeadNowhere() throws Exception
+	{
+		int first = RoutingStaticTestFixture.A, start = RoutingStaticTestFixture.C;
+		for (int mask : new int[] {2, 8, 32, 128})
+		{
+			RoutingStatic stat = RoutingStaticTestFixture.withNetwork(new int[] {first, start}, new char[2],
+				new byte[] {0, (byte) mask}, new int[] {first, start}, new int[] {0, 1, 2}, new int[] {0, 0}, 1, new int[0]);
+
+			AStarForwardSearch.Result result = search(stat, account(), start, first);
+
+			assertFalse("mask " + mask, result.reached());
+			assertEquals(List.of(start), tiles(result.path()));
 		}
 	}
 
@@ -146,8 +160,8 @@ public class AStarForwardSearchHotPathTest
 
 		assertFalse(result.reached());
 		assertEquals(List.of(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK, RoutingStaticTestFixture.C),
-			tiles(result.closestPath()));
-		assertEquals(2, result.closestCost());
+			tiles(result.path()));
+		assertEquals(2, result.cost());
 	}
 
 	@Test
@@ -158,8 +172,8 @@ public class AStarForwardSearchHotPathTest
 		TargetOverlay target = target(stat, account, TARGET);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target, heuristic, DEEP_WILDERNESS, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target, heuristic, DEEP_WILDERNESS, () -> false, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target, heuristic, DEEP_WILDERNESS, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result result = AStarTesting.search(target, heuristic, DEEP_WILDERNESS, () -> false, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertEquals(oracle.cost(), result.cost());
 		assertEquals(6, result.cost());
@@ -185,8 +199,8 @@ public class AStarForwardSearchHotPathTest
 
 	private static boolean isBankTile(RoutingStatic stat, int tile)
 	{
-		for (int i = 0; i < stat.reachableBankCount(); i++)
-			if (stat.reachableBankTile(i) == tile) return true;
+		for (int i = 0; i < AStarTesting.banks(stat).length; i++)
+			if (AStarTesting.banks(stat)[i] == tile) return true;
 		return false;
 	}
 
@@ -199,18 +213,18 @@ public class AStarForwardSearchHotPathTest
 		int start, int destination)
 	{
 		TargetOverlay target = target(stat, account, destination);
-		return AStarForwardSearch.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
+		return AStarTesting.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int destination)
 	{
-		return new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), destination);
+		return AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), destination);
 	}
 
 	private static PreparedRoutingAccount account(Transport... transports)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(transports),
-			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(transports),
+			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int cost)
@@ -227,10 +241,8 @@ public class AStarForwardSearchHotPathTest
 
 	private static RoutingStatic wildernessStatic() throws Exception
 	{
-		return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-			new char[0], new char[0],
-			new int[] {OUTSIDE, TARGET, DEEP_WILDERNESS}, new int[] {0, 1, 2, 3}, new int[] {0, 0, 0},
-			1, new int[] {0, 3}, new int[] {0, 1, 2}, new int[0], new int[0], new int[0], new int[0]);
+		return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				new int[] {OUTSIDE, TARGET, DEEP_WILDERNESS}, new int[] {0, 1, 2, 3}, new int[] {0, 0, 0}, 1, new int[0]);
 	}
 
 	private static CollisionMap emptyCollision()

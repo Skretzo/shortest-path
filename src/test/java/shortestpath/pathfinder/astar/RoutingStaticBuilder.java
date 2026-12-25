@@ -164,7 +164,8 @@ public final class RoutingStaticBuilder
 			naturalComponentCount, routingStatic.routingComponentCount() - 1, largestRoutingComponentSize,
 			reachableNaturalComponentCount, cuts.length / 2, cutSet.duplicateCount, cutSet.invalidCount,
 			cutSet.valid.size() - crossingCount, crossingCount, routingStatic.searchTileCount(),
-			routingStatic.siteCount(), routingStatic.exactWalks().exactComponentCount());
+			routingStatic.siteCount(), (int) Arrays.stream(routingStatic.componentSites)
+				.filter(sites -> sites.length >= 2 && sites.length <= ExactWalks.MAX_SITES).count());
 		return new Result(routingStatic, diagnostics);
 	}
 
@@ -539,7 +540,7 @@ public final class RoutingStaticBuilder
 			int b = (int) candidate[1];
 			int posA = tilePosition(walkable, a);
 			int[] neighborsOfA = posA < 0 ? new int[0] : ordinaryNeighborsFromMask(a, walkable.masks[posA]);
-			if (posA < 0 || !IntArrays.contains(neighborsOfA, 0, neighborsOfA.length, b))
+			if (posA < 0 || !IntArrays.contains(neighborsOfA, b))
 			{
 				invalidCount++;
 				continue;

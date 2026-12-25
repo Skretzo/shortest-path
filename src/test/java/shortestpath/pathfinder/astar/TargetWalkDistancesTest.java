@@ -1,8 +1,7 @@
 package shortestpath.pathfinder.astar;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -82,41 +81,31 @@ public class TargetWalkDistancesTest
 
 	private static TargetOverlay overlay(RoutingStatic stat, int target)
 	{
-		return new TargetOverlay(new SiteGraph(stat, account()), corridorCollision(), target);
+		return AStarTesting.overlay(new SiteGraph(stat, account()), corridorCollision(), target);
 	}
 
 	private static PreparedRoutingAccount account()
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
-	@Test
-	public void searchRunsOnlyForSearchTileTargets() throws Exception
+	private static int[] bounds(RoutingStatic stat, int target, int... tiles)
 	{
-		RoutingStatic stat = corridorStatic(false);
-
-		assertNotNull(TargetWalkDistances.search(stat, TARGET, targetComponents(stat)));
-		assertNull(TargetWalkDistances.search(stat, BLOCKED_TARGET, targetComponents(stat)));
+		return TargetWalkDistances.bounds(stat, target, targetComponents(stat), tiles);
 	}
 
 	@Test
 	public void windingCorridorSitesGetWalkDistanceNotChebyshev() throws Exception
 	{
 		RoutingStatic stat = corridorStatic(false);
-		TargetWalkDistances walk = TargetWalkDistances.search(stat, TARGET, targetComponents(stat));
+		int[] walk = bounds(stat, TARGET, CORRIDOR);
 
-		assertNotNull(walk);
 		for (int i = 0; i < CORRIDOR.length; i++)
-		{
-			int chebyshev = WorldPointUtil.distanceBetween(TARGET, CORRIDOR[i]);
-			assertEquals(Math.max(chebyshev, i), walk.bound(CORRIDOR[i], chebyshev));
-		}
-		// The far end of the corridor: straight-line distance 2, walking distance 10.
-		assertEquals(10, walk.bound(BANK, 2));
-		// A site on a blocked tile steps to its nearest reached search-tile neighbour first:
-		// (14,11) at distance 5 bounds it at 6, above the Chebyshev 5.
-		assertEquals(6, walk.bound(POCKET_BANK, WorldPointUtil.distanceBetween(TARGET, POCKET_BANK)));
+			assertEquals(Math.max(WorldPointUtil.distanceBetween(TARGET, CORRIDOR[i]), i), walk[i]);
+		// The far end of the corridor: straight-line distance 2, walking distance 10. A site on a blocked tile steps to
+		// its nearest reached search-tile neighbour first: (14,11) at distance 5 bounds it at 6, above the Chebyshev 5.
+		assertArrayEquals(new int[] {10, 6}, bounds(stat, TARGET, BANK, POCKET_BANK));
 	}
 
 	@Test
@@ -125,18 +114,18 @@ public class TargetWalkDistancesTest
 		RoutingStatic stat = corridorStatic(false);
 		TargetOverlay overlay = overlay(stat, TARGET);
 
-		assertTrue(overlay.synthetic());
-		assertEquals(2, overlay.attachmentCount());
-		for (int i = 0; i < overlay.attachmentCount(); i++)
+		assertTrue(overlay.synthetic(0));
+		assertEquals(2, overlay.attachmentCount(0));
+		for (int i = 0; i < overlay.attachmentCount(0); i++)
 		{
-			int site = stat.siteTile(overlay.attachmentSite(i));
+			int site = stat.siteTile(overlay.attachmentSite(0, i));
 			if (site == BANK)
 			{
-				assertEquals(10, overlay.attachmentCost(i));
+				assertEquals(10, overlay.attachmentCost(0, i));
 			}
 			else if (site == POCKET_BANK)
 			{
-				assertEquals(6, overlay.attachmentCost(i));
+				assertEquals(6, overlay.attachmentCost(0, i));
 			}
 			else
 			{
@@ -151,12 +140,12 @@ public class TargetWalkDistancesTest
 		RoutingStatic stat = corridorStatic(false);
 		TargetOverlay overlay = overlay(stat, BLOCKED_TARGET);
 
-		assertTrue(overlay.synthetic());
-		assertEquals(2, overlay.attachmentCount());
-		for (int i = 0; i < overlay.attachmentCount(); i++)
+		assertTrue(overlay.synthetic(0));
+		assertEquals(2, overlay.attachmentCount(0));
+		for (int i = 0; i < overlay.attachmentCount(0); i++)
 		{
-			assertEquals(WorldPointUtil.distanceBetween(BLOCKED_TARGET, stat.siteTile(overlay.attachmentSite(i))),
-				overlay.attachmentCost(i));
+			assertEquals(WorldPointUtil.distanceBetween(BLOCKED_TARGET, stat.siteTile(overlay.attachmentSite(0, i))),
+				overlay.attachmentCost(0, i));
 		}
 	}
 
@@ -168,15 +157,13 @@ public class TargetWalkDistancesTest
 
 		// The cut makes the bottom row a second routing component: only the (14,11) crossing
 		// endpoint attaches to the target's component, at its real walking distance 5.
-		assertEquals(1, overlay.attachmentCount());
-		assertEquals(tile(14, 11), stat.siteTile(overlay.attachmentSite(0)));
-		assertEquals(5, overlay.attachmentCost(0));
+		assertEquals(1, overlay.attachmentCount(0));
+		assertEquals(tile(14, 11), stat.siteTile(overlay.attachmentSite(0, 0)));
+		assertEquals(5, overlay.attachmentCost(0, 0));
 
 		// Tiles beyond the cut are never reached: their bound is the exhausted frontier's
 		// distance (last reached distance 5, plus one).
-		TargetWalkDistances walk = TargetWalkDistances.search(stat, TARGET, targetComponents(stat));
-		assertEquals(6, walk.bound(BANK, WorldPointUtil.distanceBetween(TARGET, BANK)));
-		assertEquals(6, walk.bound(POCKET_BANK, WorldPointUtil.distanceBetween(TARGET, POCKET_BANK)));
+		assertArrayEquals(new int[] {6, 6}, bounds(stat, TARGET, BANK, POCKET_BANK));
 	}
 
 	@Test
@@ -189,7 +176,7 @@ public class TargetWalkDistancesTest
 			RoutingStatic stat = corridorStatic(cut);
 			TargetOverlay overlay = overlay(stat, TARGET);
 
-			AStarForwardSearch.Result result = AStarForwardSearch.search(overlay,
+			AStarForwardSearch.Result result = AStarTesting.search(overlay,
 				PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay)), BANK);
 
 			assertTrue(result.reached());

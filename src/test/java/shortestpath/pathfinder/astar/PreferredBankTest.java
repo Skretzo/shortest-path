@@ -59,7 +59,7 @@ public class PreferredBankTest
 		assertEquals(0, account.bankVisitCost(FAR));
 		assertEquals(10, account.bankVisitCost(NEAR));
 		assertEquals(0, account(Set.of(), 10).bankVisitCost(NEAR));
-		assertNotEquals(account.fingerprint(), account(Set.of(NEAR), 10).fingerprint());
+		assertNotEquals(account, account(Set.of(NEAR), 10));
 	}
 
 	/**
@@ -68,12 +68,12 @@ public class PreferredBankTest
 	 */
 	private static void assertRoute(PreparedRoutingAccount account, int cost, int bank)
 	{
-		TargetOverlay target = new TargetOverlay(new SiteGraph(network(), account), emptyCollision(), D);
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(network(), account), emptyCollision(), D);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target, heuristic, A, () -> false, false, 1,
-			SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result optimized = AStarForwardSearch.search(target, heuristic, A, () -> false, true, 1,
-			SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target, heuristic, A, () -> false, false, 1,
+			SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result optimized = AStarTesting.search(target, heuristic, A, () -> false, true, 1,
+			SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertTrue(oracle.reached());
 		assertTrue(optimized.reached());
@@ -96,21 +96,18 @@ public class PreferredBankTest
 
 	private static PreparedRoutingAccount account(Set<Integer> preferred, int otherBankCost)
 	{
-		return PreparedRoutingAccount.compile(
+		return new PreparedRoutingAccount(
 			TransportAvailabilityFixture.of(local(A, NEAR, 1), local(A, FAR, 5)),
 			TransportAvailabilityFixture.of(global(D, 1)), true,
-			Set.of(NEAR, FAR), 0, preferred, otherBankCost, true, ignored -> 0);
+			Set.of(NEAR, FAR), 0, preferred, otherBankCost, ignored -> 0);
 	}
 
 	private static RoutingStatic network()
 	{
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-				new char[0], new char[0],
-				new int[] {A, X, NEAR, FAR, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6},
-				new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {0, 4, 6},
-				new int[] {0, 1, 2, 3, 4, 5}, new int[] {NEAR, FAR}, new int[0], new int[0], new int[0]);
+			return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				new int[] {A, X, NEAR, FAR, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6}, new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {NEAR, FAR});
 		}
 		catch (Exception error)
 		{

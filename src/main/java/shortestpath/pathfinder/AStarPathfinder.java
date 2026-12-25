@@ -107,7 +107,7 @@ public final class AStarPathfinder implements ActiveSearch
 		this.unreachableTargetDistance = config.getUnreachableTargetDistance();
 		this.collisionAwareBlockedTargets = config.isCollisionAwareBlockedTargets();
 		long phaseStarted = System.nanoTime();
-		this.account = config.prepareAStarRoutingAccount(true, GoalStates.needsBank(targets, heldItems), start);
+		this.account = config.prepareAStarRoutingAccount(GoalStates.needsBank(targets, heldItems), start);
 		this.accountPrepareNanos = System.nanoTime() - phaseStarted;
 		// A route starts aboard only from the boat: from anywhere else, such as another plugin's start, it is on foot
 		SailingFleet.Aboard aboard = sailing.fleet().aboard();
@@ -384,7 +384,7 @@ public final class AStarPathfinder implements ActiveSearch
 			// Blocked targets attach to neighbouring components in the relaxed graph, but only
 			// transport landings can actually end a route on them. Keep their snapped goals instead.
 			int[] packedTargets = goals.tiles().stream()
-				.filter(tile -> !TargetGoals.isBlocked(collision, tile) || transportDestination.test(tile))
+				.filter(tile -> !collision.isBlocked(tile) || transportDestination.test(tile))
 				.mapToInt(Integer::intValue).toArray();
 			int[] targetLayers = java.util.Arrays.stream(packedTargets).map(goals::acceptedLayers).toArray();
 			AStarForwardSearch.Result best = null;
@@ -415,8 +415,8 @@ public final class AStarPathfinder implements ActiveSearch
 					heuristicPrepareNanos = prepared.value().heuristicPrepareNanos();
 				}
 				phaseStarted = System.nanoTime();
-				AStarForwardSearch.Result current = prepared.value().search(start,
-					() ->
+				AStarForwardSearch.Result current = new AStarForwardSearch(prepared.value().heuristic(), start, true,
+					heuristicWeight, restrictions, startOverlay, sea.transports()).run(() ->
 					{
 						if (cancelled) return true;
 						if (deadline.expired())
@@ -425,8 +425,7 @@ public final class AStarPathfinder implements ActiveSearch
 							return true;
 						}
 						return false;
-					}, heuristicWeight, restrictions, deadline::progressed,
-					(tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked), startOverlay, sea.transports());
+					}, deadline::progressed, (tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked));
 				forwardSearchNanos = System.nanoTime() - phaseStarted;
 				stats.nodesChecked += current.counters().get(AStarForwardSearch.Counter.STATES_POPPED);
 				stats.transportsChecked += current.counters().get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES);
@@ -440,8 +439,8 @@ public final class AStarPathfinder implements ActiveSearch
 				else if (timedOut.get() && !cancelled)
 				{
 					// A cut-off search still routes to the tile it got closest to.
-					found = current.closestRoute();
-					partialCost = current.closestCost();
+					found = current.route();
+					partialCost = current.cost();
 				}
 				if (found != null)
 				{
@@ -455,8 +454,8 @@ public final class AStarPathfinder implements ActiveSearch
 					List<Integer> finalKept = List.of();
 					try
 					{
-						AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account,
-							restrictions).canonicalize(found);
+						AStarWalkCanonicalizer walked = new AStarWalkCanonicalizer(collision, account, restrictions,
+							found);
 						finalPath = walked.path();
 						finalClicks = walked.clickPoints();
 						finalKept = walked.keptStepIndices();

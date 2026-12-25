@@ -97,7 +97,7 @@ public class RoutingStaticLoaderTest
 		RoutingStatic loaded = viaLayer(chainWorld(), Map.of(), Set.of(), cuts(pair(B, C), pair(C, B)), A);
 
 		assertEquals(3, loaded.searchTileCount());
-		assertEquals(1, loaded.crossingCount());
+		assertEquals(1, loaded.crossings.length / 2);
 		assertEquals(3, loaded.routingComponentCount());
 		assertTrue(loaded.routingComponent(loaded.searchIndex(A)) == loaded.routingComponent(loaded.searchIndex(B)));
 		assertTrue(loaded.routingComponent(loaded.searchIndex(B)) != loaded.routingComponent(loaded.searchIndex(C)));
@@ -112,7 +112,7 @@ public class RoutingStaticLoaderTest
 		assertEquals(5, loaded.searchTileCount());
 		assertTrue(loaded.searchIndex(B3) >= 0);
 		assertEquals(-1, loaded.searchIndex(C1));
-		assertEquals(1, loaded.reachableBankCount());
+		assertEquals(1, AStarTesting.banks(loaded).length);
 	}
 
 	@Test
@@ -134,7 +134,7 @@ public class RoutingStaticLoaderTest
 	{
 		RoutingStatic loaded = viaLayer(seasonalWorld(), Map.of(), Set.of(), cuts(pair(C1, C2)), A1);
 
-		assertEquals(1, loaded.crossingCount());
+		assertEquals(1, loaded.crossings.length / 2);
 		assertEquals(4, loaded.routingComponentCount());
 		assertEquals(2, loaded.searchTileCount());
 	}
@@ -153,7 +153,7 @@ public class RoutingStaticLoaderTest
 		RoutingStatic loaded = viaLayer(world, transports, Set.of(C2), new int[0], A1);
 
 		assertEquals(7, loaded.searchTileCount());
-		assertEquals(1, loaded.reachableBankCount());
+		assertEquals(1, AStarTesting.banks(loaded).length);
 	}
 
 	@Test
@@ -217,7 +217,7 @@ public class RoutingStaticLoaderTest
 
 		assertEquals(2, without.routingComponentCount());
 		assertEquals(without.routingComponentCount(), dead.routingComponentCount());
-		assertEquals(0, dead.crossingCount());
+		assertEquals(0, dead.crossings.length / 2);
 		assertEquals(2, dead.searchTileCount());
 	}
 
@@ -271,6 +271,35 @@ public class RoutingStaticLoaderTest
 		catch (IOException expected)
 		{
 			assertTrue(expected.getMessage(), expected.getMessage().contains("stale"));
+		}
+	}
+
+	@Test
+	public void layerWithMoreComponentsThanACharCanNumberIsRejected() throws Exception
+	{
+		// One component a tile, each numbered because a transport is there. The transports go nowhere, so the seed is
+		// the only search tile and it is the components that are too many.
+		int count = Character.MAX_VALUE;
+		int[] starts = new int[count];
+		char[] lengths = new char[count];
+		int[] ids = new int[count];
+		Transport[] transports = new Transport[count];
+		for (int i = 0; i < count; i++)
+		{
+			starts[i] = tile(2 * (i % 1000), i / 1000);
+			lengths[i] = 1;
+			ids[i] = i + 1;
+			transports[i] = transport(starts[i], starts[i], TransportType.TRANSPORT);
+		}
+		ComponentLayer layer = new ComponentLayer(chainWorld().fingerprint(), starts, lengths, ids, new int[0]);
+		try
+		{
+			RoutingStaticLoader.build(chainWorld(), transports(transports), Set.of(), Set.of(), layer, starts[0]);
+			fail("the component numbers do not fit the search tiles' array");
+		}
+		catch (IOException expected)
+		{
+			assertTrue(expected.getMessage(), expected.getMessage().endsWith("1 search tiles in " + (count + 1) + " components"));
 		}
 	}
 

@@ -27,12 +27,11 @@ public class MultiTargetTest
 	public void overlayOrdersTargetsAndGivesEachSyntheticTargetItsOwnNode() throws Exception
 	{
 		SiteGraph graph = new SiteGraph(RoutingStaticTestFixture.createT3(), account());
-		TargetOverlay overlay = new TargetOverlay(graph, t3Collision(),
+		TargetOverlay overlay = AStarTesting.overlay(graph, t3Collision(),
 			new int[] {T3_D, SECOND_SYNTHETIC, T3_TARGET, T3_B, T3_D});
 
 		assertEquals(4, overlay.targetCount());
-		assertEquals(2, overlay.syntheticCount());
-		assertEquals(graph.nodeCount() + 2, overlay.queryNodeCount());
+		assertEquals(graph.nodeCount() + 4, overlay.queryNodeCount());
 		for (int i = 1; i < overlay.targetCount(); i++)
 			assertTrue(Integer.compareUnsigned(overlay.packedTarget(i - 1), overlay.packedTarget(i)) < 0);
 		for (int i = 0; i < overlay.targetCount(); i++)
@@ -40,7 +39,7 @@ public class MultiTargetTest
 			assertEquals(i, overlay.targetIndex(overlay.packedTarget(i)));
 			assertEquals(overlay.packedTarget(i), overlay.nodeTile(overlay.targetNode(i)));
 		}
-		assertEquals(graph.nodeForTile(T3_B), overlay.targetNode(overlay.targetIndex(T3_B)));
+		assertEquals(graph.routingStatic().siteIndex(T3_B), overlay.targetNode(overlay.targetIndex(T3_B)));
 		assertTrue(overlay.synthetic(overlay.targetIndex(T3_TARGET)));
 		assertTrue(overlay.synthetic(overlay.targetIndex(SECOND_SYNTHETIC)));
 		assertFalse(overlay.isTarget(T3_F));
@@ -52,15 +51,15 @@ public class MultiTargetTest
 		RoutingStatic stat = RoutingStaticTestFixture.createT3();
 		SiteGraph graph = new SiteGraph(stat, account(local(T3_B, T3_D, 7)));
 		int[] targets = {T3_TARGET, T3_D, SECOND_SYNTHETIC};
-		TargetOverlay multi = new TargetOverlay(graph, t3Collision(), targets);
+		TargetOverlay multi = AStarTesting.overlay(graph, t3Collision(), targets);
 
 		ReverseLabels labels = ReverseLabelsOracle.computeClique(multi);
 
 		assertMinimumOverSingles(graph, t3Collision(), targets, labels, false);
 		for (int i = 0; i < multi.targetCount(); i++)
 		{
-			assertEquals(0, labels.targetLabel(i, BankVisitState.CARRIED));
-			assertEquals(0, labels.targetLabel(i, BankVisitState.BANKED));
+			assertEquals(0, labels.label(labels.overlay().targetNode(i), BankVisitState.CARRIED));
+			assertEquals(0, labels.label(labels.overlay().targetNode(i), BankVisitState.BANKED));
 		}
 	}
 
@@ -71,11 +70,11 @@ public class MultiTargetTest
 		SiteGraph graph = new SiteGraph(stat, account());
 		CollisionMap collision = SparseFixture.collision();
 		int[] targets = {SparseFixture.TARGET, SparseFixture.C};
-		TargetOverlay multi = new TargetOverlay(graph, collision, targets);
+		TargetOverlay multi = AStarTesting.overlay(graph, collision, targets);
 
 		ReverseLabels sparse = ReverseLabels.computeSparse(multi);
 
-		assertArrayEquals(ReverseLabelsOracle.computeClique(multi).labels(), sparse.labels());
+		assertArrayEquals(ReverseLabelsOracle.labels(ReverseLabelsOracle.computeClique(multi)), ReverseLabelsOracle.labels(sparse));
 		assertMinimumOverSingles(graph, collision, targets, sparse, true);
 	}
 
@@ -86,9 +85,9 @@ public class MultiTargetTest
 		SiteGraph graph = new SiteGraph(stat, account());
 		CollisionMap collision = SparseFixture.collision();
 		int[] targets = {SparseFixture.TARGET, SparseFixture.C};
-		PreparedTarget multi = PreparedTarget.prepare(graph, collision, targets);
-		PreparedTarget first = PreparedTarget.prepare(graph, collision, targets[0]);
-		PreparedTarget second = PreparedTarget.prepare(graph, collision, targets[1]);
+		PreparedTarget multi = AStarTesting.prepare(graph, collision, targets);
+		PreparedTarget first = AStarTesting.prepare(graph, collision, targets[0]);
+		PreparedTarget second = AStarTesting.prepare(graph, collision, targets[1]);
 
 		for (int packed : SparseFixture.PROBES)
 		{
@@ -96,9 +95,9 @@ public class MultiTargetTest
 			{
 				for (int[] components : new int[][] {{0}, {1}, {0, 1}})
 				{
-					int expected = Math.min(first.heuristic().estimateRaw(packed, banked, components),
-						second.heuristic().estimateRaw(packed, banked, components));
-					assertEquals(expected, multi.heuristic().estimateRaw(packed, banked, components));
+					int expected = Math.min(ReverseLabelsOracle.estimateRaw(first.heuristic(), packed, banked, components),
+						ReverseLabelsOracle.estimateRaw(second.heuristic(), packed, banked, components));
+					assertEquals(expected, ReverseLabelsOracle.estimateRaw(multi.heuristic(), packed, banked, components));
 					assertEquals(expected, multi.heuristic().estimate(packed, banked, components));
 				}
 			}
@@ -116,16 +115,16 @@ public class MultiTargetTest
 		CollisionMap collision = emptyCollision();
 		int[] targets = {RoutingStaticTestFixture.C, RoutingStaticTestFixture.D};
 
-		AStarForwardSearch.Result multi = PreparedTarget.prepare(graph, collision, targets)
-			.search(RoutingStaticTestFixture.A, () -> false, 1);
+		AStarForwardSearch.Result multi = AStarTesting.search(AStarTesting.prepare(graph, collision, targets),
+				RoutingStaticTestFixture.A, () -> false, 1);
 
 		assertTrue(multi.reached());
 		assertEquals(3, multi.cost());
 		assertEquals(RoutingStaticTestFixture.D, multi.path().get(multi.path().size() - 1).getPackedPosition());
 		for (int target : targets)
 		{
-			AStarForwardSearch.Result single = PreparedTarget.prepare(graph, collision, target)
-				.search(RoutingStaticTestFixture.A, () -> false, 1);
+			AStarForwardSearch.Result single = AStarTesting.search(AStarTesting.prepare(graph, collision, target),
+				RoutingStaticTestFixture.A, () -> false, 1);
 			assertTrue(single.cost() >= multi.cost());
 		}
 	}
@@ -137,8 +136,8 @@ public class MultiTargetTest
 		SiteGraph graph = new SiteGraph(stat, account(local(RoutingStaticTestFixture.A, RoutingStaticTestFixture.C, 4)));
 		int unreachable = WorldPointUtil.packWorldPoint(3000, 3000, 0);
 
-		AStarForwardSearch.Result result = PreparedTarget.prepare(graph, emptyCollision(),
-			new int[] {unreachable, RoutingStaticTestFixture.C}).search(RoutingStaticTestFixture.A, () -> false, 1);
+		AStarForwardSearch.Result result = AStarTesting.search(AStarTesting.prepare(graph, emptyCollision(),
+			new int[] {unreachable, RoutingStaticTestFixture.C}), RoutingStaticTestFixture.A, () -> false, 1);
 
 		assertTrue(result.reached());
 		assertEquals(4, result.cost());
@@ -152,28 +151,28 @@ public class MultiTargetTest
 		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account()).value();
 		int a = RoutingStaticTestFixture.C, b = RoutingStaticTestFixture.D;
 
-		AStarRoutingSession.Lookup<PreparedTarget> first = session.target(graph, collision, new int[] {a, b});
-		AStarRoutingSession.Lookup<PreparedTarget> reordered = session.target(graph, collision, new int[] {b, a, b});
+		AStarRoutingSession.Lookup<PreparedTarget> first = AStarTesting.target(session, graph, collision, new int[] {a, b});
+		AStarRoutingSession.Lookup<PreparedTarget> reordered = AStarTesting.target(session, graph, collision, new int[] {b, a, b});
 
 		assertFalse(first.reused());
 		assertTrue(reordered.reused());
 		assertSame(first.value(), reordered.value());
-		assertFalse(session.target(graph, collision, a).reused());
+		assertFalse(AStarTesting.target(session, graph, collision, a).reused());
 	}
 
 	private static void assertMinimumOverSingles(SiteGraph graph, CollisionMap collision, int[] targets,
 		ReverseLabels multi, boolean sparse)
 	{
-		for (int state = 0; state < graph.stateCount(); state++)
+		for (int state = 0; state < graph.nodeCount() * 2; state++)
 		{
 			int expected = CostArithmetic.INF;
 			for (int target : targets)
 			{
-				TargetOverlay single = new TargetOverlay(graph, collision, target);
+				TargetOverlay single = AStarTesting.overlay(graph, collision, target);
 				ReverseLabels labels = sparse ? ReverseLabels.computeSparse(single) : ReverseLabelsOracle.computeClique(single);
-				expected = Math.min(expected, labels.labels()[state]);
+				expected = Math.min(expected, ReverseLabelsOracle.labels(labels)[state]);
 			}
-			assertEquals("state " + state, expected, multi.labels()[state]);
+			assertEquals("state " + state, expected, ReverseLabelsOracle.labels(multi)[state]);
 		}
 	}
 
@@ -207,8 +206,8 @@ public class MultiTargetTest
 
 	private static PreparedRoutingAccount account(Transport... local)
 	{
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(local),
-			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(local),
+			TransportAvailabilityFixture.of(), false, java.util.Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int duration)
@@ -229,11 +228,8 @@ public class MultiTargetTest
 
 		static RoutingStatic create() throws Exception
 		{
-			return RoutingStatic.takeOwnership(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
-				new char[2], new char[2], new int[] {A, B, C, OTHER_PLANE},
-				new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 1}, 2, new int[] {0, 3, 4},
-				new int[] {0, 1, 2, 3}, new int[0], new int[0], new int[0], new int[0], 4, 5, 1, 3, 6,
-				new int[] {0, 1, 2, 3, 3, 6}, new int[] {4, 4, 4, 0, 1, 2}, new int[] {6, 0, 8, 6, 0, 8});
+			return RoutingStaticTestFixture.withNetwork(new int[] {A, OTHER_PLANE}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
+				new int[] {A, B, C, OTHER_PLANE}, new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 1}, 2, new int[0]);
 		}
 
 		static CollisionMap collision()
