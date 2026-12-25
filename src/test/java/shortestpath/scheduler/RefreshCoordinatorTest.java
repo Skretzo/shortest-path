@@ -920,7 +920,7 @@ public class RefreshCoordinatorTest
 	@Test
 	public void aTileJustOutsideTheHouseKeepsItsOwnLocation()
 	{
-		int outside = WorldPointUtil.packWorldPoint(2048, 7051, 0);
+		int outside = WorldPointUtil.packWorldPoint(2112, 7051, 0);
 		runningSearch(50, Targets.at(Set.of(TARGET)));
 		when(scheduler.isNearPath(outside)).thenReturn(false);
 		config.set("cancelInstead", false);

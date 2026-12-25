@@ -208,6 +208,21 @@ public class RoutingStaticLoaderTest
 	}
 
 	@Test
+	public void eastEdgeOntoATileTheMapDoesNotCoverIsNoStep() throws Exception
+	{
+		// B's east edge is open, but C lies in a region without data: the tile stored after B starts the next row.
+		int above = tile(10, 11);
+		SyntheticCollisionMap world = new SyntheticCollisionMap(Set.of(A, B, above),
+			SyntheticCollisionMap.symmetricAdjacency(new int[][] {{A, B}, {B, C}, {A, above}}), 1);
+
+		RoutingStatic loaded = viaLayer(world, Map.of(), Set.of(), new int[0], A);
+
+		assertEquals(3, loaded.searchTileCount());
+		assertEquals("B keeps only its step west", 1 << 6, loaded.walkingMask(loaded.searchIndex(B)));
+		assertEquals("A keeps its steps north and east", 1 | 1 << 2, loaded.walkingMask(loaded.searchIndex(A)));
+	}
+
+	@Test
 	public void cutThatIsNotAWalkingEdgeOnUnattachedLandAddsNoRoutingComponent() throws Exception
 	{
 		// Routing components count the ones a transport, the seed or a crossing attaches to, so the endpoint
