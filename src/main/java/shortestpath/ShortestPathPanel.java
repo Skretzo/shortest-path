@@ -315,6 +315,7 @@ public class ShortestPathPanel extends PluginPanel
 		categories.add(poh);
 
 		List<SearchRow> detail = new ArrayList<>();
+		detail.add(checkRow("usePohApi"));
 		detail.add(checkRow("usePohFairyRing"));
 		detail.add(checkRow("usePohSpiritTree"));
 		detail.add(checkRow("usePohObelisk"));
