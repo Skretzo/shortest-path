@@ -254,9 +254,10 @@ public final class AStarPathfinder implements ActiveSearch
 		}
 		finally
 		{
+			// Before done: another thread that sees the search finished may read the result at once
+			result = outcome;
 			if (!cancelled) provisionalPath = null;
 			done = !cancelled;
-			result = outcome;
 			if (completionCallback != null) completionCallback.run();
 		}
 	}

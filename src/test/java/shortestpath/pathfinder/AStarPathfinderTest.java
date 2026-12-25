@@ -58,6 +58,25 @@ public class AStarPathfinderTest
 			search.getPath().get(search.getPath().size() - 1).getPackedPosition());
 	}
 
+	/** The overlays and the scheduler ask from other threads, so nothing may show as done before its result is there. */
+	@Test
+	public void aSearchSeenAsDoneHasItsResult() throws Exception
+	{
+		AStarPathfinder[] searches = new AStarPathfinder[20_000];
+		java.util.Arrays.setAll(searches, i -> AStarPathfinder.failed(RoutingStaticTestFixture.A,
+			Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, new IllegalStateException("not started")));
+		Thread runner = new Thread(() -> java.util.Arrays.stream(searches).forEach(AStarPathfinder::run));
+		runner.start();
+		int withoutResult = 0;
+		for (AStarPathfinder search : searches)
+		{
+			while (!search.isDone()) Thread.onSpinWait();
+			if (search.getResult() == null) withoutResult++;
+		}
+		runner.join();
+		assertEquals(0, withoutResult);
+	}
+
 	private static AStarPathfinder blockedTargetSearch() throws Exception
 	{
 		int start = RoutingStaticTestFixture.T3_SEARCH_0;
