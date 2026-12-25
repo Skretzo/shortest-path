@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.SplitFlagMap;
 import shortestpath.transport.ResourceLoader;
@@ -50,8 +51,8 @@ public class RoutingStaticBuilderRealDataTest
 	{
 		// The Ice Queen's Lair tunnel: its two ends are 30 tiles apart but about 185 on foot.
 		RoutingStatic mine = result.routingStatic;
-		int west = mine.siteIndex(shortestpath.WorldPointUtil.packWorldPoint(2827, 9909, 0));
-		int east = mine.siteIndex(shortestpath.WorldPointUtil.packWorldPoint(2857, 9918, 0));
+		int west = mine.siteIndex(WorldPointUtil.packWorldPoint(2827, 9909, 0));
+		int east = mine.siteIndex(WorldPointUtil.packWorldPoint(2857, 9918, 0));
 		assertTrue(west >= 0 && east >= 0);
 		int component = mine.siteComponents(west)[0];
 		assertTrue(mine.exactWalks().isExact(component));
@@ -105,6 +106,40 @@ public class RoutingStaticBuilderRealDataTest
 		}
 		assertEquals(expectedNodes, actualNodes);
 		assertEquals(mine.reachableBankCount(), actualSites);
+	}
+
+	@Test
+	public void everyWalkingStepLandsOnTheAdjacentTile()
+	{
+		RoutingStatic mine = result.routingStatic;
+		int[] dx = {0, 1, 1, 1, 0, -1, -1, -1};
+		int[] dy = {1, 1, 0, -1, -1, -1, 0, 1};
+		int mismatches = 0;
+		StringBuilder examples = new StringBuilder();
+		for (int node = 0; node < mine.searchTileCount(); node++)
+		{
+			int tile = mine.searchTile(node);
+			for (int bit = 0; bit < 8; bit++)
+			{
+				if ((mine.walkingMask(node) & (1 << bit)) == 0) continue;
+				int next = mine.walkSuccessor(node, bit);
+				// The search skips a step without a tile.
+				if (next < 0 || next >= mine.searchTileCount()) continue;
+				int expected = WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(tile) + dx[bit],
+					WorldPointUtil.unpackWorldY(tile) + dy[bit], WorldPointUtil.unpackWorldPlane(tile));
+				if (mine.searchTile(next) != expected && mismatches++ < 3)
+				{
+					examples.append(' ').append(describe(tile)).append(" -> ").append(describe(mine.searchTile(next)));
+				}
+			}
+		}
+		assertEquals("steps onto another tile:" + examples, 0, mismatches);
+	}
+
+	private static String describe(int tile)
+	{
+		return WorldPointUtil.unpackWorldX(tile) + "/" + WorldPointUtil.unpackWorldY(tile) + "/"
+			+ WorldPointUtil.unpackWorldPlane(tile);
 	}
 
 	@Test

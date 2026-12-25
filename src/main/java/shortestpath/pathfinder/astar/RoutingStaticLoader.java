@@ -155,6 +155,9 @@ public final class RoutingStaticLoader
 		char[] south = new char[count];
 		for (int i = 0, n = 0, s = 0; i < count; i++)
 		{
+			// An east step goes to the next tile in the array, so it is only a step if that is the tile to the east:
+			// the map can leave an edge open into a region it has no data for.
+			if (i + 1 == count || tiles[i + 1] != tiles[i] + 1) masks[i] &= ~(1 << 2);
 			int y = WorldPointUtil.unpackWorldY(tiles[i]);
 			if (y != 32767)
 			{
