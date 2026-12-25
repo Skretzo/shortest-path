@@ -109,12 +109,11 @@ public class DebugOverlayPanel extends OverlayPanel
 		components.add(makeLine("Path:", tiles));
 		renderTargets(components, search);
 
-		PathfinderStats stats = search.getStats();
-		if (stats == null)
+		if (result == null)
 		{
 			return;
 		}
-		components.add(makeLine("Time:", PathfinderStats.millis(stats.getElapsedTimeNanos())));
+		components.add(makeLine("Time:", PathfinderStats.millis(result.getElapsedNanos())));
 		search.debugStats().forEach((label, text) -> components.add(makeLine("  " + label + ":", text)));
 	}
 

@@ -26,7 +26,7 @@ import shortestpath.transport.ResourceLoader;
  */
 public class LeagueRegionChecker
 {
-	private static volatile Map<Integer, LeagueRegion> regionsById;
+	private static final Map<Integer, LeagueRegion> REGIONS_BY_ID = ResourceLoader.leagueRegions();
 
 	private LeagueRegionChecker()
 	{
@@ -42,28 +42,6 @@ public class LeagueRegionChecker
 		final int x = WorldPointUtil.unpackWorldX(packedPoint);
 		final int y = WorldPointUtil.unpackWorldY(packedPoint);
 		final int regionId = ((x >> 6) << 8) | (y >> 6);
-		return regions().getOrDefault(regionId, LeagueRegion.NEUTRAL);
-	}
-
-	/**
-	 * Returns the underlying region-id-to-region map. Lazily initialised on
-	 * first call.
-	 */
-	private static Map<Integer, LeagueRegion> regions()
-	{
-		Map<Integer, LeagueRegion> snapshot = regionsById;
-		if (snapshot == null)
-		{
-			synchronized (LeagueRegionChecker.class)
-			{
-				snapshot = regionsById;
-				if (snapshot == null)
-				{
-					snapshot = ResourceLoader.leagueRegions();
-					regionsById = snapshot;
-				}
-			}
-		}
-		return snapshot;
+		return REGIONS_BY_ID.getOrDefault(regionId, LeagueRegion.NEUTRAL);
 	}
 }

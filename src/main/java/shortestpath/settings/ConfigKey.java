@@ -288,20 +288,13 @@ public enum ConfigKey
 
 		static
 		{
-			try
+			Util.each("/config-keys.tsv", (line, cols) ->
 			{
-				Util.each("/config-keys.tsv", (line, cols) ->
+				if (cols.length != 6 || BY_NAME.put(cols[0], cols) != null || NAMES.put(cols[1], cols[0]) != null)
 				{
-					if (cols.length != 6 || BY_NAME.put(cols[0], cols) != null || NAMES.put(cols[1], cols[0]) != null)
-					{
-						throw new IllegalStateException("bad config-keys.tsv row: " + line);
-					}
-				});
-			}
-			catch (Exception e)
-			{
-				throw new IllegalStateException("failed to load config-keys.tsv", e);
-			}
+					throw new IllegalStateException("bad config-keys.tsv row: " + line);
+				}
+			});
 		}
 	}
 }

@@ -125,7 +125,7 @@ public class AStarStartOverlayTest
 	private static AStarPathfinder search(int start, int target)
 	{
 		AStarPathfinder aStar = new AStarPathfinder(config, () -> routingStatic, null, start,
-			Targets.at(Set.of(target)), null, 1);
+			Targets.at(Set.of(target)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		aStar.run();
 		return aStar;
 	}

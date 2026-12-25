@@ -2,6 +2,7 @@ package shortestpath.pathfinder;
 
 import shortestpath.PrimitiveIntList;
 import shortestpath.WorldPointUtil;
+import shortestpath.leagues.LeagueModeSnapshot;
 import shortestpath.transport.Transport;
 
 /**
@@ -18,12 +19,36 @@ public class LegacyNeighborGen
 	private final CollisionMap map;
 	// This is only safe if pathfinding is single-threaded. Holds the ids of the neighbour nodes
 	// appended to the NodeGraph during the most recent getNeighbors call.
-	private final PrimitiveIntList neighbors = new PrimitiveIntList(16);
+	private PrimitiveIntList neighbors = new PrimitiveIntList(16);
 	private final boolean[] traversable = new boolean[8];
 
 	public LegacyNeighborGen(CollisionMap map)
 	{
 		this.map = map;
+	}
+
+	/** Whether a step enters the wilderness that the settings avoid, unless a target lies in it. */
+	static boolean avoidWilderness(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInWilderness)
+	{
+		return config.isAvoidWilderness()
+			&& !targetInWilderness
+			&& !WildernessChecker.isInWilderness(packedPosition)
+			&& WildernessChecker.isInWilderness(packedNeighborPosition);
+	}
+
+	/**
+	 * Whether a step enters the always-blocked league region (Misthalin), unless a target lies in it.
+	 * Always {@code false} on non-seasonal worlds, so vanilla pathfinding is unaffected.
+	 */
+	static boolean avoidBlockedRegion(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInBlockedRegion)
+	{
+		LeagueModeSnapshot league = config.getLeagueModeState().snapshot();
+		return league.isSeasonal()
+			&& !targetInBlockedRegion
+			&& !league.isInBlockedRegion(packedPosition)
+			&& league.isInBlockedRegion(packedNeighborPosition);
 	}
 
 	private static int packedPointFromOrdinal(int startPacked, OrdinalDirection direction)
@@ -63,7 +88,7 @@ public class LegacyNeighborGen
 		final int y = WorldPointUtil.unpackWorldY(packedPosition);
 		final int z = WorldPointUtil.unpackWorldPlane(packedPosition);
 
-		neighbors.clear();
+		neighbors = new PrimitiveIntList(16);
 
 		// The banked state is only entered through an explicit, costed transition: standing on a
 		// bank-accessible tile emits a bank-visit edge carrying the configured penalty, so the
@@ -194,7 +219,7 @@ public class LegacyNeighborGen
 	private PrimitiveIntList getAbstractNodeNeighbors(int node, VisitedTiles visited, PathfinderConfig config,
 		boolean targetInWilderness, NodeGraph graph)
 	{
-		neighbors.clear();
+		neighbors = new PrimitiveIntList(16);
 		int sourceTile = graph.getClosestTilePosition(node);
 		BankVisitState bankVisited = graph.bankVisited(node);
 		int maxWildernessLevel = graph.abstractKind(node).maxWildernessLevel();
@@ -209,7 +234,7 @@ public class LegacyNeighborGen
 			{
 				continue;
 			}
-			if (config.avoidWilderness(sourceTile, transport.getDestination(), targetInWilderness))
+			if (avoidWilderness(config, sourceTile, transport.getDestination(), targetInWilderness))
 			{
 				continue;
 			}

@@ -14,7 +14,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public final class AStarPathfinder implements ActiveSearch
 {
-	private final PathfinderStats stats = new PathfinderStats();
 	@Getter private final int start;
 	@Getter private final Targets targets;
 	// The states the search terminates on: the targets plus the fallback tiles of each one the
@@ -24,88 +23,70 @@ public final class AStarPathfinder implements ActiveSearch
 	// the routing static is loaded, from the inputs taken when the search is created. {@code null}
 	// until then, and for a search that failed to start.
 	private GoalStates goals;
-	private final GoalRule collisionRule;
-	private final IntPredicate transportDestination;
-	private final HeldItems heldItems;
-	private final int unreachableTargetDistance;
-	private final boolean collisionAwareBlockedTargets;
+	private Function<StartOverlay, GoalRule> goalRule;
+	private IntPredicate transportDestination;
+	private HeldItems heldItems;
 	private final Runnable completionCallback;
-	private final CollisionMap collision;
-	private final Supplier<RoutingStatic> routingStatic;
-	private final AStarRoutingSession session;
-	private final PreparedRoutingAccount account;
-	private final SearchRestrictions restrictions;
-	private final long cutoffMillis;
-	private final double heuristicWeight;
-	@Getter private final long accountPrepareNanos;
-	private volatile long routingStaticNanos;
-	private volatile long graphPrepareNanos;
-	private final String failure;
+	// Set together when a search is created, and all left unset for one that failed to start.
+	private CollisionMap collision;
+	private Supplier<RoutingStatic> routingStatic;
+	private AStarRoutingSession session;
+	private PreparedRoutingAccount account;
+	private SearchRestrictions restrictions;
+	private long cutoffMillis;
+	private double heuristicWeight;
+	private String failure;
+	@Getter private long accountPrepareNanos;
+	@Getter private volatile long routingStaticNanos;
+	@Getter private volatile long graphPrepareNanos;
 	private volatile boolean cancelled;
-	private volatile boolean done;
+	@Getter private volatile boolean done;
 	private volatile List<PathStep> path;
 	private volatile List<PathStep> provisionalPath;
-	private volatile PathfinderResult result;
-	private volatile AStarForwardSearch.Counters aStarStats;
-	private volatile long reverseSearchNanos;
-	private volatile long heuristicPrepareNanos;
-	private volatile long forwardSearchNanos;
-	private volatile long walkNanos;
+	@Getter private volatile PathfinderResult result;
+	@Getter private volatile AStarForwardSearch.Counters aStarStats = AStarForwardSearch.Counters.empty();
+	@Getter private volatile long reverseSearchNanos;
+	@Getter private volatile long heuristicPrepareNanos;
+	@Getter private volatile long forwardSearchNanos;
+	@Getter private volatile long walkNanos;
 	// The account's boats and moorings, prepared with the account: a start aboard and targets at sea come from it
-	private final PreparedSailingCapability sailing;
+	private PreparedSailingCapability sailing = PreparedSailingCapability.NONE;
 	// The target at sea the route ends aboard at, or UNDEFINED
-	private volatile int seaTarget = WorldPointUtil.UNDEFINED;
+	@Getter private volatile int seaTarget = WorldPointUtil.UNDEFINED;
 	// Time planning at sea and drawing the route's stretches at sea
 	private volatile long seaNanos;
-	private volatile List<Integer> clickPoints = List.of();
-	private volatile List<Integer> keptStepIndices = List.of();
-	private volatile boolean graphReused;
-	private volatile boolean targetReused;
-
-	/**
-	 * Creates a search with the configured heuristic weight. Static routing data is obtained from
-	 * {@code routingStatic} when the search runs, so a first-use build happens on the pathfinding
-	 * thread rather than here. {@code session} reuses the account graph and prepared targets across
-	 * queries; {@code null} prepares everything for this search alone.
-	 */
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
-		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback)
-	{
-		this(config, routingStatic, session, start, targets, completionCallback,
-			config == null ? 1 : config.getAStarHeuristicWeight());
-	}
+	@Getter private volatile List<Integer> clickPoints = List.of();
+	@Getter private volatile List<Integer> keptStepIndices = List.of();
+	@Getter private volatile boolean graphReused;
+	// Whether this search's target set was already prepared in the session
+	@Getter private volatile boolean targetReused;
 
 	/**
 	 * A search that ends at whichever of {@code targets} is cheapest to reach holding that target's
-	 * items; see {@link GoalStates}.
+	 * items; see {@link GoalStates}. Static routing data is obtained from {@code routingStatic} when
+	 * the search runs, so a first-use build happens on the pathfinding thread rather than here.
+	 * {@code session} reuses the account graph and prepared targets across queries; {@code null}
+	 * prepares everything for this search alone. With the boats and moorings of {@code sailing}, a
+	 * start aboard sails from the boat, and targets at sea are sailed to.
 	 */
-	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
-		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback,
-		double heuristicWeight)
-	{
-		this(config, routingStatic, session, start, targets, completionCallback, heuristicWeight,
-			PreparedSailingCapability.NONE);
-	}
-
-	/** As above, with the boats and moorings of {@code sailing}: a start aboard sails from the boat, and targets at sea are sailed to. */
 	public AStarPathfinder(PathfinderConfig config, Supplier<RoutingStatic> routingStatic,
 		AStarRoutingSession session, int start, Targets targets, Runnable completionCallback,
 		double heuristicWeight, PreparedSailingCapability sailing)
 	{
-		if (config == null || routingStatic == null || targets == null) throw new NullPointerException();
+		this(start, targets, completionCallback);
 		if (!(heuristicWeight > 0) || !Double.isFinite(heuristicWeight))
 			throw new IllegalArgumentException("heuristic weight must be positive and finite");
-		this.start = start;
-		this.targets = targets;
-		this.completionCallback = completionCallback;
 		this.collision = config.getMap();
 		this.routingStatic = routingStatic;
 		this.session = session == null ? new AStarRoutingSession() : session;
-		this.collisionRule = TargetGoals.collisionRule(config, start);
+
 		this.transportDestination = config::isTransportDestination;
 		this.heldItems = config.getHeldItems();
-		this.unreachableTargetDistance = config.getUnreachableTargetDistance();
-		this.collisionAwareBlockedTargets = config.isCollisionAwareBlockedTargets();
+		int unreachableDistance = config.getUnreachableTargetDistance();
+		GoalRule collisionRule = TargetGoals.collisionRule(config, start);
+		this.goalRule = config.isCollisionAwareBlockedTargets()
+			? overlay -> new ReachableGoalRule(collision, transportDestination, overlay::reachable, start, unreachableDistance)
+			: overlay -> collisionRule;
 		long phaseStarted = System.nanoTime();
 		this.account = config.prepareAStarRoutingAccount(true, GoalStates.needsBank(targets, heldItems), start);
 		this.accountPrepareNanos = System.nanoTime() - phaseStarted;
@@ -115,8 +96,6 @@ public final class AStarPathfinder implements ActiveSearch
 		this.restrictions = restrictions(config, targets.points());
 		this.cutoffMillis = config.getCalculationCutoffMillis();
 		this.heuristicWeight = heuristicWeight;
-		this.failure = null;
-		this.path = List.of(new PathStep(start, BankVisitState.CARRIED));
 	}
 
 	/**
@@ -129,50 +108,39 @@ public final class AStarPathfinder implements ActiveSearch
 		boolean avoidWilderness = config.isAvoidWilderness() && !WildernessChecker.isInWilderness(targets);
 		LeagueModeState league = config.getLeagueModeState();
 		IntPredicate blockedRegion = null;
-		if (league != null && league.isSeasonal())
+		if (league != null && league.snapshot().isSeasonal())
 		{
 			boolean targetInBlockedRegion = false;
 			for (int target : targets)
 			{
-				targetInBlockedRegion |= league.isInBlockedRegion(target);
+				targetInBlockedRegion |= league.snapshot().isInBlockedRegion(target);
 			}
 			if (!targetInBlockedRegion)
 			{
-				blockedRegion = league::isInBlockedRegion;
+				blockedRegion = league.snapshot()::isInBlockedRegion;
 			}
 		}
 		return SearchRestrictions.of(avoidWilderness, blockedRegion);
 	}
 
-	private AStarPathfinder(int start, Targets targets, Runnable completionCallback, String failure)
+	private AStarPathfinder(int start, Targets targets, Runnable completionCallback)
 	{
 		this.start = start;
 		this.targets = targets;
 		this.completionCallback = completionCallback;
-		this.collision = null;
-		this.routingStatic = null;
-		this.session = null;
-		this.account = null;
-		this.sailing = PreparedSailingCapability.NONE;
-		this.restrictions = SearchRestrictions.none();
-		this.goals = null;
-		this.collisionRule = null;
-		this.transportDestination = null;
-		this.heldItems = null;
-		this.unreachableTargetDistance = 0;
-		this.collisionAwareBlockedTargets = false;
-		this.cutoffMillis = 0;
-		this.heuristicWeight = 1;
-		this.accountPrepareNanos = 0;
-		this.failure = failure;
 		this.path = List.of(new PathStep(start, BankVisitState.CARRIED));
 	}
 
 	public static AStarPathfinder failed(int start, Targets targets, Runnable completionCallback, Throwable error)
 	{
-		String detail = error.getMessage();
-		return new AStarPathfinder(start, targets, completionCallback,
-			"A* backend unavailable: " + (detail == null ? error.getClass().getSimpleName() : detail));
+		AStarPathfinder search = new AStarPathfinder(start, targets, completionCallback);
+		search.failure = "A* backend unavailable: " + detail(error);
+		return search;
+	}
+
+	private static String detail(Throwable error)
+	{
+		return error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage();
 	}
 
 	@Override
@@ -180,7 +148,6 @@ public final class AStarPathfinder implements ActiveSearch
 	{
 		cancelled = true;
 	}
-
 
 	@Override
 	public TargetGoals getTargetGoals()
@@ -219,11 +186,6 @@ public final class AStarPathfinder implements ActiveSearch
 	}
 
 	@Override
-	public boolean isDone()
-	{ return done;
-	}
-
-	@Override
 	public String backendName()
 	{
 		return "A*";
@@ -242,80 +204,6 @@ public final class AStarPathfinder implements ActiveSearch
 		return aboard.vessel().reaches(target, boatTile) ? target : WorldPointUtil.UNDEFINED;
 	}
 
-	/** The target at sea a route found ends aboard at, or {@link WorldPointUtil#UNDEFINED}. */
-	public int getSeaTarget()
-	{
-		return seaTarget;
-	}
-
-	@Override
-	public PathfinderResult getResult()
-	{
-		return stats.started && stats.ended ? result : null;
-	}
-
-	@Override
-	public PathfinderStats getStats()
-	{
-		return stats.started && stats.ended ? stats : null;
-	}
-
-	/** Completed A* search counters, or {@code null} while the search is running. */
-	public AStarForwardSearch.Counters getAStarStats()
-	{
-		return stats.started && stats.ended ? aStarStats : null;
-	}
-
-
-
-	public long getRoutingStaticNanos()
-	{ return routingStaticNanos;
-	}
-
-	public long getGraphPrepareNanos()
-	{ return graphPrepareNanos;
-	}
-
-	public long getReverseSearchNanos()
-	{ return reverseSearchNanos;
-	}
-
-	public long getHeuristicPrepareNanos()
-	{ return heuristicPrepareNanos;
-	}
-
-	public long getForwardSearchNanos()
-	{ return forwardSearchNanos;
-	}
-
-	/** Time spent rewriting the walking legs into the game's own walking paths. */
-	public long getWalkNanos()
-	{ return walkNanos;
-	}
-
-	/**
-	 * Ascending indices into the route's steps of the tiles the player clicks to walk it in game;
-	 * empty until a route is found.
-	 */
-	@Override
-	public List<Integer> getClickPoints()
-	{ return clickPoints;
-	}
-
-	/**
-	 * Ascending indices into the route's steps of the walking steps that kept the canonical step
-	 * because no in-game click realises them; empty until a route is found.
-	 */
-	public List<Integer> getKeptStepIndices()
-	{ return keptStepIndices;
-	}
-
-	/** Whether the account graph came from the session rather than being built for this search. */
-	public boolean isGraphReused()
-	{ return graphReused;
-	}
-
-	/** Whether this search's target set was already prepared in the session. */
 	// Static data is built once; only the search that built it spends measurable time on it.
 	private static final long STATIC_BUILD_THRESHOLD_NANOS = 1_000_000;
 
@@ -323,204 +211,179 @@ public final class AStarPathfinder implements ActiveSearch
 	public Map<String, String> debugStats()
 	{
 		Map<String, String> entries = new LinkedHashMap<>();
-		entries.put("Forward search", PathfinderStats.millis(getForwardSearchNanos()));
+		entries.put("Forward search", millis(getForwardSearchNanos()));
 		int keptSteps = getKeptStepIndices().size();
-		entries.put("Walk rewrite", PathfinderStats.millis(getWalkNanos())
+		entries.put("Walk rewrite", millis(getWalkNanos())
 			+ (keptSteps > 0 ? ", " + keptSteps + " kept" : ""));
 		if (seaNanos > 0)
 		{
-			entries.put("Sea", PathfinderStats.millis(seaNanos));
+			entries.put("Sea", millis(seaNanos));
 		}
 		entries.put("Target prep", isTargetReused() ? "reused"
-			: PathfinderStats.millis(getReverseSearchNanos() + getHeuristicPrepareNanos()));
+			: millis(getReverseSearchNanos() + getHeuristicPrepareNanos()));
 		entries.put("Graph prep", isGraphReused() ? "reused"
-			: PathfinderStats.millis(getGraphPrepareNanos()));
-		entries.put("Account prep", PathfinderStats.millis(getAccountPrepareNanos()));
+			: millis(getGraphPrepareNanos()));
+		entries.put("Account prep", millis(getAccountPrepareNanos()));
 		if (getRoutingStaticNanos() >= STATIC_BUILD_THRESHOLD_NANOS)
 		{
-			entries.put("Static data", PathfinderStats.millis(getRoutingStaticNanos()));
+			entries.put("Static data", millis(getRoutingStaticNanos()));
 		}
 		return entries;
 	}
 
-	public boolean isTargetReused()
-	{ return targetReused;
+	private static String millis(long nanos)
+	{
+		return String.format("%.2fms", nanos / 1_000_000.0);
 	}
 
 	@Override
 	public void run()
 	{
-		stats.start();
 		long started = System.nanoTime();
+		PathfinderResult outcome = null;
 		try
 		{
-			if (failure != null)
-			{
-				aStarStats = AStarForwardSearch.Counters.empty();
-				result = new PathfinderResult(start, firstTarget(), false, path, start, PathfinderResult.NO_PATH_COST,
-					0, 0, System.nanoTime() - started, PathTerminationReason.BACKEND_FAILURE, failure);
-				return;
-			}
-			long phaseStarted = System.nanoTime();
-			RoutingStatic staticData = routingStatic.get();
-			routingStaticNanos = System.nanoTime() - phaseStarted;
-			StartOverlay startOverlay = StartOverlay.of(staticData, collision, start);
-			GoalRule rule = collisionAwareBlockedTargets
-				? new ReachableGoalRule(collision, transportDestination,
-					startOverlay::reachable,
-					start, unreachableTargetDistance)
-				: collisionRule;
-			SailingQuery sea = SailingQuery.prepare(collision, sailing, start, targets.points());
-			goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination, rule), targets,
-				heldItems);
-			phaseStarted = System.nanoTime();
-			AStarRoutingSession.Lookup<SiteGraph> graph = session.graph(staticData, account);
-			graphPrepareNanos = System.nanoTime() - phaseStarted;
-			graphReused = graph.reused();
-			AtomicBoolean timedOut = new AtomicBoolean();
-			// The cutoff counts time without progress — and a zero cutoff expires at the
-			// first clock read.
-			SearchDeadline deadline = new SearchDeadline(cutoffMillis);
-			// Blocked targets attach to neighbouring components in the relaxed graph, but only
-			// transport landings can actually end a route on them. Keep their snapped goals instead.
-			int[] packedTargets = goals.tiles().stream()
-				.filter(tile -> !TargetGoals.isBlocked(collision, tile) || transportDestination.test(tile))
-				.mapToInt(Integer::intValue).toArray();
-			int[] targetLayers = java.util.Arrays.stream(packedTargets).map(goals::acceptedLayers).toArray();
-			AStarForwardSearch.Result best = null;
-			int bestTarget = firstTarget();
-			int partialCost = PathfinderResult.NO_PATH_COST;
-			aStarStats = AStarForwardSearch.Counters.empty();
-			// When every target is a blocked tile that no transport lands on and
-			// no walkable tile exists within the unreachable distance, no state can
-			// satisfy the goal set — skip the search.
-			boolean landGoals = goals.hasViableGoal() && packedTargets.length != 0;
-			if (!cancelled && (landGoals || sea.sailsToTarget()))
-			{
-				// One search towards every target at once; it ends at the cheapest one to reach.
-				phaseStarted = System.nanoTime();
-				// Targets at sea are approached through the moorings a boat can be boarded at
-				SailingQuery.HeuristicTargets heuristicTargets = sea.heuristicTargets(
-					landGoals ? packedTargets : new int[0], landGoals ? targetLayers : new int[0]);
-				AStarRoutingSession.Lookup<PreparedTarget> prepared = session.target(graph.value(), collision,
-					heuristicTargets.tiles(), heuristicTargets.layers(), heuristicTargets.seedCosts());
-				targetReused = prepared.reused();
-				if (targetReused)
-				{
-					heuristicPrepareNanos = System.nanoTime() - phaseStarted;
-				}
-				else
-				{
-					reverseSearchNanos = prepared.value().reverseSearchNanos();
-					heuristicPrepareNanos = prepared.value().heuristicPrepareNanos();
-				}
-				phaseStarted = System.nanoTime();
-				AStarForwardSearch.Result current = prepared.value().search(start,
-					() ->
-					{
-						if (cancelled) return true;
-						if (deadline.expired())
-						{
-							timedOut.set(true);
-							return true;
-						}
-						return false;
-					}, heuristicWeight, restrictions, deadline::progressed,
-					(tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked), startOverlay, sea.transports());
-				forwardSearchNanos = System.nanoTime() - phaseStarted;
-				stats.nodesChecked += current.counters().get(AStarForwardSearch.Counter.STATES_POPPED);
-				stats.transportsChecked += current.counters().get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES);
-				aStarStats = current.counters();
-				AStarRoute found = null;
-				if (current.reached())
-				{
-					best = current;
-					found = current.route();
-				}
-				else if (timedOut.get() && !cancelled)
-				{
-					// A cut-off search still routes to the tile it got closest to.
-					found = current.closestRoute();
-					partialCost = current.closestCost();
-				}
-				if (found != null)
-				{
-					// Publish only the final path, so the render thread never shows the raw one: turn each
-					// walking leg into the clicks along it and the paths the game's own walking takes between them.
-					phaseStarted = System.nanoTime();
-					// The rewrite changes no cost and no non-walking step, so if it fails the search's own
-					// route is still a valid answer: keep it rather than report the search as failed.
-					List<PathStep> finalPath;
-					List<Integer> finalClicks = List.of();
-					List<Integer> finalKept = List.of();
-					try
-					{
-						AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account,
-							restrictions).canonicalize(found);
-						finalPath = walked.path();
-						finalClicks = walked.clickPoints();
-						finalKept = walked.keptStepIndices();
-					}
-					catch (RuntimeException e)
-					{
-						log.warn("Walk canonicalization failed; keeping the search's own route", e);
-						finalPath = found.steps();
-					}
-					walkNanos = System.nanoTime() - phaseStarted;
-					clickPoints = finalClicks;
-					keptStepIndices = finalKept;
-					path = finalPath;
-					// A route that ends at sea ends on its target
-					int end = last(path);
-					SailingQuery.Filled withLegs = sea.fill(path);
-					keptStepIndices = moved(keptStepIndices, withLegs.indices);
-					clickPoints = moved(clickPoints, withLegs.indices);
-					path = withLegs.path;
-					seaNanos = sea.nanos();
-					if (best != null)
-					{
-						seaTarget = sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED;
-						bestTarget = seaTarget != WorldPointUtil.UNDEFINED ? seaTarget : last(path);
-					}
-				}
-			}
-
-			if (cancelled)
-				result = new PathfinderResult(start, firstTarget(), false, List.of(new PathStep(start, BankVisitState.CARRIED)), start,
-					PathfinderResult.NO_PATH_COST, stats.nodesChecked, stats.transportsChecked, System.nanoTime() - started,
-					PathTerminationReason.CANCELLED);
-			else if (timedOut.get())
-				result = new PathfinderResult(start, bestTarget, best != null, path,
-					last(path), best == null ? partialCost : best.cost(), stats.nodesChecked,
-					stats.transportsChecked, System.nanoTime() - started, PathTerminationReason.CUTOFF_REACHED, null,
-					best == null ? null : arrival(path));
-			else if (best != null)
-				result = new PathfinderResult(start, bestTarget, true, path, last(path), best.cost(), stats.nodesChecked,
-					stats.transportsChecked, System.nanoTime() - started, PathTerminationReason.TARGET_REACHED, null,
-					arrival(path));
-			else
-				result = new PathfinderResult(start, firstTarget(), false, path, last(path), PathfinderResult.NO_PATH_COST,
-					stats.nodesChecked, stats.transportsChecked, System.nanoTime() - started,
-					PathTerminationReason.SEARCH_EXHAUSTED);
+			outcome = failure != null ? unreached(started, path,
+				PathTerminationReason.BACKEND_FAILURE, failure) : search(started);
 		}
 		// Errors too: the static build allocates the large search arrays, where OOM is the most
 		// plausible fatal failure; an uncaught Error would leave result null and display as
 		// "unreachable" rather than a backend failure. Matches runQuery's catch.
 		catch (RuntimeException | Error error)
 		{
-			aStarStats = aStarStats == null ? AStarForwardSearch.Counters.empty() : aStarStats;
-			result = new PathfinderResult(start, firstTarget(), false, path, last(path), PathfinderResult.NO_PATH_COST,
-				stats.nodesChecked, stats.transportsChecked, System.nanoTime() - started,
-				PathTerminationReason.BACKEND_FAILURE,
-				"A* backend failed: " + (error.getMessage() == null ? error.getClass().getSimpleName() : error.getMessage()));
+			outcome = unreached(started, path,
+				PathTerminationReason.BACKEND_FAILURE, "A* backend failed: " + detail(error));
 		}
 		finally
 		{
+			// Before done: another thread that sees the search finished may read the result at once
+			result = outcome;
 			if (!cancelled) provisionalPath = null;
 			done = !cancelled;
-			stats.end();
 			if (completionCallback != null) completionCallback.run();
 		}
+	}
+
+	private PathfinderResult unreached(long started, List<PathStep> steps, PathTerminationReason reason, String message)
+	{
+		return result(started, steps, firstTarget(), false, PathfinderResult.NO_PATH_COST, reason, message);
+	}
+
+	private PathfinderResult result(long started, List<PathStep> steps, int target, boolean reached, int cost,
+		PathTerminationReason reason, String message)
+	{
+		PathStep end = steps.get(steps.size() - 1);
+		return new PathfinderResult(start, target, reached, steps, end.getPackedPosition(), cost,
+			aStarStats.get(AStarForwardSearch.Counter.STATES_POPPED),
+			aStarStats.get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES),
+			System.nanoTime() - started, reason, message,
+			reached ? goals.arrival(end.getPackedPosition(), end.getBankVisitState()) : null);
+	}
+
+	private PathfinderResult search(long started)
+	{
+		long phaseStarted = System.nanoTime();
+		RoutingStatic staticData = routingStatic.get();
+		routingStaticNanos = System.nanoTime() - phaseStarted;
+		StartOverlay startOverlay = StartOverlay.of(staticData, collision, start);
+		SailingQuery sea = SailingQuery.prepare(collision, sailing, start, targets.points());
+		goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination,
+			goalRule.apply(startOverlay)), targets, heldItems);
+		phaseStarted = System.nanoTime();
+		AStarRoutingSession.Lookup<SiteGraph> graph = session.graph(staticData, account);
+		graphPrepareNanos = System.nanoTime() - phaseStarted;
+		graphReused = graph.reused();
+		AtomicBoolean timedOut = new AtomicBoolean();
+		// The cutoff counts time without progress — and a zero cutoff expires at the
+		// first clock read.
+		SearchDeadline deadline = new SearchDeadline(cutoffMillis);
+		// Blocked targets attach to neighbouring components in the relaxed graph, but only
+		// transport landings can actually end a route on them. Keep their snapped goals instead.
+		int[] packedTargets = goals.tiles().stream()
+			.filter(tile -> !TargetGoals.isBlocked(collision, tile) || transportDestination.test(tile))
+			.mapToInt(Integer::intValue).toArray();
+		boolean reached = false;
+		int bestTarget = firstTarget();
+		int cost = PathfinderResult.NO_PATH_COST;
+		// When every target is a blocked tile that no transport lands on and
+		// no walkable tile exists within the unreachable distance, no state can
+		// satisfy the goal set — skip the search.
+		boolean landGoals = goals.hasViableGoal() && packedTargets.length != 0;
+		if (!cancelled && (landGoals || sea.sailsToTarget()))
+		{
+			// One search towards every target at once; it ends at the cheapest one to reach.
+			phaseStarted = System.nanoTime();
+			// Targets at sea are approached through the moorings a boat can be boarded at
+			int[] landTargets = landGoals ? packedTargets : new int[0];
+			SailingQuery.HeuristicTargets heuristicTargets = sea.heuristicTargets(landTargets,
+				Arrays.stream(landTargets).map(goals::acceptedLayers).toArray());
+			AStarRoutingSession.Lookup<PreparedTarget> prepared = session.target(graph.value(), collision,
+				heuristicTargets.tiles(), heuristicTargets.layers(), heuristicTargets.seedCosts());
+			targetReused = prepared.reused();
+			if (targetReused)
+			{
+				heuristicPrepareNanos = System.nanoTime() - phaseStarted;
+			}
+			else
+			{
+				reverseSearchNanos = prepared.value().reverseSearchNanos();
+				heuristicPrepareNanos = prepared.value().heuristicPrepareNanos();
+			}
+			phaseStarted = System.nanoTime();
+			AStarForwardSearch.Result current = prepared.value().search(start,
+				() ->
+				{
+					if (!cancelled && deadline.expired()) timedOut.set(true);
+					return cancelled || timedOut.get();
+				}, heuristicWeight, restrictions, deadline::progressed,
+				(tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked), startOverlay, sea.transports());
+			forwardSearchNanos = System.nanoTime() - phaseStarted;
+			aStarStats = current.counters();
+			// A cut-off search still routes to the tile it got closest to.
+			if (current.reached() || timedOut.get() && !cancelled)
+			{
+				AStarRoute found = current.reached() ? current.route() : current.closestRoute();
+				cost = current.reached() ? current.cost() : current.closestCost();
+				// Publish only the final path, so the render thread never shows the raw one: turn each
+				// walking leg into the clicks along it and the paths the game's own walking takes between them.
+				phaseStarted = System.nanoTime();
+				// The rewrite changes no cost and no non-walking step, so if it fails the search's own
+				// route is still a valid answer: keep it rather than report the search as failed.
+				List<PathStep> steps = found.steps();
+				List<Integer> clicks = List.of();
+				List<Integer> kept = List.of();
+				try
+				{
+					AStarWalkCanonicalizer.Result walked = new AStarWalkCanonicalizer(collision, account,
+						restrictions).canonicalize(found);
+					steps = walked.path();
+					clicks = walked.clickPoints();
+					kept = walked.keptStepIndices();
+				}
+				catch (RuntimeException e)
+				{
+					log.warn("Walk canonicalization failed; keeping the search's own route", e);
+				}
+				walkNanos = System.nanoTime() - phaseStarted;
+				// A route that ends at sea ends on its target
+				int end = last(steps);
+				SailingQuery.Filled withLegs = sea.fill(steps);
+				keptStepIndices = moved(kept, withLegs.indices);
+				clickPoints = moved(clicks, withLegs.indices);
+				path = withLegs.path;
+				seaNanos = sea.nanos();
+				if (current.reached())
+				{
+					seaTarget = sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED;
+					bestTarget = seaTarget != WorldPointUtil.UNDEFINED ? end : last(path);
+					reached = true;
+				}
+			}
+		}
+		return cancelled ? unreached(started, List.of(new PathStep(start, BankVisitState.CARRIED)),
+				PathTerminationReason.CANCELLED, null)
+			: result(started, path, bestTarget, reached, cost, timedOut.get() ? PathTerminationReason.CUTOFF_REACHED
+				: reached ? PathTerminationReason.TARGET_REACHED : PathTerminationReason.SEARCH_EXHAUSTED, null);
 	}
 
 	// Indices into a route as indices of the same steps in the route made from it, by where each step went
@@ -531,13 +394,6 @@ public final class AStarPathfinder implements ActiveSearch
 		return List.copyOf(moved);
 	}
 
-	/** The arrival of a route that reached a goal, read from where and in which layer it ends. */
-	private Arrival arrival(List<PathStep> route)
-	{
-		PathStep end = route.get(route.size() - 1);
-		return goals.arrival(end.getPackedPosition(), end.getBankVisitState());
-	}
-
 	private int firstTarget()
 	{
 		return targets.points().stream().min(Integer::compareUnsigned).orElse(Integer.MIN_VALUE);
@@ -545,6 +401,6 @@ public final class AStarPathfinder implements ActiveSearch
 
 	private static int last(List<PathStep> steps)
 	{
-		return steps.isEmpty() ? Integer.MIN_VALUE : steps.get(steps.size() - 1).getPackedPosition();
+		return steps.get(steps.size() - 1).getPackedPosition();
 	}
 }

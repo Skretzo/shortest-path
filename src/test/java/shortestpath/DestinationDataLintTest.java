@@ -55,7 +55,7 @@ public class DestinationDataLintTest
 	private static String readResource(String path) throws IOException
 	{
 		return new String(
-			Util.readAllBytes(Objects.requireNonNull(ShortestPathPlugin.class.getResourceAsStream(path))),
+			Objects.requireNonNull(ShortestPathPlugin.class.getResourceAsStream(path)).readAllBytes(),
 			StandardCharsets.UTF_8);
 	}
 

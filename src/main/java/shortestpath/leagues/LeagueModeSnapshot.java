@@ -32,14 +32,8 @@ public final class LeagueModeSnapshot
 	{
 		this.seasonal = seasonal;
 		this.deadman = deadman;
-		this.unlockedRegions = unlockedRegions == null || unlockedRegions.isEmpty()
-			? Set.of()
-			: Collections.unmodifiableSet(EnumSet.copyOf(unlockedRegions));
+		this.unlockedRegions = Set.copyOf(unlockedRegions);
 	}
-
-
-
-
 
 	/**
 	 * Whether the supplied region is currently traversable. Outside of
@@ -47,23 +41,8 @@ public final class LeagueModeSnapshot
 	 */
 	public boolean isUnlocked(LeagueRegion region)
 	{
-		if (region == null)
-		{
-			return true;
-		}
-		if (region.isAlwaysUnlocked())
-		{
-			return true;
-		}
-		if (!seasonal)
-		{
-			return true;
-		}
-		if (region.isAlwaysBlocked())
-		{
-			return false;
-		}
-		return unlockedRegions.contains(region);
+		return region == null || region.isAlwaysUnlocked() || !seasonal
+			|| !region.isAlwaysBlocked() && unlockedRegions.contains(region);
 	}
 
 	/**
@@ -73,10 +52,6 @@ public final class LeagueModeSnapshot
 	 */
 	public boolean isInBlockedRegion(int packedPoint)
 	{
-		if (!seasonal)
-		{
-			return false;
-		}
-		return LeagueRegionChecker.getRegion(packedPoint).isAlwaysBlocked();
+		return seasonal && LeagueRegionChecker.getRegion(packedPoint).isAlwaysBlocked();
 	}
 }

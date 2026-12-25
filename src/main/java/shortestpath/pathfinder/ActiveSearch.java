@@ -74,5 +74,4 @@ public interface ActiveSearch extends Runnable
 
 	PathfinderResult getResult();
 
-	PathfinderStats getStats();
 }

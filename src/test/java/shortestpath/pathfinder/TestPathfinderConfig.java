@@ -39,11 +39,10 @@ public class TestPathfinderConfig extends PathfinderConfig
 	private TestPathfinderConfig(RefreshScopedClient reads, ShortestPathConfig config, QuestState questState,
 		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
 	{
-		super(reads.client(), config,
+		super(reads.client(), shortestpath.settings.Settings.wrap(config),
 			TestWorldData.map(),
 			TestWorldData.transports(),
 			TestWorldData.destinations(),
-			TestWorldData.filteredDestinations(),
 			TestWorldData.bankRequirements());
 		this.reads = reads;
 		this.questState = questState;
@@ -69,29 +68,11 @@ public class TestPathfinderConfig extends PathfinderConfig
 	}
 
 	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
+	public boolean varChecks(Collection<VarRequirement> requirements,
+		Map<Integer, Integer> values, long evaluationTimeMinutes, VarRequirement.VarType kind)
 	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, values, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, values, evaluationTimeMinutes);
+		return !(kind == VarRequirement.VarType.VARBIT ? bypassVarbitChecks : bypassVarPlayerChecks)
+			&& super.varChecks(requirements, values, evaluationTimeMinutes, kind);
 	}
 
 	/**

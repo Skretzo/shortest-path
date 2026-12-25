@@ -1,5 +1,6 @@
 package shortestpath;
 
+import shortestpath.pathfinder.WildernessAreas;
 import java.util.ArrayList;
 import java.util.List;
 import net.runelite.api.Client;
@@ -65,13 +66,13 @@ public class WorldPointUtilTest
 	{
 		int a = WorldPointUtil.packWorldPoint(10, 10, 0);
 		int b = WorldPointUtil.packWorldPoint(15, 13, 0); // dx=5 dy=3
-		assertEquals(5, WorldPointUtil.distanceBetween(a, b)); // Chebyshev
-		assertEquals(5, WorldPointUtil.distanceBetween(a, b, WorldPointUtil.CHEBYSHEV_DISTANCE_METRIC)); // Chebyshev
+		assertEquals(5, WorldPointUtil.distanceBetween(p(a), p(b))); // Chebyshev
+		assertEquals(5, WorldPointUtil.distanceBetween(p(a), p(b), WorldPointUtil.CHEBYSHEV_DISTANCE_METRIC)); // Chebyshev
 		assertEquals(5, WorldPointUtil.distanceBetween2D(a, b)); // Chebyshev 2D
-		assertEquals(5 + 3, WorldPointUtil.distanceBetween(a, b, WorldPointUtil.MANHATTAN_DISTANCE_METRIC)); // Manhattan
-		assertEquals(5 * 5 + 3 * 3, WorldPointUtil.distanceBetween(a, b, WorldPointUtil.EUCLIDEAN_SQUARED_DISTANCE_METRIC)); // Euclidean
+		assertEquals(5 + 3, WorldPointUtil.distanceBetween(p(a), p(b), WorldPointUtil.MANHATTAN_DISTANCE_METRIC)); // Manhattan
+		assertEquals(5 * 5 + 3 * 3, WorldPointUtil.distanceBetween(p(a), p(b), WorldPointUtil.EUCLIDEAN_SQUARED_DISTANCE_METRIC)); // Euclidean
 		// squared
-		assertEquals(5 * 5 + 3 * 3, WorldPointUtil.distanceBetween(a, b, 99));
+		assertEquals(5 * 5 + 3 * 3, WorldPointUtil.distanceBetween(p(a), p(b), 99));
 	}
 
 	@Test
@@ -79,7 +80,7 @@ public class WorldPointUtilTest
 	{
 		int a = WorldPointUtil.packWorldPoint(10, 10, 0);
 		int b = WorldPointUtil.packWorldPoint(11, 11, 1);
-		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(a, b));
+		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(p(a), p(b)));
 	}
 
 	@Test
@@ -87,10 +88,10 @@ public class WorldPointUtilTest
 	{
 		WorldPoint a = new WorldPoint(100, 150, 0);
 		WorldPoint b = new WorldPoint(103, 160, 0); // dx=3 dy=10
-		assertEquals(10, WorldPointUtil.distanceBetween(a, b)); // Chebyshev
-		assertEquals(10 + 3, WorldPointUtil.distanceBetween(a, b, WorldPointUtil.MANHATTAN_DISTANCE_METRIC)); // Manhattan
+		assertEquals(10, WorldPointUtil.distanceBetween(p(a), p(b))); // Chebyshev
+		assertEquals(10 + 3, WorldPointUtil.distanceBetween(p(a), p(b), WorldPointUtil.MANHATTAN_DISTANCE_METRIC)); // Manhattan
 		assertEquals(10 * 10 + 3 * 3,
-			WorldPointUtil.distanceBetween(a, b, WorldPointUtil.EUCLIDEAN_SQUARED_DISTANCE_METRIC)); // Euclidean squared
+			WorldPointUtil.distanceBetween(p(a), p(b), WorldPointUtil.EUCLIDEAN_SQUARED_DISTANCE_METRIC)); // Euclidean squared
 	}
 
 	@Test
@@ -101,11 +102,11 @@ public class WorldPointUtilTest
 		int leftOutside = WorldPointUtil.packWorldPoint(2995, 4002, 0);
 		int diagOutside = WorldPointUtil.packWorldPoint(2990, 3990, 0);
 
-		assertEquals(0, WorldPointUtil.distanceToArea2D(inside, area));
+		assertEquals(0, WildernessAreas.distanceToArea2D(inside, area));
 		// leftOutside: dx = 3000-2995=5, dy=0 => Chebyshev 5
-		assertEquals(5, WorldPointUtil.distanceToArea2D(leftOutside, area));
+		assertEquals(5, WildernessAreas.distanceToArea2D(leftOutside, area));
 		// diagOutside: dx=3000-2990=10, dy=4000-3990=10 => Chebyshev 10
-		assertEquals(10, WorldPointUtil.distanceToArea2D(diagOutside, area));
+		assertEquals(10, WildernessAreas.distanceToArea2D(diagOutside, area));
 	}
 
 	@Test
@@ -189,6 +190,32 @@ public class WorldPointUtilTest
 		assertEquals(0, WorldPointUtil.unpackWorldPlane(packed));
 	}
 
+	@Test
+	public void fromLocalInstanceIsUndefinedOutsideAnInstancedScene()
+	{
+		Client client = Mockito.mock(Client.class);
+		WorldView view = Mockito.mock(WorldView.class);
+		Mockito.when(client.getWorldView(0)).thenReturn(view);
+		Mockito.when(view.isInstance()).thenReturn(true);
+		int[][][] chunks = new int[1][13][13];
+		chunks[0][0][0] = (400 << 14) | (500 << 3);
+		chunks[0][12][12] = (401 << 14) | (501 << 3);
+		Mockito.when(view.getInstanceTemplateChunks()).thenReturn(chunks);
+
+		assertEquals(WorldPointUtil.packWorldPoint(3200, 4000, 0), fromScene(client, 0, 0));
+		assertEquals(WorldPointUtil.packWorldPoint(3215, 4015, 0), fromScene(client, 103, 103));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, -1, 0));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 0, -8));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 104, 0));
+		assertEquals(WorldPointUtil.UNDEFINED, fromScene(client, 0, 104));
+	}
+
+	private static int fromScene(Client client, int sceneX, int sceneY)
+	{
+		return WorldPointUtil.fromLocalInstance(client,
+			new LocalPoint(sceneX << LOCAL_COORD_BITS, sceneY << LOCAL_COORD_BITS, 0));
+	}
+
 	// --- Tests merged from WorldPointTests.java ---
 
 	@SuppressWarnings("ConstantValue")
@@ -253,7 +280,7 @@ public class WorldPointUtilTest
 		{
 			final int areaDistance = WILDERNESS_ABOVE_GROUND.distanceTo(point);
 			final int packedPoint = WorldPointUtil.packWorldPoint(point);
-			final int worldUtilDistance = WorldPointUtil.distanceToArea2D(packedPoint, WILDERNESS_ABOVE_GROUND);
+			final int worldUtilDistance = WildernessAreas.distanceToArea2D(packedPoint, WILDERNESS_ABOVE_GROUND);
 			assertEquals("Calculating distance to " + point + " failed", areaDistance, worldUtilDistance);
 		}
 	}
@@ -285,16 +312,16 @@ public class WorldPointUtilTest
 		WorldPoint pointB = new WorldPoint(29241, 3384, 1);
 		WorldPoint pointC = new WorldPoint(292, 3384, 0); // Test point on different plane
 
-		assertEquals(0, WorldPointUtil.distanceBetween(pointA, pointA));
-		assertEquals(29228, WorldPointUtil.distanceBetween(pointA, pointB));
-		assertEquals(29228, WorldPointUtil.distanceBetween(pointB, pointA));
-		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(pointA, pointC));
+		assertEquals(0, WorldPointUtil.distanceBetween(p(pointA), p(pointA)));
+		assertEquals(29228, WorldPointUtil.distanceBetween(p(pointA), p(pointB)));
+		assertEquals(29228, WorldPointUtil.distanceBetween(p(pointB), p(pointA)));
+		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(p(pointA), p(pointC)));
 
 		// with diagonal = 2
-		assertEquals(0, WorldPointUtil.distanceBetween(pointA, pointA, 2));
-		assertEquals(50529, WorldPointUtil.distanceBetween(pointA, pointB, 2));
-		assertEquals(50529, WorldPointUtil.distanceBetween(pointB, pointA, 2));
-		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(pointB, pointC, 2));
+		assertEquals(0, WorldPointUtil.distanceBetween(p(pointA), p(pointA), 2));
+		assertEquals(50529, WorldPointUtil.distanceBetween(p(pointA), p(pointB), 2));
+		assertEquals(50529, WorldPointUtil.distanceBetween(p(pointB), p(pointA), 2));
+		assertEquals(Integer.MAX_VALUE, WorldPointUtil.distanceBetween(p(pointB), p(pointC), 2));
 	}
 
 	@Test
@@ -324,5 +351,15 @@ public class WorldPointUtilTest
 	{
 		assertEquals(-1, WorldPointUtil.packWorldPoint(-1, -1, -1));
 		assertEquals(Integer.MAX_VALUE, WorldPointUtil.packWorldPoint(-1, -1, 1));
+	}
+
+	private static int p(int packed)
+	{
+		return packed;
+	}
+
+	private static int p(WorldPoint point)
+	{
+		return WorldPointUtil.packWorldPoint(point);
 	}
 }

@@ -33,7 +33,7 @@ public class PathfinderConfigPreferredBanksTest
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
 		config.set("costBankVisit", 2);
 		config.set("costOtherBanks", 15);
-		pathfinderConfig = new PathfinderConfig(client, config, Settings.wrap(config));
+		pathfinderConfig = new PathfinderConfig(client, Settings.wrap(config));
 	}
 
 	@Test
@@ -71,6 +71,6 @@ public class PathfinderConfigPreferredBanksTest
 	private PreparedRoutingAccount account()
 	{
 		pathfinderConfig.refresh();
-		return pathfinderConfig.prepareAStarRoutingAccount(true);
+		return pathfinderConfig.prepareAStarRoutingAccount(true, false, shortestpath.WorldPointUtil.UNDEFINED);
 	}
 }

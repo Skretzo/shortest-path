@@ -9,6 +9,7 @@ import shortestpath.WorldPointUtil;
  * is cheapest to reach with that target's items in hand. Immutable.
  */
 @EqualsAndHashCode
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @ToString
 public final class Targets implements Iterable<Target>
 {
@@ -16,20 +17,10 @@ public final class Targets implements Iterable<Target>
 
 	private final Map<Integer, Target> byPoint;
 
-	private Targets(Map<Integer, Target> byPoint)
-	{
-		this.byPoint = byPoint;
-	}
-
 	/** Targets at {@code points} that need no items. */
 	public static Targets at(Collection<Integer> points)
 	{
-		Map<Integer, Target> byPoint = new LinkedHashMap<>();
-		for (int point : points)
-		{
-			byPoint.put(point, Target.at(point));
-		}
-		return of(byPoint);
+		return NONE.restrictTo(points);
 	}
 
 	/**
@@ -86,14 +77,7 @@ public final class Targets implements Iterable<Target>
 	/** Whether any target needs items on arrival. */
 	public boolean hasRequiredItems()
 	{
-		for (Target target : byPoint.values())
-		{
-			if (target.hasRequiredItems())
-			{
-				return true;
-			}
-		}
-		return false;
+		return byPoint.values().stream().anyMatch(Target::hasRequiredItems);
 	}
 
 	/**

@@ -155,7 +155,7 @@ public class PathfinderConfigItemQuantitiesTest
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
 		when(client.getBoostedSkillLevel(any(Skill.class))).thenReturn(99);
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 	}
 

@@ -115,7 +115,7 @@ public class AStarGoalLayersTest
 	{
 		when(config.getHeldItems()).thenReturn(items);
 		Targets targets = Targets.of(List.of(Target.requiring(BLOCKED, TargetsTest.items(ItemID.SPADE))));
-		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> stat, session, START, targets, null, 1);
+		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> stat, session, START, targets, null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}

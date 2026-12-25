@@ -30,6 +30,21 @@ import shortestpath.transport.parser.TsvParser;
  */
 public class TransportDataLintTest
 {
+	/** An item name without ids would match nothing, so every transport that needs it would be unusable. */
+	@Test
+	public void everyItemVariationHasIds()
+	{
+		List<String> withoutIds = new ArrayList<>();
+		Util.each("/item-variations.tsv", (line, cols) ->
+		{
+			if (cols.length < 2 || cols[1].isBlank())
+			{
+				withoutIds.add(cols[0]);
+			}
+		});
+		Assert.assertEquals("item-variations.tsv rows without item ids", List.of(), withoutIds);
+	}
+
 	@Test
 	public void ardougneLockedCrossingsUseTheirRequirements()
 	{
@@ -714,8 +729,8 @@ public class TransportDataLintTest
 	public void testBalloonLogBasketUnlockPlacement() throws IOException
 	{
 		String tsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv"))),
+			Objects.requireNonNull(
+				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv")).readAllBytes(),
 			StandardCharsets.UTF_8);
 
 		int unlockRows = 0;
@@ -815,8 +830,8 @@ public class TransportDataLintTest
 			for (String path : type.getResourcePath().split(","))
 			{
 				String tsv = new String(
-					Util.readAllBytes(Objects.requireNonNull(
-						TransportDataLintTest.class.getResourceAsStream(path), path)),
+					Objects.requireNonNull(
+						TransportDataLintTest.class.getResourceAsStream(path), path).readAllBytes(),
 					StandardCharsets.UTF_8);
 				for (TransportRecord record : parser.parse(tsv))
 				{

@@ -998,7 +998,7 @@ public class PathfinderTest
 			for (int[] route : new int[][]{{north, south}, {south, north}})
 			{
 				AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
-					Targets.at(Set.of(route[1])), null, 1);
+					Targets.at(Set.of(route[1])), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 				search.run();
 				assertTrue(WorldPointUtil.unpackWorldPoint(route[0]) + " -> " + WorldPointUtil.unpackWorldPoint(route[1]),
 					search.getResult().isReached());
@@ -1028,7 +1028,7 @@ public class PathfinderTest
 			t.getOrigin() == outside && t.getDestination() == entrance
 				|| t.getOrigin() == entrance && t.getDestination() == outside));
 		AStarPathfinder locked = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, outside,
-			Targets.at(Set.of(inside)), null, 1);
+			Targets.at(Set.of(inside)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		locked.run();
 		assertFalse("The guard must not be bypassed before MM2", locked.getResult().isReached());
 
@@ -1039,7 +1039,7 @@ public class PathfinderTest
 		for (int[] route : new int[][]{{outside, inside}, {inside, outside}})
 		{
 			AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
-				Targets.at(Set.of(route[1])), null, 1);
+				Targets.at(Set.of(route[1])), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 			search.run();
 			assertTrue(search.getResult().getTerminationReason().toString(), search.getResult().isReached());
 		}
@@ -1773,7 +1773,6 @@ public class PathfinderTest
 		setupEquipment();
 
 		setupConfigWithBank(new Item(ItemID.DRAMEN_STAFF, 1));
-
 
 		// Test pathfinding: from Al Kharid mine to AKQ fairy ring
 		// The path should NOT use fairy rings directly without going through a bank
@@ -2643,7 +2642,7 @@ public class PathfinderTest
 		// includeBankPath alone exercises bank visits.
 		when(bank.getItems()).thenReturn(new Item[0]);
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 
 		int evilDavesBasement = WorldPointUtil.packWorldPoint(3080, 9892, 0);
@@ -3790,7 +3789,7 @@ public class PathfinderTest
 		config.set("usePoh", false);
 		doReturn(bankItems).when(bank).getItems();
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 	}
 

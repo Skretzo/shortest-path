@@ -37,7 +37,7 @@ public class PathfinderConfigOverrideTest
 	{
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
 		settings = Settings.wrap(config);
-		pathfinderConfig = new PathfinderConfig(client, config, settings);
+		pathfinderConfig = new PathfinderConfig(client, settings);
 	}
 
 	@Test

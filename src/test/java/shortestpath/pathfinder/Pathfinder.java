@@ -95,7 +95,7 @@ public class Pathfinder implements ActiveSearch
 		this.neighborGen = new LegacyNeighborGen(map);
 		this.start = start;
 		this.targets = targets;
-		this.goalRule = TargetGoals.collisionRule(config, start);
+		this.goalRule = ConnectedGoalRule.of(config, start);
 		this.transportDestination = config::isTransportDestination;
 		this.heldItems = config.getHeldItems();
 		this.bankPathEnabled = config.isBankPathEnabled() || GoalStates.needsBank(targets, heldItems);
@@ -108,13 +108,13 @@ public class Pathfinder implements ActiveSearch
 
 	private static boolean anyInBlockedRegion(LeagueModeState league, Set<Integer> packed)
 	{
-		if (!league.isSeasonal() || packed == null || packed.isEmpty())
+		if (!league.snapshot().isSeasonal() || packed == null || packed.isEmpty())
 		{
 			return false;
 		}
 		for (Integer point : packed)
 		{
-			if (league.isInBlockedRegion(point))
+			if (league.snapshot().isInBlockedRegion(point))
 			{
 				return true;
 			}
@@ -225,11 +225,11 @@ public class Pathfinder implements ActiveSearch
 			if (nodeIsTile && neighborIsTile)
 			{
 				final int neighborPacked = graph.packedPosition(neighbor);
-				if (config.avoidWilderness(nodePacked, neighborPacked, targetInWilderness))
+				if (LegacyNeighborGen.avoidWilderness(config, nodePacked, neighborPacked, targetInWilderness))
 				{
 					continue;
 				}
-				if (config.avoidBlockedRegion(nodePacked, neighborPacked, targetInBlockedRegion))
+				if (LegacyNeighborGen.avoidBlockedRegion(config, nodePacked, neighborPacked, targetInBlockedRegion))
 				{
 					continue;
 				}
@@ -325,11 +325,11 @@ public class Pathfinder implements ActiveSearch
 		{
 			// These are overlapping boundaries, so if the node isn't in level 30, it's in 0-29
 			// likewise, if the node isn't in level 20, it's in 0-19
-			if (wildernessLevel > 30 && !WildernessChecker.isInLevel30Wilderness(packedPosition))
+			if (wildernessLevel > 30 && !WildernessAreas.isInLevel30Wilderness(packedPosition))
 			{
 				wildernessLevel = 30;
 			}
-			if (wildernessLevel > 20 && !WildernessChecker.isInLevel20Wilderness(packedPosition))
+			if (wildernessLevel > 20 && !WildernessAreas.isInLevel20Wilderness(packedPosition))
 			{
 				wildernessLevel = 20;
 			}

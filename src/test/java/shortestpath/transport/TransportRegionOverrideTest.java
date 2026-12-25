@@ -13,7 +13,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import shortestpath.LogCapture;
 import shortestpath.ShortestPathPlugin;
-import shortestpath.Util;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueRegion;
 
@@ -237,7 +236,7 @@ public class TransportRegionOverrideTest
 			"/transports/seasonal_transports.tsv"))
 		{
 			String contents = new String(
-				Util.readAllBytes(Objects.requireNonNull(in)),
+				Objects.requireNonNull(in).readAllBytes(),
 				StandardCharsets.UTF_8);
 			ResourceLoader.addTransportsFromContents(
 				loaded, contents, TransportType.SEASONAL_TRANSPORTS, 0);
