@@ -38,6 +38,19 @@ public class PrimitiveIntListTests
 	}
 
 	@Test
+	public void aClearedListStartsOver()
+	{
+		PrimitiveIntList list = new PrimitiveIntList(2);
+		list.add(5);
+		list.add(6);
+		list.clear();
+		assertTrue(list.isEmpty());
+		assertThrows(IndexOutOfBoundsException.class, () -> list.get(0));
+		list.add(7);
+		assertArrayEquals(new int[]{7}, list.column(1, 0));
+	}
+
+	@Test
 	public void columnTakesOneFieldOfEachRow()
 	{
 		PrimitiveIntList rows = new PrimitiveIntList(2);

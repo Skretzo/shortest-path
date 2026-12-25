@@ -35,6 +35,12 @@ public class PrimitiveIntList
 		elements[size++] = element;
 	}
 
+	/** Empties the list and keeps its capacity, for a list reused across walks. */
+	public void clear()
+	{
+		size = 0;
+	}
+
 	/** Every {@code stride}th element from {@code offset}: one field of a list of fixed-width rows. */
 	public int[] column(int stride, int offset)
 	{

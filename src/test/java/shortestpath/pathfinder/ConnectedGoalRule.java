@@ -33,7 +33,8 @@ final class ConnectedGoalRule implements GoalRule
 	@Override
 	public boolean endsOnItself(int target)
 	{
-		return !TargetGoals.isBlocked(map, target);
+		return !map.isBlocked(WorldPointUtil.unpackWorldX(target), WorldPointUtil.unpackWorldY(target),
+			WorldPointUtil.unpackWorldPlane(target));
 	}
 
 	@Override
