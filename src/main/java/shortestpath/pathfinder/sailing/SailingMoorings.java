@@ -3,7 +3,7 @@ package shortestpath.pathfinder.sailing;
 import java.util.*;
 import shortestpath.Util;
 import shortestpath.requirement.model.DestinationRequirements;
-import shortestpath.transport.parser.*;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * The mooring points, loaded from {@code /sailing/moorings.tsv}; see that file for where each column comes from. The
@@ -58,12 +58,8 @@ public final class SailingMoorings
 	/** Parses the moorings TSV; a quest name it doesn't know is dropped, as in the transport TSVs. */
 	static List<SailingMooring> parse(String contents)
 	{
-		WorldPointParser points = new WorldPointParser();
-		SkillRequirementParser skills = new SkillRequirementParser();
-		QuestParser quests = new QuestParser();
-		VarRequirementParser varbits = VarRequirementParser.forVarbits();
 		List<SailingMooring> moorings = new ArrayList<>();
-		for (TransportRecord row : new TsvParser().parse(contents))
+		for (Map<String, String> row : Tsv.rows(contents))
 		{
 			Set<SailingVessel.Kind> kinds = EnumSet.noneOf(SailingVessel.Kind.class);
 			for (String kind : row.get("Vessels").split(","))
@@ -71,10 +67,10 @@ public final class SailingMoorings
 				if (!kind.isBlank()) kinds.add(SailingVessel.Kind.valueOf(kind.trim()));
 			}
 			String dock = row.get("Dock");
-			moorings.add(new SailingMooring(moorings.size(), row.get("Name"), points.parse(row.get("Land")),
-				points.parse(row.get("Berth")),
-				new DestinationRequirements(skills.parse(row.get("Skills")), quests.parse(row.get("Quests")),
-					varbits.parse(row.get("Varbits")), null), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
+			moorings.add(new SailingMooring(moorings.size(), row.get("Name"), Tsv.worldPoint(row.get("Land")),
+				Tsv.worldPoint(row.get("Berth")),
+				new DestinationRequirements(Tsv.skills(row.get("Skills")), Tsv.quests(row.get("Quests")),
+					Tsv.vars(row)), kinds, dock.isEmpty() ? -1 : Integer.parseInt(dock),
 				"yes".equals(row.get("Shipwright"))));
 		}
 		return List.copyOf(moorings);

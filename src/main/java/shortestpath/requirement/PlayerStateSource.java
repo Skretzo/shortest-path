@@ -3,12 +3,16 @@ package shortestpath.requirement;
 import java.util.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
-import shortestpath.requirement.model.MusicTracks;
+import net.runelite.api.gameval.DBTableID;
+import shortestpath.requirement.model.*;
+import net.runelite.api.widgets.WidgetModalMode;
+import shortestpath.items.OwnedItems;
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
- * The player-state reads the requirement capture path performs, exposed
- * behind an interface so capture runs against an injectable source rather
- * than the {@code Client} directly. Every read corresponds 1:1 to a call the
+ * The player-state reads the requirement capture path performs. Capture takes
+ * the source as a parameter, so tests can override it with fixed values. Every read corresponds 1:1 to a call the
  * refresh path used to make on the client: login state, varbits and
  * varplayers, boosted and real skill levels, total and combat level, quest
  * state, the quest-points database maximum, the local player's world
@@ -22,54 +26,64 @@ import shortestpath.requirement.model.MusicTracks;
  * refresh, so it now fails loudly instead. {@link #isOnClientThread()} is
  * the non-throwing predicate for callers that may legitimately run off the
  * client thread and need a stale-read envelope instead of a crash.
- *
- * <p>The sole production implementation is {@link ClientPlayerStateSource};
- * tests may supply map-backed fakes that answer from fixed values and treat
- * the thread checks as satisfied.
  */
-public interface PlayerStateSource
+@AllArgsConstructor
+@Slf4j
+public class PlayerStateSource
 {
-	/**
-	 * The client's login state; capture gates on {@link GameState#LOGGED_IN}.
-	 */
-	GameState gameState();
+	// [proc,get_music_varp](int)(int): takes a one-based MUSICMULTI index, returns that varp's current value.
+	public static final int GET_MUSIC_VARP = 7305;
 
-	/**
-	 * The current value of one varbit.
-	 */
-	int varbit(int varbitId);
+	private final Client client;
 
-	/**
-	 * The values of a field of a game database table's row, or {@code null} when the source has none.
-	 */
-	Object[] dbTableField(int row, int column, int tuple);
+	private Client client()
+	{
+		checkOnClientThread();
+		return client;
+	}
 
-	/**
-	 * The current value of one varplayer.
-	 */
-	int varp(int varpId);
+	private int dbInt(int row, int column, int tuple)
+	{
+		return (Integer) client.getDBTableField(row, column, tuple)[0];
+	}
 
-	/**
-	 * The boosted (effective) level of one skill.
-	 */
-	int boostedSkillLevel(Skill skill);
+	public GameState gameState()
+	{
+		return client().getGameState();
+	}
 
-	/**
-	 * The real (unboosted) level of one skill.
-	 */
-	int realSkillLevel(Skill skill);
+	public Object[] dbTableField(int row, int column, int tuple)
+	{
+		return client.getDBTableField(row, column, tuple);
+	}
 
-	/**
-	 * The player's total level.
-	 */
-	int totalLevel();
+	public int varbit(int varbitId)
+	{
+		return client().getVarbitValue(varbitId);
+	}
 
-	/**
-	 * The player's combat level, derived from the real skill levels through
-	 * the shared {@link #computeCombatLevel} formula so every source computes
-	 * it identically.
-	 */
-	default int combatLevel()
+	public int varp(int varpId)
+	{
+		return client().getVarpValue(varpId);
+	}
+
+	public int boostedSkillLevel(Skill skill)
+	{
+		return client().getBoostedSkillLevel(skill);
+	}
+
+	public int realSkillLevel(Skill skill)
+	{
+		return client().getRealSkillLevel(skill);
+	}
+
+	public int totalLevel()
+	{
+		return client().getTotalLevel();
+	}
+
+	/** The player's combat level, derived from the real skill levels. */
+	public int combatLevel()
 	{
 		return computeCombatLevel(
 			realSkillLevel(Skill.ATTACK),
@@ -81,73 +95,148 @@ public interface PlayerStateSource
 			realSkillLevel(Skill.PRAYER));
 	}
 
-	/**
-	 * The state of one quest as the source reports it.
-	 */
-	QuestState questState(Quest quest);
+	public QuestState questState(Quest quest)
+	{
+		return quest.getState(client());
+	}
+
+	public MusicTracks musicTracks()
+	{
+		checkOnClientThread();
+		int unlocked = 0;
+		int required = 0;
+		List<String> lockedTracks = new ArrayList<>();
+		Map<Integer, Integer> varpValues = new HashMap<>();
+		for (int row : client.getDBTableRows(DBTableID.Music.ID))
+		{
+			// Holiday is an event ID; -1 means the track is not tied to a holiday.
+			if (dbInt(row, DBTableID.Music.COL_RELEASE_TYPE, 0) == 0 ||
+				dbInt(row, DBTableID.Music.COL_HIDDEN, 0) != 0 ||
+				dbInt(row, DBTableID.Music.COL_HOLIDAY, 0) != -1)
+			{
+				continue;
+			}
+			required++;
+			if (dbInt(row, DBTableID.Music.COL_AUTOMATIC_UNLOCK, 0) != 0)
+			{
+				unlocked++;
+				continue;
+			}
+			// One-based MUSICMULTI index, passed to get_music_varp
+			int varpIndex = dbInt(row, DBTableID.Music.COL_VARIABLE, 0);
+			int bit = dbInt(row, DBTableID.Music.COL_VARIABLE, 1);
+			boolean isUnlocked = false;
+			if (varpIndex >= 1 && bit >= 0 && bit < Integer.SIZE)
+			{
+				int varpValue = varpValues.computeIfAbsent(varpIndex, index ->
+				{
+					client.runScript(GET_MUSIC_VARP, index);
+					return client.getIntStack()[0];
+				});
+				isUnlocked = (varpValue & (1 << bit)) != 0;
+			}
+			if (isUnlocked)
+			{
+				unlocked++;
+			}
+			else if (log.isDebugEnabled())
+			{
+				Object[] name = client.getDBTableField(row, DBTableID.Music.COL_DISPLAYNAME, 0);
+				lockedTracks.add(name.length > 0 ? String.valueOf(name[0]) : "row " + row);
+			}
+		}
+		log.debug("Music cape: {} required tracks locked ({} unlocked / {} required): {}",
+			required - unlocked, unlocked, required, lockedTracks);
+		if (required == 0)
+		{
+			log.debug("Music cape: no required track data available; teleport remains unavailable");
+			required = SkillLevels.MAX_LEVEL;
+		}
+		return new MusicTracks(unlocked, required);
+	}
+
+	public int maximumQuestPoints()
+	{
+		return client().getDBTableRows(DBTableID.Quest.ID).stream()
+			.filter(row -> dbInt(row, DBTableID.Quest.COL_RELEASE_TYPE, 0) != 0)
+			.mapToInt(row -> dbInt(row, DBTableID.Quest.COL_QUESTPOINTS_OVERRIDE, 0))
+			.sum();
+	}
+
+	public WorldPoint localPlayerWorldLocation()
+	{
+		Player localPlayer = client().getLocalPlayer();
+		return localPlayer == null ? null : localPlayer.getWorldLocation();
+	}
+
+	public boolean modalWidgetOpen()
+	{
+		return modalWidgetOpen(client());
+	}
 
 	/**
-	 * The maximum attainable quest points, summed over the released quest
-	 * rows of the quest-points database table.
+	 * Whether a modal widget is currently open. Varbit updates are not
+	 * transmitted while one is, so {@code FARMING_TRANSMIT_*} reads return
+	 * whatever was last received — which can be the value of the other patch
+	 * sharing the region-scoped slot. Callers must skip sampling while this
+	 * returns true rather than record a cross-contaminated value.
+	 * (Same guard as FarmingTracker.updateData.)
 	 */
-	int maximumQuestPoints();
+	public static boolean modalWidgetOpen(Client client)
+	{
+		HashTable<WidgetNode> componentTable = client.getComponentTable();
+		if (componentTable == null)
+		{
+			return false;
+		}
+		for (WidgetNode widgetNode : componentTable)
+		{
+			if (widgetNode.getModalMode() != WidgetModalMode.NON_MODAL)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 
-	/** The player's unlocked and required non-holiday music track counts. */
-	MusicTracks musicTracks();
+	public ItemContainer itemContainer(int inventoryId)
+	{
+		return client().getItemContainer(inventoryId);
+	}
 
-	/**
-	 * The local player's world location, or {@code null} when the player or
-	 * its location is unavailable. Feeds in-region spirit-tree sampling.
-	 */
-	WorldPoint localPlayerWorldLocation();
+	public Map<Integer, Integer> runePouchContents()
+	{
+		return OwnedItems.runePouchContents(client());
+	}
 
-	/**
-	 * Whether a modal widget is open; varbits are not transmitted while one
-	 * is, so live patch sampling must be skipped.
-	 */
-	boolean modalWidgetOpen();
+	public void addRunePouchContents(Map<Integer, Integer> owned)
+	{
+		OwnedItems.addRunePouchContents(client(), owned);
+	}
 
-	/**
-	 * One item container by inventory id (inventory/worn).
-	 */
-	ItemContainer itemContainer(int inventoryId);
+	public EnumSet<WorldType> worldType()
+	{
+		return client().getWorldType();
+	}
 
-	/**
-	 * The runes inside the rune pouch as rune id to amount, read from the
-	 * pouch varbits (current wherever the pouch is, including the bank).
-	 */
-	Map<Integer, Integer> runePouchContents();
+	public void checkOnClientThread()
+	{
+		if (!isOnClientThread())
+		{
+			throw new IllegalStateException(
+				"Player-state reads must run on the client thread; route the caller through the client thread");
+		}
+	}
 
-	/**
-	 * Adds the runes in the rune pouch to {@code owned} when it already holds
-	 * a rune pouch.
-	 */
-	void addRunePouchContents(Map<Integer, Integer> owned);
-
-	/**
-	 * The world types of the world the player is on (seasonal/deadman league
-	 * detection).
-	 */
-	EnumSet<WorldType> worldType();
-
-	/**
-	 * Throws {@link IllegalStateException} when the calling thread is not the
-	 * client thread. Every state getter calls this first, so an off-thread
-	 * capture fails loudly instead of racing the client.
-	 */
-	void checkOnClientThread();
-
-	/**
-	 * Whether the calling thread is the client thread. Non-throwing: the
-	 * eligibility envelope uses it to return a stale snapshot off-thread
-	 * rather than fail.
-	 */
-	boolean isOnClientThread();
+	public boolean isOnClientThread()
+	{
+		return Thread.currentThread().equals(client.getClientThread());
+	}
 
 	/**
 	 * Pure combat-level formula, shared by every source implementation.
 	 */
-	static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
+	public static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
 	{
 		// Integer division is intentional here — it matches the OSRS floor(x/2) steps in the formula.
 		double base = 0.25 * (defence + hitpoints + Math.floorDiv(prayer, 2));

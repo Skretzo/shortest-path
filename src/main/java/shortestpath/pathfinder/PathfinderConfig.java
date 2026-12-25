@@ -19,7 +19,7 @@ import shortestpath.transport.*;
 import shortestpath.sailing.*;
 
 @SuppressWarnings("SameParameterValue")
-public class PathfinderConfig
+public class PathfinderConfig implements RequirementHooks
 {
 	private static final List<DestinationRequirements> NO_BANK_REQUIREMENTS = List.of(DestinationRequirements.EMPTY);
 
@@ -62,8 +62,6 @@ public class PathfinderConfig
 	/** Each transport type's cost setting by ordinal, read each refresh. */
 	private final int[] typeCosts = new int[TransportType.values().length];
 	private TeleportationItem teleportationItemSetting = TeleportationItem.NONE;
-	private Map<Integer, Integer> varbitValues = new HashMap<>();
-	private Map<Integer, Integer> varPlayerValues = new HashMap<>();
 	/**
 	 * The single reader of client player state for the capture path. Every
 	 * getter throws off the client thread, so a caller that skips the thread
@@ -167,13 +165,6 @@ public class PathfinderConfig
 	 */
 	private Requirements requirements;
 	/**
-	 * The seam the gate chain reads the protected override hooks through.
-	 * {@link ConfigHooks} delegates to {@link #getQuestState},
-	 * {@link #varbitChecks} and {@link #varPlayerChecks} so subclass overrides
-	 * stay live for transport and bank-destination verdicts alike.
-	 */
-	private final RequirementHooks requirementHooks = new ConfigHooks();
-	/**
 	 * Reference that points to either allDestinations or filteredDestinations
 	 */
 	private volatile Map<String, Set<Integer>> destinations;
@@ -252,7 +243,7 @@ public class PathfinderConfig
 	{
 		this.client = client;
 		this.settings = settings;
-		this.playerStateSource = new ClientPlayerStateSource(client);
+		this.playerStateSource = new PlayerStateSource(client);
 		this.mapData = SplitFlagMap.fromResources();
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(mapData));
 		Map<Integer, Set<Transport>> loadedTransports = ResourceLoader.transports();
@@ -278,7 +269,7 @@ public class PathfinderConfig
 	{
 		this.client = client;
 		this.settings = Settings.wrap(config);
-		this.playerStateSource = new ClientPlayerStateSource(client);
+		this.playerStateSource = new PlayerStateSource(client);
 		this.mapData = mapData;
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(this.mapData));
 		this.allTransports = flatten(allTransports);
@@ -293,16 +284,6 @@ public class PathfinderConfig
 		this.filteredDestinations = filteredDestinations;
 		this.destinations = allDestinations;
 		this.bankRequirements = bankRequirements;
-	}
-
-	/**
-	 * Pure combat-level formula, extracted for testability; the canonical
-	 * implementation lives on {@link PlayerStateSource} so the capture path
-	 * and this shim always agree.
-	 */
-	static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
-	{
-		return PlayerStateSource.computeCombatLevel(attack, strength, defence, hitpoints, magic, ranged, prayer);
 	}
 
 	public CollisionMap getMap()
@@ -465,13 +446,13 @@ public class PathfinderConfig
 			}
 			else
 			{
-				enabled = !type.hasEnabledKey() || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
+				enabled = type.getEnabledKey() == null || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
 			}
 			if (enabled)
 			{
 				enabledTypes.add(type);
 			}
-			typeCosts[type.ordinal()] = type.hasCostKey() ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
+			typeCosts[type.ordinal()] = type.getCostKey() != null ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
 		}
 	}
 
@@ -560,8 +541,6 @@ public class PathfinderConfig
 		// option of the family that representative id heads — the engine-facing
 		// set holds the option's whole label-group destination set, expanded
 		// here so a blocked option suppresses every tile variant it covers.
-		// The map is frozen deep so the refresh snapshot can never observe a
-		// later config edit through a shared inner set.
 		Set<Integer> blockedItems = new HashSet<>();
 		Map<Integer, Integer> thresholdOverrides = new HashMap<>();
 		Map<Integer, Set<Integer>> optionBlocks = new HashMap<>();
@@ -569,13 +548,7 @@ public class PathfinderConfig
 			thresholdOverrides, optionBlocks);
 		blockedItemIds = Set.copyOf(blockedItems);
 		itemThresholdOverrides = Map.copyOf(thresholdOverrides);
-		Map<Integer, Set<Integer>> frozenOptionBlocks = new HashMap<>();
-		for (Map.Entry<Integer, Set<Integer>> entry
-			: TeleportRestriction.expandOptionDests(optionBlocks).entrySet())
-		{
-			frozenOptionBlocks.put(entry.getKey(), Set.copyOf(entry.getValue()));
-		}
-		blockedOptionDests = Map.copyOf(frozenOptionBlocks);
+		blockedOptionDests = TeleportRestriction.expandOptionDests(optionBlocks);
 
 		costConsumableTeleportationItems = settings.num(ConfigKey.COST_CONSUMABLE_TELEPORTATION_ITEMS);
 		bankVisitCost = settings.num(ConfigKey.COST_BANK_VISIT);
@@ -750,34 +723,8 @@ public class PathfinderConfig
 			return 0;
 		}
 		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements == null)
-		{
-			return 0;
-		}
-		int max = 0;
-		for (ItemRequirement requirement : itemRequirements.getRequirements())
-		{
-			for (ItemRequirement.Branch branch : requirement.getBranches())
-			{
-				max = Math.max(max, maxOverride(branch.getItemIds()));
-				max = Math.max(max, maxOverride(branch.getStaffIds()));
-				max = Math.max(max, maxOverride(branch.getOffhandIds()));
-			}
-		}
-		return max;
-	}
-
-	private int maxOverride(int[] ids)
-	{
-		int max = 0;
-		if (ids != null)
-		{
-			for (int itemId : ids)
-			{
-				max = Math.max(max, itemThresholdOverrides.getOrDefault(itemId, 0));
-			}
-		}
-		return max;
+		return itemRequirements == null ? 0
+			: itemRequirements.ids().map(itemId -> itemThresholdOverrides.getOrDefault(itemId, 0)).max().orElse(0);
 	}
 
 	static Map<String, Set<Integer>> filterDestinations(Map<String, Set<Integer>> allDestinations)
@@ -834,16 +781,14 @@ public class PathfinderConfig
 
 		// All player state the checks below read is captured once per refresh in
 		// an immutable snapshot, so no check can observe the game mid-refresh.
-		RequirementContext context = RequirementContext.capture(playerStateSource, requirementHooks,
+		RequirementContext context = RequirementContext.capture(playerStateSource, this,
 			policy, evaluationTimeMinutes, Arrays.asList(allTransports), destinationRequirements(), itemState.bankItems(),
 			unlocks, respawnPoint, leagueModeState, spiritTrees.getAvailableSpiritTrees(),
 			balloonLogBasketDestinations);
 		eligibility = context.getEligibility();
 		eligibilityStale = false;
 		heldItems = eligibility.heldItems();
-		varbitValues = context.getVarbitValues();
-		varPlayerValues = context.getVarPlayerValues();
-		requirements = new Requirements(context, policy, requirementHooks);
+		requirements = new Requirements(context, policy, this);
 		SailingFleet fleet = sailingFleet();
 		// Without boats, the stored legs aren't loaded and the moorings aren't checked
 		sailingTransports = fleet.boats().isEmpty() ? SailingTransports.NONE
@@ -990,119 +935,10 @@ public class PathfinderConfig
 		return builder.build();
 	}
 
+	@Override
 	public QuestState getQuestState(Quest quest)
 	{
 		return playerStateSource.questState(quest);
-	}
-
-	public boolean varbitChecks(Transport transport, long evaluationTimeMinutes)
-	{
-		// Iterate the unified var-requirement set: getVarbits() would
-		// materialize a filtered HashSet for every transport in the refresh.
-		return varbitChecks(transport.getVarRequirements(), evaluationTimeMinutes);
-	}
-
-	/**
-	 * Whether any varbit requirement in the collection fails against this
-	 * refresh's captured values. Returns {@code true} when a check FAILED —
-	 * the polarity the bypass overrides rely on. Bank-destination requirement
-	 * sets reach this same seam.
-	 */
-	public boolean varbitChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
-	{
-		return varbitChecks(requirements, varbitValues, evaluationTimeMinutes);
-	}
-
-	/**
-	 * Whether any varbit requirement in the collection fails against the
-	 * supplied values. The gate chain passes the maps captured into its own
-	 * {@link RequirementContext}, so a chain from an earlier refresh keeps
-	 * evaluating its own snapshot instead of the live fields.
-	 */
-	public boolean varbitChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return varChecks(requirements, values, evaluationTimeMinutes, VarRequirement.VarType.VARBIT);
-	}
-
-	public boolean varPlayerChecks(Transport transport, long evaluationTimeMinutes)
-	{
-		return varPlayerChecks(transport.getVarRequirements(), evaluationTimeMinutes);
-	}
-
-	/**
-	 * Whether any varplayer requirement in the collection fails against this
-	 * refresh's captured values. Same failure polarity as
-	 * {@link #varbitChecks(Collection, long)}.
-	 */
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
-	{
-		return varPlayerChecks(requirements, varPlayerValues, evaluationTimeMinutes);
-	}
-
-	/**
-	 * Whether any varplayer requirement in the collection fails against the
-	 * supplied values. Same snapshot binding as
-	 * {@link #varbitChecks(Collection, Map, long)}.
-	 */
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return varChecks(requirements, values, evaluationTimeMinutes, VarRequirement.VarType.VARPLAYER);
-	}
-
-	/**
-	 * The shared var-requirement loop behind the keyed publics: only
-	 * requirements whose {@link VarRequirement#getVarType()} equals
-	 * {@code kind} are evaluated, so a varbit dispatch never reads varplayer
-	 * requirements and vice versa.
-	 */
-	private boolean varChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes,
-		VarRequirement.VarType kind)
-	{
-		for (VarRequirement varRequirement : requirements)
-		{
-			if (varRequirement.getVarType() == kind && !varRequirement.check(values, evaluationTimeMinutes))
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * Routes the {@link RequirementHooks} seam the gate chain consumes to the
-	 * protected override points above. {@link RequirementHooks#varChecks}
-	 * dispatches on the {@link VarRequirement.VarType} kind to the keyed
-	 * {@link #varbitChecks}/{@link #varPlayerChecks} methods — never the
-	 * shared loop directly — so dynamic dispatch keeps test overrides live
-	 * with no test-side changes: an override of {@link #getQuestState} or any
-	 * keyed form still reaches every transport and bank-destination verdict.
-	 */
-	private final class ConfigHooks implements RequirementHooks
-	{
-		@Override
-		public QuestState getQuestState(Quest quest)
-		{
-			return PathfinderConfig.this.getQuestState(quest);
-		}
-
-		@Override
-		public boolean varChecks(Collection<VarRequirement> requirements,
-			Map<Integer, Integer> values, long evaluationTimeMinutes,
-			VarRequirement.VarType kind)
-		{
-			if (VarRequirement.VarType.VARBIT.equals(kind))
-			{
-				return PathfinderConfig.this.varbitChecks(requirements, values, evaluationTimeMinutes);
-			}
-			if (VarRequirement.VarType.VARPLAYER.equals(kind))
-			{
-				return PathfinderConfig.this.varPlayerChecks(requirements, values, evaluationTimeMinutes);
-			}
-			throw new IllegalArgumentException("unhandled VarType " + kind);
-		}
 	}
 
 	/**

@@ -12,6 +12,7 @@ import shortestpath.ItemVariations;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.settings.TeleportationItem;
+import shortestpath.requirement.EligibilityFixtures;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
@@ -586,7 +587,7 @@ public class TransportEligibilityTest
 	{
 		// A ring that also declared an item requirement would need both —
 		// the merge ANDs the injected staff onto the existing OR groups.
-		TransportItems law = new TransportItems(
+		TransportItems law = ItemRows.of(
 			new int[][]{ItemVariations.fromName("LAW_RUNE").getIds()},
 			new int[][]{null}, new int[][]{null}, new int[]{1});
 		Transport ring = new Transport.TransportBuilder().type(TransportType.FAIRY_RING)
@@ -653,7 +654,7 @@ public class TransportEligibilityTest
 
 	private TransportEligibility eligibility(int bankPouchId)
 	{
-		return TransportEligibility.forPlayerAndBank(playerHas, bankHas, bankPouchId, bankPouchRunes);
+		return EligibilityFixtures.forPlayerAndBank(playerHas, bankHas, bankPouchId, bankPouchRunes);
 	}
 
 	private TransportEligibility eligibility(TeleportationItem setting, boolean staffRequired, int threshold)

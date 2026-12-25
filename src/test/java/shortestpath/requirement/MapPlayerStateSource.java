@@ -32,8 +32,13 @@ import shortestpath.items.OwnedItems;
  * needed. State getters never consult the flag — a map fake exists precisely
  * so capture can be exercised anywhere.
  */
-final class MapPlayerStateSource implements PlayerStateSource
+final class MapPlayerStateSource extends PlayerStateSource
 {
+	MapPlayerStateSource()
+	{
+		super(null);
+	}
+
 	private GameState gameState = GameState.LOGGED_IN;
 	private final Map<Integer, Integer> varbits = new HashMap<>();
 	private final Map<Integer, Integer> varps = new HashMap<>();

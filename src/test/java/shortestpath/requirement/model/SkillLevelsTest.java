@@ -1,12 +1,9 @@
 package shortestpath.requirement.model;
 
-import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
 
 import java.util.Arrays;
 import net.runelite.api.Skill;
@@ -52,13 +49,11 @@ public class SkillLevelsTest
 	}
 
 	@Test
-	public void ofCompactsNullAndAllZeroOntoNone()
+	public void ofCompactsAllZeroOntoNone()
 	{
-		assertSame(SkillLevels.NONE, SkillLevels.of(null));
 		assertSame(SkillLevels.NONE, SkillLevels.of(new int[SkillLevels.LENGTH]));
 		assertSame("a short all-zero array still declares nothing",
 			SkillLevels.NONE, SkillLevels.of(new int[3]));
-		assertTrue(SkillLevels.NONE.isEmpty());
 	}
 
 	@Test
@@ -76,11 +71,9 @@ public class SkillLevelsTest
 
 		// Short input pads the tail with zeros; longer input normalises to LENGTH.
 		SkillLevels shortWrapped = SkillLevels.of(new int[]{50});
-		assertEquals(SkillLevels.LENGTH, shortWrapped.length());
 		assertEquals(50, shortWrapped.get(0));
 		assertEquals(0, shortWrapped.get(SkillLevels.TOTAL_LEVEL_INDEX));
-		assertEquals(SkillLevels.LENGTH,
-			SkillLevels.of(new int[SkillLevels.LENGTH + 2]).length());
+		assertSame(SkillLevels.NONE, SkillLevels.of(new int[SkillLevels.LENGTH + 2]));
 	}
 
 	@Test
@@ -89,30 +82,9 @@ public class SkillLevelsTest
 		SkillLevels levels = SkillLevels.of(maxed());
 		assertEquals(99, levels.get(Skill.COOKING));
 		assertEquals(99, levels.get(Skill.COOKING.ordinal()));
-		assertEquals(99 * Skill.values().length, levels.totalLevel());
-		assertEquals(126, levels.combatLevel());
+		assertEquals(99 * Skill.values().length, levels.get(SkillLevels.TOTAL_LEVEL_INDEX));
+		assertEquals(126, levels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		assertEquals(QP_CAP, levels.get(SkillLevels.QUEST_POINTS_INDEX));
-		assertEquals(levels.totalLevel(), levels.get(SkillLevels.TOTAL_LEVEL_INDEX));
-		assertEquals(levels.combatLevel(), levels.get(SkillLevels.COMBAT_LEVEL_INDEX));
-	}
-
-	@Test
-	public void toArrayHandsOutADefensiveCopy()
-	{
-		SkillLevels levels = SkillLevels.of(maxed());
-		int[] copy = levels.toArray();
-		assertArrayEquals(maxed(), copy);
-		copy[Skill.COOKING.ordinal()] = 1;
-		assertEquals("mutating the copy must not corrupt the value", 99, levels.get(Skill.COOKING));
-	}
-
-	@Test
-	public void isEmptyReportsOnlyTheAllZeroSet()
-	{
-		assertTrue(SkillLevels.NONE.isEmpty());
-		assertTrue(SkillLevels.of(new int[SkillLevels.LENGTH]).isEmpty());
-		assertFalse(requiring(Skill.COOKING.ordinal(), 1).isEmpty());
-		assertFalse(requiring(SkillLevels.TOTAL_LEVEL_INDEX, 1).isEmpty());
 	}
 
 	@Test
@@ -139,8 +111,6 @@ public class SkillLevelsTest
 		assertEquals(QP_CAP, SkillLevels.maximumLevel(SkillLevels.QUEST_POINTS_INDEX, QP_CAP, 99));
 		assertEquals(200, SkillLevels.maximumLevel(SkillLevels.QUEST_POINTS_INDEX, 200, 99));
 		assertEquals(700, SkillLevels.maximumLevel(SkillLevels.MUSIC_TRACKS_INDEX, QP_CAP, 700));
-		// Out-of-range indices keep the sentinel — they declare no cap.
-		assertEquals(SkillLevels.MAX_LEVEL, SkillLevels.maximumLevel(SkillLevels.LENGTH, QP_CAP, 99));
 	}
 
 	@Test

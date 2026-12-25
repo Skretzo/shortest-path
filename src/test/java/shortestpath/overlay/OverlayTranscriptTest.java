@@ -733,11 +733,8 @@ public class OverlayTranscriptTest
 		// inventory child carries a matching item id.
 		int dramen = ItemVariations.fromName("DRAMEN_STAFF").getIds()[0];
 		Transport ring = transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
-			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(
-				new int[][]{null},
-				new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-				new int[][]{null},
-				new int[]{1}));
+			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1))));
 		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(ring));
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);
@@ -761,11 +758,8 @@ public class OverlayTranscriptTest
 		when(search.getPath()).thenReturn(path);
 		int dramen = ItemVariations.fromName("DRAMEN_STAFF").getIds()[0];
 		Transport ring = transport(packed(BASE + 35, BASE + 22), packed(BASE + 36, BASE + 22),
-			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(
-				new int[][]{null},
-				new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-				new int[][]{null},
-				new int[]{1}));
+			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1))));
 		when(annotator.transportsForEdge(path.get(3), path.get(4))).thenReturn(Set.of(ring));
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);
@@ -789,11 +783,8 @@ public class OverlayTranscriptTest
 		when(search.getPath()).thenReturn(path);
 		int dramen = ItemVariations.fromName("DRAMEN_STAFF").getIds()[0];
 		Transport ring = transport(packed(BASE + 35, BASE + 22), packed(BASE + 36, BASE + 22),
-			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(
-				new int[][]{null},
-				new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-				new int[][]{null},
-				new int[]{1}));
+			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1))));
 		when(annotator.transportsForEdge(path.get(3), path.get(4))).thenReturn(Set.of(ring));
 		Widget item = mock(Widget.class);
 		when(item.isHidden()).thenReturn(false);

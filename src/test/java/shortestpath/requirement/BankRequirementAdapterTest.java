@@ -16,7 +16,7 @@ import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.VarCheckType;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.settings.TeleportationItem;
-import shortestpath.transport.parser.VarRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * The bank-destination adapter arm of the middleware: a bank tile's
@@ -55,8 +55,7 @@ public class BankRequirementAdapterTest
 		// A constructed-but-empty requirement is the same fast path: all
 		// fields present and empty/zero still count as no requirements.
 		DestinationRequirements constructed = new DestinationRequirements(
-			SkillLevels.NONE, Set.of(), Set.of(), Set.of());
-		assertTrue(constructed.isEmpty());
+			SkillLevels.NONE, Set.of(), Set.of());
 		assertTrue(requirements.satisfied(constructed));
 	}
 
@@ -103,7 +102,7 @@ public class BankRequirementAdapterTest
 	public void varbitGatedBankFollowsCapturedVarbits()
 	{
 		// Cooks' Guild door: varbit 4481 == 1.
-		Set<VarRequirement> varbits = VarRequirementParser.forVarbits().parse("4481=1");
+		Set<VarRequirement> varbits = Tsv.vars(Map.of("Varbits", "4481=1"));
 		DestinationRequirements gated = RequirementTestFixtures.bankRequirements(
 			null, null, varbits, null);
 
@@ -121,7 +120,7 @@ public class BankRequirementAdapterTest
 	{
 		// bank.tsv: "1804 9501 0  Fortis Colosseum  ...  4130>1999" — the
 		// colosseum bank is locked until varplayer 4130 exceeds 1999.
-		Set<VarRequirement> varPlayers = VarRequirementParser.forVarPlayers().parse("4130>1999");
+		Set<VarRequirement> varPlayers = Tsv.vars(Map.of("VarPlayers", "4130>1999"));
 		assertEquals(1, varPlayers.size());
 		assertEquals(VarCheckType.GREATER, varPlayers.iterator().next().getCheckType());
 		DestinationRequirements fortis = RequirementTestFixtures.bankRequirements(
@@ -157,7 +156,7 @@ public class BankRequirementAdapterTest
 		int[] skills = new int[SkillLevels.LENGTH];
 		skills[Skill.COOKING.ordinal()] = 99;
 		DestinationRequirements both = RequirementTestFixtures.bankRequirements(
-			SkillLevels.of(skills), null, VarRequirementParser.forVarbits().parse("4481=1"), null);
+			SkillLevels.of(skills), null, Tsv.vars(Map.of("Varbits", "4481=1")), null);
 
 		RequirementContext varMissing = RequirementTestFixtures.context().build();
 		assertFalse(requirements(varMissing).satisfied(both));
@@ -185,7 +184,7 @@ public class BankRequirementAdapterTest
 		MapPlayerStateSource source = new MapPlayerStateSource()
 			.varp(4130, 2000);
 		DestinationRequirements fortis = RequirementTestFixtures.bankRequirements(
-			null, null, null, VarRequirementParser.forVarPlayers().parse("4130>1999"));
+			null, null, null, Tsv.vars(Map.of("VarPlayers", "4130>1999")));
 
 		RequirementContext context = RequirementContext.capture(
 			source,

@@ -18,6 +18,7 @@ import shortestpath.requirement.model.VarRequirement;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -68,13 +69,13 @@ public class HookLivenessTest
 			.questState(QuestState.FINISHED);
 		RequirementContext done = capture(new MapPlayerStateSource(), finished,
 			List.of(gated), Map.of());
-		assertTrue(chain(done, finished).usable(gated));
+		assertTrue(chain(done, finished).check(gated) == RejectionReason.NONE);
 
 		TestRequirementHooks unfinished = new TestRequirementHooks()
 			.questState(QuestState.NOT_STARTED);
 		RequirementContext notDone = capture(new MapPlayerStateSource(), unfinished,
 			List.of(gated), Map.of());
-		assertFalse(chain(notDone, unfinished).usable(gated));
+		assertFalse(chain(notDone, unfinished).check(gated) == RejectionReason.NONE);
 		assertEquals(RejectionReason.QUEST, chain(notDone, unfinished).check(gated));
 	}
 
@@ -109,7 +110,7 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 1)).build();
@@ -119,9 +120,9 @@ public class HookLivenessTest
 		// The map satisfies the check; flipping the bypass flag forces the
 		// failure polarity through the same already-built chain — proof the
 		// gate reads the seam per call, not a verdict frozen at capture.
-		assertTrue(requirements.usable(gated));
+		assertTrue(requirements.check(gated) == RejectionReason.NONE);
 		hooks.failVarbits(true);
-		assertFalse(requirements.usable(gated));
+		assertFalse(requirements.check(gated) == RejectionReason.NONE);
 		assertEquals(RejectionReason.VARBIT, requirements.check(gated));
 	}
 
@@ -152,16 +153,16 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars(null, "4130>1999"))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varPlayerValues(Map.of(4130, 2000)).build();
 		TestRequirementHooks hooks = new TestRequirementHooks();
 		Requirements requirements = chain(context, hooks);
 
-		assertTrue(requirements.usable(gated));
+		assertTrue(requirements.check(gated) == RejectionReason.NONE);
 		hooks.failVarPlayers(true);
-		assertFalse(requirements.usable(gated));
+		assertFalse(requirements.check(gated) == RejectionReason.NONE);
 		assertEquals(RejectionReason.VARPLAYER, requirements.check(gated));
 	}
 
@@ -193,20 +194,19 @@ public class HookLivenessTest
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars("4481=1", "4130>1999"))
 			.build();
 		Transport varPlayerOnly = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varPlayers("4130>1999")
+			.varRequirements(TransportCells.vars(null, "4130>1999"))
 			.build();
 		Transport varbitOnly = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(WorldPointUtil.packWorldPoint(2965, 3378, 0))
 			.destination(WorldPointUtil.packWorldPoint(3213, 3424, 0))
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext context = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 1))
@@ -216,24 +216,24 @@ public class HookLivenessTest
 		Requirements requirements = chain(context, hooks);
 
 		// All requirement sets pass their checks.
-		assertTrue(requirements.usable(both));
-		assertTrue(requirements.usable(varPlayerOnly));
-		assertTrue(requirements.usable(varbitOnly));
+		assertTrue(requirements.check(both) == RejectionReason.NONE);
+		assertTrue(requirements.check(varPlayerOnly) == RejectionReason.NONE);
+		assertTrue(requirements.check(varbitOnly) == RejectionReason.NONE);
 
 		// The varbit knob only fails the VARBIT dispatch — a varplayer-only
 		// transport's verdict is unmoved.
 		hooks.failVarbits(true);
-		assertFalse(requirements.usable(both));
-		assertFalse(requirements.usable(varbitOnly));
+		assertFalse(requirements.check(both) == RejectionReason.NONE);
+		assertFalse(requirements.check(varbitOnly) == RejectionReason.NONE);
 		assertEquals(RejectionReason.VARBIT, requirements.check(both));
-		assertTrue(requirements.usable(varPlayerOnly));
+		assertTrue(requirements.check(varPlayerOnly) == RejectionReason.NONE);
 
 		// And symmetrically the varplayer knob only fails the VARPLAYER
 		// dispatch — the varbit side keeps passing on the same chain.
 		hooks.failVarbits(false);
 		hooks.failVarPlayers(true);
-		assertFalse(requirements.usable(both));
+		assertFalse(requirements.check(both) == RejectionReason.NONE);
 		assertEquals(RejectionReason.VARPLAYER, requirements.check(both));
-		assertTrue(requirements.usable(varbitOnly));
+		assertTrue(requirements.check(varbitOnly) == RejectionReason.NONE);
 	}
 }

@@ -14,9 +14,9 @@ import shortestpath.Util;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.WorldPointUtil;
 import shortestpath.transport.Transport;
-import shortestpath.transport.parser.*;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.TestWorldData;
+import shortestpath.transport.parser.Tsv;
 
 /** The mooring data and the sea it opens onto. */
 public class SailingMooringsTest
@@ -77,16 +77,17 @@ public class SailingMooringsTest
 		SailingMooring summerShore = byName(moorings, "The Summer Shore");
 		assertEquals(45, summerShore.requirements().getSkillLevels().get(Skill.SAILING));
 		// Troubled Tortugans started: its progress varbit above 0
-		VarRequirement started = summerShore.requirements().getVarbits().iterator().next();
+		VarRequirement started = summerShore.requirements().getVarRequirements().iterator().next();
 		assertEquals(net.runelite.api.gameval.VarbitID.TT, started.getId());
 		assertEquals(0, started.getValue());
+		assertTrue(started.isVarbit());
 		assertTrue(byName(moorings, "Corsair Cove").requirements().getQuests().contains(Quest.THE_CORSAIR_CURSE));
 		// Wyrmscraig Cavern: only a raft or a skiff, with Fallen From Grace started
 		SailingMooring cavern = byName(moorings, "Wyrmscraig Cavern");
 		assertEquals(60, cavern.dock());
 		assertTrue(cavern.fits(SailingVessel.of(SailingVessel.Kind.SKIFF, 256)));
 		assertFalse(cavern.fits(SailingVessel.of(SailingVessel.Kind.SLOOP, 256)));
-		assertEquals(net.runelite.api.gameval.VarbitID.FFG, cavern.requirements().getVarbits().iterator().next().getId());
+		assertEquals(net.runelite.api.gameval.VarbitID.FFG, cavern.requirements().getVarRequirements().iterator().next().getId());
 		for (int i = 0; i < moorings.size(); i++) assertEquals(i, moorings.get(i).id());
 	}
 
@@ -137,7 +138,7 @@ public class SailingMooringsTest
 	{
 		// The loader drops a quest name it doesn't know, which would drop a requirement
 		List<SailingMooring> moorings = SailingMoorings.all();
-		List<TransportRecord> rows = new TsvParser().parse(Util.resourceString(SailingMoorings.RESOURCE));
+		List<Map<String, String>> rows = Tsv.rows(Util.resourceString(SailingMoorings.RESOURCE));
 		for (int i = 0; i < rows.size(); i++)
 		{
 			assertEquals(rows.get(i).get("Name"), names(rows.get(i).get("Quests")),

@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
@@ -22,7 +23,7 @@ import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.VarRequirement;
 import shortestpath.requirement.model.TransportItems;
-import shortestpath.transport.parser.ItemRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Tests for the transports content seam — coverage moved to the loader's
@@ -268,6 +269,29 @@ public class ResourceLoaderTest
 	}
 
 	@Test
+	public void combinedTransportRequiresTheQuestsOfBothRows()
+	{
+		ResourceLoader.addTransportsFromContents(transports, "# Origin\tDestination\tQuests\n" +
+			"3100 3100 0\t\tCook's Assistant\n" +
+			"\t3300 3300 0\tDemon Slayer\n", TransportType.FAIRY_RING, 0);
+
+		Transport combined = getFirstTransport(transports.get(WorldPointUtil.packWorldPoint(3100, 3100, 0)));
+		Assert.assertEquals(Set.of(Quest.COOKS_ASSISTANT, Quest.DEMON_SLAYER), combined.getQuests());
+	}
+
+	@Test
+	public void combinedTransportRequiresTheHigherLevelOfBothRows()
+	{
+		ResourceLoader.addTransportsFromContents(transports, "# Origin\tDestination\tSkills\n" +
+			"3100 3100 0\t\t50 Agility;20 Magic\n" +
+			"\t3300 3300 0\t40 Agility;30 Magic\n", TransportType.FAIRY_RING, 0);
+
+		Transport combined = getFirstTransport(transports.get(WorldPointUtil.packWorldPoint(3100, 3100, 0)));
+		Assert.assertEquals(50, combined.getSkillLevels().get(Skill.AGILITY));
+		Assert.assertEquals(30, combined.getSkillLevels().get(Skill.MAGIC));
+	}
+
+	@Test
 	public void testOriginOnlyTransport()
 	{
 		// Test transport with origin but no destination (should not be added to map)
@@ -323,8 +347,8 @@ public class ResourceLoaderTest
 
 		SkillLevels skillLevels = transport.getSkillLevels();
 
-		Assert.assertEquals("Total level should be 1500", 1500, skillLevels.totalLevel());
-		Assert.assertEquals("Combat level should be 100", 100, skillLevels.combatLevel());
+		Assert.assertEquals("Total level should be 1500", 1500, skillLevels.get(SkillLevels.TOTAL_LEVEL_INDEX));
+		Assert.assertEquals("Combat level should be 100", 100, skillLevels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		Assert.assertEquals("Quest points should be 200", 200, skillLevels.get(SkillLevels.QUEST_POINTS_INDEX));
 		Assert.assertEquals(700, skillLevels.get(SkillLevels.MUSIC_TRACKS_INDEX));
 	}
@@ -341,8 +365,8 @@ public class ResourceLoaderTest
 		SkillLevels skillLevels = getFirstTransport(transports.get(origin)).getSkillLevels();
 
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(Skill.AGILITY));
-		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.totalLevel());
-		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.combatLevel());
+		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.TOTAL_LEVEL_INDEX));
+		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.COMBAT_LEVEL_INDEX));
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.QUEST_POINTS_INDEX));
 		Assert.assertEquals(SkillLevels.MAX_LEVEL, skillLevels.get(SkillLevels.MUSIC_TRACKS_INDEX));
 	}
@@ -359,7 +383,7 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		// All skill levels should be 0 (default)
-		for (int level : transport.getSkillLevels().toArray())
+		for (int level : TransportCells.levels(transport.getSkillLevels()))
 		{
 			Assert.assertEquals("All skill levels should be 0", 0, level);
 		}
@@ -378,7 +402,7 @@ public class ResourceLoaderTest
 
 		Assert.assertEquals("Magic level should be 25", 25, transport.getSkillLevels().get(Skill.MAGIC));
 		Assert.assertEquals("Ranged level should be 60", 60, transport.getSkillLevels().get(Skill.RANGED));
-		Assert.assertEquals("Total level should be 1200", 1200, transport.getSkillLevels().totalLevel());
+		Assert.assertEquals("Total level should be 1200", 1200, transport.getSkillLevels().get(SkillLevels.TOTAL_LEVEL_INDEX));
 
 		// Other skills should be 0
 		Assert.assertEquals("Attack should be 0", 0, transport.getSkillLevels().get(Skill.ATTACK));
@@ -398,8 +422,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement", 1, requiredItems.length);
 		Assert.assertEquals("Should have one quantity requirement", 1, quantities.length);
@@ -419,8 +443,8 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		TransportItems items = transport.getItemRequirements();
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have two item requirements", 2, requiredItems.length);
 		Assert.assertEquals("Should have two quantity requirements", 2, quantities.length);
@@ -456,8 +480,8 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		TransportItems items = transport.getItemRequirements();
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement (OR group)", 1, items.size());
 		Assert.assertEquals("Should have one row per OR alternative", 2, requiredItems.length);
@@ -469,7 +493,7 @@ public class ResourceLoaderTest
 		Assert.assertArrayEquals(new int[]{5, 10}, quantities);
 
 		// The flat requirement still exposes both alternatives
-		Assert.assertArrayEquals(new int[]{995, 561}, items.getRequirements().get(0).getItemIds());
+		Assert.assertArrayEquals(new int[]{995, 561}, items.ids().toArray());
 	}
 
 	@Test
@@ -485,17 +509,17 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 
 		// Each OR branch keeps its own quantity.
-		Assert.assertEquals("Shantay pass branch should retain quantity 1", 1, items.getQuantities()[0]);
-		Assert.assertEquals("Coins branch should retain quantity 5", 5, items.getQuantities()[1]);
+		Assert.assertEquals("Shantay pass branch should retain quantity 1", 1, ItemRows.quantities(items)[0]);
+		Assert.assertEquals("Coins branch should retain quantity 5", 5, ItemRows.quantities(items)[1]);
 		Assert.assertEquals("OR alternatives form a single requirement", 1, items.size());
 	}
 
 	@Test
 	public void testOrBranchQuantitiesAffectEquality()
 	{
-		TransportItems first = new ItemRequirementParser().parse("SHANTAY_PASS=1|COINS=5");
-		TransportItems same = new ItemRequirementParser().parse("SHANTAY_PASS=1|COINS=5");
-		TransportItems swapped = new ItemRequirementParser().parse("SHANTAY_PASS=5|COINS=1");
+		TransportItems first = Tsv.items("SHANTAY_PASS=1|COINS=5");
+		TransportItems same = Tsv.items("SHANTAY_PASS=1|COINS=5");
+		TransportItems swapped = Tsv.items("SHANTAY_PASS=5|COINS=1");
 
 		Assert.assertEquals(first, same);
 		Assert.assertEquals(first.hashCode(), same.hashCode());
@@ -516,8 +540,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have one item requirement", 1, requiredItems.length);
 		Assert.assertEquals("Quantity should be 100", 100, quantities[0]);
@@ -554,8 +578,8 @@ public class ResourceLoaderTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Item requirements should not be null", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		// Should have 3 item groups: coins AND (nature|air) runes AND earth runes,
 		// with one getter row per OR branch
@@ -578,7 +602,7 @@ public class ResourceLoaderTest
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertEquals("Should have one quest requirement", 1, quests.size());
 		Assert.assertTrue("Should contain Sea Slug quest", quests.contains(Quest.SEA_SLUG));
-		Assert.assertTrue("Should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -596,7 +620,7 @@ public class ResourceLoaderTest
 		Assert.assertEquals("Should have two quest requirements", 2, quests.size());
 		Assert.assertTrue("Should contain Sea Slug quest", quests.contains(Quest.SEA_SLUG));
 		Assert.assertTrue("Should contain Rum Deal quest", quests.contains(Quest.RUM_DEAL));
-		Assert.assertTrue("Should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -612,7 +636,7 @@ public class ResourceLoaderTest
 
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertTrue("Should have no quest requirements", quests.isEmpty());
-		Assert.assertFalse("Should not be quest locked", transport.isQuestLocked());
+		Assert.assertFalse("Should not be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -628,7 +652,7 @@ public class ResourceLoaderTest
 
 		Set<Quest> quests = transport.getQuests();
 		Assert.assertTrue("Should have no quest requirements for invalid quest", quests.isEmpty());
-		Assert.assertFalse("Should not be quest locked", transport.isQuestLocked());
+		Assert.assertFalse("Should not be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	@Test
@@ -654,7 +678,7 @@ public class ResourceLoaderTest
 
 		Assert.assertNotNull("Quest point cape teleport should be loaded", cape);
 		Assert.assertEquals("Quest points should be dynamic", SkillLevels.MAX_LEVEL, cape.getSkillLevels().get(SkillLevels.QUEST_POINTS_INDEX));
-		Assert.assertFalse("Cape teleport should not have quest-name requirements", cape.isQuestLocked());
+		Assert.assertFalse("Cape teleport should not have quest-name requirements", !cape.getQuests().isEmpty());
 	}
 
 	@Test
@@ -733,7 +757,7 @@ public class ResourceLoaderTest
 		Transport transport = getFirstTransport(transports.get(origin));
 
 		Set<VarRequirement> varPlayers = transport.getVarRequirements().stream()
-			.filter(VarRequirement::isVarPlayer).collect(Collectors.toSet());
+			.filter(requirement -> !requirement.isVarbit()).collect(Collectors.toSet());
 		Assert.assertEquals("Should have two varplayer requirements", 2, varPlayers.size());
 
 		// Verify expected varplayer IDs are present
@@ -767,7 +791,7 @@ public class ResourceLoaderTest
 		Assert.assertTrue("Should have no varbit requirements", transport.getVarRequirements().stream()
 			.noneMatch(VarRequirement::isVarbit));
 		Assert.assertTrue("Should have no varplayer requirements", transport.getVarRequirements().stream()
-			.noneMatch(VarRequirement::isVarPlayer));
+			.noneMatch(requirement -> !requirement.isVarbit()));
 	}
 
 	@Test
@@ -825,7 +849,7 @@ public class ResourceLoaderTest
 		Assert.assertNull("Item requirements should be null", transport.getItemRequirements());
 
 		// All skill levels should be 0
-		for (int level : transport.getSkillLevels().toArray())
+		for (int level : TransportCells.levels(transport.getSkillLevels()))
 		{
 			Assert.assertEquals("Skill levels should be 0", 0, level);
 		}
@@ -1343,8 +1367,7 @@ public class ResourceLoaderTest
 	}
 
 	// ------------------------------------------------------------------
-	// Destinations seam — header-aware Scanner idiom, kept verbatim:
-	// duplicate-header accumulation and drop-arity field splitting.
+	// Destinations seam
 	// ------------------------------------------------------------------
 
 	@Test
@@ -1360,24 +1383,6 @@ public class ResourceLoaderTest
 		Assert.assertEquals(
 			Set.of(WorldPointUtil.packWorldPoint(3200, 3200, 0)),
 			map.get("mixed"));
-	}
-
-	@Test
-	public void destinationsSeamAccumulatesDuplicateHeaderCells()
-	{
-		// Repeated header cells accumulate into one list, so a second column
-		// named "Destination" contributes its coordinates too — the
-		// divergence that keeps this loop off a last-wins header map.
-		Map<String, Set<Integer>> map = new HashMap<>();
-		ResourceLoader.parseDestinations(map, "/destinations/test/dupheader.tsv",
-			"# Destination\tDestination\n" +
-				"3200 3200 0\t3300 3300 0\n");
-
-		Set<Integer> points = map.get("dupheader");
-		Assert.assertNotNull(points);
-		Assert.assertEquals(2, points.size());
-		Assert.assertTrue(points.contains(WorldPointUtil.packWorldPoint(3200, 3200, 0)));
-		Assert.assertTrue(points.contains(WorldPointUtil.packWorldPoint(3300, 3300, 0)));
 	}
 
 	@Test
@@ -1577,5 +1582,46 @@ public class ResourceLoaderTest
 			+ " (got " + actual + ") — only data removal trips this; if the "
 			+ "reduction is deliberate, lower the floor with the change",
 			actual >= floor);
+	}
+
+	@Test
+	public void bankRequirementsIgnoreSpacesAroundHeadersAndTiles()
+	{
+		int tile = WorldPointUtil.packWorldPoint(3200, 3200, 0);
+		Map<Integer, List<DestinationRequirements>> banks = ResourceLoader.parseBankRequirements(
+			"# Destination\tVarPlayers \n 3200 3200 0\t101>5\n");
+		Assert.assertEquals(1, banks.get(tile).get(0).getVarRequirements().size());
+	}
+
+	@Test
+	public void transportsShareOneInstanceOfEqualValues()
+	{
+		Map<String, Function<Transport, Object>> values = Map.of(
+			"items", Transport::getItemRequirements,
+			"vars", Transport::getVarRequirements,
+			"quests", Transport::getQuests,
+			"display info", Transport::getDisplayInfo,
+			"object info", Transport::getObjectInfo);
+		List<Transport> loaded = ResourceLoader.transports().values().stream()
+			.flatMap(Set::stream).collect(Collectors.toList());
+		values.forEach((name, value) ->
+		{
+			Map<Object, Object> seen = new HashMap<>();
+			int shared = 0;
+			for (Transport transport : loaded)
+			{
+				Object current = value.apply(transport);
+				if (current != null && !current.equals(Set.of()))
+				{
+					Object first = seen.putIfAbsent(current, current);
+					if (first != null)
+					{
+						Assert.assertSame(name, first, current);
+						shared++;
+					}
+				}
+			}
+			Assert.assertTrue("the transport data repeats " + name, shared > 0);
+		});
 	}
 }

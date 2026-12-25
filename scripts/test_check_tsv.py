@@ -3,9 +3,8 @@
 
 A typo'd 'UNLOCK_<NAME>=1' Items token used to reach the Java parser and
 kill plugin startup; check_tsv.py now rejects unknown unlock names. It also
-requires the literal '=1' quantity: that is a data convention the lint
-enforces to keep cells canonical (the parser accepts any quantity >= 1 and
-ignores it), not a parser rule. These tests pin that contract:
+requires the literal '=1' quantity, the only one the parser accepts. These
+tests pin that contract:
  - the '=1' grammar check is unconditional (it must still fire when the
    Unlock.java enum source cannot be read — fail-open applies to the name
    check only),
@@ -111,7 +110,7 @@ class ValidateItemsUnlockGrammarTest(unittest.TestCase):
 
     def test_normalization_matches_the_parser(self):
         # Spaces, lowercase, and '||'/'&&' collapse the same way
-        # ItemRequirementParser normalizes — a disguised typo still fails.
+        # Tsv.items normalizes — a disguised typo still fails.
         errors = check_tsv.validate_items(" unlock_typo = 1 ")
         self.assertTrue(any("UNLOCK_TYPO" in e for e in errors),
                         "normalized typo must still be caught: %r" % errors)

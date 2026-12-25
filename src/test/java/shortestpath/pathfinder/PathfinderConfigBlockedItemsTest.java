@@ -25,9 +25,12 @@ import shortestpath.ItemVariations;
 import shortestpath.LogCapture;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
+import shortestpath.WorldPointUtil;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
+import shortestpath.transport.parser.Tsv;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -87,9 +90,9 @@ public class PathfinderConfigBlockedItemsTest
 	// type-cost + consumable-cost pricing path.
 	private static final Transport WHISTLE = new Transport.TransportBuilder()
 		.type(TransportType.QUETZAL_WHISTLE)
-		.destination("2607 3221 0")
+		.destination(WorldPointUtil.packWorldPoint(2607, 3221, 0))
 		.displayInfo("Quetzal whistle")
-		.itemRequirements("29271=1")
+		.itemRequirements(TransportCells.items("29271=1"))
 		.isConsumable(true)
 		.build();
 	// The destination sits in a region with no league mapping, which classifies
@@ -444,12 +447,12 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		Transport.TransportBuilder builder = new Transport.TransportBuilder()
 			.type(TransportType.TELEPORTATION_ITEM)
-			.destination("2607 3221 0")
+			.destination(WorldPointUtil.packWorldPoint(2607, 3221, 0))
 			.displayInfo(displayInfo)
 			.isConsumable(consumable);
 		if (items != null)
 		{
-			builder.itemRequirements(items);
+			builder.itemRequirements(TransportCells.items(items));
 		}
 		return builder.build();
 	}
@@ -464,11 +467,11 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		Transport.TransportBuilder builder = new Transport.TransportBuilder()
 			.type(type)
-			.destination(destination)
+			.destination(Tsv.worldPoint(destination))
 			.displayInfo(displayInfo);
 		if (items != null)
 		{
-			builder.itemRequirements(items);
+			builder.itemRequirements(TransportCells.items(items));
 		}
 		return builder.build();
 	}
@@ -564,18 +567,6 @@ public class PathfinderConfigBlockedItemsTest
 		public QuestState getQuestState(Quest quest)
 		{
 			return QuestState.FINISHED;
-		}
-
-		@Override
-		public boolean varbitChecks(Transport transport, long evaluationTimeMinutes)
-		{
-			return false;
-		}
-
-		@Override
-		public boolean varPlayerChecks(Transport transport, long evaluationTimeMinutes)
-		{
-			return false;
 		}
 	}
 }

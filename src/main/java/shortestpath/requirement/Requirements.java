@@ -1,7 +1,9 @@
 package shortestpath.requirement;
 
+import com.google.common.primitives.Ints;
 import java.util.*;
 
+import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
 
@@ -34,6 +36,7 @@ import shortestpath.transport.*;
  * <p>One instance is created per refresh, bound to that refresh's context
  * and policy, so a verdict can never mix facts from different refreshes.
  */
+@RequiredArgsConstructor
 public final class Requirements
 {
 	/**
@@ -47,32 +50,10 @@ public final class Requirements
 	private final RequirementContext context;
 	private final RoutingPolicy policy;
 	private final RequirementHooks hooks;
-	// The per-refresh instance pins the snapshot's skill levels once; the
-	// immutable value needs no defensive copy per transport.
-	private final SkillLevels boostedSkillLevelsAndMore;
-
-	public Requirements(RequirementContext context, RoutingPolicy policy, RequirementHooks hooks)
-	{
-		this.context = context;
-		this.policy = policy;
-		this.hooks = hooks;
-		this.boostedSkillLevelsAndMore = context.getBoostedSkillLevelsAndMore();
-	}
-
-	/**
-	 * Whether the transport may run this refresh — {@code true} when every
-	 * gate passed ({@link RejectionReason#NONE}). The boolean adapter lets
-	 * callers outside this package consume the verdict without naming the
-	 * enum.
-	 */
-	public boolean usable(Transport transport)
-	{
-		return check(transport) == RejectionReason.NONE;
-	}
 
 	/**
 	 * Whether the bank-destination requirement set is satisfied by this
-	 * refresh's snapshot — the bank-side counterpart of {@link #usable}.
+	 * refresh's snapshot — the bank-side counterpart of {@link #check(Transport)}.
 	 */
 	public boolean satisfied(DestinationRequirements requirements)
 	{
@@ -84,14 +65,17 @@ public final class Requirements
 	 * rejection, or {@link RejectionReason#NONE} when every gate passes.
 	 * The order is part of the contract — later gates assume the earlier
 	 * ones passed. The composite is two halves: {@link #gates} runs the
-	 * named requirement gates, then {@link #itemRequirement} consults the
-	 * eligibility snapshot's item pools last.
+	 * named requirement gates, then the eligibility snapshot's item pools
+	 * decide last.
 	 */
 	RejectionReason check(Transport transport)
 	{
 		RejectionReason reason = gates(transport);
-		if (reason == RejectionReason.NONE) reason = itemRequirement(transport);
-		return reason;
+		// The item OR-lists evaluate against the context's item pools; the
+		// transport is rejected only when neither path state can satisfy them.
+		TransportEligibility eligibility = context.getEligibility();
+		return reason == RejectionReason.NONE && !eligibility.usable(transport, BankVisitState.CARRIED)
+			&& !eligibility.usable(transport, BankVisitState.BANKED) ? RejectionReason.ITEM_REQUIREMENT : reason;
 	}
 
 	/**
@@ -104,21 +88,70 @@ public final class Requirements
 	 */
 	public RejectionReason gates(Transport transport)
 	{
-		RejectionReason reason = sailing(transport);
-		if (reason == RejectionReason.NONE) reason = pohDisabled(transport);
-		if (reason == RejectionReason.NONE) reason = leagueRegion(transport);
-		if (reason == RejectionReason.NONE) reason = typeDisabled(transport);
-		if (reason == RejectionReason.NONE) reason = pohVariant(transport);
-		if (reason == RejectionReason.NONE) reason = teleportationItem(transport);
-		if (reason == RejectionReason.NONE) reason = respawn(transport);
-		if (reason == RejectionReason.NONE) reason = unlockGate(transport);
-		if (reason == RejectionReason.NONE) reason = jewelleryBoxTier(transport);
-		if (reason == RejectionReason.NONE) reason = skillLevel(transport);
-		if (reason == RejectionReason.NONE) reason = quest(transport);
-		if (reason == RejectionReason.NONE) reason = varbit(transport);
-		if (reason == RejectionReason.NONE) reason = varplayer(transport);
-		if (reason == RejectionReason.NONE) reason = plantedSpiritTree(transport);
-		return reason;
+		TransportType type = transport.getType();
+		// Sailing: suppress teleports while the player is aboard a boat.
+		// We don't model sailing navigation, so teleporting away mid-ocean would produce
+		// confusing suggestions. Pathfinding resumes normally after disembarking.
+		if (context.isOnSailingBoat() && type.isTeleport())
+		{
+			return RejectionReason.SAILING;
+		}
+		// Master POH gate - if POH is disabled, reject all POH transports
+		boolean poh = PohService.isInsidePoh(transport.getOrigin()) || PohService.isInsidePoh(transport.getDestination());
+		if (poh && !policy.usePoh())
+		{
+			return RejectionReason.POH_DISABLED;
+		}
+		// League region gate: in seasonal mode, drop transports that touch the
+		// always-blocked region or a region the player has not unlocked.
+		if (!isTransportRegionAllowed(transport))
+		{
+			return RejectionReason.LEAGUE_REGION;
+		}
+		if (!policy.isTransportTypeEnabled(type))
+		{
+			return RejectionReason.TYPE_DISABLED;
+		}
+		if (poh && !PohService.variantEnabled(transport, policy.usePohFairyRing(),
+			policy.usePohSpiritTree(), policy.usePohObelisk(), policy.enabledPohNexusPortals()))
+		{
+			return RejectionReason.POH_VARIANT;
+		}
+		RejectionReason item = teleportationItem(transport);
+		if (item != RejectionReason.NONE)
+		{
+			return item;
+		}
+		// Respawn rows are gated on the respawn point in config: not every respawn
+		// is exposed to the client (Prifddinas and Ferox Enclave are not), so only
+		// the rows whose display info ends with that point's name are usable
+		if ((transport.hasDisplayInfo("Respawn") || transport.hasDisplayInfo("Ring of returning:"))
+			&& !transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint()))
+		{
+			return RejectionReason.RESPAWN_DECLARED;
+		}
+		// Pure-unlock requirements are gated on the declared unlock set here,
+		// ahead of the item evaluation in the eligibility snapshot — teleportation-item
+		// modes can skip that evaluation entirely and must still honour the gate
+		if (!checkUnlockGates(transport))
+		{
+			return RejectionReason.UNLOCK_GATE;
+		}
+		if (type == TransportType.TELEPORTATION_BOX && !PohService.jewelleryBoxSatisfied(
+			policy.pohJewelleryBoxTier(), policy.enabledPohMountedItems(), transport))
+		{
+			return RejectionReason.JEWELLERY_BOX_TIER;
+		}
+		RejectionReason access = access(transport.getSkillLevels(), transport.getQuests(),
+			transport.getVarRequirements());
+		if (access != RejectionReason.NONE)
+		{
+			return access;
+		}
+		return (type == TransportType.SPIRIT_TREE || type == TransportType.SEASONAL_TRANSPORTS || type.isItemTeleport())
+			&& (isUnavailablePlantedSpiritTree(transport.getOrigin())
+			|| isUnavailablePlantedSpiritTree(transport.getDestination()))
+			? RejectionReason.PLANTED_SPIRIT_TREE : RejectionReason.NONE;
 	}
 
 	/**
@@ -137,66 +170,39 @@ public final class Requirements
 	 */
 	RejectionReason check(DestinationRequirements requirements)
 	{
-		if (requirements == null || requirements.isEmpty())
-		{
-			return RejectionReason.NONE;
-		}
-		RejectionReason reason = skillLevel(requirements.getSkillLevels());
-		if (reason == RejectionReason.NONE && !completedQuests(requirements.getQuests()))
-		{
-			reason = RejectionReason.QUEST;
-		}
-		if (reason == RejectionReason.NONE
-			&& hooks.varChecks(requirements.getVarbits(), context.getVarbitValues(),
-				context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT))
-		{
-			reason = RejectionReason.VARBIT;
-		}
-		if (reason == RejectionReason.NONE
-			&& hooks.varChecks(requirements.getVarPlayers(), context.getVarPlayerValues(),
-				context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER))
-		{
-			reason = RejectionReason.VARPLAYER;
-		}
-		return reason;
+		return requirements == null ? RejectionReason.NONE : access(requirements.getSkillLevels(),
+			requirements.getQuests(), requirements.getVarRequirements());
 	}
 
-	// Sailing: suppress teleports while the player is aboard a boat.
-	// We don't model sailing navigation, so teleporting away mid-ocean would produce
-	// confusing suggestions. Pathfinding resumes normally after disembarking.
-	private RejectionReason sailing(Transport transport)
+	// The gates transports and destinations share, in their fixed order
+	private RejectionReason access(SkillLevels skills, Set<Quest> quests,
+		Set<VarRequirement> vars)
 	{
-		if (context.isOnSailingBoat() && transport.getType().isTeleport())
+		// In leagues some skills are disabled so the max total level is lower than
+		// the standard maximum. Holding the item (e.g. Max cape) already proves the
+		// player is maxed for the available skills, so skip the total-level check.
+		RejectionReason reason = context.getBoostedSkillLevelsAndMore().missingRequirement(skills,
+			context.getLeagueModeSnapshot().isSeasonal(), context.getCurrentMaxQuestPoints(),
+			context.getCurrentMaxMusicTracks());
+		if (reason != RejectionReason.NONE)
 		{
-			return RejectionReason.SAILING;
+			return reason;
 		}
-		return RejectionReason.NONE;
-	}
-
-	// Master POH gate - if POH is disabled, reject all POH transports
-	private RejectionReason pohDisabled(Transport transport)
-	{
-		if (!policy.usePoh())
+		for (Quest quest : quests)
 		{
-			int[] endpoints = unpackEndpoints(transport);
-			if (PohService.isInsidePoh(endpoints[0], endpoints[1])
-				|| PohService.isInsidePoh(endpoints[2], endpoints[3]))
+			if (context.getQuestStates().get(quest) != QuestState.FINISHED)
 			{
-				return RejectionReason.POH_DISABLED;
+				return RejectionReason.QUEST;
 			}
 		}
-		return RejectionReason.NONE;
-	}
-
-	// League region gate: in seasonal mode, drop transports that touch the
-	// always-blocked region or a region the player has not unlocked.
-	private RejectionReason leagueRegion(Transport transport)
-	{
-		if (!isTransportRegionAllowed(transport))
+		if (hooks.varChecks(vars, context.getVarbitValues(),
+			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT))
 		{
-			return RejectionReason.LEAGUE_REGION;
+			return RejectionReason.VARBIT;
 		}
-		return RejectionReason.NONE;
+		return hooks.varChecks(vars, context.getVarPlayerValues(),
+			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER)
+			? RejectionReason.VARPLAYER : RejectionReason.NONE;
 	}
 
 	/**
@@ -214,77 +220,30 @@ public final class Requirements
 	private boolean isTransportRegionAllowed(Transport transport)
 	{
 		LeagueModeSnapshot leagueMode = context.getLeagueModeSnapshot();
-		if (!leagueMode.isSeasonal())
-		{
-			return true;
-		}
-		LeagueRegion origin = LeagueRegionChecker.getRegion(transport.getOrigin());
-		if (!leagueMode.isUnlocked(origin))
-		{
-			return false;
-		}
-		LeagueRegion destination = transport.getRegionOverride() != null
-			? transport.getRegionOverride()
-			: LeagueRegionChecker.getRegion(transport.getDestination());
-		return leagueMode.isUnlocked(destination);
-	}
-
-	// Check if transport type is enabled in config
-	private RejectionReason typeDisabled(Transport transport)
-	{
-		if (!policy.isTransportTypeEnabled(transport.getType()))
-		{
-			return RejectionReason.TYPE_DISABLED;
-		}
-		return RejectionReason.NONE;
-	}
-
-	// Handle POH variants for types that have them
-	private RejectionReason pohVariant(Transport transport)
-	{
-		int[] endpoints = unpackEndpoints(transport);
-
-		if (!PohService.isInsidePoh(endpoints[0], endpoints[1])
-			&& !PohService.isInsidePoh(endpoints[2], endpoints[3]))
-		{
-			return RejectionReason.NONE; // Not a POH transport
-		}
-
-		return PohService.variantEnabled(transport, policy.usePohFairyRing(),
-			policy.usePohSpiritTree(), policy.usePohObelisk(), policy.enabledPohNexusPortals())
-			? RejectionReason.NONE : RejectionReason.POH_VARIANT;
+		LeagueRegion override = transport.getRegionOverride();
+		return !leagueMode.isSeasonal()
+			|| leagueMode.isUnlocked(LeagueRegionChecker.getRegion(transport.getOrigin()))
+			&& leagueMode.isUnlocked(override != null ? override : LeagueRegionChecker.getRegion(transport.getDestination()));
 	}
 
 	// Handle special cases for teleportation items and seasonal transports
 	private RejectionReason teleportationItem(Transport transport)
 	{
 		TransportType type = transport.getType();
-		if (!TeleportRestriction.isItemTeleportType(type))
-		{
-			// The injected fairy-staff requirement is player-restrictable like an
-			// item teleport's own items: a bare blocked id covering every
-			// Dramen/Lunar staff variant disables the ring.
-			if (TransportType.FAIRY_RING.equals(type)
-				&& transport.getItemRequirements() != null
-				&& !transport.getItemRequirements().survivesBlockedItems(policy.blockedItemIds()))
-			{
-				return RejectionReason.BLOCKED_ITEM;
-			}
-			return RejectionReason.NONE; // Not a teleportation item type
-		}
-
+		boolean itemTeleport = TeleportRestriction.isItemTeleportType(type);
 		LeagueModeSnapshot leagueMode = context.getLeagueModeSnapshot();
 		// Seasonal transports only exist on seasonal worlds; a lingering config
 		// toggle must not leak them into normal worlds.
-		if (TransportType.SEASONAL_TRANSPORTS.equals(type) && !leagueMode.isSeasonal())
+		if (type == TransportType.SEASONAL_TRANSPORTS && !leagueMode.isSeasonal())
 		{
 			return RejectionReason.SEASONAL_WORLD;
 		}
 
+		TransportItems items = transport.getItemRequirements();
 		// Mode-locked items (e.g. the Deadman-only Trinket of fairies) can never
 		// be obtained on other world types, even when the ALL/UNLOCKED settings
 		// bypass the inventory check.
-		if (!leagueMode.isDeadman() && requiresModeLockedItem(transport, DEADMAN_ONLY_ITEM_IDS))
+		if (itemTeleport && items != null && !leagueMode.isDeadman() && requiresModeLockedItem(items))
 		{
 			return RejectionReason.DEADMAN_ITEM;
 		}
@@ -292,56 +251,37 @@ public final class Requirements
 		// Player-declared per-item restrictions drop the transport from the
 		// candidate set: the modes below can bypass item evaluation entirely,
 		// so the restriction gate runs here, before eligibility is consulted.
-		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements != null && !itemRequirements.survivesBlockedItems(policy.blockedItemIds()))
+		// The injected fairy-staff requirement is player-restrictable like an
+		// item teleport's own items: a bare blocked id covering every
+		// Dramen/Lunar staff variant disables the ring.
+		if ((itemTeleport || type == TransportType.FAIRY_RING) && items != null
+			&& !items.survivesBlockedItems(policy.blockedItemIds()))
 		{
 			return RejectionReason.BLOCKED_ITEM;
+		}
+		if (!itemTeleport)
+		{
+			return RejectionReason.NONE;
 		}
 
 		// Destination-scoped option restrictions: a rep@dest block kills the
 		// transport only when every satisfying branch resolves to the blocked
 		// destination — a sibling option of the same family, a cross-family
 		// branch and a non-family item all keep it routable.
-		Map<Integer, Set<Integer>> blockedOptionDests = policy.blockedOptionDests();
-		if (itemRequirements != null && !blockedOptionDests.isEmpty()
-			&& !itemRequirements.survivesOptionBlocks(transport.getDestination(),
-				TeleportRestriction.representativeIndex(), blockedOptionDests))
+		if (items != null && !policy.blockedOptionDests().isEmpty()
+			&& !items.survivesOptionBlocks(transport.getDestination(),
+				TeleportRestriction.representativeIndex(), policy.blockedOptionDests()))
 		{
 			return RejectionReason.BLOCKED_ITEM;
 		}
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
-		// selects the item pool at the itemRequirement gate below.
+		// selects the item pool at the end of check.
 		return TeleportationItemPolicy.verdict(
 			policy.teleportationItemSetting(), transport.isConsumable())
 				== TeleportationItemPolicy.Verdict.REJECT
 			? RejectionReason.TELEPORT_MODE
 			: RejectionReason.NONE;
-	}
-
-
-
-	// Respawn rows are gated on the respawn point in config: not every respawn
-	// is exposed to the client (Prifddinas and Ferox Enclave are not), so only
-	// the rows whose display info ends with that point's name are usable
-	private RejectionReason respawn(Transport transport)
-	{
-		return (transport.hasDisplayInfo("Respawn") || transport.hasDisplayInfo("Ring of returning:"))
-			&& !transport.getDisplayInfo().endsWith(": " + context.getRespawnPoint())
-			? RejectionReason.RESPAWN_DECLARED
-			: RejectionReason.NONE;
-	}
-
-	// Pure-unlock requirements are gated on the declared unlock set here,
-	// ahead of the item evaluation in the eligibility snapshot — teleportation-item
-	// modes can skip that evaluation entirely and must still honour the gate
-	private RejectionReason unlockGate(Transport transport)
-	{
-		if (!checkUnlockGates(transport))
-		{
-			return RejectionReason.UNLOCK_GATE;
-		}
-		return RejectionReason.NONE;
 	}
 
 	/**
@@ -357,134 +297,15 @@ public final class Requirements
 		// The POH Honour teleportation box has no Items column to carry the
 		// unlock term, so it is gated here by its display info, the same
 		// singleton pattern as the respawn gate.
-		if (TransportType.TELEPORTATION_BOX.equals(transport.getType())
+		if (transport.getType() == TransportType.TELEPORTATION_BOX
 			&& transport.hasDisplayInfo("Honour")
 			&& !unlocks.contains(Unlock.XERICS_HONOUR))
 		{
 			return false;
 		}
-		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements == null)
-		{
-			return true;
-		}
-		for (ItemRequirement requirement : itemRequirements.getRequirements())
-		{
-			if (!requirement.isPureUnlock())
-			{
-				continue;
-			}
-			boolean declared = false;
-			for (ItemRequirement.Branch branch : requirement.getBranches())
-			{
-				if (unlocks.contains(branch.getUnlock()))
-				{
-					declared = true;
-					break;
-				}
-			}
-			if (!declared)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	// Handle jewellery box tier filtering
-	private RejectionReason jewelleryBoxTier(Transport transport)
-	{
-		if (TransportType.TELEPORTATION_BOX.equals(transport.getType())
-			&& !PohService.jewelleryBoxSatisfied(policy.pohJewelleryBoxTier(), policy.enabledPohMountedItems(), transport))
-		{
-			return RejectionReason.JEWELLERY_BOX_TIER;
-		}
-		return RejectionReason.NONE;
-	}
-
-	private RejectionReason skillLevel(Transport transport)
-	{
-		return skillLevel(transport.getSkillLevels());
-	}
-
-	private RejectionReason skillLevel(SkillLevels requiredLevels)
-	{
-		// In leagues some skills are disabled so the max total level is lower than
-		// the standard maximum. Holding the item (e.g. Max cape) already proves the
-		// player is maxed for the available skills, so skip the total-level check.
-		LeagueModeSnapshot leagueMode = context.getLeagueModeSnapshot();
-		return boostedSkillLevelsAndMore.missingRequirement(requiredLevels,
-			leagueMode.isSeasonal(), context.getCurrentMaxQuestPoints(), context.getCurrentMaxMusicTracks());
-	}
-
-	private RejectionReason quest(Transport transport)
-	{
-		if (transport.isQuestLocked() && !completedQuests(transport.getQuests()))
-		{
-			return RejectionReason.QUEST;
-		}
-		return RejectionReason.NONE;
-	}
-
-	private boolean completedQuests(Collection<Quest> quests)
-	{
-		Map<Quest, QuestState> questStates = context.getQuestStates();
-		for (Quest quest : quests)
-		{
-			if (!QuestState.FINISHED.equals(questStates.getOrDefault(quest, QuestState.NOT_STARTED)))
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
-	private RejectionReason varbit(Transport transport)
-	{
-		if (hooks.varChecks(transport.getVarRequirements(), context.getVarbitValues(),
-			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT))
-		{
-			return RejectionReason.VARBIT;
-		}
-		return RejectionReason.NONE;
-	}
-
-	private RejectionReason varplayer(Transport transport)
-	{
-		if (hooks.varChecks(transport.getVarRequirements(), context.getVarPlayerValues(),
-			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER))
-		{
-			return RejectionReason.VARPLAYER;
-		}
-		return RejectionReason.NONE;
-	}
-
-	private RejectionReason plantedSpiritTree(Transport transport)
-	{
-		TransportType type = transport.getType();
-		if (TransportType.SPIRIT_TREE.equals(type) || TransportType.SEASONAL_TRANSPORTS.equals(type)
-			|| type != null && type.isItemTeleport())
-		{
-			if (!checkPlantedSpiritTrees(transport))
-			{
-				return RejectionReason.PLANTED_SPIRIT_TREE;
-			}
-		}
-		return RejectionReason.NONE;
-	}
-
-	private boolean checkPlantedSpiritTrees(Transport transport)
-	{
-		int[] endpoints = unpackEndpoints(transport);
-
-		// Check planted spirit tree origins (travel FROM a planted tree)
-		if (isUnavailablePlantedSpiritTree(endpoints[0], endpoints[1]))
-		{
-			return false;
-		}
-
-		// Check planted spirit tree destinations (travel TO a planted tree)
-		return !isUnavailablePlantedSpiritTree(endpoints[2], endpoints[3]);
+		return transport.getItemRequirements() == null
+			|| transport.getItemRequirements().getRequirements().stream().allMatch(requirement -> !requirement.isPureUnlock()
+				|| requirement.getBranches().stream().anyMatch(branch -> unlocks.contains(branch.getUnlock())));
 	}
 
 	/**
@@ -494,76 +315,24 @@ public final class Requirements
 	 * unresolved case) or when the patch is absent from the available set.
 	 * Callers negate this to get "allowed".
 	 */
-	private boolean isUnavailablePlantedSpiritTree(int x, int y)
+	private boolean isUnavailablePlantedSpiritTree(int tile)
 	{
-		String treeName = SpiritTreePatches.patchNameForTile(x, y);
-		if (treeName == null)
-		{
-			return false;
-		}
-		Set<String> availableSpiritTrees = context.getAvailableSpiritTrees();
-		if (availableSpiritTrees == null)
-		{
-			return true;
-		}
-		return !availableSpiritTrees.contains(treeName);
-	}
-
-	// The item OR-lists evaluate against the context's item pools; the
-	// transport is rejected only when neither path state can satisfy them.
-	private RejectionReason itemRequirement(Transport transport)
-	{
-		TransportEligibility eligibility = context.getEligibility();
-		if (!eligibility.usable(transport, BankVisitState.CARRIED) && !eligibility.usable(transport, BankVisitState.BANKED))
-		{
-			return RejectionReason.ITEM_REQUIREMENT;
-		}
-		return RejectionReason.NONE;
+		String treeName = SpiritTreePatches.patchNameForTile(
+			WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
+		return treeName != null
+			&& (context.getAvailableSpiritTrees() == null || !context.getAvailableSpiritTrees().contains(treeName));
 	}
 
 	/**
 	 * Whether the transport has an item requirement that can only be satisfied
 	 * by mode-locked items — every alternative in some requirement branch is in
-	 * {@code modeLockedItemIds}. A branch that also lists a normal item keeps
+	 * {@link #DEADMAN_ONLY_ITEM_IDS}. A branch that also lists a normal item keeps
 	 * the transport usable on every world.
 	 */
-	private static boolean requiresModeLockedItem(Transport transport, Set<Integer> modeLockedItemIds)
+	private static boolean requiresModeLockedItem(TransportItems items)
 	{
-		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements == null)
-		{
-			return false;
-		}
-		for (int[] alternatives : itemRequirements.getItems())
-		{
-			boolean allLocked = alternatives.length > 0;
-			for (int itemId : alternatives)
-			{
-				if (!modeLockedItemIds.contains(itemId))
-				{
-					allLocked = false;
-					break;
-				}
-			}
-			if (allLocked)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-	/**
-	 * The four unpacked endpoint coordinates every spatial gate reads:
-	 * {@code {originX, originY, destX, destY}} in that order.
-	 */
-	private static int[] unpackEndpoints(Transport transport)
-	{
-		return new int[]{
-			WorldPointUtil.unpackWorldX(transport.getOrigin()),
-			WorldPointUtil.unpackWorldY(transport.getOrigin()),
-			WorldPointUtil.unpackWorldX(transport.getDestination()),
-			WorldPointUtil.unpackWorldY(transport.getDestination())
-		};
+		return items.getRequirements().stream().flatMap(requirement -> requirement.getBranches().stream())
+			.map(ItemRequirement.Branch::getItemIds)
+			.anyMatch(ids -> ids != null && ids.length > 0 && DEADMAN_ONLY_ITEM_IDS.containsAll(Ints.asList(ids)));
 	}
 }

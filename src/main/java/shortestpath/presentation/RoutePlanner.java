@@ -10,7 +10,6 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.sailing.SailingMooring;
 import shortestpath.pathfinder.sailing.SailingMoorings;
 import shortestpath.requirement.TransportEligibility;
-import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -145,30 +144,9 @@ public class RoutePlanner
 	/** Adds every item, staff and offhand id of {@code items} to {@code target}. */
 	public static void addRequirementIds(TransportItems items, Set<Integer> target)
 	{
-		if (items == null)
+		if (items != null)
 		{
-			return;
-		}
-		for (ItemRequirement req : items.getRequirements())
-		{
-			addIds(req.getItemIds(), target);
-			addIds(req.getStaffIds(), target);
-			addIds(req.getOffhandIds(), target);
-		}
-	}
-
-	private static void addIds(int[] ids, Set<Integer> target)
-	{
-		if (ids == null)
-		{
-			return;
-		}
-		for (int id : ids)
-		{
-			if (id >= 0)
-			{
-				target.add(id);
-			}
+			items.ids().filter(id -> id >= 0).forEach(target::add);
 		}
 	}
 }

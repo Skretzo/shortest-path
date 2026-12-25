@@ -1,11 +1,12 @@
 package shortestpath.requirement.model;
 
-import lombok.Getter;
+import lombok.*;
 
 /**
  * The type of comparison to perform when checking a variable requirement.
  */
 @Getter
+@RequiredArgsConstructor
 public enum VarCheckType
 {
 	BIT_SET("&"),
@@ -15,9 +16,4 @@ public enum VarCheckType
 	SMALLER("<");
 
 	private final String code;
-
-	VarCheckType(String code)
-	{
-		this.code = code;
-	}
 }

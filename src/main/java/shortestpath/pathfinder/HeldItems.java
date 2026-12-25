@@ -59,6 +59,6 @@ public final class HeldItems
 	// Required items are held, never spent, so no currency threshold applies.
 	private static boolean covers(Map<Integer, Integer> items, TransportItems required)
 	{
-		return required.isSatisfiedBy(items, Set.of(), Integer.MAX_VALUE);
+		return required.isSatisfiedBy(items, items, Integer.MAX_VALUE, Set.of());
 	}
 }
