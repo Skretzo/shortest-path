@@ -370,7 +370,7 @@ public final class AStarPathfinder implements ActiveSearch
 					startOverlay::reachable,
 					start, unreachableTargetDistance)
 				: collisionRule;
-			SailingQuery sea = SailingQuery.prepare(collision, sailing, start, targets.points());
+			SailingQuery sea = new SailingQuery(collision, sailing, start, targets.points());
 			goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination, rule), targets,
 				heldItems);
 			phaseStarted = System.nanoTime();

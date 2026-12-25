@@ -31,7 +31,7 @@ public class SailingDataTest
 	{
 		String expected = SailingDataFingerprint.of(SailingDataFingerprint.resource("/collision-map.zip"), SailingMoorings.all());
 		assertEquals("the collision map's sailing layer is stale: run shortest-path-tooling's ./gradlew sailingData", expected,
-			SeaFlags.of(MAP).inputs());
+			new String(MAP.layers(SeaFlags.LAYER).get(SeaFlags.INPUTS), java.nio.charset.StandardCharsets.UTF_8).trim());
 	}
 
 	@Test
@@ -72,7 +72,7 @@ public class SailingDataTest
 						SailingVessel vessel = bare.withAreas(areas(mask));
 						SailingLegs.Leg leg = legs.leg(vessel, from, to);
 						if (leg == null) continue;
-						assertEquals(vessel + " " + from.name() + " to " + to.name(), 0, leg.areas & ~SailingLegs.mask(vessel.areas()));
+						assertEquals(name(vessel, from, to), 0, leg.areas & ~SailingLegs.mask(vessel.areas()));
 						for (SeaArea area : SeaArea.values())
 						{
 							if (vessel.areas().contains(area) || !kind.fits(area)) continue;
@@ -102,7 +102,7 @@ public class SailingDataTest
 		int sailed = 0;
 		for (SailingVessel.Kind kind : SailingVessel.Kind.values())
 		{
-			BoatHull hull = BoatHull.of(SailingVessel.of(kind, BoatSpeed.FASTEST));
+			BoatHull hull = new BoatHull(SailingVessel.of(kind, BoatSpeed.FASTEST));
 			for (SailingVessel vessel : List.of(SailingVessel.of(kind, BoatSpeed.FASTEST), SailingVessel.of(kind, BoatSpeed.FASTEST).withAreas(SeaArea.ALL)))
 			{
 				for (int i = 0; i < moorings.size(); i += 2)
@@ -112,7 +112,7 @@ public class SailingDataTest
 						SailingMooring from = moorings.get(i), to = moorings.get(j);
 						SailingLegs.Leg leg = from == to ? null : legs.leg(vessel, from, to);
 						if (leg == null) continue;
-						String name = vessel + " " + from.name() + " to " + to.name();
+						String name = name(vessel, from, to);
 						int[] tiles = SailingLegs.tiles(leg);
 						assertTrue(name, from.inDockingRange(tiles[0]));
 						assertTrue(name, to.inDockingRange(tiles[tiles.length - 1]));
@@ -136,7 +136,6 @@ public class SailingDataTest
 					}
 				}
 			}
-			hull.release();
 		}
 		assertTrue(sailed > 1000);
 	}
@@ -177,10 +176,10 @@ public class SailingDataTest
 					SailingMooring from = moorings.get(i), to = moorings.get(j);
 					SailingLegs.Leg leg = from == to ? null : legs.leg(vessel, from, to);
 					if (leg == null) continue;
-					String name = vessel + " " + from.name() + " to " + to.name();
+					String name = name(vessel, from, to);
 					assertEquals(name, leg.ticks, SailingLegs.ticks(leg, fastest));
 					int[] tiles = SailingLegs.tiles(leg);
-					SeaSearch.Path own = SeaSearch.sail(MAP, flags, vessel, new int[] {tiles[0]}, new int[] {tiles[tiles.length - 1]});
+					SeaSearch.Path own = new SeaSearch(flags, vessel, new int[] {tiles[tiles.length - 1]}).sail(new int[] {tiles[0]}, Integer.MAX_VALUE);
 					// Over a short way a tick's rounding is most of the difference
 					if (own == null || own.ticks < 20) continue;
 					int timed = SailingLegs.ticks(leg, vessel);
@@ -214,10 +213,10 @@ public class SailingDataTest
 						if (from == to || !from.fits(vessel) || !to.fits(vessel)) continue;
 						SailingLegs.Leg leg = legs.leg(vessel, from, to);
 						Integer estimate = edges.get(key(from.landTile(), to.landTile()));
-						assertEquals(vessel + " " + from.name() + " to " + to.name(), leg == null, estimate == null);
+						assertEquals(name(vessel, from, to), leg == null, estimate == null);
 						if (leg == null) continue;
 						sailed++;
-						assertEquals(vessel + " " + from.name() + " to " + to.name(),
+						assertEquals(name(vessel, from, to),
 							SailingMooring.BOARD_TICKS + SailingLegs.ticks(leg, vessel) + SailingMooring.DISEMBARK_TICKS, (int) estimate);
 					}
 				}
@@ -237,7 +236,7 @@ public class SailingDataTest
 		assertFalse(transports.isEmpty());
 		for (Transport transport : transports)
 		{
-			assertEquals(SailingVessel.Kind.RAFT.gameType(), transport.getSailing().getBoatType());
+			assertEquals(SailingVessel.Kind.RAFT.ordinal(), transport.getSailing().getBoatType());
 			assertTrue(transport.getSailing().getTiles().get().length > 0);
 		}
 	}
@@ -278,13 +277,13 @@ public class SailingDataTest
 			{
 				SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.ESTIMATED).withAreas(SeaArea.ALL);
 				if (!mooring.fits(vessel)) continue;
-				BoatHull hull = BoatHull.of(vessel);
+				BoatHull hull = new BoatHull(vessel);
 				for (int tile : flags.castOff(mooring, vessel))
 				{
 					// Never the berth: a boat state, in docking range, its hull clear facing some heading
 					assertTrue(mooring.inDockingRange(tile));
 					assertTrue(vessel.canEnter(flags.area(tile)));
-					assertTrue(hull.fits(MAP, WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile),
+					assertTrue(TestSail.fits(hull, MAP, WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile),
 						WorldPointUtil.unpackWorldPlane(tile)));
 				}
 			}
@@ -318,7 +317,7 @@ public class SailingDataTest
 					SailingLegs.Leg leg = from == to || !from.fits(vessel) || !to.fits(vessel) ? null : legs.leg(vessel, from, to);
 					if (leg == null) continue;
 					int[] a = flags.castOff(from, vessel), b = flags.castOff(to, vessel);
-					int least = SeaSearch.leastTicks(flags, vessel, a, b), sailed = SailingLegs.ticks(leg, vessel);
+					int least = new SeaSearch(flags, vessel, b).leastTicks(a), sailed = SailingLegs.ticks(leg, vessel);
 					assertTrue(kind + " " + from.name() + " to " + to.name() + ": " + least + " > " + sailed, least <= sailed);
 					if (least > 0) tighter++;
 					checked++;
@@ -332,6 +331,12 @@ public class SailingDataTest
 	static SailingMooring mooring(String name)
 	{
 		return SailingMoorings.all().stream().filter(m -> m.name().equals(name)).findFirst().orElseThrow();
+	}
+
+	// A boat and the moorings it sails between, for a failure's message
+	private static String name(SailingVessel vessel, SailingMooring from, SailingMooring to)
+	{
+		return vessel.kind() + "@" + vessel.speed() + vessel.areas() + " " + from.name() + " to " + to.name();
 	}
 
 	private static Set<SeaArea> areas(int mask)

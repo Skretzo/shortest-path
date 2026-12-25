@@ -1,8 +1,8 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.Arrays;
-
+import java.util.*;
 import net.runelite.api.Perspective;
+import shortestpath.PrimitiveIntList;
 import shortestpath.sailing.BoatSpeed;
 
 /**
@@ -46,12 +46,13 @@ public final class SailingMoves
 	// The convex hull of the moves' velocities, as facets {nx, ny}: a velocity v is inside when n.v <= 1 for each
 	private double[] facetX, facetY;
 
-	private SailingMoves(int[] dx, int[] dy, int[] ticks, int[] headings)
+	// moves holds each move's dx, dy, ticks and heading in turn
+	private SailingMoves(PrimitiveIntList moves)
 	{
-		this.dx = dx;
-		this.dy = dy;
-		this.ticks = ticks;
-		this.headings = headings;
+		dx = moves.column(4, 0);
+		dy = moves.column(4, 1);
+		ticks = moves.column(4, 2);
+		headings = moves.column(4, 3);
 		buildFacets();
 	}
 
@@ -64,11 +65,7 @@ public final class SailingMoves
 		{
 			return ESTIMATE;
 		}
-		int[] dx = new int[HEADINGS];
-		int[] dy = new int[HEADINGS];
-		int[] ticks = new int[HEADINGS];
-		int[] headings = new int[HEADINGS];
-		int count = 0;
+		PrimitiveIntList moves = new PrimitiveIntList(4 * HEADINGS);
 		for (int heading = 0; heading < HEADINGS; heading++)
 		{
 			// Headings are 128 angle units apart: 0 is south, 512 west, 1024 north, 1536 east
@@ -85,20 +82,18 @@ public final class SailingMoves
 			{
 				k *= 2;
 			}
-			dx[count] = k * quarterX / 4;
-			dy[count] = k * quarterY / 4;
-			ticks[count] = k;
-			headings[count] = heading;
-			count++;
+			moves.add(k * quarterX / 4);
+			moves.add(k * quarterY / 4);
+			moves.add(k);
+			moves.add(heading);
 		}
-		if (count == 0)
+		if (moves.isEmpty())
 		{
 			// Below about 0.125 tiles per tick every heading rounds to no movement; a garbage or
 			// stale base-speed reading must not produce a search that can never move
 			return ESTIMATE;
 		}
-		return new SailingMoves(Arrays.copyOf(dx, count), Arrays.copyOf(dy, count),
-			Arrays.copyOf(ticks, count), Arrays.copyOf(headings, count));
+		return new SailingMoves(moves);
 	}
 
 	/**
@@ -109,20 +104,19 @@ public final class SailingMoves
 	{
 		SailingMoves both = withSlow;
 		if (both != null) return both;
-		int n = dx.length;
-		int[] bx = Arrays.copyOf(dx, n + SLOW.size()), by = Arrays.copyOf(dy, n + SLOW.size());
-		int[] bt = Arrays.copyOf(ticks, n + SLOW.size()), bh = Arrays.copyOf(headings, n + SLOW.size());
-		int count = n;
-		for (int move = 0; move < SLOW.size(); move++)
+		PrimitiveIntList moves = new PrimitiveIntList(4 * HEADINGS);
+		for (SailingMoves some : List.of(this, SLOW))
 		{
-			if (indexOf(SLOW.dx[move], SLOW.dy[move]) >= 0) continue;
-			bx[count] = SLOW.dx[move];
-			by[count] = SLOW.dy[move];
-			bt[count] = SLOW.ticks[move];
-			bh[count++] = SLOW.headings[move];
+			for (int move = 0; move < some.size(); move++)
+			{
+				if (some == SLOW && indexOf(SLOW.dx[move], SLOW.dy[move]) >= 0) continue;
+				moves.add(some.dx[move]);
+				moves.add(some.dy[move]);
+				moves.add(some.ticks[move]);
+				moves.add(some.headings[move]);
+			}
 		}
-		both = new SailingMoves(Arrays.copyOf(bx, count), Arrays.copyOf(by, count), Arrays.copyOf(bt, count),
-			Arrays.copyOf(bh, count));
+		both = new SailingMoves(moves);
 		withSlow = both;
 		return both;
 	}
@@ -134,26 +128,38 @@ public final class SailingMoves
 		return (int) (Math.signum(local) * Math.round(Math.abs(local) / 32.0));
 	}
 
+	// Wraps the velocities anticlockwise from the leftmost: each next corner has none of the others to its right
 	private void buildFacets()
 	{
-		double[] velocities = new double[2 * dx.length];
-		for (int i = 0; i < dx.length; i++)
+		int n = dx.length, at = 0, corners = 0;
+		double[] vx = new double[n], vy = new double[n];
+		for (int i = 0; i < n; i++)
 		{
-			velocities[2 * i] = (double) dx[i] / ticks[i];
-			velocities[2 * i + 1] = (double) dy[i] / ticks[i];
+			vx[i] = (double) dx[i] / ticks[i];
+			vy[i] = (double) dy[i] / ticks[i];
+			if (vx[i] < vx[at] || vx[i] == vx[at] && vy[i] < vy[at]) at = i;
 		}
-		double[] hull = BoatHull.convexHull(velocities);
-		int k = hull.length / 2;
-		facetX = new double[k];
-		facetY = new double[k];
-		for (int i = 0; i < k; i++)
+		facetX = new double[n];
+		facetY = new double[n];
+		int first = at;
+		do
 		{
-			int j = (i + 1) % k;
-			double nx = hull[2 * j + 1] - hull[2 * i + 1], ny = hull[2 * i] - hull[2 * j];
-			double scale = nx * hull[2 * i] + ny * hull[2 * i + 1];
-			facetX[i] = nx / scale;
-			facetY[i] = ny / scale;
+			int next = at;
+			for (int i = 0; i < n; i++)
+			{
+				double left = (vx[next] - vx[at]) * (vy[i] - vy[at]) - (vy[next] - vy[at]) * (vx[i] - vx[at]);
+				if (left < 0 || left == 0 && Math.hypot(vx[i] - vx[at], vy[i] - vy[at])
+					> Math.hypot(vx[next] - vx[at], vy[next] - vy[at])) next = i;
+			}
+			double nx = vy[next] - vy[at], ny = vx[at] - vx[next];
+			double scale = nx * vx[at] + ny * vy[at];
+			facetX[corners] = nx / scale;
+			facetY[corners++] = ny / scale;
+			at = next;
 		}
+		while (at != first);
+		facetX = Arrays.copyOf(facetX, corners);
+		facetY = Arrays.copyOf(facetY, corners);
 	}
 
 	/** The fewest ticks a tile of sailing takes by these moves, along the heading they go farthest on in a tick. */

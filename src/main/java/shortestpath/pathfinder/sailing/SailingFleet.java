@@ -14,6 +14,7 @@ import shortestpath.sailing.*;
  */
 @Getter
 @Accessors(fluent = true)
+@AllArgsConstructor
 public final class SailingFleet
 {
 	/** No boats: routes walk. */
@@ -48,7 +49,7 @@ public final class SailingFleet
 		 */
 		public boolean atDock()
 		{
-			return dock < shortestpath.sailing.SailingBoat.DOCK_LOST;
+			return dock < SailingBoat.DOCK_LOST;
 		}
 
 		/** Coins to board the boat at {@code mooring}: 0 where it is moored, its recovery at a shipwright's, else {@link #UNAVAILABLE}. */
@@ -73,11 +74,6 @@ public final class SailingFleet
 	private final List<Boat> boats;
 	/** The boat the player is aboard, or {@code null}. */
 	private final Aboard aboard;
-	public SailingFleet(List<Boat> boats, Aboard aboard)
-	{
-		this.boats = List.copyOf(boats);
-		this.aboard = aboard;
-	}
 
 	/** This fleet with the player on foot: no boat aboard. */
 	public SailingFleet ashore()
@@ -94,7 +90,7 @@ public final class SailingFleet
 	 */
 	public static SailingFleet of(SailingState state, int recoveryLimit)
 	{
-		List<SailingFleet.Boat> boats = new ArrayList<>();
+		List<Boat> boats = new ArrayList<>();
 		for (SailingBoat boat : state.getBoats())
 		{
 			SailingVessel.Kind kind = SailingVessel.Kind.ofGameType(boat.getType());
@@ -102,7 +98,7 @@ public final class SailingFleet
 			SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.orEstimate(boat.getBaseSpeed())).withAreas(boat.getSeaAreas());
 			int cost = boat.getRecoveryCost();
 			boolean recoverable = cost > 0 && cost <= recoveryLimit;
-			boats.add(SailingFleet.Boat.at(vessel, boat.getDock(), recoverable ? cost : SailingFleet.UNAVAILABLE,
+			boats.add(Boat.at(vessel, boat.getDock(), recoverable ? cost : UNAVAILABLE,
 				boat.getTeleportFocus()));
 		}
 		return new SailingFleet(boats, aboardIn(state));
@@ -112,20 +108,19 @@ public final class SailingFleet
 	 * The boat the player is aboard, or {@code null} unless it is in the scene and a kind of boat the router sails: by its
 	 * world entity's bounds, or else by the boat they last boarded.
 	 */
-	public static SailingFleet.Aboard aboardIn(SailingState state)
+	public static Aboard aboardIn(SailingState state)
 	{
 		if (!state.isAboard() || !state.hasBoat() || state.getBoatPoint() == WorldPointUtil.UNDEFINED) return null;
 		SailingVessel.Kind kind = aboardKind(state);
 		if (kind == null) return null;
 		// The restricted sea areas its parts let it enter, from the side panel's resistances
 		SailingVessel vessel = SailingVessel.of(kind, BoatSpeed.orEstimate(state.getBaseSpeed())).withAreas(state.getSeaAreas());
-		return new SailingFleet.Aboard(state.getBoatPoint(), vessel);
+		return new Aboard(state.getBoatPoint(), vessel);
 	}
 
 	private static SailingVessel.Kind aboardKind(SailingState state)
 	{
-		SailingVessel.Kind kind = !state.hasBounds() ? null : SailingVessel.Kind.ofBounds(state.getBoundsX(),
-			state.getBoundsY(), state.getBoundsWidth(), state.getBoundsHeight());
+		SailingVessel.Kind kind = SailingVessel.Kind.ofBounds(state.getBounds());
 		if (kind != null) return kind;
 		for (SailingBoat boat : state.getBoats())
 		{

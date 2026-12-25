@@ -304,6 +304,21 @@ public class PohServiceTest
 	}
 
 	@Test
+	public void testSlotsWithAKeyButNoNameFallBackToTheRows()
+	{
+		for (String nameless : List.of("1 : ---", "1 : Portal", "1 : (Empty)"))
+		{
+			GameWidgets widgets = stubDialogRows(Map.of(
+				InterfaceID.Telenexus.SLOTTED_LIST, List.of("Slots", nameless),
+				InterfaceID.Telenexus.ROWS2, List.of("1 : Varrock")));
+			PohService dialog = new PohService(null, coordinator, widgets);
+
+			assertTrue(nameless, dialog.refreshFromDialog());
+			assertEquals(nameless, "1: Varrock Portal", dialog.apply("Varrock Portal"));
+		}
+	}
+
+	@Test
 	public void testRefreshFromDialogStaysTrueOnAnIdenticalReRead()
 	{
 		// An unchanged re-read still produces a fact — its effect set is

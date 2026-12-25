@@ -35,7 +35,7 @@ final class TestSail
 		SteeredSearch.Estimate inBox = tile -> WorldPointUtil.unpackWorldX(tile) >= x0 && WorldPointUtil.unpackWorldX(tile) <= x1
 			&& WorldPointUtil.unpackWorldY(tile) >= y0 && WorldPointUtil.unpackWorldY(tile) <= y1 ? 0 : SteeredSearch.NO_ROUTE;
 		SteeredSearch search = new SteeredSearch(map, SeaFlags.of(map), vessel, SeaGate.NONE);
-		BoatHull cover = BoatHull.of(vessel);
+		BoatHull cover = new BoatHull(vessel);
 		SteeredSearch.Path sailed = search.sail(new int[] {start}, -1, inBox,
 			(tile, facing) -> covers(cover, target, tile, facing), SteeredSearch.NO_ROUTE - 1, Integer.MAX_VALUE, () -> false);
 		search.release();
@@ -52,12 +52,28 @@ final class TestSail
 		return move < 0 ? -1 : moves.heading(move);
 	}
 
+	/** Whether {@code hull}, on a tile facing {@code heading}, overlaps the tile (dx, dy) tiles from it by more than touching. */
+	static boolean overlaps(BoatHull hull, int heading, int dx, int dy)
+	{
+		int[] shape = hull.shape(heading, 0, 0, 0);
+		int row = dy - shape[0];
+		return row >= 0 && row < BoatHull.rows(shape) && dx >= shape[1 + 2 * row] && dx <= shape[2 + 2 * row];
+	}
+
+	/** Whether {@code hull} can be on tile (x, y, z) facing some heading. */
+	static boolean fits(BoatHull hull, CollisionMap map, int x, int y, int z)
+	{
+		for (int heading = 0; heading < SailingMoves.HEADINGS; heading++)
+			if (hull.canMove(map, x, y, z, heading, 0, 0)) return true;
+		return false;
+	}
+
 	// Whether hull on tile facing heading (-1 any) covers target
 	private static boolean covers(BoatHull hull, int target, int tile, int heading)
 	{
 		int dx = WorldPointUtil.unpackWorldX(target) - WorldPointUtil.unpackWorldX(tile);
 		int dy = WorldPointUtil.unpackWorldY(target) - WorldPointUtil.unpackWorldY(tile);
-		for (int facing = 0; facing < 16; facing++) if ((heading < 0 || facing == heading) && hull.covers(facing, dx, dy)) return true;
+		for (int facing = 0; facing < 16; facing++) if ((heading < 0 || facing == heading) && overlaps(hull, facing, dx, dy)) return true;
 		return false;
 	}
 

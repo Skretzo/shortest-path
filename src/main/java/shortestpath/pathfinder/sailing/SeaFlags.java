@@ -1,10 +1,9 @@
 package shortestpath.pathfinder.sailing;
 
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.*;
 import static net.runelite.api.Constants.REGION_SIZE;
-import shortestpath.WorldPointUtil;
+import shortestpath.*;
 import shortestpath.pathfinder.*;
 import shortestpath.sailing.SeaArea;
 
@@ -48,21 +47,21 @@ public final class SeaFlags
 	private static SeaFlags cached;
 
 	private final boolean present;
-	private final String inputs;
 	// Each region's numbers, by region index; null for a region with no sea
 	private final short[][] regions;
 	private final SplitFlagMap.RegionExtent extent;
 	// The map the flags are of, for checking a hull against it
 	final CollisionMap map;
-	// The legs' entry, read on first ask
-	private final byte[] legData;
-	private SailingLegs legs;
+	private final SailingLegs legs;
+	/** The south-west tile of each region with sea. */
+	final PrimitiveIntList seaRegions = new PrimitiveIntList(10);
+	/** The sea's cells by kind of boat and set of parts, filled in by {@link SeaCells#of}. */
+	final Map<List<Object>, SeaCells> cells = new HashMap<>();
 
-	private SeaFlags(CollisionMap map, byte[] data, byte[] inputs, byte[] legData)
+	private SeaFlags(CollisionMap map, byte[] data, byte[] legData)
 	{
 		this.map = map;
-		this.legData = legData;
-		this.inputs = inputs == null ? null : new String(inputs, StandardCharsets.UTF_8).trim();
+		legs = new SailingLegs(legData);
 		extent = map.regionExtent();
 		regions = new short[extent.count()][];
 		present = data != null;
@@ -70,7 +69,7 @@ public final class SeaFlags
 		ByteBuffer in = ByteBuffer.wrap(data);
 		for (int left = in.getInt(); left > 0; left--)
 		{
-			int region = extent.index(in.getShort(), in.getShort());
+			int x = in.getShort(), y = in.getShort(), region = extent.index(x, y);
 			short[] numbers = new short[TILES];
 			int format = in.get();
 			if (format == UNIFORM)
@@ -96,7 +95,9 @@ public final class SeaFlags
 			{
 				for (int i = 0; i < TILES; i++) numbers[i] = (short) in.getInt();
 			}
-			if (region >= 0) regions[region] = numbers;
+			if (region < 0) continue;
+			regions[region] = numbers;
+			seaRegions.add(WorldPointUtil.packWorldPoint(x * REGION_SIZE, y * REGION_SIZE, 0));
 		}
 	}
 
@@ -106,7 +107,7 @@ public final class SeaFlags
 		if (cached == null || cachedMap != map.dataIdentity())
 		{
 			Map<String, byte[]> entries = map.layers(LAYER);
-			cached = new SeaFlags(map, entries.get(ENTRY), entries.get(INPUTS), entries.get(SailingLegs.ENTRY));
+			cached = new SeaFlags(map, entries.get(ENTRY), entries.get(SailingLegs.ENTRY));
 			cachedMap = map.dataIdentity();
 		}
 		return cached;
@@ -115,13 +116,12 @@ public final class SeaFlags
 	/** The flags in {@code data}, for the data build before the layer is written. */
 	static SeaFlags of(CollisionMap map, byte[] data)
 	{
-		return new SeaFlags(map, data, null, null);
+		return new SeaFlags(map, data, null);
 	}
 
 	/** The layer's stored legs between moorings. */
-	public synchronized SailingLegs legs()
+	public SailingLegs legs()
 	{
-		if (legs == null) legs = new SailingLegs(legData, SailingMoorings.all().size());
 		return legs;
 	}
 
@@ -131,45 +131,10 @@ public final class SeaFlags
 		return present;
 	}
 
-	/** The fingerprint of what the layer was built from, or {@code null} without a layer. */
-	public String inputs()
-	{
-		return inputs;
-	}
-
 	/** The area code of open water ({@code null}) or a restricted area. */
 	static int areaCode(SeaArea area)
 	{
 		return area == null ? 1 : area.ordinal() + 2;
-	}
-
-	/** The box round every region with sea, in tiles: left, bottom, right, top. */
-	int[] seaBox()
-	{
-		int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
-		for (int i = 0; i < regions.length; i++)
-		{
-			if (regions[i] == null) continue;
-			int rx = extent.minX + i % (extent.getWidth() + 1), ry = extent.minY + i / (extent.getWidth() + 1);
-			box[0] = Math.min(box[0], rx << REGION_SHIFT);
-			box[1] = Math.min(box[1], ry << REGION_SHIFT);
-			box[2] = Math.max(box[2], (rx << REGION_SHIFT) + REGION_MASK);
-			box[3] = Math.max(box[3], (ry << REGION_SHIFT) + REGION_MASK);
-		}
-		return box;
-	}
-
-	/** The south-west tile of each region with sea, as {x, y}. */
-	List<int[]> seaRegions()
-	{
-		List<int[]> bases = new ArrayList<>();
-		for (int i = 0; i < regions.length; i++)
-		{
-			if (regions[i] == null) continue;
-			int rx = extent.minX + i % (extent.getWidth() + 1), ry = extent.minY + i / (extent.getWidth() + 1);
-			bases.add(new int[] {rx << REGION_SHIFT, ry << REGION_SHIFT});
-		}
-		return bases;
 	}
 
 	/** Whether {@code tile} is sea. */
@@ -230,7 +195,7 @@ public final class SeaFlags
 	{
 		int region = extent.index(x >> REGION_SHIFT, y >> REGION_SHIFT);
 		short[] numbers = region < 0 ? null : regions[region];
-		return numbers == null ? 0 : numbers[(y & REGION_MASK) << REGION_SHIFT | (x & REGION_MASK)];
+		return numbers == null ? 0 : numbers[(y & REGION_MASK) << REGION_SHIFT | x & REGION_MASK];
 	}
 
 	private int number(int tile)

@@ -2,9 +2,10 @@ package shortestpath.pathfinder.sailing;
 
 import java.util.*;
 import lombok.AllArgsConstructor;
-import shortestpath.WorldPointUtil;
-import shortestpath.pathfinder.CollisionMap;
-import shortestpath.pathfinder.astar.AStarMinHeap;
+import net.runelite.api.Constants;
+import shortestpath.*;
+import shortestpath.pathfinder.*;
+import shortestpath.pathfinder.astar.*;
 
 /**
  * A* over the tiles a boat can be on, by its own moves: each holds one of its 16 headings for 1, 2 or 4 ticks, slowed
@@ -29,51 +30,57 @@ final class SeaSearch
 		final int ticks;
 	}
 
-	private SeaSearch()
-	{
-	}
+	private final SeaFlags flags;
+	private final SailingVessel vessel;
+	private final SailingMoves moves;
+	// The tiles to sail to, in order, and the box around them: its left, bottom, right and top
+	private final int[] goal;
+	private final int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
+	// The sea's cells and their distances to the goal, to price a way and aim it by
+	private final SeaCells cells;
+	private final int[] toGoal;
+	private final SplitFlagMap.RegionExtent extent;
 
-	/** The quickest way for {@code vessel} from any of {@code from} to any of {@code to}; null if it can't sail there. */
-	static Path sail(CollisionMap map, SeaFlags flags, SailingVessel vessel, int[] from, int[] to)
+	/** Ways for {@code vessel} to any of {@code to}. */
+	SeaSearch(SeaFlags flags, SailingVessel vessel, int[] to)
 	{
-		return sail(map, flags, vessel, from, to, Integer.MAX_VALUE);
-	}
-
-	/** As {@link #sail(CollisionMap, SeaFlags, SailingVessel, int[], int[])}, in at most {@code most} ticks. */
-	static Path sail(CollisionMap map, SeaFlags flags, SailingVessel vessel, int[] from, int[] to, int most)
-	{
-		if (from.length == 0 || to.length == 0) return null;
-		int[] goal = to.clone();
+		this.flags = flags;
+		this.vessel = vessel;
+		moves = vessel.moves().withSlow();
+		goal = to.clone();
 		Arrays.sort(goal);
-		int least = leastTicks(flags, vessel, from, to);
-		if (least == Integer.MAX_VALUE) return null;
-		// A long way is aimed round land by the sea's cells, or the search fills every gulf facing the goal first
-		SeaCells cells = straightTicks(vessel, from, to) > CELLS_FROM ? SeaCells.of(flags, vessel) : null;
-		return new Search(map, flags, vessel, box(to), cells, cells == null ? null : cells.toward(to)).run(from, goal,
-			(int) Math.min((long) most * PER_TICK, Integer.MAX_VALUE));
+		for (int tile : to)
+		{
+			box[0] = Math.min(box[0], WorldPointUtil.unpackWorldX(tile));
+			box[1] = Math.min(box[1], WorldPointUtil.unpackWorldY(tile));
+			box[2] = Math.max(box[2], WorldPointUtil.unpackWorldX(tile));
+			box[3] = Math.max(box[3], WorldPointUtil.unpackWorldY(tile));
+		}
+		cells = SeaCells.of(flags, vessel);
+		toGoal = cells.toward(to);
+		extent = flags.map.regionExtent();
 	}
 
 	/**
-	 * The fewest ticks {@code vessel} could take from any of {@code from} to any of {@code to}: in a line in open water,
-	 * or round land as the sea's cells show; {@link Integer#MAX_VALUE} if it can't get there at all.
+	 * The fewest ticks the way from any of {@code from} could take: in a line in open water, or round land as the sea's
+	 * cells show; {@link Integer#MAX_VALUE} if the boat can't get there at all.
 	 */
-	static int leastTicks(SeaFlags flags, SailingVessel vessel, int[] from, int[] to)
+	int leastTicks(int[] from)
 	{
-		SeaCells cells = SeaCells.of(flags, vessel);
-		int[] dist = cells.toward(to);
 		int least = Integer.MAX_VALUE;
+		// Worked out from every move, so once for all the tiles
+		double perTile = moves.ticksPerTile();
 		// Less two cells' diagonals, as the tiles can be anywhere in their cells
 		for (int tile : from)
-			least = Math.min(least, cells.ticks(dist, tile, vessel.moves().ticksPerTile(), SeaCells.OCTILE, 2 * SeaCells.CELL * 1.415));
-		return least == Integer.MAX_VALUE ? least : Math.max(straightTicks(vessel, from, to), least / PER_TICK);
+			least = Math.min(least, cells.ticks(toGoal, tile, perTile, SeaCells.OCTILE, 2 * SeaCells.CELL * 1.415));
+		return least == Integer.MAX_VALUE ? least : Math.max(straightTicks(from), least / PER_TICK);
 	}
 
-	// The fewest ticks in a line in open water from any of from to any of to
-	private static int straightTicks(SailingVessel vessel, int[] from, int[] to)
+	// The fewest ticks in a line in open water from any of from
+	private int straightTicks(int[] from)
 	{
-		int[] box = box(to);
 		int least = Integer.MAX_VALUE;
-		for (int tile : from) least = Math.min(least, openWater(vessel.moves(), box, tile));
+		for (int tile : from) least = Math.min(least, openWater(tile));
 		return least / PER_TICK;
 	}
 
@@ -85,125 +92,90 @@ final class SeaSearch
 	// How many ticks in a straight line a way must be for the search to aim by the sea's cells
 	private static final int CELLS_FROM = 40;
 
-	// The box around tiles: its left, bottom, right and top
-	private static int[] box(int[] tiles)
-	{
-		int[] box = {Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MIN_VALUE, Integer.MIN_VALUE};
-		for (int tile : tiles)
-		{
-			box[0] = Math.min(box[0], WorldPointUtil.unpackWorldX(tile));
-			box[1] = Math.min(box[1], WorldPointUtil.unpackWorldY(tile));
-			box[2] = Math.max(box[2], WorldPointUtil.unpackWorldX(tile));
-			box[3] = Math.max(box[3], WorldPointUtil.unpackWorldY(tile));
-		}
-		return box;
-	}
-
-	// The ticks in open water from tile to the nearest corner or side of box, in thousandths. The boat's moves are the
-	// same mirrored, so no other tile in the box is quicker to reach
-	private static int openWater(SailingMoves moves, int[] box, int tile)
+	// The ticks in open water from tile to the nearest corner or side of the box, in thousandths. The boat's moves are
+	// the same mirrored, so no other tile in the box is quicker to reach
+	private int openWater(int tile)
 	{
 		int x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile);
 		int dx = Math.max(0, Math.max(box[0] - x, x - box[2])), dy = Math.max(0, Math.max(box[1] - y, y - box[3]));
 		return (int) (moves.openWaterTicks(dx, dy) * PER_TICK);
 	}
 
-	private static final class Search
+	private int index(int tile)
 	{
-		private final CollisionMap map;
-		private final SeaFlags flags;
-		private final SailingVessel vessel;
-		private final SailingMoves moves;
-		private final int fullMoves;
-		private final BoatHull hull;
-		private final int[] box;
-		// The sea's cells and their distances to the goal, to aim by; null to aim by a straight line alone
-		private final SeaCells cells;
-		private final int[] toGoal;
-		private final double perTile;
+		return extent.tileIndex(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
+	}
+
+	private int estimate(int tile, boolean aimed, double perTile)
+	{
+		int open = openWater(tile);
+		if (!aimed) return open;
+		// Aimed close to the cells' distance, a cell's width under, so it heads round land; out of their reach, never
+		int aim = cells.ticks(toGoal, tile, perTile, 1, SeaCells.CELL);
+		return aim == Integer.MAX_VALUE ? Integer.MAX_VALUE / 2 : Math.max(open, aim);
+	}
+
+	/** The quickest way from any of {@code from}, in at most {@code most} ticks; null if the boat can't sail there. */
+	Path sail(int[] from, int most)
+	{
+		if (leastTicks(from) == Integer.MAX_VALUE) return null;
+		long maxCost = (long) most * PER_TICK;
+		// A long way is aimed round land by the sea's cells, or the search fills every gulf facing the goal first
+		boolean aimed = straightTicks(from) > CELLS_FROM;
+		double perTile = moves.ticksPerTile();
+		int fullMoves = vessel.moves().size(), settled = 0;
+		BoatHull hull = new BoatHull(vessel);
 		// Each tile's least cost so far, and the move that reached it at that cost (-1 for a start)
-		private final TileInts cost, via;
-
-		Search(CollisionMap map, SeaFlags flags, SailingVessel vessel, int[] box, SeaCells cells, int[] toGoal)
+		int tiles = extent.count() * Constants.REGION_SIZE * Constants.REGION_SIZE;
+		PagedSearchArray cost = new PagedSearchArray(tiles, Integer.MAX_VALUE), via = new PagedSearchArray(tiles, -1);
+		AStarMinHeap open = new AStarMinHeap(1024);
+		for (int tile : from)
 		{
-			this.cells = cells;
-			this.toGoal = toGoal;
-			this.perTile = vessel.moves().ticksPerTile();
-			this.map = map;
-			this.flags = flags;
-			this.vessel = vessel;
-			this.moves = vessel.moves().withSlow();
-			this.fullMoves = vessel.moves().size();
-			this.hull = BoatHull.of(vessel);
-			this.box = box;
-			cost = new TileInts(map.regionExtent(), Integer.MAX_VALUE, 0);
-			via = new TileInts(map.regionExtent(), -1, -1);
+			cost.set(index(tile), 0);
+			open.push((int) (estimate(tile, aimed, perTile) * WEIGHT), 0, tile);
 		}
-
-		int estimate(int tile)
+		while (open.poll())
 		{
-			int open = openWater(moves, box, tile);
-			if (cells == null) return open;
-			// Aimed close to the cells' distance, a cell's width under, so it heads round land; out of their reach, never
-			int aim = cells.ticks(toGoal, tile, perTile, 1, SeaCells.CELL);
-			return aim == Integer.MAX_VALUE ? Integer.MAX_VALUE / 2 : Math.max(open, aim);
+			int tile = open.state(), costSoFar = open.cost();
+			if (costSoFar != cost.get(index(tile))) continue;
+			if (Arrays.binarySearch(goal, tile) >= 0) return path(tile, via);
+			if (++settled > MAX_TILES) return null;
+			int x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile);
+			int arrived = via.get(index(tile)), facing = arrived < 0 ? -1 : moves.heading(arrived);
+			// In wide water the boat never needs to slow
+			int tried = flags.wide(vessel.kind(), x, y) ? fullMoves : moves.size();
+			for (int m = 0; m < tried; m++)
+			{
+				int dx = moves.dx(m), dy = moves.dy(m), heading = moves.heading(m);
+				if (!flags.water(vessel, x + dx, y + dy)) continue;
+				int next = WorldPointUtil.packWorldPoint(x + dx, y + dy, 0), node = index(next);
+				int nextCost = costSoFar + moves.ticks(m) * PER_TICK + (facing >= 0 && heading != facing ? 1 : 0);
+				if (nextCost >= cost.get(node)) continue;
+				int toGo = estimate(next, aimed, perTile);
+				if (nextCost + toGo > maxCost) continue;
+				if (!flags.wideAlong(vessel.kind(), x, y, dx, dy) && !hull.canMove(flags.map, x, y, 0, heading, dx, dy)) continue;
+				cost.set(node, nextCost);
+				via.set(node, m);
+				open.push(nextCost + (int) (toGo * WEIGHT), nextCost, next);
+			}
 		}
+		return null;
+	}
 
-		Path run(int[] from, int[] goal, int maxCost)
+	// The way to tile, followed back by the moves that reached each tile. A tile is kept where the move changes (a
+	// slowed move on the same heading goes a slightly different way), and every few tiles along a line
+	private Path path(int tile, PagedSearchArray via)
+	{
+		Deque<Integer> back = new ArrayDeque<>();
+		int ticks = 0;
+		for (int at = tile, after = -1; ; )
 		{
-			AStarMinHeap open = new AStarMinHeap(1024);
-			for (int tile : from)
-			{
-				if (cost.get(tile) == 0) continue;
-				cost.set(tile, 0);
-				open.push((int) (estimate(tile) * WEIGHT), 0, tile);
-			}
-			int settled = 0;
-			while (open.poll())
-			{
-				int tile = open.state(), costSoFar = open.cost();
-				if (costSoFar != cost.get(tile)) continue;
-				if (Arrays.binarySearch(goal, tile) >= 0) return path(tile);
-				if (++settled > MAX_TILES) return null;
-				int x = WorldPointUtil.unpackWorldX(tile), y = WorldPointUtil.unpackWorldY(tile);
-				int arrived = via.get(tile), facing = arrived < 0 ? -1 : moves.heading(arrived);
-				// In wide water the boat never needs to slow
-				int tried = flags.wide(vessel.kind(), x, y) ? fullMoves : moves.size();
-				for (int m = 0; m < tried; m++)
-				{
-					int dx = moves.dx(m), dy = moves.dy(m), heading = moves.heading(m);
-					if (!flags.water(vessel, x + dx, y + dy)) continue;
-					int next = WorldPointUtil.packWorldPoint(x + dx, y + dy, 0);
-					int nextCost = costSoFar + moves.ticks(m) * PER_TICK + (facing >= 0 && heading != facing ? 1 : 0);
-					if (nextCost >= cost.get(next)) continue;
-					int toGo = estimate(next);
-					if (nextCost + toGo > maxCost) continue;
-					if (!flags.wideAlong(vessel.kind(), x, y, dx, dy) && !hull.canMove(map, x, y, 0, heading, dx, dy)) continue;
-					cost.set(next, nextCost);
-					via.set(next, m);
-					open.push(nextCost + (int) (toGo * WEIGHT), nextCost, next);
-				}
-			}
-			return null;
-		}
-
-		// The way to tile, followed back by the moves that reached each tile. A tile is kept where the move changes (a
-		// slowed move on the same heading goes a slightly different way), and every few tiles along a line
-		private Path path(int tile)
-		{
-			List<Integer> back = new ArrayList<>();
-			int ticks = 0;
-			for (int at = tile, after = -1; ; )
-			{
-				int m = via.get(at);
-				if (m < 0 || m != after || Tiles.distance(at, back.get(back.size() - 1)) >= MAX_RUN) back.add(at);
-				if (m < 0) break;
-				ticks += moves.ticks(m);
-				after = m;
-				at = WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(at) - moves.dx(m), WorldPointUtil.unpackWorldY(at) - moves.dy(m), 0);
-			}
-			Collections.reverse(back);
-			return new Path(back.stream().mapToInt(Integer::intValue).toArray(), ticks);
+			int m = via.get(index(at));
+			if (m < 0 || m != after || Tiles.distance(at, back.peek()) >= MAX_RUN) back.push(at);
+			if (m < 0) return new Path(back.stream().mapToInt(Integer::intValue).toArray(), ticks);
+			ticks += moves.ticks(m);
+			after = m;
+			at = WorldPointUtil.dxdy(at, -moves.dx(m), -moves.dy(m));
 		}
 	}
 }

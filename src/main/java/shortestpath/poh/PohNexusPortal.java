@@ -65,48 +65,28 @@ public enum PohNexusPortal
 		OTHER
 	}
 
-	private static final Map<String, PohNexusPortal> BY_DISPLAY_INFO;
 	private final String label;
 	@Getter @Accessors(fluent = true) private final PortalGroup group;
 	private final List<String> displayInfos;
 
-	static
-	{
-		Map<String, PohNexusPortal> lookup = new HashMap<>();
-		for (PohNexusPortal portal : values())
-		{
-			for (String displayInfo : portal.displayInfos)
-			{
-				if (lookup.put(displayInfo, portal) != null)
-				{
-					throw new IllegalStateException("Duplicate POH portal display info: " + displayInfo);
-				}
-			}
-		}
-		BY_DISPLAY_INFO = Collections.unmodifiableMap(lookup);
-		// The constructor fails loudly on a constant with no TSV row; this
-		// pass fails loudly on a TSV row whose name matches no constant.
-		for (String name : PortalRows.BY_NAME.keySet())
-		{
-			valueOf(name);
-		}
-	}
-
 	PohNexusPortal()
 	{
 		String[] cols = PortalRows.BY_NAME.get(name());
-		if (cols == null)
-		{
-			throw new IllegalStateException("no poh-nexus-portals.tsv row for " + name());
-		}
 		this.label = cols[1];
 		this.group = PortalGroup.valueOf(cols[2]);
-		this.displayInfos = List.of(cols[3].split(","));
+		this.displayInfos = Arrays.asList(cols[3].split(","));
 	}
 
 	public static PohNexusPortal fromDisplayInfo(String displayInfo)
 	{
-		return BY_DISPLAY_INFO.get(displayInfo);
+		for (PohNexusPortal portal : values())
+		{
+			if (portal.displayInfos.contains(displayInfo))
+			{
+				return portal;
+			}
+		}
+		return null;
 	}
 
 	@Override
@@ -130,20 +110,13 @@ public enum PohNexusPortal
 			Map<String, String[]> rows = new HashMap<>();
 			try
 			{
-				Util.each("/poh-nexus-portals.tsv", (line, cols) ->
-				{
-					if (cols.length < 4)
-					{
-						throw new IllegalStateException("malformed row: " + line);
-					}
-					rows.put(cols[0], cols);
-				});
+				Util.each("/poh-nexus-portals.tsv", (line, cols) -> rows.put(cols[0], cols));
 			}
 			catch (Exception e)
 			{
 				throw new IllegalStateException("failed to load poh-nexus-portals.tsv", e);
 			}
-			return Collections.unmodifiableMap(rows);
+			return rows;
 		}
 	}
 }

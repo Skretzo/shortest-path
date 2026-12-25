@@ -19,18 +19,15 @@ final class Tiles
 	/** The tiles on {@code centre}'s plane whose centres are within {@code radius} tiles of its centre. */
 	static int[] within(int centre, double radius)
 	{
-		int reach = (int) Math.ceil(radius);
-		int x = WorldPointUtil.unpackWorldX(centre), y = WorldPointUtil.unpackWorldY(centre);
-		int plane = WorldPointUtil.unpackWorldPlane(centre);
-		int[] tiles = new int[(2 * reach + 1) * (2 * reach + 1)];
-		int count = 0;
-		for (int dy = -reach; dy <= reach; dy++)
-		{
-			for (int dx = -reach; dx <= reach; dx++)
-			{
-				if (dx * dx + dy * dy <= radius * radius) tiles[count++] = WorldPointUtil.packWorldPoint(x + dx, y + dy, plane);
-			}
-		}
-		return Arrays.copyOf(tiles, count);
+		return Arrays.stream(box(centre, (int) Math.ceil(radius))).filter(tile -> distance(tile, centre) <= radius).toArray();
+	}
+
+	/** The tiles at most {@code reach} tiles from {@code centre} along each axis. */
+	static int[] box(int centre, int reach)
+	{
+		int side = 2 * reach + 1;
+		int[] tiles = new int[side * side];
+		for (int i = 0; i < tiles.length; i++) tiles[i] = WorldPointUtil.dxdy(centre, i % side - reach, i / side - reach);
+		return tiles;
 	}
 }

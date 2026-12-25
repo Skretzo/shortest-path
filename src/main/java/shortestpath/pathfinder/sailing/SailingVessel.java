@@ -15,27 +15,24 @@ import shortestpath.sailing.*;
 @Accessors(fluent = true)
 public final class SailingVessel
 {
-	/** The boat kinds, smallest first. */
+	/** The boat kinds, smallest first, in the order of the game's boat type numbers ({@link SailingBoat#RAFT} on). */
 	public enum Kind
 	{
-		RAFT(SailingBoat.RAFT, 0, 0, 128, 384),
-		SKIFF(SailingBoat.SKIFF, 0, 0, 256, 640),
-		SLOOP(SailingBoat.SLOOP, 0, -256, 384, 1280);
+		RAFT(0, 0, 128, 384),
+		SKIFF(0, 0, 256, 640),
+		SLOOP(0, -256, 384, 1280);
 
-		/** The game's number for the boat type, as a boat slot's type varbit and the sailing_boat table hold it. */
-		private final int gameType;
 		// The game's world-entity bounds, in local units: across, along (negative toward the bow), width and length
-		private final int boundsX, boundsY, boundsWidth, boundsHeight;
+		final List<Integer> bounds;
+		// The shapes this kind's hull sweeps, by heading, move and side (BoatHull#shape), shared by every search on any
+		// thread and never modified. Only as many as there are moves up to BoatSpeed#MAX
+		final Map<Long, int[]> shapes = new java.util.concurrent.ConcurrentHashMap<>();
 		// How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles
 		private final double reach;
 
-		Kind(int gameType, int boundsX, int boundsY, int boundsWidth, int boundsHeight)
+		Kind(int boundsX, int boundsY, int boundsWidth, int boundsHeight)
 		{
-			this.gameType = gameType;
-			this.boundsX = boundsX;
-			this.boundsY = boundsY;
-			this.boundsWidth = boundsWidth;
-			this.boundsHeight = boundsHeight;
+			bounds = List.of(boundsX, boundsY, boundsWidth, boundsHeight);
 			// The farthest corner of the rectangle from the tile's centre, and a local unit more for the game's
 			// rounding when it turns the hull
 			double corner = 0;
@@ -49,39 +46,22 @@ public final class SailingVessel
 			this.reach = (corner + 1) / 128;
 		}
 
-		/** The game's world-entity bounds: across, along, width and length, in local units. */
-		int[] bounds()
-		{
-			return new int[] {boundsX, boundsY, boundsWidth, boundsHeight};
-		}
-
 		/** How far the hull reaches from the centre of the boat's tile, facing any heading, in tiles. */
 		double reach()
 		{
 			return reach;
 		}
 
-		/** The game's number for this kind of boat. */
-		int gameType()
-		{
-			return gameType;
-		}
-
 		/** The kind the game's boat type {@code gameType} is, or {@code null} for a boat the router doesn't sail. */
 		public static Kind ofGameType(int gameType)
 		{
-			for (Kind kind : values()) if (kind.gameType == gameType) return kind;
-			return null;
+			return gameType >= 0 && gameType < values().length ? values()[gameType] : null;
 		}
 
 		/** The standard kind with exactly these bounds, or {@code null}. */
-		public static Kind ofBounds(int boundsX, int boundsY, int boundsWidth, int boundsHeight)
+		public static Kind ofBounds(List<Integer> bounds)
 		{
-			for (Kind kind : values())
-			{
-				if (kind.boundsX == boundsX && kind.boundsY == boundsY && kind.boundsWidth == boundsWidth
-					&& kind.boundsHeight == boundsHeight) return kind;
-			}
+			for (Kind kind : values()) if (kind.bounds.equals(bounds)) return kind;
 			return null;
 		}
 
@@ -98,7 +78,10 @@ public final class SailingVessel
 	private final Kind kind;
 	/** Base speed, in {@link BoatSpeed} units. */
 	private final int speed;
-	/** The restricted sea areas the boat's parts let it enter; open water it always may. */
+	/**
+	 * The restricted sea areas the boat's parts let it enter; open water it always may. Callers must not modify the set:
+	 * it is part of the boat's equality, and boats are map keys.
+	 */
 	private final Set<SeaArea> areas;
 	/** The moves this boat sails at its base speed. */
 	@EqualsAndHashCode.Exclude
@@ -108,12 +91,8 @@ public final class SailingVessel
 	{
 		this.kind = kind;
 		this.speed = speed;
-		Set<SeaArea> fitted = EnumSet.noneOf(SeaArea.class);
-		for (SeaArea area : areas)
-		{
-			if (kind.fits(area)) fitted.add(area);
-		}
-		this.areas = Collections.unmodifiableSet(fitted);
+		this.areas = EnumSet.allOf(SeaArea.class);
+		this.areas.removeIf(area -> !areas.contains(area) || !kind.fits(area));
 		this.moves = moves;
 	}
 
@@ -147,9 +126,4 @@ public final class SailingVessel
 		return Tiles.distance(tile, target) <= kind.reach;
 	}
 
-	@Override
-	public String toString()
-	{
-		return kind + "@" + BoatSpeed.tilesPerTick(speed) + (areas.isEmpty() ? "" : areas.toString());
-	}
 }

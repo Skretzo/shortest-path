@@ -3,7 +3,7 @@ package shortestpath.pathfinder.astar;
 import java.util.Arrays;
 
 /** Per-search integers, allocating storage only for pages that receive a write. */
-final class PagedSearchArray
+public final class PagedSearchArray
 {
 	private static final int PAGE_BITS = 10;
 	private static final int PAGE_SIZE = 1 << PAGE_BITS;
@@ -11,19 +11,19 @@ final class PagedSearchArray
 	private final int[][] pages;
 	private final int defaultValue;
 
-	PagedSearchArray(int size, int defaultValue)
+	public PagedSearchArray(int size, int defaultValue)
 	{
 		pages = new int[(size + PAGE_MASK) >>> PAGE_BITS][];
 		this.defaultValue = defaultValue;
 	}
 
-	int get(int index)
+	public int get(int index)
 	{
 		int[] page = pages[index >>> PAGE_BITS];
 		return page == null ? defaultValue : page[index & PAGE_MASK];
 	}
 
-	void set(int index, int value)
+	public void set(int index, int value)
 	{
 		int pageIndex = index >>> PAGE_BITS;
 		int[] page = pages[pageIndex];
