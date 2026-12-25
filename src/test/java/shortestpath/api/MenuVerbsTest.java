@@ -1,15 +1,21 @@
 package shortestpath.api;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.awt.Rectangle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -26,6 +32,7 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.client.util.Text;
 
+import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.PathStep;
@@ -62,6 +69,7 @@ public class MenuVerbsTest
 		private final int position;
 		private String option;
 		private String target;
+		private Consumer<MenuEntry> click;
 
 		Emitted(int position)
 		{
@@ -104,6 +112,11 @@ public class MenuVerbsTest
 				rec.target = a.getArgument(0);
 				return entry;
 			}).when(entry).setTarget(anyString());
+			doAnswer(a ->
+			{
+				rec.click = a.getArgument(0);
+				return entry;
+			}).when(entry).onClick(any());
 			when(entry.getOption()).thenAnswer(a -> rec.option);
 			when(entry.getTarget()).thenAnswer(a -> rec.target);
 			emitted.add(rec);
@@ -263,7 +276,9 @@ public class MenuVerbsTest
 	public void flashIconsOffersFindClosest()
 	{
 		worldMapOpen(new Rectangle(0, 0, 100, 100));
-		when(annotator.hasDestination("bank")).thenReturn(true);
+		PathfinderConfig pathfinderConfig = mock(PathfinderConfig.class);
+		when(pathfinderConfig.hasDestination("bank")).thenReturn(true);
+		when(annotator.getPathfinderConfig()).thenReturn(pathfinderConfig);
 
 		verbs.onMenuEntryAdded(entryAdded("Flash icons", "Bank"));
 
@@ -307,5 +322,65 @@ public class MenuVerbsTest
 		verbs.onMenuEntryAdded(event);
 
 		assertEmissions("1:Set|Target", "1:Set|Target 2", "1:Set|Start", "1:Clear|Path");
+	}
+
+	private void openMapMenu()
+	{
+		Widget map = mock(Widget.class);
+		when(map.getBounds()).thenReturn(new Rectangle(0, 0, 100, 100));
+		when(client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER)).thenReturn(map);
+		when(client.getMouseCanvasPosition()).thenReturn(new Point(50, 50));
+		when(geometry.getSelectedWorldPoint()).thenReturn(packed(3210, 3210));
+		verbs.onMenuEntryAdded(entryAdded("Walk here", ""));
+	}
+
+	private void click(String verb)
+	{
+		emitted.stream().filter(entry -> entry.toString().endsWith(":" + verb)).findFirst()
+			.orElseThrow(() -> new AssertionError(verb + " not in " + emitted)).click.accept(null);
+	}
+
+	@Test
+	public void eachVerbDoesWhatItSays()
+	{
+		activeSearch(Targets.at(Set.of(packed(3200, 3200))), List.of());
+		openMapMenu();
+
+		click("Set|Target");
+		verify(scheduler).setTarget(packed(3210, 3210));
+		click("Set|Target 2");
+		verify(scheduler).setTarget(packed(3210, 3210), true);
+		click("Set|Start");
+		verify(scheduler).setStart(packed(3210, 3210));
+		click("Clear|Path");
+		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
+	}
+
+	@Test
+	public void addingATargetDoesNothingOnceTheRouteChanged()
+	{
+		activeSearch(Targets.at(Set.of(packed(3200, 3200))), List.of());
+		openMapMenu();
+
+		when(scheduler.getActiveSearch()).thenReturn(null);
+		click("Set|Target 2");
+		activeSearch(Targets.at(Set.of(packed(3200, 3200), packed(3201, 3200))), List.of());
+		click("Set|Target 2");
+		verify(scheduler, never()).setTarget(anyInt(), anyBoolean());
+	}
+
+	@Test
+	public void findClosestSetsEveryDestinationOfThatKind()
+	{
+		PathfinderConfig config = mock(PathfinderConfig.class);
+		when(annotator.getPathfinderConfig()).thenReturn(config);
+		when(config.hasDestination("bank")).thenReturn(true);
+		when(config.getDestinations("bank")).thenReturn(Set.of(packed(3185, 3436)));
+		openMapMenu();
+		emitted.clear();
+		verbs.onMenuEntryAdded(entryAdded("Flash icons", "Bank"));
+
+		click("Find closest|Bank");
+		verify(scheduler).setTargets(Set.of(packed(3185, 3436)), true);
 	}
 }

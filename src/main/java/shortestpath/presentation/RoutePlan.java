@@ -58,18 +58,10 @@ public final class RoutePlan
 	 */
 	public static int progress(List<PathStep> path, int playerLocation, int recalculateDistance)
 	{
-		for (int i = 0; i < path.size(); i++)
-		{
-			if (path.get(i).getPackedPosition() == playerLocation)
-			{
-				return i;
-			}
-		}
-
 		int maxDistance = recalculateDistance < 0 ? Integer.MAX_VALUE : recalculateDistance + REPLANNING_MARGIN_TILES;
 		int bestIndex = -1;
 		int bestDistance = Integer.MAX_VALUE;
-		for (int i = 0; i < path.size(); i++)
+		for (int i = 0; i < path.size() && bestDistance > 0; i++)
 		{
 			// Other planes are Integer.MAX_VALUE away, so never nearest
 			int distance = WorldPointUtil.distanceBetween(playerLocation, path.get(i).getPackedPosition());
@@ -82,16 +74,16 @@ public final class RoutePlan
 		return bestIndex;
 	}
 
-	/** The next transport at or after {@code progress}, or {@code null}. */
-	public Hint nextHint(int progress)
+	/** The transports of the next hint at or after {@code progress}; empty when there is none. */
+	public Set<Transport> nextTransports(int progress)
 	{
 		for (Hint hint : hints)
 		{
 			if (progress >= 0 && hint.index >= progress)
 			{
-				return hint;
+				return hint.transports;
 			}
 		}
-		return null;
+		return Set.of();
 	}
 }

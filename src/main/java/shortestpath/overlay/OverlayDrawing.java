@@ -27,6 +27,20 @@ final class OverlayDrawing
 		return RoutePlan.progress(plan.path, playerLocation, settings.num(ConfigKey.RECALCULATE_DISTANCE));
 	}
 
+	/** Whether the path ends at step {@code index} or changes direction there. */
+	static boolean isTurn(List<PathStep> path, int index)
+	{
+		if (index == path.size() - 1)
+		{
+			return true;
+		}
+		int previous = path.get(index - 1).getPackedPosition();
+		int current = path.get(index).getPackedPosition();
+		int next = path.get(index + 1).getPackedPosition();
+		return WorldPointUtil.unpackWorldX(current) * 2 != WorldPointUtil.unpackWorldX(previous) + WorldPointUtil.unpackWorldX(next)
+			|| WorldPointUtil.unpackWorldY(current) * 2 != WorldPointUtil.unpackWorldY(previous) + WorldPointUtil.unpackWorldY(next);
+	}
+
 	/**
 	 * The shared unreached-target pass every path overlay runs after its route
 	 * drawing: yield each requested target the returned path does not already end

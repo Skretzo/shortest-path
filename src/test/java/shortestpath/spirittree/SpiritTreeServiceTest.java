@@ -2,7 +2,6 @@ package shortestpath.spirittree;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -22,11 +21,9 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
-import org.mockito.ArgumentCaptor;
 import shortestpath.requirement.PlayerStateSource;
 import shortestpath.requirement.SpiritTreePatches;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 import shortestpath.widgets.GameWidgets;
 import shortestpath.widgets.WidgetTestServices;
 import org.junit.Before;
@@ -150,7 +147,7 @@ public class SpiritTreeServiceTest
 	@Test
 	public void varbitSampleMarksGrownTreeTravelable()
 	{
-		assertNotNull(state.applyVarbitSample("Port Sarim", 20));
+		assertTrue(state.applyVarbitSample("Port Sarim", 20));
 		assertEquals(Set.of("Port Sarim"), state.getTravelableTrees());
 	}
 
@@ -159,7 +156,7 @@ public class SpiritTreeServiceTest
 	{
 		// First observation is recorded (null → empty resolved) but the
 		// travelable set itself did not change, so no change is reported.
-		assertNull(state.applyVarbitSample("Port Sarim", 21));
+		assertFalse(state.applyVarbitSample("Port Sarim", 21));
 		assertTrue(state.getTravelableTrees().isEmpty());
 		assertEquals(Set.of(), state.getTravelableTreesOrNull());
 	}
@@ -170,7 +167,7 @@ public class SpiritTreeServiceTest
 		state.applyVarbitSample("Port Sarim", 20);
 		assertEquals(Set.of("Port Sarim"), state.getTravelableTrees());
 
-		assertNotNull(state.applyVarbitSample("Port Sarim", 32)); // dead
+		assertTrue(state.applyVarbitSample("Port Sarim", 32)); // dead
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
@@ -178,9 +175,9 @@ public class SpiritTreeServiceTest
 	public void repeatedSameSampleReportsNoChange()
 	{
 		state.applyVarbitSample("Port Sarim", 20);
-		assertNull(state.applyVarbitSample("Port Sarim", 20)); // identical read → no change
-		assertNotNull(state.applyVarbitSample("Port Sarim", 21));  // travelable → diseased: change
-		assertNull(state.applyVarbitSample("Port Sarim", 8));  // still not travelable → no change
+		assertFalse(state.applyVarbitSample("Port Sarim", 20)); // identical read → no change
+		assertTrue(state.applyVarbitSample("Port Sarim", 21));  // travelable → diseased: change
+		assertFalse(state.applyVarbitSample("Port Sarim", 8));  // still not travelable → no change
 	}
 
 	@Test
@@ -245,7 +242,7 @@ public class SpiritTreeServiceTest
 	{
 		state.applyVarbitSample("Port Sarim", 20);
 		// Menu lists Port Sarim greyed out: authoritative unavailable for a covered patch.
-		assertNotNull(state.applyMenuSnapshot(Set.of("Port Sarim"), Set.of()));
+		assertTrue(state.applyMenuSnapshot(Set.of("Port Sarim"), Set.of()));
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
@@ -464,11 +461,11 @@ public class SpiritTreeServiceTest
 		assertTrue(snapshot.available.isEmpty());
 
 		state.applyVarbitSample("Port Sarim", 20);
-		assertNotNull(state.applyMenuSnapshot(snapshot.listed, snapshot.available));
+		assertTrue(state.applyMenuSnapshot(snapshot.listed, snapshot.available));
 		assertTrue(state.getTravelableTrees().isEmpty());
 	}
 
-	// --- Producer-seam contract: publication + facts through the absorbed
+	// --- Producer-seam contract: publication and declares through the
 	// entry points (tick, menu, refresh, profile load). ---
 
 	@Test
@@ -489,10 +486,7 @@ public class SpiritTreeServiceTest
 		service.loadFromProfile();
 
 		// A profile reload re-resolves state, so the declare is unconditional.
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("profile", captor.getValue().getKey());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).treeSetChanged("profile change");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 
@@ -614,9 +608,7 @@ public class SpiritTreeServiceTest
 
 		service.onGameTick();
 
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("varbit:Port Sarim", captor.getValue().getKey());
+		verify(coordinator).treeSetChanged("spirit tree varbit");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 
@@ -637,7 +629,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedAppliesMenuAndPublishes()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>3</col>: Port Sarim",
 			"<col=735a28>7</col>: <col=5f5f5f>Etceteria</col>"));
@@ -647,9 +639,7 @@ public class SpiritTreeServiceTest
 			new SpiritTreeService(mock(ConfigManager.class), null, coordinator, widgets);
 		service.onMenuOpened(false);
 
-		ArgumentCaptor<TreeChange> captor = ArgumentCaptor.forClass(TreeChange.class);
-		verify(coordinator).treeSetChanged(captor.capture());
-		assertEquals("menu", captor.getValue().getKey());
+		verify(coordinator).treeSetChanged("spirit trees");
 		assertEquals(Set.of("Port Sarim"), service.getAvailableSpiritTrees());
 	}
 
@@ -657,7 +647,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedIgnoresForeignMenu()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(
 			List.of("<col=735a28>1</col>: Some other interface"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
@@ -677,7 +667,7 @@ public class SpiritTreeServiceTest
 		// Village row anywhere but index 0 must not turn an unrelated
 		// interface into a spirit tree observation.
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>3</col>: Port Sarim",
 			"<col=735a28>1</col>: Tree Gnome Village"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
@@ -708,7 +698,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedEmptyChildrenDeclaresNothing()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of());
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of());
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
 		SpiritTreeService service =
@@ -723,7 +713,7 @@ public class SpiritTreeServiceTest
 	public void onMenuOpenedUsesNewMenuArm()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU_NEW, 9)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.MenuNew.TEXT)).thenReturn(List.of(
 			"<col=ffffff>1</col>: Tree Gnome Village",
 			"<col=ffffff>3</col>: Brimhaven"));
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
@@ -740,7 +730,7 @@ public class SpiritTreeServiceTest
 	public void greyedMenuRowEvictsStalePositiveFromPublishedSet()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>7</col>: <col=5f5f5f>Port Sarim</col>"));
 
@@ -759,7 +749,7 @@ public class SpiritTreeServiceTest
 	public void menuPartialListingKeepsUnlistedPatches()
 	{
 		GameWidgets widgets = mock(GameWidgets.class);
-		when(widgets.childTexts(InterfaceID.MENU, 3)).thenReturn(List.of(
+		when(widgets.childTexts(InterfaceID.Menu.LJ_LAYER1)).thenReturn(List.of(
 			"<col=735a28>1</col>: Tree Gnome Village",
 			"<col=735a28>3</col>: Port Sarim"));
 

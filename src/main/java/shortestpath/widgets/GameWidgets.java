@@ -4,6 +4,8 @@ import java.util.*;
 
 import javax.inject.*;
 
+import lombok.RequiredArgsConstructor;
+
 import net.runelite.api.Client;
 import net.runelite.api.widgets.Widget;
 
@@ -15,51 +17,28 @@ import net.runelite.api.widgets.Widget;
  * domain services; nothing here parses a game string.
  * <p>
  * Thread contract: widget reads are only valid on the client thread.
- * Every primitive calls {@link #checkOnClientThread()} first and throws
+ * Every primitive reads through {@link #widget(int)}, which throws
  * {@link IllegalStateException} off the client thread — an off-thread
  * scrape previously raced the client, so it fails loudly instead.
  * <p>
  * This package is a leaf: nothing here may reference the plugin type.
  */
 @Singleton
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 public class GameWidgets
 {
 	private final Client client;
 
-	@Inject
-	public GameWidgets(Client client)
-	{
-		this.client = client;
-	}
-
 	/**
-	 * Ordered texts of a group's child widget's dynamic children — a
-	 * missing widget or missing children yield an empty list. The order
-	 * is the menu order; positional consumers (first-row sentinels)
-	 * depend on it staying verbatim.
-	 */
-	public List<String> childTexts(int groupId, int childId)
-	{
-		if (client == null)
-		{
-			return List.of();
-		}
-		checkOnClientThread();
-		return childTexts(client.getWidget(groupId, childId));
-	}
-
-	/**
-	 * Ordered texts of a packed widget's dynamic children, identical to
-	 * {@link #childTexts(int, int)} for callers holding a packed id.
+	 * Ordered texts of a packed widget's dynamic children — a missing
+	 * widget or missing children yield an empty list. The order is the menu
+	 * order; positional consumers (first-row sentinels) depend on it
+	 * staying verbatim.
 	 */
 	public List<String> childTexts(int packedId)
 	{
-		if (client == null)
-		{
-			return List.of();
-		}
-		checkOnClientThread();
-		return childTexts(client.getWidget(packedId));
+		List<String> texts = selfAndChildTexts(packedId);
+		return texts.isEmpty() ? texts : texts.subList(1, texts.size());
 	}
 
 	/**
@@ -70,12 +49,7 @@ public class GameWidgets
 	 */
 	public List<String> selfAndChildTexts(int packedId)
 	{
-		if (client == null)
-		{
-			return List.of();
-		}
-		checkOnClientThread();
-		Widget widget = client.getWidget(packedId);
+		Widget widget = widget(packedId);
 		if (widget == null)
 		{
 			return List.of();
@@ -98,39 +72,16 @@ public class GameWidgets
 	 */
 	public boolean isWidgetOpen(int packedId)
 	{
-		if (client == null)
-		{
-			return false;
-		}
-		checkOnClientThread();
-		return client.getWidget(packedId) != null;
+		return widget(packedId) != null;
 	}
 
-	private static List<String> childTexts(Widget widget)
-	{
-		if (widget == null)
-		{
-			return List.of();
-		}
-		Widget[] children = widget.getDynamicChildren();
-		if (children == null || children.length == 0)
-		{
-			return List.of();
-		}
-		List<String> texts = new ArrayList<>(children.length);
-		for (Widget child : children)
-		{
-			texts.add(child == null ? null : child.getText());
-		}
-		return texts;
-	}
-
-	private void checkOnClientThread()
+	private Widget widget(int packedId)
 	{
 		if (!Thread.currentThread().equals(client.getClientThread()))
 		{
 			throw new IllegalStateException(
 				"Widget reads must run on the client thread; route the caller through the client thread");
 		}
+		return client.getWidget(packedId);
 	}
 }

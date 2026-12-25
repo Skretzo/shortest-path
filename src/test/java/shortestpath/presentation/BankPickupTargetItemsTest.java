@@ -78,7 +78,7 @@ public class BankPickupTargetItemsTest
 		{
 			Map<Integer, Long> single = new java.util.LinkedHashMap<>();
 			single.put(entry.getKey(), entry.getValue());
-			phrases.add(BankPickupRequirements.formatPickups(client, single));
+			phrases.add(new PathAnnotator(client, null, null).formatPickups(single));
 		}
 		highlights.addAll(plan.bankItemIds);
 	}
@@ -144,12 +144,11 @@ public class BankPickupTargetItemsTest
 		TransportItems spade = needs(anyOf(Map.of(ItemID.SPADE, 1)));
 		List<PathStep> path = List.of(new PathStep(BANK_TILE, BankVisitState.CARRIED), new PathStep(BANK_TILE, BankVisitState.BANKED),
 			new PathStep(NEXT_TILE, BankVisitState.BANKED), new PathStep(TARGET, BankVisitState.BANKED));
-		BankPickupRequirements.BankPickupResult atBank = BankPickupRequirements.BankPickupResult.format(
-			client, BankPickupAnalysis.analyze(config, path, 0, spade));
-		assertEquals(List.of("1 Spade"), atBank.phrases);
+		BankPickupAnalysis atBank = BankPickupAnalysis.analyze(config, path, 0, spade);
+		assertEquals(List.of("1 Spade"), new PathAnnotator(client, null, null).pickupPhrases(atBank));
 		assertEquals(Set.of(ItemID.SPADE), atBank.bankItemIds);
 
-		assertTrue("without target items nothing is listed", BankPickupRequirements.BankPickupResult.format(
-			client, BankPickupAnalysis.analyze(config, path, 0, null)).phrases.isEmpty());
+		assertTrue("without target items nothing is listed",
+			BankPickupAnalysis.analyze(config, path, 0, null).pickupAlternatives.isEmpty());
 	}
 }

@@ -1,5 +1,7 @@
 package shortestpath.widgets;
 
+import static org.mockito.Mockito.mock;
+
 import net.runelite.api.Client;
 import net.runelite.client.game.SpriteManager;
 
@@ -15,22 +17,12 @@ public final class WidgetTestServices
 	}
 
 	/**
-	 * A detached {@link GameWidgets}. Without a client it collapses to the
+	 * A detached {@link GameWidgets}. It answers with the
 	 * empty arms (an empty list, {@code false}) and never throws.
 	 */
 	public static GameWidgets gameWidgets()
 	{
-		return new GameWidgets(null);
-	}
-
-	/**
-	 * A detached {@link WidgetGeometry}. Without a client it collapses to the
-	 * no-op arms (null clip areas and the {@code Integer.MIN_VALUE} and
-	 * {@link shortestpath.WorldPointUtil#UNDEFINED} sentinels) and never throws.
-	 */
-	public static WidgetGeometry geometry()
-	{
-		return new WidgetGeometry(null, null);
+		return mock(GameWidgets.class);
 	}
 
 	/**

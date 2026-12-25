@@ -1,6 +1,7 @@
 package shortestpath.api;
 
 import java.util.*;
+import java.util.stream.Collectors;
 import net.runelite.api.coords.WorldPoint;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.*;
@@ -46,16 +47,9 @@ final class PluginMessageTargets
 			return Targets.NONE;
 		}
 		List<Target> targets = new ArrayList<>();
-		if (value instanceof Collection<?>)
+		for (Object element : value instanceof Collection<?> ? (Collection<?>) value : List.of(value))
 		{
-			for (Object element : (Collection<?>) value)
-			{
-				targets.add(decodeTarget(element));
-			}
-		}
-		else
-		{
-			targets.add(decodeTarget(value));
+			targets.add(decodeTarget(element));
 		}
 		return Targets.of(targets);
 	}
@@ -94,21 +88,13 @@ final class PluginMessageTargets
 	static TransportItems decodeRequirements(Object value)
 	{
 		List<ItemRequirement> groups = new ArrayList<>();
-		if (value instanceof List<?>)
+		for (Object element : value instanceof List<?> ? (List<?>) value : List.of(value))
 		{
-			List<?> all = (List<?>) value;
-			if (all.isEmpty())
-			{
-				throw new IllegalArgumentException("a requirement list needs at least one item");
-			}
-			for (Object element : all)
-			{
-				groups.add(decodeGroup(element));
-			}
+			groups.add(decodeGroup(element));
 		}
-		else
+		if (groups.isEmpty())
 		{
-			groups.add(decodeGroup(value));
+			throw new IllegalArgumentException("a requirement list needs at least one item");
 		}
 		return new TransportItems(groups);
 	}
@@ -117,11 +103,7 @@ final class PluginMessageTargets
 	private static ItemRequirement decodeGroup(Object value)
 	{
 		List<ItemRequirement.Branch> branches = new ArrayList<>();
-		if (value instanceof Integer)
-		{
-			branches.add(branch(value, 1));
-		}
-		else if (value instanceof Map<?, ?>)
+		if (value instanceof Map<?, ?>)
 		{
 			for (Map.Entry<?, ?> entry : ((Map<?, ?>) value).entrySet())
 			{
@@ -133,9 +115,9 @@ final class PluginMessageTargets
 				branches.add(branch(entry.getKey(), (Integer) quantity));
 			}
 		}
-		else if (value instanceof Collection<?>)
+		else if (value instanceof Integer || value instanceof Collection<?>)
 		{
-			for (Object id : (Collection<?>) value)
+			for (Object id : value instanceof Integer ? List.of(value) : (Collection<?>) value)
 			{
 				branches.add(branch(id, 1));
 			}
@@ -197,19 +179,8 @@ final class PluginMessageTargets
 	/** The item ids of each group, for reporting the groups a target is missing. */
 	static List<List<Integer>> itemIds(List<ItemRequirement> groups)
 	{
-		List<List<Integer>> ids = new ArrayList<>(groups.size());
-		for (ItemRequirement group : groups)
-		{
-			List<Integer> groupIds = new ArrayList<>();
-			for (ItemRequirement.Branch branch : group.getBranches())
-			{
-				for (int id : branch.getItemIds())
-				{
-					groupIds.add(id);
-				}
-			}
-			ids.add(groupIds);
-		}
-		return ids;
+		return groups.stream().map(group -> group.getBranches().stream()
+			.flatMapToInt(branch -> Arrays.stream(branch.getItemIds())).boxed()
+			.collect(Collectors.toList())).collect(Collectors.toList());
 	}
 }

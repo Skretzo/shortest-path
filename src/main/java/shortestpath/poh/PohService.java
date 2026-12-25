@@ -10,7 +10,6 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.util.Text;
 
 import shortestpath.*;
-import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.*;
 import shortestpath.transport.*;
 import shortestpath.widgets.GameWidgets;
@@ -46,6 +45,7 @@ public class PohService
 	// Co-ordinates for Basic theme landing tile
 	public static final int POH_LANDING_X = 1858;
 	public static final int POH_LANDING_Y = 7051;
+	public static final int POH_LANDING = WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0);
 
 	/**
 	 * Checks if the given coordinates are inside the POH (Player Owned House) area.
@@ -59,6 +59,12 @@ public class PohService
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
 	}
 
+	/** {@link #isInsidePoh(int, int)} for a packed tile. */
+	public static boolean isInsidePoh(int tile)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
+	}
+
 	/**
 	 * Remaps POH transport destinations to the house landing tile.
 	 * Transports that arrive inside the POH (e.g., fairy ring DIQ, spirit tree "Your house")
@@ -67,17 +73,13 @@ public class PohService
 	 */
 	public static void remapPohDestinations(Map<Integer, Set<Transport>> transports)
 	{
-		int pohLanding = WorldPointUtil.packWorldPoint(POH_LANDING_X, POH_LANDING_Y, 0);
 		for (Set<Transport> transportSet : transports.values())
 		{
 			for (Transport transport : transportSet)
 			{
-				int destination = transport.getDestination();
-				int destX = WorldPointUtil.unpackWorldX(destination);
-				int destY = WorldPointUtil.unpackWorldY(destination);
-				if (destination != pohLanding && isInsidePoh(destX, destY))
+				if (isInsidePoh(transport.getDestination()))
 				{
-					transport.setDestination(pohLanding);
+					transport.setDestination(POH_LANDING);
 				}
 			}
 		}
@@ -219,27 +221,22 @@ public class PohService
 	static final String CONFIG_KEY = "portalNexusKeybinds";
 
 	private final ConfigManager configManager;
-	private final RefreshCoordinator coordinator;
 	private final GameWidgets gameWidgets;
 	private volatile Map<String, String> keysByNormalizedName = Map.of();
 	private String lastSaved = "";
 	private boolean dirty;
 
-	/**
-	 * Detached-coordinator seam for tests that exercise persistence without
-	 * asserting declares — the declare no-ops on the missing coordinator.
-	 */
+	/** For tests that exercise persistence without the nexus dialog. */
 	PohService(ConfigManager configManager)
 	{
-		this(configManager, null, null);
+		this(configManager, null);
 	}
 
 	/**
-	 * Reads the current keybind map from the open Portal Nexus dialog and
-	 * declares the resulting fact to the coordinator. Returns whether at
-	 * least one mapping was found — the dialog-retry predicate consumes the
-	 * signal as "something parsed", so an identical re-read still answers
-	 * {@code true} even when its fact carries no effects.
+	 * Reads the current keybind map from the open Portal Nexus dialog.
+	 * Returns whether at least one mapping was found — the dialog-retry
+	 * predicate consumes the signal as "something parsed", so an identical
+	 * re-read still answers {@code true}.
 	 */
 	public boolean refreshFromDialog()
 	{
@@ -247,13 +244,7 @@ public class PohService
 		{
 			return false;
 		}
-		PohChange change = refreshFromTeleportMenu();
-		if (change == null)
-		{
-			change = refreshFromConfigurationSlots();
-		}
-		declare(change);
-		return change != null;
+		return refreshFromTeleportMenu() || refreshFromConfigurationSlots();
 	}
 
 	public String apply(String displayInfo)
@@ -281,10 +272,8 @@ public class PohService
 	 */
 	public void dialogOpened()
 	{
-		boolean changed = !keysByNormalizedName.isEmpty();
 		keysByNormalizedName = Map.of();
 		dirty = true;
-		declare(new PohChange("dialogOpen", changed ? Set.of(Effect.DISPLAY_ONLY) : Set.of()));
 	}
 
 	/**
@@ -314,8 +303,7 @@ public class PohService
 	}
 
 	/**
-	 * Records one teleport menu line as it is created by the client and
-	 * declares the learned-keybind fact to the coordinator. Only an
+	 * Records one teleport menu line as it is created by the client. Only an
 	 * explicit "key : name" prefix in the line text produces a mapping; a
 	 * line without a prefix carries no keybind information and is ignored.
 	 */
@@ -331,14 +319,11 @@ public class PohService
 		putMapping(learned, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
 		keysByNormalizedName = learned;
 		dirty = true;
-		declare(new PohChange("dialogLine", Set.of(Effect.DISPLAY_ONLY)));
 	}
 
 	/**
-	 * Reloads the persisted keybind map for the active profile. A profile load
-	 * always declares a {@code DISPLAY_ONLY} fact once storage was consulted —
-	 * the map it republished may differ from the previous account's — and
-	 * declares nothing when running detached (no ConfigManager).
+	 * Reloads the persisted keybind map for the active profile. Leaves the map
+	 * empty when running detached (no ConfigManager).
 	 */
 	public void loadFromProfile()
 	{
@@ -354,7 +339,6 @@ public class PohService
 		deserialize(stored, loaded);
 		keysByNormalizedName = loaded;
 		lastSaved = serialize(loaded);
-		declare(new PohChange("profile", Set.of(Effect.DISPLAY_ONLY)));
 	}
 
 	public void persistIfDirty()
@@ -367,21 +351,7 @@ public class PohService
 		saveToProfile();
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(PohChange change)
-	{
-		if (change != null && coordinator != null)
-		{
-			coordinator.pohChanged(change);
-		}
-	}
-
-	PohChange refreshFromTeleportMenu()
+	boolean refreshFromTeleportMenu()
 	{
 		Map<String, String> parsed = new HashMap<>();
 		// Primary labels are TEXT1; diary/alternate names (GE, Seers, Yanille) are EXTRAS.
@@ -390,7 +360,7 @@ public class PohService
 		return replaceIfPresent(parsed);
 	}
 
-	PohChange refreshFromConfigurationSlots()
+	boolean refreshFromConfigurationSlots()
 	{
 		List<String> names = new ArrayList<>();
 		collectSlotNames(gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.SLOTTED_LIST), names);
@@ -428,39 +398,27 @@ public class PohService
 		return NAME_ALIASES.getOrDefault(stripped, stripped);
 	}
 
-	PohChange replaceIfPresent(Map<String, String> parsed)
+	boolean replaceIfPresent(Map<String, String> parsed)
 	{
 		if (parsed.isEmpty())
 		{
-			return null;
+			return false;
 		}
 		Map<String, String> current = keysByNormalizedName;
 		if (current.isEmpty() || parsed.size() >= current.size())
 		{
-			Set<Effect> effects = current.equals(parsed)
-				? Set.of()
-				: Set.of(Effect.DISPLAY_ONLY);
 			keysByNormalizedName = Map.copyOf(parsed);
 			dirty = false;
 			saveToProfile();
-			return new PohChange("dialog", effects);
+			return true;
 		}
 
 		// A partially-built dialog can contain only some rows. Keep cached keys for
 		// destinations that are not in this snapshot and do not persist a shrink.
-		boolean changed = false;
-		for (Map.Entry<String, String> entry : parsed.entrySet())
-		{
-			if (!entry.getValue().equals(current.get(entry.getKey())))
-			{
-				changed = true;
-				break;
-			}
-		}
 		Map<String, String> merged = new HashMap<>(current);
 		merged.putAll(parsed);
 		keysByNormalizedName = merged;
-		return new PohChange("dialog", changed ? Set.of(Effect.DISPLAY_ONLY) : Set.of());
+		return true;
 	}
 
 	static Map<String, String> parseSlotLabels(List<String> names)

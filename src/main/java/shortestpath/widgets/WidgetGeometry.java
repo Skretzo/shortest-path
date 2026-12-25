@@ -3,19 +3,17 @@ package shortestpath.widgets;
 import java.awt.*;
 import java.awt.geom.*;
 import java.awt.image.BufferedImage;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
+import java.util.*;
 import java.util.List;
-import java.util.Map;
 
 import javax.inject.*;
 
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 
 import net.runelite.api.Client;
 import net.runelite.api.Point;
+import net.runelite.api.Tile;
 import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.worldmap.WorldMap;
@@ -68,65 +66,32 @@ public class WidgetGeometry
 	private final Client client;
 	private final SpriteManager spriteManager;
 
-	private Point lastMenuOpenedPoint;
-	private Shape minimapClipFixed;
-	private Shape minimapClipResizeable;
-	private BufferedImage minimapSpriteFixed;
-	private BufferedImage minimapSpriteResizeable;
+	/** Where the mouse was when a menu last opened: what {@link #getSelectedWorldPoint()} reads while it is open. */
+	@Setter
+	private Point menuPoint;
 	private Rectangle minimapRectangle = new Rectangle();
+	private int minimapMask;
+	private Shape minimapClip;
 	private int openMapCycle = -1;
 	private List<int[]> openMapAreas = List.of();
 
-	/**
-	 * Detached-sprite seam for tests that exercise only the map reads —
-	 * the clip arms need a sprite manager, so callers probing the minimap
-	 * caches wire the full constructor.
-	 */
-	WidgetGeometry(Client client)
-	{
-		this(client, null);
-	}
-
-	/**
-	 * Records where the canvas sat when a menu opened — the single write
-	 * path for the point {@link #getSelectedWorldPoint()} resolves against.
-	 * The shell's {@code MenuOpened} forwarder supplies the mouse canvas
-	 * position.
-	 */
-	public void menuOpened(Point menuPoint)
-	{
-		lastMenuOpenedPoint = menuPoint;
-	}
-
 	public int getSelectedWorldPoint()
 	{
-		if (client == null)
-		{
-			return WorldPointUtil.UNDEFINED;
-		}
 		if (client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER) == null)
 		{
-			if (client.getTopLevelWorldView().getSelectedSceneTile() != null)
-			{
-				return WorldPointUtil.fromLocalInstance(client, client.getTopLevelWorldView().getSelectedSceneTile().getLocalLocation());
-			}
+			Tile tile = client.getTopLevelWorldView().getSelectedSceneTile();
+			return tile == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, tile.getLocalLocation());
 		}
-		else
-		{
-			Point menuPoint = lastMenuOpenedPoint;
-			int mapPoint = client.isMenuOpen() && menuPoint != null
-				? calculateMapPoint(menuPoint.getX(), menuPoint.getY())
-				: calculateMapPoint(client.getMouseCanvasPosition().getX(), client.getMouseCanvasPosition().getY());
-			return mapPoint == WorldPointUtil.UNDEFINED ? mapPoint : realMapPoint(mapPoint);
-		}
-		return WorldPointUtil.UNDEFINED;
+		Point point = client.isMenuOpen() && menuPoint != null ? menuPoint : client.getMouseCanvasPosition();
+		int mapPoint = calculateMapPoint(point.getX(), point.getY());
+		return mapPoint == WorldPointUtil.UNDEFINED ? mapPoint : realMapPoint(mapPoint);
 	}
 
 	// The areas of the open world map, named by one of the map list's texts; read once per
 	// client cycle, as the overlays ask per tile
 	private List<int[]> openMapAreas()
 	{
-		if (client != null && openMapCycle != client.getGameCycle())
+		if (openMapCycle != client.getGameCycle())
 		{
 			openMapCycle = client.getGameCycle();
 			openMapAreas = List.of();
@@ -182,268 +147,108 @@ public class WidgetGeometry
 
 	public int calculateMapPoint(int pointX, int pointY)
 	{
-		if (client == null)
+		WorldMap worldMap = client.getWorldMap();
+		Point position = worldMap.getWorldMapPosition();
+		int mapPoint = WorldPointUtil.packWorldPoint(position.getX(), position.getY(), 0);
+		Point middle = mapWorldPointToGraphicsPoint(mapPoint);
+		if (middle == null)
 		{
 			return WorldPointUtil.UNDEFINED;
 		}
-		WorldMap worldMap = client.getWorldMap();
 		float zoom = worldMap.getWorldMapZoom();
-		int mapPoint = WorldPointUtil.packWorldPoint(worldMap.getWorldMapPosition().getX(), worldMap.getWorldMapPosition().getY(), 0);
-		int middleX = mapWorldPointToGraphicsPointX(mapPoint);
-		int middleY = mapWorldPointToGraphicsPointY(mapPoint);
-
-		if (pointX == Integer.MIN_VALUE || pointY == Integer.MIN_VALUE ||
-			middleX == Integer.MIN_VALUE || middleY == Integer.MIN_VALUE)
-		{
-			return WorldPointUtil.UNDEFINED;
-		}
-
-		final int dx = (int) ((pointX - middleX) / zoom);
-		final int dy = (int) ((-(pointY - middleY)) / zoom);
-
-		return WorldPointUtil.dxdy(mapPoint, dx, dy);
+		return WorldPointUtil.dxdy(mapPoint, (int) ((pointX - middle.getX()) / zoom), (int) (-(pointY - middle.getY()) / zoom));
 	}
 
-	public int mapWorldPointToGraphicsPointX(int packedWorldPoint)
-	{
-		if (client == null)
-		{
-			return Integer.MIN_VALUE;
-		}
-		WorldMap worldMap = client.getWorldMap();
-
-		float pixelsPerTile = worldMap.getWorldMapZoom();
-
-		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
-		if (map != null)
-		{
-			Rectangle worldMapRect = map.getBounds();
-
-			int widthInTiles = (int) Math.ceil(worldMapRect.getWidth() / pixelsPerTile);
-
-			Point worldMapPosition = worldMap.getWorldMapPosition();
-
-			int xTileOffset = WorldPointUtil.unpackWorldX(packedWorldPoint) + widthInTiles / 2 - worldMapPosition.getX();
-
-			int xGraphDiff = ((int) (xTileOffset * pixelsPerTile));
-			xGraphDiff += (int) (pixelsPerTile - Math.ceil(pixelsPerTile / 2));
-			xGraphDiff += (int) worldMapRect.getX();
-
-			return xGraphDiff;
-		}
-		return Integer.MIN_VALUE;
-	}
-
-	public int mapWorldPointToGraphicsPointY(int packedWorldPoint)
-	{
-		if (client == null)
-		{
-			return Integer.MIN_VALUE;
-		}
-		WorldMap worldMap = client.getWorldMap();
-
-		float pixelsPerTile = worldMap.getWorldMapZoom();
-
-		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
-		if (map != null)
-		{
-			Rectangle worldMapRect = map.getBounds();
-
-			int heightInTiles = (int) Math.ceil(worldMapRect.getHeight() / pixelsPerTile);
-
-			Point worldMapPosition = worldMap.getWorldMapPosition();
-
-			int yTileMax = worldMapPosition.getY() - heightInTiles / 2;
-			int yTileOffset = (yTileMax - WorldPointUtil.unpackWorldY(packedWorldPoint) - 1) * -1;
-
-			int yGraphDiff = (int) (yTileOffset * pixelsPerTile);
-			yGraphDiff -= (int) (pixelsPerTile - Math.ceil(pixelsPerTile / 2));
-			yGraphDiff = worldMapRect.height - yGraphDiff;
-			yGraphDiff += (int) worldMapRect.getY();
-
-			return yGraphDiff;
-		}
-		return Integer.MIN_VALUE;
-	}
-
-	/**
-	 * The world-map gate shared by the map overlays: the map is open — and
-	 * its projections and clip are meaningful — exactly while the
-	 * MAP_CONTAINER widget exists. A detached instance answers false.
-	 */
-	public boolean worldMapOpen()
-	{
-		return client != null && client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER) != null;
-	}
-
-	/**
-	 * Both axes of the world-map projection in one read: {@code null} when
-	 * either axis collapses to {@code Integer.MIN_VALUE} (no client, or the
-	 * world map is closed), so paired consumers check a single {@code null}
-	 * instead of two sentinels.
-	 */
+	/** Where the open world map draws the centre of a tile, or {@code null} when the map is closed. */
 	public Point mapWorldPointToGraphicsPoint(int packedWorldPoint)
 	{
-		int x = mapWorldPointToGraphicsPointX(packedWorldPoint);
-		int y = mapWorldPointToGraphicsPointY(packedWorldPoint);
-		if (x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
+		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
+		if (map == null)
 		{
 			return null;
 		}
-		return new Point(x, y);
+		WorldMap worldMap = client.getWorldMap();
+		Point position = worldMap.getWorldMapPosition();
+		float pixelsPerTile = worldMap.getWorldMapZoom();
+		int halfTile = (int) (pixelsPerTile - Math.ceil(pixelsPerTile / 2));
+		Rectangle bounds = map.getBounds();
+		int tilesRight = WorldPointUtil.unpackWorldX(packedWorldPoint) - position.getX()
+			+ (int) Math.ceil(bounds.getWidth() / pixelsPerTile) / 2;
+		int tilesUp = WorldPointUtil.unpackWorldY(packedWorldPoint) - position.getY() + 1
+			+ (int) Math.ceil(bounds.getHeight() / pixelsPerTile) / 2;
+		return new Point(bounds.x + (int) (tilesRight * pixelsPerTile) + halfTile,
+			bounds.y + bounds.height - (int) (tilesUp * pixelsPerTile) + halfTile);
 	}
 
 	/**
 	 * The drawable area of the world map: {@code baseRectangle} minus the
 	 * overview panel and surface selector while they are open. The overlay
 	 * still owns the {@code setClip} call — it deliberately never restores
-	 * the clip. A detached instance yields the base rectangle's area.
+	 * the clip.
 	 */
 	public Area getWorldMapClipArea(Rectangle baseRectangle)
 	{
-		if (client == null)
-		{
-			return new Area(baseRectangle);
-		}
-		final Widget overview = client.getWidget(InterfaceID.Worldmap.OVERVIEW_CONTAINER);
-		final Widget surfaceSelector = client.getWidget(InterfaceID.Worldmap.MAPLIST_BOX_GRAPHIC0);
-
 		Area clipArea = new Area(baseRectangle);
-
-		if (overview != null && !overview.isHidden())
+		for (int id : new int[]{InterfaceID.Worldmap.OVERVIEW_CONTAINER, InterfaceID.Worldmap.MAPLIST_BOX_GRAPHIC0})
 		{
-			clipArea.subtract(new Area(overview.getBounds()));
+			Widget cover = client.getWidget(id);
+			if (cover != null && !cover.isHidden())
+			{
+				clipArea.subtract(new Area(cover.getBounds()));
+			}
 		}
-
-		if (surfaceSelector != null && !surfaceSelector.isHidden())
-		{
-			clipArea.subtract(new Area(surfaceSelector.getBounds()));
-		}
-
 		return clipArea;
 	}
 
-	private Widget getMinimapDrawWidget()
-	{
-		if (client == null)
-		{
-			return null;
-		}
-		if (client.isResized())
-		{
-			if (client.getVarbitValue(VarbitID.RESIZABLE_STONE_ARRANGEMENT) == 1)
-			{
-				return client.getWidget(InterfaceID.ToplevelPreEoc.MINIMAP);
-			}
-			return client.getWidget(InterfaceID.ToplevelOsrsStretch.MINIMAP);
-		}
-		return client.getWidget(InterfaceID.Toplevel.MINIMAP);
-	}
-
-	private Shape getMinimapClipAreaSimple()
-	{
-		Widget minimapDrawArea = getMinimapDrawWidget();
-
-		if (minimapDrawArea == null || minimapDrawArea.isHidden())
-		{
-			return null;
-		}
-
-		Rectangle bounds = minimapDrawArea.getBounds();
-
-		return new Ellipse2D.Double(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight());
-	}
-
+	/** The shape of the minimap, or {@code null} while it is hidden. An ellipse until its mask sprite has loaded. */
 	public Shape getMinimapClipArea()
 	{
-		Widget minimapWidget = getMinimapDrawWidget();
-
-		if (minimapWidget == null || minimapWidget.isHidden() || !minimapRectangle.equals(minimapRectangle = minimapWidget.getBounds()))
-		{
-			minimapClipFixed = null;
-			minimapClipResizeable = null;
-			minimapSpriteFixed = null;
-			minimapSpriteResizeable = null;
-		}
-
-		if (minimapWidget == null || minimapWidget.isHidden())
+		boolean resized = client.isResized();
+		Widget minimap = client.getWidget(!resized ? InterfaceID.Toplevel.MINIMAP
+			: client.getVarbitValue(VarbitID.RESIZABLE_STONE_ARRANGEMENT) == 1 ? InterfaceID.ToplevelPreEoc.MINIMAP
+			: InterfaceID.ToplevelOsrsStretch.MINIMAP);
+		if (minimap == null || minimap.isHidden())
 		{
 			return null;
 		}
-
-		if (client.isResized())
+		Rectangle bounds = minimap.getBounds();
+		int mask = resized ? SpriteID.RESIZE_MAP_MASK : SpriteID.FIXED_MAP_MASK;
+		if (minimapClip == null || mask != minimapMask || !bounds.equals(minimapRectangle))
 		{
-			if (minimapClipResizeable != null)
-			{
-				return minimapClipResizeable;
-			}
-			if (minimapSpriteResizeable == null)
-			{
-				minimapSpriteResizeable = spriteManager.getSprite(SpriteID.RESIZE_MAP_MASK, 0);
-			}
-			if (minimapSpriteResizeable != null)
-			{
-				minimapClipResizeable = bufferedImageToPolygon(minimapSpriteResizeable);
-				return minimapClipResizeable;
-			}
-			return getMinimapClipAreaSimple();
+			minimapRectangle = bounds;
+			minimapMask = mask;
+			BufferedImage sprite = spriteManager.getSprite(mask, 0);
+			minimapClip = sprite == null ? null : bufferedImageToPolygon(sprite);
 		}
-		if (minimapClipFixed != null)
-		{
-			return minimapClipFixed;
-		}
-		if (minimapSpriteFixed == null)
-		{
-			minimapSpriteFixed = spriteManager.getSprite(SpriteID.FIXED_MAP_MASK, 0);
-		}
-		if (minimapSpriteFixed != null)
-		{
-			minimapClipFixed = bufferedImageToPolygon(minimapSpriteFixed);
-			return minimapClipFixed;
-		}
-		return getMinimapClipAreaSimple();
+		return minimapClip != null ? minimapClip : new Ellipse2D.Double(bounds.x, bounds.y, bounds.width, bounds.height);
 	}
 
 	private Polygon bufferedImageToPolygon(BufferedImage image)
 	{
-		Color outsideColour = null;
-		Color previousColour;
-		final int width = image.getWidth();
-		final int height = image.getHeight();
+		int outside = image.getRGB(0, 0);
+		int width = image.getWidth();
 		List<java.awt.Point> points = new ArrayList<>();
-		for (int y = 0; y < height; y++)
+		for (int y = 0; y < image.getHeight(); y++)
 		{
-			previousColour = outsideColour;
+			int previous = outside;
 			for (int x = 0; x < width; x++)
 			{
-				int rgb = image.getRGB(x, y);
-				int a = (rgb & 0xff000000) >>> 24;
-				int r = (rgb & 0x00ff0000) >> 16;
-				int g = (rgb & 0x0000ff00) >> 8;
-				int b = (rgb & 0x000000ff);
-				Color colour = new Color(r, g, b, a);
-				if (x == 0 && y == 0)
-				{
-					outsideColour = colour;
-					previousColour = colour;
-				}
-				if (!colour.equals(outsideColour) && previousColour.equals(outsideColour))
+				int colour = image.getRGB(x, y);
+				if (colour != outside && previous == outside)
 				{
 					points.add(new java.awt.Point(x, y));
 				}
-				if ((colour.equals(outsideColour) || x == (width - 1)) && !previousColour.equals(outsideColour))
+				if ((colour == outside || x == width - 1) && previous != outside)
 				{
 					points.add(0, new java.awt.Point(x, y));
 				}
-				previousColour = colour;
+				previous = colour;
 			}
 		}
-		int offsetX = minimapRectangle.x;
-		int offsetY = minimapRectangle.y;
 		Polygon polygon = new Polygon();
 		for (java.awt.Point point : points)
 		{
-			polygon.addPoint(point.x + offsetX, point.y + offsetY);
+			polygon.addPoint(point.x + minimapRectangle.x, point.y + minimapRectangle.y);
 		}
 		return polygon;
 	}

@@ -1,8 +1,10 @@
 package shortestpath.scheduler;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
@@ -20,7 +22,7 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
 import shortestpath.settings.Settings;
 
-/** Whether the player still counts as on a route that visits a bank on the way. */
+/** Whether the player still counts as on a route that visits a bank on the way, also while that route is cleared. */
 public class PathSchedulerNearPathTest
 {
 	private static final int GUILD = packed(1249, 3719);
@@ -28,7 +30,9 @@ public class PathSchedulerNearPathTest
 	private static final int HOUSE = packed(PohService.POH_LANDING_X, PohService.POH_LANDING_Y);
 	private static final int RING = packed(2412, 4434);
 
+	private Client client;
 	private PathScheduler scheduler;
+	private ActiveSearch route;
 
 	private static int packed(int x, int y)
 	{
@@ -38,11 +42,12 @@ public class PathSchedulerNearPathTest
 	@Before
 	public void setUp() throws Exception
 	{
-		scheduler = new PathScheduler(mock(Client.class), mock(ClientThread.class),
+		client = mock(Client.class);
+		scheduler = new PathScheduler(client, mock(ClientThread.class),
 			Settings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class), new DebugState());
 
 		// Walk to the bank for a dramen staff, teleport home, then leave by the house's fairy ring
-		ActiveSearch route = mock(ActiveSearch.class);
+		route = mock(ActiveSearch.class);
 		when(route.getPath()).thenReturn(List.of(
 			new PathStep(GUILD, BankVisitState.CARRIED),
 			new PathStep(BANK, BankVisitState.CARRIED),
@@ -65,5 +70,37 @@ public class PathSchedulerNearPathTest
 	public void reachingTheHouseBeforeBankingIsOffTheRoute()
 	{
 		assertFalse(scheduler.isNearPath(HOUSE));
+	}
+
+	@Test
+	public void aRouteClearedDuringTheCheckIsCheckedToTheEnd()
+	{
+		// The hotkey that clears the route runs on another thread, so it can come between any two reads
+		when(route.isShowingProvisionalPath()).thenAnswer(call ->
+		{
+			scheduler.setTarget(WorldPointUtil.UNDEFINED);
+			return false;
+		});
+
+		assertFalse(scheduler.isNearPath(HOUSE));
+		assertNull(scheduler.getActiveSearch());
+	}
+
+	@Test
+	public void withoutARouteThePlayerIsNotOffIt()
+	{
+		scheduler.setTarget(WorldPointUtil.UNDEFINED);
+
+		assertTrue(scheduler.isNearPath(HOUSE));
+	}
+
+	@Test
+	public void clearingTheRouteDoesNotReadTheClient()
+	{
+		scheduler.setTarget(WorldPointUtil.UNDEFINED);
+
+		assertNull(scheduler.getActiveSearch());
+		// The client may only be read on its own thread, and the hotkey that clears the route is not on it
+		verifyNoInteractions(client);
 	}
 }

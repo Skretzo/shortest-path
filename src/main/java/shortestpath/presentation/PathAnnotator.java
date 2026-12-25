@@ -1,10 +1,11 @@
 package shortestpath.presentation;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import javax.inject.*;
 
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 import net.runelite.api.*;
 import net.runelite.api.gameval.DBTableID;
@@ -15,9 +16,7 @@ import shortestpath.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.pathfinder.*;
 import shortestpath.poh.PohService;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
-import shortestpath.requirement.TransportEligibility;
-import shortestpath.requirement.model.ItemRequirement;
+import shortestpath.requirement.model.*;
 import shortestpath.transport.*;
 
 /**
@@ -28,11 +27,8 @@ import shortestpath.transport.*;
  * coarse display facades over the attached {@link PathfinderConfig}.
  * <p>
  * This package is a leaf: nothing here may reference the plugin type.
- * The engine config is late-bound by {@link #attach(PathfinderConfig)}
- * because the shell still constructs it in {@code startUp} and Guice
- * cannot inject it. A detached annotator — one built without its
- * collaborators or never attached — answers every display read with its
- * empty/no-op arm rather than throwing.
+ * The engine config is set late because the shell still constructs it in
+ * {@code startUp} and Guice cannot inject it.
  */
 @Singleton
 @RequiredArgsConstructor(onConstructor_ = @Inject)
@@ -72,11 +68,9 @@ public class PathAnnotator
 	private final PohService pohService;
 	private final ItemStateService itemState;
 
-	/**
-	 * Late-bound by {@link #attach(PathfinderConfig)}: the shell still owns
-	 * {@link PathfinderConfig} construction, so it cannot ride the
-	 * constructor.
-	 */
+	/** The engine config, set in {@code startUp}, where the shell constructs it. */
+	@Getter
+	@Setter
 	private PathfinderConfig pathfinderConfig;
 
 	private boolean fairyRingScrolled;
@@ -84,21 +78,6 @@ public class PathAnnotator
 	// The missing-items label of missingItemsSearch, built on the client thread when first drawn.
 	private ActiveSearch missingItemsSearch;
 	private String missingItemsText;
-
-	PathAnnotator(PohService pohService, ItemStateService itemState)
-	{
-		this(null, pohService, itemState);
-	}
-
-	/**
-	 * Hands over the engine config the shell constructed in {@code startUp}.
-	 * Every config-backed read resolves through this attachment; reads made
-	 * before it lands take the detached arm.
-	 */
-	public void attach(PathfinderConfig pathfinderConfig)
-	{
-		this.pathfinderConfig = pathfinderConfig;
-	}
 
 	/**
 	 * The label naming the items the displayed route's target needs but the player was not found to
@@ -132,11 +111,7 @@ public class PathAnnotator
 			{
 				for (int id : branch.getItemIds())
 				{
-					// Requirement ids come from other plugins' messages; an invalid or renamed
-					// id may resolve to no name rather than crash every rendered frame.
-					ItemComposition def = client.getItemDefinition(id);
-					String name = def == null ? null : def.getName();
-					names.add(name == null || name.isEmpty() || "null".equals(name) ? "Item " + id : name);
+					names.add(itemName(id, "Item " + id));
 				}
 			}
 			groups.add(String.join(" or ", names));
@@ -172,20 +147,10 @@ public class PathAnnotator
 	 */
 	public Set<Transport> transportsForEdge(PathStep currentStep, PathStep nextStep)
 	{
-		if (currentStep == null || nextStep == null)
-		{
-			return Set.of();
-		}
 		// The step knows which transport produced the edge into it: no reconstruction needed.
 		if (nextStep.getTransport() != null)
 		{
 			return Set.of(nextStep.getTransport());
-		}
-		if (pathfinderConfig == null)
-		{
-			// Detached (un-attached or built without collaborators) annotator — no engine config
-			// to reconstruct the edge against.
-			return Set.of();
 		}
 		BankVisitState bankVisitState =
 			currentStep.getBankVisitState() == BankVisitState.BANKED
@@ -218,23 +183,15 @@ public class PathAnnotator
 			{
 				return false; // keep local transports
 			}
-			if (edgeDistance <= 1)
-			{
-				// A single-tile edge is a walked step, so the path did not teleport
-				// here: the destination tile is just a teleport landing site the
-				// path passes through or ends at, and the teleport hint is noise.
-				return true;
-			}
-			TransportType sharedType = t.getType().sharesDestinationsWith();
-			if (sharedType == null)
-			{
-				return false; // not a shared-destination teleport, keep it
-			}
+			// A single-tile edge is a walked step, so the path did not teleport
+			// here: the destination tile is just a teleport landing site the
+			// path passes through or ends at, and the teleport hint is noise.
 			// Suppress if a local transport of the shared type is present on this edge (Issue 1),
 			// or if the edge is within the shared type's radius threshold, meaning the path is
 			// walking to the landing site rather than teleporting there (Issue 2).
-			return localTypes.contains(sharedType)
-				|| (sharedType.getRadiusThreshold() != null && edgeDistance <= sharedType.getRadiusThreshold());
+			TransportType sharedType = t.getType().sharesDestinationsWith();
+			return edgeDistance <= 1 || sharedType != null && (localTypes.contains(sharedType)
+				|| sharedType.getRadiusThreshold() != null && edgeDistance <= sharedType.getRadiusThreshold());
 		});
 		return stepTransports;
 	}
@@ -245,24 +202,16 @@ public class PathAnnotator
 	 */
 	public PathStep nextPathStep(List<PathStep> path, int index)
 	{
-		if (path == null || index < 0 || index + 1 >= path.size())
-		{
-			return null;
-		}
 		PathStep current = path.get(index);
 		PathStep next = path.get(index + 1);
 		if (current.isSailing())
 		{
 			return isSailingLeg(next) ? null : next;
 		}
-		if (next.isSailing())
-		{
-			int landing = index + 1;
-			while (landing < path.size() && path.get(landing).isSailing()) landing++;
-			if (landing < path.size() && isSailingLeg(path.get(landing))
-				&& path.get(landing).getTransport().getOrigin() == current.getPackedPosition()) return path.get(landing);
-		}
-		return next;
+		int landing = index + 1;
+		while (landing < path.size() && path.get(landing).isSailing()) landing++;
+		return landing < path.size() && isSailingLeg(path.get(landing))
+			&& path.get(landing).getTransport().getOrigin() == current.getPackedPosition() ? path.get(landing) : next;
 	}
 
 	private static boolean isSailingLeg(PathStep step)
@@ -273,15 +222,8 @@ public class PathAnnotator
 	public String formatTransportDisplay(Transport transport)
 	{
 		String info = transport.getDisplayInfo();
-		if (info == null || info.isEmpty())
-		{
-			return info;
-		}
-		if (TransportType.TELEPORTATION_PORTAL_POH.equals(transport.getType()))
-		{
-			return pohService == null ? info : pohService.apply(info);
-		}
-		return info;
+		return info != null && !info.isEmpty() && transport.getType() == TransportType.TELEPORTATION_PORTAL_POH
+			? pohService.apply(info) : info;
 	}
 
 	/**
@@ -301,162 +243,98 @@ public class PathAnnotator
 	 */
 	public String getPohExitInfo(int destination, List<PathStep> path, int currentIndex)
 	{
-		if (path == null || currentIndex < -1)
+		if (!PohService.isInsidePoh(destination))
 		{
 			return null;
 		}
-
-		int destX = WorldPointUtil.unpackWorldX(destination);
-		int destY = WorldPointUtil.unpackWorldY(destination);
-
-		// Check if destination is inside POH
-		if (!PohService.isInsidePoh(destX, destY))
-		{
-			return null;
-		}
-
-		String immediateExitInfo = null;
 
 		// Look ahead in the path to find the next transport that exits POH
-		for (int i = currentIndex + 1; i < path.size() - 1; i++)
+		for (int i = currentIndex + 1; i < path.size() - 1 && PohService.isInsidePoh(path.get(i).getPackedPosition()); i++)
 		{
-			int stepLocation = path.get(i).getPackedPosition();
-			int nextLocation = path.get(i + 1).getPackedPosition();
-
-			int stepX = WorldPointUtil.unpackWorldX(stepLocation);
-			int stepY = WorldPointUtil.unpackWorldY(stepLocation);
-			int nextX = WorldPointUtil.unpackWorldX(nextLocation);
-			int nextY = WorldPointUtil.unpackWorldY(nextLocation);
-
-			// Check if this step is inside POH but next step is outside (exit transport)
-			boolean stepInsidePoh = PohService.isInsidePoh(stepX, stepY);
-			boolean nextInsidePoh = PohService.isInsidePoh(nextX, nextY);
-
-			if (stepInsidePoh && !nextInsidePoh)
+			if (PohService.isInsidePoh(path.get(i + 1).getPackedPosition()))
 			{
-				// Found the exit transport - get its display info using bank-aware lookup
-				PathStep currentStep = path.get(i);
-				PathStep nextStep = path.get(i + 1);
-				for (Transport transport : transportsForEdge(currentStep, nextStep))
+				continue;
+			}
+			// Found the exit transport - get its display info using bank-aware lookup
+			for (Transport transport : transportsForEdge(path.get(i), path.get(i + 1)))
+			{
+				String exitInfo = formatTransportDisplay(transport);
+				if (exitInfo == null || exitInfo.isEmpty())
 				{
-					String exitInfo = formatTransportDisplay(transport);
-					if (exitInfo != null && !exitInfo.isEmpty())
-					{
-						TransportType exitType = transport.getType();
-						if (TransportType.TELEPORTATION_BOX.equals(exitType))
-						{
-							String objInfo = transport.getObjectInfo();
-							String label = OBJINFO_FALLBACK_LABEL;
-							if (objInfo != null)
-							{
-								for (List<String> pair : OBJINFO_LABELS)
-								{
-									if (objInfo.contains(pair.get(0)))
-									{
-										label = pair.get(1);
-										break;
-									}
-								}
-							}
-							immediateExitInfo = label + exitInfo;
-						}
-						else
-						{
-							String prefix = exitType == null ? null : EXIT_PREFIX.get(exitType);
-							immediateExitInfo = prefix == null ? exitInfo : prefix + exitInfo;
-						}
-					}
-					break;
+					return null;
 				}
-				break;
+				TransportType exitType = transport.getType();
+				if (exitType != TransportType.TELEPORTATION_BOX)
+				{
+					return exitType == null ? exitInfo : EXIT_PREFIX.getOrDefault(exitType, "") + exitInfo;
+				}
+				String objInfo = transport.getObjectInfo();
+				for (List<String> pair : OBJINFO_LABELS)
+				{
+					if (objInfo != null && objInfo.contains(pair.get(0)))
+					{
+						return pair.get(1) + exitInfo;
+					}
+				}
+				return OBJINFO_FALLBACK_LABEL + exitInfo;
 			}
-
-			// If we've left POH without finding a transport, stop looking
-			if (!stepInsidePoh)
-			{
-				break;
-			}
+			return null;
 		}
-
-		return immediateExitInfo;
+		return null;
 	}
 
-	public CollisionMap getMap()
+	/** The route's bank stop at step {@code index}, listing what to take out there once the bank has been seen. */
+	public RoutePlan.BankStop getBankStop(List<PathStep> path, int index, ActiveSearch search)
 	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getMap();
-	}
-
-	/**
-	 * WARNING: This is a legacy wrapper for coarse display-oriented callers only.
-	 * <p>
-	 * It collapses banked/unbanked transport availability into a single view via
-	 * PathfinderConfig.getTransports(), which is not valid for path-state-sensitive logic.
-	 * <p>
-	 * Do not use this for reasoning about which transports are available at a specific
-	 * step of a path. Use PathfinderConfig.getTransportAvailability(BankVisitState) and the
-	 * path's PathStep state instead.
-	 */
-	public PrimitiveIntHashMap<Transport[]> getTransports()
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getTransports();
+		BankPickupAnalysis pickup = pathfinderConfig.getBankPickup(path, index, search);
+		return new RoutePlan.BankStop(index, path.get(index).getPackedPosition(),
+			pickup == null ? List.of() : pickupPhrases(pickup), pickup == null ? Set.of() : pickup.bankItemIds);
 	}
 
 	/**
-	 * Every loaded transport grouped by origin for display, including transports the
-	 * player cannot currently use. Same layout as {@link #getTransports()}.
+	 * One phrase per group of alternative pickups, joined by " or ", with identical phrases
+	 * collapsed (two edges can ask for the same items).
 	 */
-	public PrimitiveIntHashMap<Transport[]> getAllDisplayTransports()
+	List<String> pickupPhrases(BankPickupAnalysis pickup)
 	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getAllDisplayTransports();
+		return pickup.pickupAlternatives.stream()
+			.map(alternatives -> alternatives.stream().map(this::formatPickups).collect(Collectors.joining(" or ")))
+			.distinct().collect(Collectors.toList());
 	}
 
-	public TransportEligibility getEligibility()
+	/** A pickup map (item id to quantity) as a comma-separated, human-readable string. */
+	String formatPickups(Map<Integer, Long> pickups)
 	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getEligibility();
+		return pickups.entrySet().stream().map(entry ->
+		{
+			long quantity = entry.getValue();
+			String name = itemName(entry.getKey(), "Unknown item");
+			if (!TransportItems.CURRENCIES.contains(entry.getKey()))
+			{
+				return quantity + " " + name;
+			}
+			return quantity > 1 ? name + " (" + String.format("%,d", quantity) + ")" : name;
+		}).collect(Collectors.joining(", "));
 	}
 
-	/**
-	 * The bank-pickup projection for the active path — owned and cached by
-	 * the engine config; this facade bridges the attached config in.
-	 */
-	public BankPickupResult getBankPickup(List<PathStep> path, int pathIndex, ActiveSearch search)
+	private String itemName(int id, String fallback)
 	{
-		return pathfinderConfig == null
-			? null
-			: BankPickupResult.format(client, pathfinderConfig.getBankPickup(path, pathIndex, search));
-	}
-
-	/** The bank destination tiles at which routing can record a bank visit. */
-	public Set<Integer> getBankApproachTiles()
-	{
-		Set<Integer> banks = getDestinations("bank");
-		return banks == null ? Set.of() : banks;
-	}
-
-	public boolean bankAccessible(int point)
-	{
-		return pathfinderConfig != null && pathfinderConfig.bankAccessible(point);
-	}
-
-	public Set<Integer> getDestinations(String destinationType)
-	{
-		return pathfinderConfig == null ? null : pathfinderConfig.getDestinations(destinationType);
-	}
-
-	public boolean hasDestination(String destinationType)
-	{
-		return pathfinderConfig != null && pathfinderConfig.hasDestination(destinationType);
+		// Requirement ids can come from other plugins' messages; an invalid or renamed id may
+		// resolve to no name.
+		ItemComposition definition = client.getItemDefinition(id);
+		String name = definition == null ? null : definition.getName();
+		return name == null || name.isEmpty() || "null".equals(name) ? fallback : name;
 	}
 
 	/** Bumped whenever the player's items change, so cached route plans are rebuilt. */
 	public int itemStateRevision()
 	{
-		return itemState == null ? 0 : itemState.itemStateRevision();
+		return itemState.itemStateRevision();
 	}
 
 	public boolean isBankOpen()
 	{
-		return itemState != null && itemState.getBank() != null;
+		return itemState.getBank() != null;
 	}
 
 	public void widgetLoaded(int groupId)
@@ -470,7 +348,7 @@ public class PathAnnotator
 
 	public void postClientTick(ActiveSearch pathfinder)
 	{
-		if (client == null || pathfinder == null)
+		if (pathfinder == null)
 		{
 			return;
 		}
@@ -612,21 +490,4 @@ public class PathAnnotator
 		}
 		return null;
 	}
-	public Set<Integer> getFilteredTargets()
-	{
-		return pathfinderConfig.getFilteredTargets();
-	}
-	public Transport[] getAllTeleports()
-	{
-		return pathfinderConfig.getAllTeleports();
-	}
-	public Transport[] getUsableTeleports(boolean banked)
-	{
-		return pathfinderConfig.getUsableTeleports(banked ? shortestpath.pathfinder.BankVisitState.BANKED : shortestpath.pathfinder.BankVisitState.CARRIED);
-	}
-	public String explainUnavailable(Transport transport)
-	{
-		return pathfinderConfig.explainUnavailable(transport);
-	}
-
 }

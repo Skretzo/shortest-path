@@ -75,7 +75,30 @@ public class SpellWidgetIdsTest
 		Map.entry("West Ardougne Teleport", InterfaceID.MagicSpellbook.TELEPORT_WEST_ARDOUGNE),
 		Map.entry("Harmony Island Teleport", InterfaceID.MagicSpellbook.TELEPORT_HARMONY_ISLAND),
 		Map.entry("Cemetery Teleport", InterfaceID.MagicSpellbook.TELEPORT_CEMETERY),
-		Map.entry("Barrows Teleport", InterfaceID.MagicSpellbook.TELEPORT_BARROWS));
+		Map.entry("Barrows Teleport", InterfaceID.MagicSpellbook.TELEPORT_BARROWS),
+		// Master scroll book
+		Map.entry("Master scroll book: Nardah teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_NARDAH),
+		Map.entry("Master scroll book: Digsite teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_DIGSITE),
+		Map.entry("Master scroll book: Feldip hills teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_FELDIP),
+		Map.entry("Master scroll book: Lunar isle teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_LUNARISLE),
+		Map.entry("Master scroll book: Mort'ton teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_MORTTON),
+		Map.entry("Master scroll book: Pest control teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_PESTCONTROL),
+		Map.entry("Master scroll book: Piscatoris teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_PISCATORIS),
+		Map.entry("Master scroll book: Tai bwo wannai teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_TAIBWO),
+		Map.entry("Master scroll book: Iorwerth camp teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_ELF),
+		Map.entry("Master scroll book: Mos le'harmless teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_MOSLES),
+		Map.entry("Master scroll book: Lumberyard teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_LUMBERYARD),
+		Map.entry("Master scroll book: Zul-andra teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_ZULANDRA),
+		Map.entry("Master scroll book: Key master teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_CERBERUS),
+		Map.entry("Master scroll book: Revenant cave teleport (level 17 entrance)", InterfaceID.Bookofscrolls.TELEPORTSCROLL_REVENANTS),
+		Map.entry("Master scroll book: Revenant cave teleport (level 26 entrance)", InterfaceID.Bookofscrolls.TELEPORTSCROLL_REVENANTS),
+		Map.entry("Master scroll book: Revenant cave teleport (level 40 entrance)", InterfaceID.Bookofscrolls.TELEPORTSCROLL_REVENANTS),
+		Map.entry("Master scroll book: Watson teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_WATSON),
+		Map.entry("Master scroll book: Guthixian temple teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_GUTHIXIAN_TEMPLE),
+		Map.entry("Master scroll book: Spider cave teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_SPIDERCAVE),
+		Map.entry("Master scroll book: Colossal wyrm teleport scroll", InterfaceID.Bookofscrolls.TELEPORTSCROLL_COLOSSAL_WYRM),
+		Map.entry("Master scroll book: Chasm teleport scroll", InterfaceID.Bookofscrolls.TELEPORTSCROLL_CHASMOFFIRE),
+		Map.entry("Master scroll book: Ardeaglais teleport", InterfaceID.Bookofscrolls.TELEPORTSCROLL_ARDEAGLAIS));
 
 	@Test
 	public void everyWidgetIdIsItsSpellsGameval() throws IOException

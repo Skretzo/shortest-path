@@ -22,6 +22,7 @@ import shortestpath.overlay.DebugOverlayPanel;
 import shortestpath.overlay.DebugSceneOverlay;
 import shortestpath.overlay.PathMapTooltipOverlay;
 import shortestpath.scheduler.PathScheduler;
+import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.settings.Settings;
 
@@ -43,9 +44,9 @@ public class ShortestPathDebugPluginTest
 		Field injector = Plugin.class.getDeclaredField("injector");
 		injector.setAccessible(true);
 		injector.set(routing, routingInjector);
-		Field annotatorField = ShortestPathPlugin.class.getDeclaredField("annotator");
-		annotatorField.setAccessible(true);
-		annotatorField.set(routing, annotator);
+		PathfinderConfig pathfinderConfig = mock(PathfinderConfig.class);
+		when(annotator.getPathfinderConfig()).thenReturn(pathfinderConfig);
+		when(routingInjector.getInstance(PathAnnotator.class)).thenReturn(annotator);
 		when(routingInjector.createChildInjector(any(Module.class))).thenReturn(routingInjector);
 		when(routingInjector.getInstance(PathMapTooltipOverlay.class)).thenReturn(mock(PathMapTooltipOverlay.class));
 		when(routingInjector.getInstance(PathScheduler.class)).thenReturn(mock(PathScheduler.class));
@@ -82,7 +83,7 @@ public class ShortestPathDebugPluginTest
 		DebugSceneOverlay sceneOverlay = added.getAllValues().stream()
 			.filter(DebugSceneOverlay.class::isInstance).map(DebugSceneOverlay.class::cast).findFirst().orElseThrow();
 		sceneOverlay.render(mock(Graphics2D.class));
-		verify(annotator).getAllDisplayTransports();
+		verify(pathfinderConfig).getAllDisplayTransports();
 
 		debug.onPluginChanged(new PluginChanged(routing, false));
 		verify(overlays).remove(sceneOverlay);

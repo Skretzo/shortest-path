@@ -8,15 +8,12 @@ import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
 import shortestpath.settings.*;
 import shortestpath.WorldPointUtil;
-import shortestpath.items.ItemChange;
 import shortestpath.pathfinder.*;
-import shortestpath.poh.*;
-import shortestpath.sailing.SailingChange;
-import shortestpath.spirittree.TreeChange;
+import shortestpath.poh.PohService;
 
 /**
- * Owns the "state changed, so what recomputes" policy: producer-declared change
- * facts and client events arrive on the typed channels below and are mapped to
+ * Owns the "state changed, so what recomputes" policy: state changes the services
+ * report and client events arrive on the typed channels below and are mapped to
  * scheduler verbs. This is the scheduler's sole policy caller — the verbs it
  * invokes are package-private so the rule is compiler-enforced. The
  * coordinator holds no lock; every channel runs on the client thread where the
@@ -30,33 +27,12 @@ import shortestpath.spirittree.TreeChange;
 public class RefreshCoordinator
 {
 	/**
-	 * The restart reasons the tree channel reproduces, keyed by the
-	 * {@link TreeChange} key. {@code "varbit:<patch>"} keys match by prefix in
-	 * {@link #treeRestartReason}, not by this map.
-	 */
-	private static final Map<String, String> TREE_RESTART_REASONS = Map.of(
-		"profile", "profile change",
-		"menu", "spirit trees");
-
-	/**
-	 * The log labels the POH channel reproduces, keyed by the {@link PohChange}
-	 * key. The channel is log-only — the labels feed the debug/warn lines, not
-	 * restarts.
-	 */
-	private static final Map<String, String> POH_LOG_LABELS = Map.of(
-		"profile", "profile load",
-		"dialog", "nexus dialog",
-		"dialogLine", "nexus dialog line");
-
-	/**
 	 * While one of these is open, any item change re-plans the route on the next tick, since the
 	 * route may rely on items that were put away or could use ones taken out. Opening one re-plans
 	 * too, since that is when its contents become known.
 	 */
 	private static final Set<Integer> ITEM_PANELS = Set.of(InterfaceID.BANKMAIN, InterfaceID.BANK_DEPOSITBOX,
 		InterfaceID.SHARED_BANK, InterfaceID.SHOPMAIN, InterfaceID.GE_OFFERS, InterfaceID.GE_COLLECT);
-
-	private static final int POH_LANDING = WorldPointUtil.packWorldPoint(PohService.POH_LANDING_X, PohService.POH_LANDING_Y, 0);
 
 	private final PathScheduler scheduler;
 	private final Settings settings;
@@ -71,21 +47,13 @@ public class RefreshCoordinator
 	private GameState lastLastGameState = null;
 
 	/**
-	 * Maps an item-state change fact to its follow-up actions: the declared
-	 * {@link Effect#ELIGIBILITY_STALE} effect lazily rebuilds the eligibility
-	 * snapshot, and any item change while an item panel is open queues a re-plan
-	 * for the next tick. {@code null} facts admit nothing and map to no action.
+	 * The player's items changed: the eligibility snapshot is rebuilt when next
+	 * read, and a change while an item panel is open queues a re-plan for the
+	 * next tick.
 	 */
-	public void itemsChanged(ItemChange change)
+	public void itemsChanged()
 	{
-		if (change == null)
-		{
-			return;
-		}
-		if (change.getEffects().contains(Effect.ELIGIBILITY_STALE))
-		{
-			scheduler.invalidateEligibility();
-		}
+		scheduler.invalidateEligibility();
 		if (!openItemPanels.isEmpty() && scheduler.getActiveSearch() != null)
 		{
 			itemReplanPending = true;
@@ -114,78 +82,34 @@ public class RefreshCoordinator
 	}
 
 	/**
-	 * Maps a spirit-tree change fact to its follow-up actions: the declared
-	 * {@link Effect#ROUTE_INVALIDATING} effect restarts pathfinding with the
-	 * running search's own start and targets. {@code null} facts admit nothing
-	 * and map to no action, and with no search running the declare is a no-op.
+	 * The usable spirit trees changed: restarts pathfinding with the running
+	 * search's own start and targets. Does nothing without a search.
 	 */
-	public void treeSetChanged(TreeChange change)
+	public void treeSetChanged(String reason)
 	{
-		if (change != null
-			&& change.getEffects().contains(Effect.ROUTE_INVALIDATING)
-			&& scheduler.getActiveSearch() != null)
-		{
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			scheduler.restart(treeRestartReason(change.getKey()), pathfinder.getStart(), pathfinder.getTargets());
-		}
+		replan(reason, WorldPointUtil.UNDEFINED);
 	}
 
 	/**
-	 * Maps a sailing-state change fact to its follow-up actions: boarding,
-	 * disembarking, or a hull/speed change invalidates the shown route, so
-	 * the declared {@link Effect#ROUTE_INVALIDATING} effect restarts
-	 * pathfinding with the running search's targets, from where the player
-	 * stands now: the old start may be far behind, and a route from there is
-	 * dropped as off route at once. A start the player set is kept. {@code
-	 * null} facts admit nothing and map to no action, and with no search
-	 * running the declare is a no-op.
+	 * The player boarded or left a boat, or its hull or speed changed, which
+	 * invalidates the shown route: restarts pathfinding with the running
+	 * search's targets, from where the player stands now. The old start may be
+	 * far behind, and a route from there is dropped as off route at once. A
+	 * start the player set is kept. Does nothing without a search.
 	 */
-	public void sailingChanged(SailingChange change, int playerLocation)
+	public void sailingChanged(int playerLocation)
 	{
-		if (change != null
-			&& change.getEffects().contains(Effect.ROUTE_INVALIDATING)
-			&& scheduler.getActiveSearch() != null)
+		// A boat-state change is not an off-route drift, so the
+		// cancelInstead config does not gate this channel — the restart
+		// mapping mirrors treeSetChanged exactly.
+		// Boarding the boat the route sails, where it boards, or leaving it where the route lands, keeps the route
+		if (scheduler.isStartPointSet() || !scheduler.routeStillFits(playerLocation))
 		{
-			// A boat-state change is not an off-route drift, so the
-			// cancelInstead config does not gate this channel — the restart
-			// mapping mirrors treeSetChanged exactly.
-			// Boarding the boat the route sails, where it boards, or leaving it where the route lands, keeps the route
-			if (!scheduler.isStartPointSet() && scheduler.routeStillFits(playerLocation))
-			{
-				log.debug("Sailing change keeps the route: {}", change.getKey());
-				return;
-			}
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
-				? pathfinder.getStart() : playerLocation;
-			scheduler.restart(sailingRestartReason(change.getKey()), start, pathfinder.getTargets());
+			replan("sailing varbit", playerLocation);
 		}
-	}
-
-	/**
-	 * Maps a POH change fact to its follow-up actions. {@link
-	 * Effect#DISPLAY_ONLY} carries no action — the keybind map is read lazily
-	 * by the display path, which sees it hot by reference — so it is logged and
-	 * nothing else runs; any other effect violates the service contract and is
-	 * surfaced rather than silently swallowed.
-	 */
-	public void pohChanged(PohChange change)
-	{
-		if (change == null || change.getEffects().isEmpty())
+		else
 		{
-			return;
-		}
-		String why = POH_LOG_LABELS.getOrDefault(change.getKey(), change.getKey());
-		for (Effect effect : change.getEffects())
-		{
-			if (Effect.DISPLAY_ONLY.equals(effect))
-			{
-				log.debug("POH display refresh: {}", why);
-			}
-			else
-			{
-				log.warn("Unhandled POH change effect {} ({})", effect, why);
-			}
+			log.debug("Sailing change keeps the route");
 		}
 	}
 
@@ -195,13 +119,9 @@ public class RefreshCoordinator
 	 */
 	public void configChanged(ConfigChange change)
 	{
-		Set<Effect> effects = change.getEffects();
-
-		// A routing input changed; rerun pathfinding
-		if (effects.contains(Effect.ROUTE_INVALIDATING) && scheduler.getActiveSearch() != null)
+		if (change.getEffects().contains(Effect.ROUTE_INVALIDATING))
 		{
-			ActiveSearch pathfinder = scheduler.getActiveSearch();
-			scheduler.restart("config: " + change.getKey(), pathfinder.getStart(), pathfinder.getTargets());
+			replan("config: " + change.getKey(), WorldPointUtil.UNDEFINED);
 		}
 	}
 
@@ -214,14 +134,23 @@ public class RefreshCoordinator
 	 */
 	public void playerStateChanged(int playerLocation)
 	{
-		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder == null)
+		replan("player state change", playerLocation);
+	}
+
+	/**
+	 * Restarts the running search, if any, with its own targets, from {@code from}, or from its own
+	 * start when that is undefined or the player set the start. Returns whether there was a search.
+	 */
+	private boolean replan(String reason, int from)
+	{
+		ActiveSearch search = scheduler.getActiveSearch();
+		if (search == null)
 		{
-			return;
+			return false;
 		}
-		int start = scheduler.isStartPointSet() || playerLocation == WorldPointUtil.UNDEFINED
-			? pathfinder.getStart() : playerLocation;
-		scheduler.restart("player state change", start, pathfinder.getTargets());
+		scheduler.restart(reason, scheduler.isStartPointSet() || from == WorldPointUtil.UNDEFINED ? search.getStart() : from,
+			search.getTargets());
+		return true;
 	}
 
 	/**
@@ -232,13 +161,7 @@ public class RefreshCoordinator
 	public boolean profileChanged()
 	{
 		scheduler.prepareBackend();
-		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder == null)
-		{
-			return false;
-		}
-		scheduler.restart("configuration profile change", pathfinder.getStart(), pathfinder.getTargets());
-		return true;
+		return replan("configuration profile change", WorldPointUtil.UNDEFINED);
 	}
 
 	/**
@@ -263,27 +186,18 @@ public class RefreshCoordinator
 	public void gameStateChanged(GameState state, int tick)
 	{
 		// Panels can close without a closed event when the client logs out or hops, so start over
-		if (GameState.LOGIN_SCREEN.equals(state) || GameState.HOPPING.equals(state)
-			|| GameState.CONNECTION_LOST.equals(state))
+		if (state == GameState.LOGIN_SCREEN || state == GameState.HOPPING || state == GameState.CONNECTION_LOST)
 		{
 			openItemPanels.clear();
 			itemReplanPending = false;
 		}
-
-		GameState previousGameState = lastGameState;
-		GameState previousPreviousGameState = lastLastGameState;
+		if (lastLastGameState == GameState.LOGGING_IN && lastGameState == GameState.LOADING && state == GameState.LOGGED_IN)
+		{
+			scheduler.prepareBackend();
+			scheduler.deferRefresh(tick + 1);
+		}
 		lastLastGameState = lastGameState;
 		lastGameState = state;
-
-		if (!GameState.LOGGING_IN.equals(previousPreviousGameState)
-			|| !GameState.LOADING.equals(previousGameState)
-			|| !GameState.LOGGED_IN.equals(lastGameState))
-		{
-			return;
-		}
-
-		scheduler.prepareBackend();
-		scheduler.deferRefresh(tick + 1);
 	}
 
 	/**
@@ -322,34 +236,29 @@ public class RefreshCoordinator
 		// there. The reached-distance check below still runs for goal-tile arrivals and disembarking.
 		// Aboard, the boat moves the player along the route whatever animation they are in
 		boolean sailing = boatLocation != WorldPointUtil.UNDEFINED;
-		if (settings.num(ConfigKey.FINISH_DISTANCE) >= 0
-			&& sailing && pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED)
+		int finishDistance = settings.num(ConfigKey.FINISH_DISTANCE);
+		boolean arrived = finishDistance >= 0 && sailing
+			&& pathfinder.sailingArrivedTarget(boatLocation) != WorldPointUtil.UNDEFINED;
+		for (int target : pathfinder.getTargets().points())
+		{
+			arrived |= WorldPointUtil.distanceBetween(currentLocation, target) < finishDistance;
+		}
+		if (arrived)
 		{
 			scheduler.setTarget(WorldPointUtil.UNDEFINED);
 			return;
 		}
 
-		for (int target : pathfinder.getTargets().points())
-		{
-			if (WorldPointUtil.distanceBetween(currentLocation, target) < settings.num(ConfigKey.FINISH_DISTANCE))
-			{
-				scheduler.setTarget(WorldPointUtil.UNDEFINED);
-				return;
-			}
-		}
-
 		// Routes model the whole house as its landing tile, so inside the house the player counts as
 		// standing there: arriving by tablet is on the route, and a re-plan never starts from a house
 		// tile that would send the search back through the house
-		int location = PohService.isInsidePoh(WorldPointUtil.unpackWorldX(currentLocation),
-			WorldPointUtil.unpackWorldY(currentLocation)) ? POH_LANDING : currentLocation;
+		int location = PohService.isInsidePoh(currentLocation) ? PohService.POH_LANDING : currentLocation;
 
 		if (itemReplan)
 		{
 			// From where the player stands, like an off-route restart: they walked to the panel
 			// after the route was planned
-			int start = scheduler.isStartPointSet() ? pathfinder.getStart() : location;
-			scheduler.restart("items changed", start, pathfinder.getTargets());
+			replan("items changed", location);
 			return;
 		}
 
@@ -361,7 +270,7 @@ public class RefreshCoordinator
 				scheduler.setTarget(WorldPointUtil.UNDEFINED);
 				return;
 			}
-			scheduler.restart("off route", location, pathfinder.getTargets());
+			replan("off route", location);
 		}
 	}
 
@@ -375,33 +284,5 @@ public class RefreshCoordinator
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
 		boolean useOld = targets.isEmpty() && pathfinder != null;
 		scheduler.restart("plugin message", start, useOld ? pathfinder.getTargets() : targets, useOld);
-	}
-
-	/**
-	 * The restart reason for a spirit-tree fact: the literal the shell used to
-	 * supply at the declare site, derived from the fact's key so the debug
-	 * panel's restart log keeps its familiar text.
-	 */
-	private static String treeRestartReason(String key)
-	{
-		if (key.startsWith("varbit:"))
-		{
-			return "spirit tree varbit";
-		}
-		return TREE_RESTART_REASONS.getOrDefault(key, key);
-	}
-
-	/**
-	 * The restart reason for a sailing fact: the literal the debug panel's
-	 * restart log is read against, derived from the fact's key so the log
-	 * keeps its familiar text.
-	 */
-	private static String sailingRestartReason(String key)
-	{
-		if (key.startsWith("varbit:"))
-		{
-			return "sailing varbit";
-		}
-		return key;
 	}
 }

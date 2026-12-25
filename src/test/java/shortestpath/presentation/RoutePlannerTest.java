@@ -16,7 +16,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.ActiveSearch;
-import shortestpath.pathfinder.BankPickupAnalysis;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.transport.Transport;
@@ -47,6 +46,7 @@ public class RoutePlannerTest
 	public void setUp()
 	{
 		annotator = mock(PathAnnotator.class);
+		when(annotator.getPathfinderConfig()).thenReturn(mock(shortestpath.pathfinder.PathfinderConfig.class));
 		when(annotator.nextPathStep(any(), anyInt())).thenAnswer(inv ->
 		{
 			List<PathStep> path = inv.getArgument(0);
@@ -65,15 +65,12 @@ public class RoutePlannerTest
 		// Steps 0 and 3 stand on bank tiles; only step 3 switches to banked items
 		List<PathStep> path = List.of(carried(0), carried(1), carried(2), carried(3), banked(3), banked(4));
 		when(search.getPath()).thenReturn(path);
-		when(annotator.getBankPickup(any(), eq(3), any())).thenReturn(BankPickupRequirements.BankPickupResult.format(
-			null, new BankPickupAnalysis(List.of(List.of(java.util.Map.of(4151, 1L))), Set.of(4151))));
+		when(annotator.getBankStop(any(), eq(3), any()))
+			.thenReturn(new RoutePlan.BankStop(3, at(3), List.of("1 Whip"), Set.of(4151)));
 
 		RoutePlan plan = planner.planFor(search);
 
 		assertEquals(3, plan.bankStop.index);
-		assertEquals(at(3), plan.bankStop.tile);
-		assertEquals(Set.of(4151), plan.bankStop.bankItemIds);
-		assertEquals(List.of("1 Unknown item"), plan.bankStop.pickups);
 	}
 
 	@Test
@@ -96,11 +93,12 @@ public class RoutePlannerTest
 		RoutePlan plan = planner.planFor(search);
 
 		assertEquals(1, plan.hints.size());
-		assertEquals(2, plan.nextHint(0).index);
-		assertEquals(2, plan.nextHint(2).index);
-		assertNull(plan.nextHint(3));
-		assertNull(plan.nextHint(-1));
-		assertEquals(List.of("Amulet of glory"), plan.nextHint(0).labels);
+		assertEquals(2, plan.hints.get(0).index);
+		assertEquals(plan.hints.get(0).transports, plan.nextTransports(0));
+		assertEquals(plan.hints.get(0).transports, plan.nextTransports(2));
+		assertEquals(Set.of(), plan.nextTransports(3));
+		assertEquals(Set.of(), plan.nextTransports(-1));
+		assertEquals(List.of("Amulet of glory"), plan.hints.get(0).labels);
 	}
 
 	@Test
@@ -109,11 +107,11 @@ public class RoutePlannerTest
 		when(search.getPath()).thenReturn(List.of(carried(0), carried(1), banked(1)));
 		RoutePlan first = planner.planFor(search);
 		assertSame(first, planner.planFor(search));
-		verify(annotator, times(1)).getBankPickup(any(), anyInt(), any());
+		verify(annotator, times(1)).getBankStop(any(), anyInt(), any());
 
 		when(annotator.itemStateRevision()).thenReturn(1);
 		planner.planFor(search);
-		verify(annotator, times(2)).getBankPickup(any(), anyInt(), any());
+		verify(annotator, times(2)).getBankStop(any(), anyInt(), any());
 	}
 
 	@Test

@@ -143,9 +143,9 @@ public class PluginDependencyRuleTest
 	static
 	{
 		// items package — a pure producer: outbound edges are only the
-		// settings Effect facts and the coordinator declare channel.
+		// settings group name and the coordinator it reports changes to.
 		LEAF_EDGES.put("items -> settings",
-			"ItemChange/ItemStateService carry Effect facts on the declared changes");
+			"ItemStateService stores the last-seen bank under the Settings config group");
 		LEAF_EDGES.put("pathfinder -> items",
 			"PathfinderConfig holds the ItemStateService reference (revision counter and bank state) for the config-owned bank-pickup projection");
 		LEAF_EDGES.put("requirement -> items",
@@ -156,8 +156,6 @@ public class PluginDependencyRuleTest
 			"PathfinderConfig holds the SpiritTreeService reference");
 		LEAF_EDGES.put("spirittree -> requirement",
 			"SpiritTreeService reads PlayerStateSource for the availability refresh and SpiritTreePatches for the travel-menu rows");
-		LEAF_EDGES.put("spirittree -> settings",
-			"TreeChange/SpiritTreeService read Effect facts and the teleportation settings");
 		LEAF_EDGES.put("spirittree -> widgets",
 			"SpiritTreeService reads the travel-menu row texts through the injected GameWidgets seam");
 
@@ -169,7 +167,7 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("pathfinder -> poh",
 			"PathfinderConfig/TransportAvailability delegate POH destination and transport remaps to PohService");
 		LEAF_EDGES.put("poh -> settings",
-			"PohChange/PohService carry Effect facts and share the Settings config-group constant");
+			"PohService shares the Settings config-group constant");
 		LEAF_EDGES.put("poh -> transport",
 			"PohService remap signatures read Transport/TransportType");
 		LEAF_EDGES.put("poh -> widgets",
@@ -183,25 +181,17 @@ public class PluginDependencyRuleTest
 		// the engine inputs and the attach seam; the inbound edge lets the route overlays read scheduler state.
 		LEAF_EDGES.put("overlay -> scheduler",
 			"Route overlays read the active search and render state");
-		LEAF_EDGES.put("scheduler -> items",
-			"PathScheduler.attach takes the ItemStateService for refresh routing");
 		LEAF_EDGES.put("scheduler -> pathfinder",
 			"PathScheduler drives Pathfinder/ActiveSearch/PathfinderConfig/PathStep");
-		// The coordinator extraction adds the declared-fact channels:
-		// producers inject RefreshCoordinator (inbound) and the coordinator
-		// reads the fact types it translates (outbound).
+		// Producers inject RefreshCoordinator and report their changes to it.
 		LEAF_EDGES.put("items -> scheduler",
-			"ItemStateService declares ItemChange facts to the injected RefreshCoordinator");
-		LEAF_EDGES.put("poh -> scheduler",
-			"PohService declares PohChange facts to the injected RefreshCoordinator");
+			"ItemStateService reports item changes to the injected RefreshCoordinator");
 		LEAF_EDGES.put("spirittree -> scheduler",
-			"SpiritTreeService declares TreeChange facts to the injected RefreshCoordinator");
+			"SpiritTreeService reports tree changes to the injected RefreshCoordinator");
 		LEAF_EDGES.put("scheduler -> poh",
-			"RefreshCoordinator reads PohChange/PohService through the poh channel");
+			"RefreshCoordinator starts a route from the house landing tile while the player is in their house");
 		LEAF_EDGES.put("scheduler -> settings",
 			"RefreshCoordinator reads ConfigChange/ShortestPathConfig through the config channel");
-		LEAF_EDGES.put("scheduler -> spirittree",
-			"RefreshCoordinator reads TreeChange through the spirit-tree channel");
 		// sailing package — the sailing service's seams. The outbound edges
 		// are the producer channel plus the service's reads of sibling leaf
 		// types; the inbound edges are the coordinator/scheduler/config
@@ -209,21 +199,18 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("pathfinder -> sailing",
 			"PathfinderConfig holds the SailingService seam and derives dispatch inputs from SailingState");
 		LEAF_EDGES.put("sailing -> scheduler",
-			"SailingService declares SailingChange facts to the injected RefreshCoordinator");
+			"SailingService reports boat changes to the injected RefreshCoordinator");
 		LEAF_EDGES.put("sailing -> requirement",
 			"SailingService reads PlayerStateSource and builds a ClientPlayerStateSource on the event arm");
-		LEAF_EDGES.put("sailing -> settings",
-			"SailingChange carries Effect values");
 		LEAF_EDGES.put("scheduler -> sailing",
-			"RefreshCoordinator admits SailingChange; PathScheduler/PathRenderState read SailingService/SailingState");
+			"PathScheduler/PathRenderState read SailingService/SailingState");
 
 		// api + presentation packages — the plugin-message/menu-verb and
 		// transport-presentation extraction's seams. The api leaf's outbound
 		// edges are the QueryResponder contract plus the serializers' reads
 		// of the injected seams; the presentation leaf's outbound edges are
 		// the annotator's edge-walk inputs. The inbound edges are the
-		// consumers that read BankPickupResult at its new home after the
-		// requirement/ -> presentation/ whole-type move.
+		// consumers that read the route plan.
 		LEAF_EDGES.put("api -> pathfinder",
 			"PluginMessageHandler serializers walk PathStep/PathfinderResult/ActiveSearch; MenuVerbs reads ActiveSearch/PathStep");
 		LEAF_EDGES.put("api -> requirement",
@@ -239,17 +226,17 @@ public class PluginDependencyRuleTest
 		LEAF_EDGES.put("api -> widgets",
 			"MenuVerbs reads the injected WidgetGeometry seam (getSelectedWorldPoint)");
 		LEAF_EDGES.put("overlay -> presentation",
-			"overlays read the PathAnnotator seam and BankPickupRequirements/BankPickupResult at its new presentation home");
+			"overlays read the PathAnnotator seam and the RoutePlan");
 		LEAF_EDGES.put("overlay -> widgets",
 			"PathMapOverlay/PathMinimapOverlay/PathMapTooltipOverlay read the injected WidgetGeometry for map/minimap geometry");
 		LEAF_EDGES.put("presentation -> items",
 			"PathAnnotator reads bank-open state through the injected ItemStateService");
 		LEAF_EDGES.put("presentation -> pathfinder",
-			"PathAnnotator walks edges via PathStep/PathfinderConfig/TransportAvailability; BankPickupRequirements formats the pathfinder-owned BankPickupAnalysis");
+			"PathAnnotator walks edges via PathStep/PathfinderConfig/TransportAvailability and formats the pathfinder-owned BankPickupAnalysis");
 		LEAF_EDGES.put("presentation -> poh",
 			"PathAnnotator reads PohService for POH exit info and inside-POH display policy");
 		LEAF_EDGES.put("presentation -> requirement",
-			"PathAnnotator reads TransportEligibility; BankPickupRequirements keeps its TransportItems read");
+			"RoutePlanner reads TransportEligibility and TransportItems; PathAnnotator names missing ItemRequirements");
 		LEAF_EDGES.put("presentation -> transport",
 			"PathAnnotator reads Transport/TransportType for display formatting and eligibility");
 
@@ -260,8 +247,6 @@ public class PluginDependencyRuleTest
 			"LeagueRegionChecker delegates the regions TSV load to ResourceLoader");
 		LEAF_EDGES.put("overlay -> pathfinder",
 			"overlays read PathStep/PathfinderConfig path state");
-		LEAF_EDGES.put("overlay -> requirement",
-			"highlight overlays read requirement evaluation results");
 		LEAF_EDGES.put("overlay -> settings",
 			"overlays read config-facing settings types");
 		LEAF_EDGES.put("overlay -> transport",

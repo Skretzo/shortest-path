@@ -3,11 +3,8 @@ package shortestpath.poh;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -17,11 +14,8 @@ import java.util.Set;
 import net.runelite.api.gameval.InterfaceID;
 import org.junit.Before;
 import org.junit.Test;
-import org.mockito.ArgumentCaptor;
 
 import shortestpath.WorldPointUtil;
-import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.widgets.GameWidgets;
@@ -31,13 +25,11 @@ public class PohServiceTest
 	private static final int LANDING = WorldPointUtil.packWorldPoint(1858, 7051, 0);
 
 	private PohService service;
-	private RefreshCoordinator coordinator;
 
 	@Before
 	public void setUp()
 	{
-		coordinator = mock(RefreshCoordinator.class);
-		service = PohTestServices.forTesting(coordinator);
+		service = PohTestServices.forTesting();
 	}
 
 	private static Transport transport(TransportType type, String displayInfo, String objectInfo, int destination)
@@ -222,27 +214,13 @@ public class PohServiceTest
 		service.putFromDialogLine("Shift+F3: Ourania");
 		service.putFromDialogLine("Waterbirth Island");
 
-		// Only the three keyed lines declare — unsupported or unkeyed
-		// lines carry no keybind information and admit nothing.
-		verify(coordinator, times(3)).pohChanged(any());
-
+		// Only the first three lines carry a supported key
 		assertEquals("F3: Varrock Portal", service.apply("Varrock Portal"));
 		assertEquals("9: Lumbridge Portal", service.apply("Lumbridge Portal"));
 		assertEquals("F12: Lunar Isle Portal", service.apply("Lunar Isle Portal"));
 		assertEquals("Catherby Portal", service.apply("Catherby Portal"));
 		assertEquals("Ourania Portal", service.apply("Ourania Portal"));
 		assertEquals("Waterbirth Island Portal", service.apply("Waterbirth Island Portal"));
-	}
-
-	@Test
-	public void testDialogKeybindLearnEmitsDisplayOnlyFact()
-	{
-		service.putFromDialogLine("Y: Lassar");
-
-		ArgumentCaptor<PohChange> captor = ArgumentCaptor.forClass(PohChange.class);
-		verify(coordinator).pohChanged(captor.capture());
-		assertEquals("dialogLine", captor.getValue().getKey());
-		assertEquals(Set.of(Effect.DISPLAY_ONLY), captor.getValue().getEffects());
 	}
 
 	/**
@@ -261,19 +239,16 @@ public class PohServiceTest
 	@Test
 	public void testRefreshFromDialogReturnsWhetherItParsed()
 	{
-		// The dialog-retry predicate consumes the boolean as "something
-		// parsed", matching the old non-null fact condition.
+		// The dialog-retry predicate consumes the boolean as "something parsed".
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.TelenexusTeleport.TEXT1, List.of("Y: Lassar")));
-		PohService dialog = new PohService(null, coordinator, widgets);
+		PohService dialog = new PohService(null, widgets);
 
 		assertTrue("a parseable dialog reports a mapping", dialog.refreshFromDialog());
-		verify(coordinator).pohChanged(any());
 		assertEquals("Y: Lassar Portal", dialog.apply("Lassar Portal"));
 
-		PohService empty = new PohService(null, coordinator, stubDialogRows(Map.of()));
+		PohService empty = new PohService(null, stubDialogRows(Map.of()));
 		assertFalse("no keyed widgets means nothing parsed", empty.refreshFromDialog());
-		verify(coordinator, times(1)).pohChanged(any());
 	}
 
 	@Test
@@ -284,7 +259,7 @@ public class PohServiceTest
 		// last-wins outcome proves the self-first ordering held.
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.TelenexusTeleport.TEXT1, List.of("Y: Lassar", "3: Lassar")));
-		PohService dialog = new PohService(null, coordinator, widgets);
+		PohService dialog = new PohService(null, widgets);
 
 		assertTrue(dialog.refreshFromDialog());
 		assertEquals("3: Lassar Portal", dialog.apply("Lassar Portal"));
@@ -297,7 +272,7 @@ public class PohServiceTest
 		// list supplies the keyed names — and its header rows are ignored.
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.Telenexus.SLOTTED_LIST, List.of("Slots", "4: Camelot")));
-		PohService dialog = new PohService(null, coordinator, widgets);
+		PohService dialog = new PohService(null, widgets);
 
 		assertTrue(dialog.refreshFromDialog());
 		assertEquals("4: Camelot Portal", dialog.apply("Camelot Portal"));
@@ -306,16 +281,14 @@ public class PohServiceTest
 	@Test
 	public void testRefreshFromDialogStaysTrueOnAnIdenticalReRead()
 	{
-		// An unchanged re-read still produces a fact — its effect set is
-		// empty, so the coordinator's own guard decides nothing runs — but
-		// the boolean must stay true or the retry loop would spin forever.
+		// The boolean must stay true for an unchanged re-read, or the retry
+		// loop would keep reading until its attempt cap.
 		GameWidgets widgets = stubDialogRows(Map.of(
 			InterfaceID.TelenexusTeleport.TEXT1, List.of("Y: Lassar")));
-		PohService dialog = new PohService(null, coordinator, widgets);
+		PohService dialog = new PohService(null, widgets);
 
 		assertTrue(dialog.refreshFromDialog());
 		assertTrue(dialog.refreshFromDialog());
-		verify(coordinator, times(2)).pohChanged(any());
 	}
 
 	@Test

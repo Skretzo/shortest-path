@@ -26,15 +26,6 @@ public final class PathAnnotatorTestServices
 	}
 
 	/**
-	 * For callers that exercise the POH display arms or the bank-pickup facade
-	 * with real collaborators.
-	 */
-	public static PathAnnotator forTesting(PohService pohService, ItemStateService itemState)
-	{
-		return new PathAnnotator(pohService, itemState);
-	}
-
-	/**
 	 * For callers that exercise the missing-items label, which resolves item
 	 * names through the client.
 	 */

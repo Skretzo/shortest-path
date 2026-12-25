@@ -17,12 +17,10 @@ import shortestpath.settings.*;
 /**
  * Owns the plugin's player item state observed from game events — the live
  * open-bank container and the container/varbit inputs that feed the
- * eligibility snapshot — and declares each admitted change to the
- * {@link RefreshCoordinator} as an {@link ItemChange} fact. The service
- * never writes back to the engine; the coordinator maps the fact's declared
- * effects to its follow-up actions, and downstream projections key their
- * caches on {@link #itemStateRevision()} rather than pulling path types in
- * here.
+ * eligibility snapshot — and tells the {@link RefreshCoordinator} about each
+ * change. The service never writes back to the engine; the coordinator decides
+ * what follows, and downstream projections key their caches on
+ * {@link #itemStateRevision()} rather than pulling path types in here.
  * <p>
  * Two bank concepts live here and must never cross. {@link #getBank()} is
  * the session-scoped LIVE eligibility reference: a handle on the last-opened
@@ -71,8 +69,7 @@ public class ItemStateService
 	/**
 	 * Consumes an item-container event. The bank container id additionally
 	 * updates the live bank reference; the tracked containers (bank,
-	 * inventory, worn equipment) declare a fact carrying
-	 * {@link Effect#ELIGIBILITY_STALE} to the coordinator. Any other
+	 * inventory, worn equipment) tell the coordinator so. Any other
 	 * container is not item state and declares nothing.
 	 */
 	public void onContainerChanged(int containerId, ItemContainer container)
@@ -85,15 +82,14 @@ public class ItemStateService
 			|| containerId == InventoryID.WORN)
 		{
 			itemStateRevision++;
-			declare(new ItemChange("container:" + containerId, Set.of(Effect.ELIGIBILITY_STALE)));
+			declareChanged();
 		}
 	}
 
 	/**
 	 * Consumes a varbit event. Rune pouch contents and the Lumbridge Elite
 	 * diary feed the eligibility snapshot but change without firing a
-	 * container event, so their varbits declare a fact carrying
-	 * {@link Effect#ELIGIBILITY_STALE} to the coordinator. Any other varbit
+	 * container event, so their varbits tell the coordinator so. Any other varbit
 	 * declares nothing.
 	 */
 	public void onVarbitChanged(int varbitId)
@@ -103,21 +99,16 @@ public class ItemStateService
 			|| containsVarbit(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS, varbitId))
 		{
 			itemStateRevision++;
-			declare(new ItemChange("varbit:" + varbitId, Set.of(Effect.ELIGIBILITY_STALE)));
+			declareChanged();
 		}
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(ItemChange change)
+	/** Tells the refresh coordinator the items changed; detached instances have none. */
+	private void declareChanged()
 	{
-		if (change != null && coordinator != null)
+		if (coordinator != null)
 		{
-			coordinator.itemsChanged(change);
+			coordinator.itemsChanged();
 		}
 	}
 

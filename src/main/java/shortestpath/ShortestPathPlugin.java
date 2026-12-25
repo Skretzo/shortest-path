@@ -55,21 +55,7 @@ public class ShortestPathPlugin extends Plugin
 	@Inject
 	private OverlayManager overlayManager;
 	@Inject
-	private PathTileOverlay pathOverlay;
-	@Inject
-	private PathMinimapOverlay pathMinimapOverlay;
-	@Inject
-	private PathMapOverlay pathMapOverlay;
-	@Inject
-	private PathMapTooltipOverlay pathMapTooltipOverlay;
-	@Inject
-	private BankItemHighlightOverlay bankItemHighlightOverlay;
-	@Inject
-	private SpellbookHighlightOverlay spellbookHighlightOverlay;
-	@Inject
-	private InventoryHighlightOverlay inventoryHighlightOverlay;
-	@Inject
-	private ScrollBookHighlightOverlay scrollBookHighlightOverlay;
+	private PluginOverlays pluginOverlays;
 	@Inject
 	private KeyManager keyManager;
 	@Inject
@@ -110,9 +96,6 @@ public class ShortestPathPlugin extends Plugin
 	private ShortestPathPanel panel;
 	private NavigationButton navButton;
 	private PathfinderConfig pathfinderConfig;
-	// Built in startUp — the overlay references it bundles are @Inject
-	// fields, so the composite cannot exist before injection completes.
-	private PluginOverlays pluginOverlays;
 	private final KeyListener clearPathKeylistener = new KeyListener()
 	{
 		@Override
@@ -141,11 +124,6 @@ public class ShortestPathPlugin extends Plugin
 		return configManager.getConfig(ShortestPathConfig.class);
 	}
 
-	public PathAnnotator getPathAnnotator()
-	{
-		return annotator;
-	}
-
 	@Override
 	protected void startUp()
 	{
@@ -158,7 +136,7 @@ public class ShortestPathPlugin extends Plugin
 		pathfinderConfig.setSailingService(sailing);
 		scheduler.attach(pathfinderConfig, sailing, apiHandler);
 		scheduler.setMapPosition(geometry::drawnMapPoint);
-		annotator.attach(pathfinderConfig);
+		annotator.setPathfinderConfig(pathfinderConfig);
 		// The statics build reads only classpath resources, so it is safe to
 		// warm on enable too — relying on the login transition alone left a
 		// cold start for enables while already logged in.
@@ -181,9 +159,6 @@ public class ShortestPathPlugin extends Plugin
 			spiritTrees.loadFromProfile();
 		}
 
-		pluginOverlays = new PluginOverlays(pathOverlay, pathMinimapOverlay,
-			pathMapOverlay, pathMapTooltipOverlay, bankItemHighlightOverlay,
-			spellbookHighlightOverlay, inventoryHighlightOverlay, scrollBookHighlightOverlay);
 		pluginOverlays.register(overlayManager);
 
 		keyManager.registerKeyListener(clearPathKeylistener);
@@ -207,12 +182,7 @@ public class ShortestPathPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
-		// The composite is built in startUp — a shutDown reached after a
-		// failed startUp has nothing to unregister.
-		if (pluginOverlays != null)
-		{
-			pluginOverlays.unregister(overlayManager);
-		}
+		pluginOverlays.unregister(overlayManager);
 
 		scheduler.shutdown();
 
@@ -339,7 +309,7 @@ public class ShortestPathPlugin extends Plugin
 		pohService.loadFromProfile();
 		// The new profile may carry different persisted trees, so an in-flight
 		// path computed against the old account's set must be redone — the
-		// load declares that route-invalidating effect unconditionally.
+		// load restarts it unconditionally.
 		spiritTrees.loadFromProfile();
 		// The last-seen bank snapshot is scoped per account — the new
 		// profile's record replaces the previous account's.
@@ -356,7 +326,7 @@ public class ShortestPathPlugin extends Plugin
 	@Subscribe
 	public void onMenuOpened(MenuOpened event)
 	{
-		geometry.menuOpened(client.getMouseCanvasPosition());
+		geometry.setMenuPoint(client.getMouseCanvasPosition());
 	}
 
 	@Subscribe
@@ -423,8 +393,8 @@ public class ShortestPathPlugin extends Plugin
 		// Rune pouch contents and the Lumbridge Elite diary feed the eligibility
 		// snapshot but change without firing a container event.
 		itemState.onVarbitChanged(event.getVarbitId());
-		// The boat varbits feed the sailing snapshot and may declare a
-		// route-invalidating change through the service.
+		// The boat varbits feed the sailing snapshot, and a change to it may
+		// restart the route through the service.
 		sailing.onVarbitChanged(event.getVarbitId());
 		// The spellbook gates which teleport spells the route may cast, and the
 		// penguin suit gates the avalanche and the boat on the Iceberg.

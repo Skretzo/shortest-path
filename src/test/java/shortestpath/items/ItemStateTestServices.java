@@ -23,9 +23,8 @@ public final class ItemStateTestServices
 	}
 
 	/**
-	 * For asserting change declares: the returned instance hands admitted facts
-	 * to the given (typically mocked) coordinator while staying detached from
-	 * persistence.
+	 * For asserting change declares: the returned instance reports to the given
+	 * (typically mocked) coordinator while staying detached from persistence.
 	 */
 	public static ItemStateService forTesting(RefreshCoordinator coordinator)
 	{

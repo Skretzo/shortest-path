@@ -14,8 +14,7 @@ import shortestpath.sailing.SailingService;
 
 /**
  * The render-side read seam over the scheduler's published state: which
- * search is drawing, whether it sails, where the boat's in-tile pivot sits,
- * and whether the player is aboard. Read-only — every value is a volatile
+ * search is drawing, whether it sails, and whether the player is aboard. Read-only — every value is a volatile
  * field or a published immutable snapshot, so a per-frame read on the render
  * thread never blocks and never observes a torn mix. This is the overlays'
  * presentation contract; it currently carries the sailing surface.
@@ -33,26 +32,6 @@ public final class PathRenderState
 	private final PathScheduler scheduler;
 	private final SailingService sailing;
 	private final Settings settings;
-
-	/**
-	 * The boat's in-tile pivot X for the current sailing dispatch, in local
-	 * units signed from the tile centre. This is the value written when the
-	 * sailing search was dispatched — it matches what that search drew.
-	 */
-	public int getSailingPivotX()
-	{
-		return scheduler.getSailingPivotX();
-	}
-
-	/**
-	 * The boat's in-tile pivot Y for the current sailing dispatch, in local
-	 * units signed from the tile centre. This is the value written when the
-	 * sailing search was dispatched — it matches what that search drew.
-	 */
-	public int getSailingPivotY()
-	{
-		return scheduler.getSailingPivotY();
-	}
 
 	/**
 	 * Whether the last published sailing snapshot reports the player aboard
@@ -96,13 +75,15 @@ public final class PathRenderState
 		// reached (e.g. a blocked target); measure the distance from the start then.
 		int endPoint = path.isEmpty() ? pathfinder.getStart()
 			: path.get(path.size() - 1).getPackedPosition();
-		int closestTargetDistance = Integer.MAX_VALUE;
+		int threshold = settings.num(ConfigKey.UNREACHABLE_TARGET_DISTANCE_THRESHOLD);
 		for (int target : pathfinder.getTargets().points())
 		{
-			closestTargetDistance = Math.min(closestTargetDistance, WorldPointUtil.distanceBetween(target, endPoint));
+			if (WorldPointUtil.distanceBetween(target, endPoint) <= threshold)
+			{
+				return false;
+			}
 		}
-
-		return closestTargetDistance > settings.num(ConfigKey.UNREACHABLE_TARGET_DISTANCE_THRESHOLD);
+		return true;
 	}
 
 	/** The colour of a route's sailing legs: blue, or the unreachable colour when the route falls short. */
@@ -124,17 +105,7 @@ public final class PathRenderState
 			return settings.get(ConfigKey.COLOUR_PATH_CALCULATING);
 		}
 
-		List<PathStep> path = pathfinder.getPath();
-		if (path == null || path.isEmpty() || pathfinder.getTargets().isEmpty())
-		{
-			return settings.get(ConfigKey.COLOUR_PATH);
-		}
-
-		if (isPathUnreachable())
-		{
-			return settings.get(ConfigKey.COLOUR_PATH_UNREACHABLE);
-		}
-
-		return settings.get(ConfigKey.COLOUR_PATH);
+		return settings.get(isPathUnreachable() && !pathfinder.getPath().isEmpty()
+			? ConfigKey.COLOUR_PATH_UNREACHABLE : ConfigKey.COLOUR_PATH);
 	}
 }

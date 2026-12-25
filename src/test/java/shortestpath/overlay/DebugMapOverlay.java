@@ -137,12 +137,12 @@ public class DebugMapOverlay extends Overlay
 	{
 		int size = Math.max(3, Math.round(pixelsPerTile()));
 		double hoveredDistance = hoverRadius();
-		for (int point : annotator.getBankApproachTiles())
+		for (int point : annotator.getPathfinderConfig().getDestinations("bank"))
 		{
-			int x = canvas.x(point);
-			int y = canvas.y(point);
+			int x = canvas.point(point).getX();
+			int y = canvas.point(point).getY();
 			if (!clip.contains(x, y)) continue;
-			boolean accessible = annotator.bankAccessible(point);
+			boolean accessible = annotator.getPathfinderConfig().bankAccessible(point);
 			graphics.setColor(accessible ? Color.CYAN : COLOR_UNAVAILABLE);
 			graphics.fillRect(x - size / 2, y - size / 2, size, size);
 			double distance = distance(point, cursor);
@@ -163,8 +163,8 @@ public class DebugMapOverlay extends Overlay
 		TeleportMarkers.Marker hovered = null;
 		for (TeleportMarkers.Marker marker : teleportMarkers.markers())
 		{
-			int x = canvas.x(marker.point);
-			int y = canvas.y(marker.point);
+			int x = canvas.point(marker.point).getX();
+			int y = canvas.point(marker.point).getY();
 			if (!clip.contains(x, y))
 			{
 				continue;
@@ -189,7 +189,7 @@ public class DebugMapOverlay extends Overlay
 
 	private void renderTargets(Graphics2D graphics, Point cursor)
 	{
-		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getFilteredTargets());
+		List<TargetMarkers.Marker> markers = TargetMarkers.collect(scheduler.getActiveSearch(), annotator.getPathfinderConfig().getFilteredTargets());
 		float pixelsPerTile = pixelsPerTile();
 		Stroke previousStroke = graphics.getStroke();
 
@@ -211,8 +211,8 @@ public class DebugMapOverlay extends Overlay
 		graphics.setStroke(new BasicStroke(2));
 		for (TargetMarkers.Marker marker : markers)
 		{
-			int x = canvas.x(marker.point);
-			int y = canvas.y(marker.point);
+			int x = canvas.point(marker.point).getX();
+			int y = canvas.point(marker.point).getY();
 			if (x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
 			{
 				continue;
@@ -244,10 +244,10 @@ public class DebugMapOverlay extends Overlay
 
 	private void drawLine(Graphics2D graphics, int from, int to)
 	{
-		int x1 = canvas.x(from);
-		int y1 = canvas.y(from);
-		int x2 = canvas.x(to);
-		int y2 = canvas.y(to);
+		int x1 = canvas.point(from).getX();
+		int y1 = canvas.point(from).getY();
+		int x2 = canvas.point(to).getX();
+		int y2 = canvas.point(to).getY();
 		if (x1 != Integer.MIN_VALUE && y1 != Integer.MIN_VALUE && x2 != Integer.MIN_VALUE && y2 != Integer.MIN_VALUE)
 		{
 			graphics.drawLine(x1, y1, x2, y2);
@@ -274,7 +274,7 @@ public class DebugMapOverlay extends Overlay
 		boolean walls = pixelsPerTile() >= WALL_MIN_ZOOM;
 		Stroke previousStroke = graphics.getStroke();
 		graphics.setStroke(new BasicStroke(2));
-		final CollisionMap map = annotator.getMap();
+		final CollisionMap map = annotator.getPathfinderConfig().getMap();
 		final int z = client.getTopLevelWorldView().getPlane();
 		for (int x = visible[0]; x <= visible[2]; x++)
 		{
@@ -330,8 +330,8 @@ public class DebugMapOverlay extends Overlay
 		double hoveredDistance = hoverRadius();
 		for (TransportMarkers.Origin origin : origins)
 		{
-			int x = canvas.x(origin.point);
-			int y = canvas.y(origin.point);
+			int x = canvas.point(origin.point).getX();
+			int y = canvas.point(origin.point).getY();
 			if (!clip.contains(x, y))
 			{
 				continue;
@@ -390,10 +390,10 @@ public class DebugMapOverlay extends Overlay
 
 	private void drawArrow(Graphics2D graphics, int from, int to, int headSize)
 	{
-		int x1 = canvas.x(from);
-		int y1 = canvas.y(from);
-		int x2 = canvas.x(to);
-		int y2 = canvas.y(to);
+		int x1 = canvas.point(from).getX();
+		int y1 = canvas.point(from).getY();
+		int x2 = canvas.point(to).getX();
+		int y2 = canvas.point(to).getY();
 		if (x1 == Integer.MIN_VALUE || y1 == Integer.MIN_VALUE || x2 == Integer.MIN_VALUE || y2 == Integer.MIN_VALUE)
 		{
 			return;
@@ -423,13 +423,9 @@ public class DebugMapOverlay extends Overlay
 	/** The pixel distance from the cursor to a tile's centre; infinite when the map is closed. */
 	private double distance(int point, Point cursor)
 	{
-		int x = canvas.x(point);
-		int y = canvas.y(point);
-		if (cursor == null || x == Integer.MIN_VALUE || y == Integer.MIN_VALUE)
-		{
-			return Double.POSITIVE_INFINITY;
-		}
-		return Math.hypot(cursor.getX() - x, cursor.getY() - y);
+		Point centre = canvas.point(point);
+		return cursor == null || centre == null ? Double.POSITIVE_INFINITY
+			: Math.hypot(cursor.getX() - centre.getX(), cursor.getY() - centre.getY());
 	}
 
 	/**

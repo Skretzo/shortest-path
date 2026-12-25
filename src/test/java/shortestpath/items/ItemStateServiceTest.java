@@ -1,11 +1,8 @@
 package shortestpath.items;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
-import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -30,16 +27,13 @@ import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.LogCapture;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 
 /**
  * Pins the item-state producer seam contract: which game inputs the service
- * admits, which {@link ItemChange} fact each admitted input declares to the
- * coordinator, and the ownership rules for the live open-bank reference. The
- * coordinator relies on a declared fact meaning "a tracked input changed" and
- * on the declared {@link Effect}s to decide follow-up actions, so silent
- * inputs and declares the old return-null paths guarded are the failure
- * modes these tests guard against. The adversarial half of this file covers
+ * reports to the coordinator, and the ownership rules for the live open-bank
+ * reference. The coordinator relies on a report meaning "a tracked input
+ * changed", so a tracked input that stays silent and a report for any other
+ * input are the failures to catch. The adversarial half of this file covers
  * the collection boundary (null/empty containers, non-positive quantities,
  * banked-pouch selection, bank-path pooling) and the bank-pickup cache's
  * (path identity, index, dirty) contract.
@@ -48,25 +42,6 @@ public class ItemStateServiceTest
 {
 	@Rule
 	public final LogCapture log = new LogCapture("shortestpath.items.ItemStateService");
-
-	private static void assertEligibilityStale(ItemChange change, String what)
-	{
-		assertNotNull(what + " produces a change fact", change);
-		assertTrue(what + " declares ELIGIBILITY_STALE",
-			change.getEffects().contains(Effect.ELIGIBILITY_STALE));
-	}
-
-	/**
-	 * The fact the service most recently declared on the coordinator,
-	 * asserting the channel saw exactly {@code declared} calls so a dropped
-	 * or duplicated declare fails here rather than downstream.
-	 */
-	private static ItemChange lastDeclared(RefreshCoordinator coordinator, int declared)
-	{
-		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
-		verify(coordinator, times(declared)).itemsChanged(captor.capture());
-		return captor.getValue();
-	}
 
 	@Test
 	public void bankContainerIsStoredAsLiveRefAndDeclaresEligibilityStale()
@@ -77,7 +52,7 @@ public class ItemStateServiceTest
 
 		service.onContainerChanged(InventoryID.BANK, bank);
 
-		assertEligibilityStale(lastDeclared(coordinator, 1), "bank container event");
+		verify(coordinator, times(1)).itemsChanged();
 		assertSame("the open bank stays a live reference, never copied", bank, service.getBank());
 	}
 
@@ -92,7 +67,7 @@ public class ItemStateServiceTest
 
 		service.onContainerChanged(InventoryID.INV, inv);
 
-		assertEligibilityStale(lastDeclared(coordinator, 2), "inventory container event");
+		verify(coordinator, times(2)).itemsChanged();
 		assertSame("inventory events never overwrite the bank ref", bank, service.getBank());
 	}
 
@@ -107,7 +82,7 @@ public class ItemStateServiceTest
 
 		service.onContainerChanged(InventoryID.WORN, worn);
 
-		assertEligibilityStale(lastDeclared(coordinator, 2), "equipment container event");
+		verify(coordinator, times(2)).itemsChanged();
 		assertSame("equipment events never overwrite the bank ref", bank, service.getBank());
 	}
 
@@ -121,7 +96,7 @@ public class ItemStateServiceTest
 
 		service.onContainerChanged(InventoryID.LOOTING_BAG, mock(ItemContainer.class));
 
-		verify(coordinator, times(1)).itemsChanged(any());
+		verify(coordinator, times(1)).itemsChanged();
 		assertSame("an untracked container never overwrites the bank ref", bank, service.getBank());
 	}
 
@@ -133,7 +108,7 @@ public class ItemStateServiceTest
 
 		service.onVarbitChanged(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE);
 
-		assertEligibilityStale(lastDeclared(coordinator, 1), "Lumbridge diary varbit");
+		verify(coordinator, times(1)).itemsChanged();
 	}
 
 	@Test
@@ -147,13 +122,8 @@ public class ItemStateServiceTest
 			service.onVarbitChanged(varbitId);
 		}
 
-		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
 		verify(coordinator, times(OwnedItems.RUNE_POUCH_RUNE_VARBITS.length))
-			.itemsChanged(captor.capture());
-		for (ItemChange change : captor.getAllValues())
-		{
-			assertEligibilityStale(change, "rune pouch rune varbit fact " + change.getKey());
-		}
+			.itemsChanged();
 	}
 
 	@Test
@@ -167,13 +137,8 @@ public class ItemStateServiceTest
 			service.onVarbitChanged(varbitId);
 		}
 
-		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
 		verify(coordinator, times(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS.length))
-			.itemsChanged(captor.capture());
-		for (ItemChange change : captor.getAllValues())
-		{
-			assertEligibilityStale(change, "rune pouch amount varbit fact " + change.getKey());
-		}
+			.itemsChanged();
 	}
 
 	@Test
@@ -184,7 +149,7 @@ public class ItemStateServiceTest
 
 		service.onVarbitChanged(VarbitID.FAIRY2_QUEENCURE_QUEST);
 
-		verify(coordinator, never()).itemsChanged(any());
+		verify(coordinator, never()).itemsChanged();
 	}
 
 	@Test
@@ -196,32 +161,6 @@ public class ItemStateServiceTest
 		service.noteBankContainer(bank);
 
 		assertSame(bank, service.getBank());
-	}
-
-	@Test
-	public void changeFactExposesKeyAndEffectsAsAValue()
-	{
-		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
-		ItemStateService service = ItemStateTestServices.forTesting(coordinator);
-
-		service.onContainerChanged(InventoryID.BANK, mock(ItemContainer.class));
-		service.onContainerChanged(InventoryID.BANK, mock(ItemContainer.class));
-
-		ArgumentCaptor<ItemChange> captor = ArgumentCaptor.forClass(ItemChange.class);
-		verify(coordinator, times(2)).itemsChanged(captor.capture());
-		ItemChange first = captor.getAllValues().get(0);
-		ItemChange second = captor.getAllValues().get(1);
-
-		assertEquals("container:" + InventoryID.BANK, first.getKey());
-		assertNotSame("each observed change is its own fact", first, second);
-		try
-		{
-			first.getEffects().add(Effect.DISPLAY_ONLY);
-			fail("the fact's effect set must be immutable");
-		}
-		catch (UnsupportedOperationException expected)
-		{
-		}
 	}
 
 	// ------------------------------------------------------------------
