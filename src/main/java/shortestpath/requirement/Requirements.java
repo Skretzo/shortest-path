@@ -97,7 +97,7 @@ public final class Requirements
 			return RejectionReason.SAILING;
 		}
 		// Master POH gate - if POH is disabled, reject all POH transports
-		boolean poh = isInsidePoh(transport.getOrigin()) || isInsidePoh(transport.getDestination());
+		boolean poh = PohService.isInsidePoh(transport.getOrigin()) || PohService.isInsidePoh(transport.getDestination());
 		if (poh && !policy.usePoh())
 		{
 			return RejectionReason.POH_DISABLED;
@@ -203,11 +203,6 @@ public final class Requirements
 		return hooks.varChecks(vars, context.getVarPlayerValues(),
 			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER)
 			? RejectionReason.VARPLAYER : RejectionReason.NONE;
-	}
-
-	private static boolean isInsidePoh(int tile)
-	{
-		return PohService.isInsidePoh(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
 	}
 
 	/**
