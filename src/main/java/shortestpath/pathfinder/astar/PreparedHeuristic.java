@@ -77,7 +77,7 @@ public final class PreparedHeuristic
 		{
 			int generator = straight && IntArrays.contains(overlay.nodeComponents(origin / 2), component) ? origin : state;
 			int key = SiteGraph.stateId(component, banked);
-			if (reduced[key] == null) reduced[key] = new PrimitiveIntList();
+			if (reduced[key] == null) reduced[key] = new PrimitiveIntList(10);
 			PrimitiveIntList triples = reduced[key];
 			boolean known = false;
 			for (int i = 0; i < triples.size() && !known; i += 3)

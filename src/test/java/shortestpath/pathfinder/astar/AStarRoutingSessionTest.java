@@ -14,6 +14,8 @@ import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailability;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import shortestpath.requirement.model.ItemRequirement;
+import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -119,6 +121,11 @@ public class AStarRoutingSessionTest
 			session.graph(stat, account(teleport.maxWildernessLevel(30).build())).reused());
 	}
 
+	private static TransportItems item(int id, int quantity)
+	{
+		return new TransportItems(List.of(new ItemRequirement(new int[] {id}, new int[0], new int[0], quantity)));
+	}
+
 	/** As Kharedst's memoirs and the Book of the dead: the same trip at the same cost, by another name, item or object. */
 	@Test
 	public void swappingToAnotherTeleportOfTheSameKindRebuildsTheGraph() throws Exception
@@ -127,15 +134,15 @@ public class AStarRoutingSessionTest
 		AStarRoutingSession session = new AStarRoutingSession();
 		Transport.TransportBuilder teleport = new Transport.TransportBuilder().destination(D).duration(2)
 			.type(TransportType.TELEPORTATION_ITEM).maxWildernessLevel(20);
-		session.graph(stat, account(teleport.displayInfo("Memoirs").itemRequirements("COINS=1").build()));
+		session.graph(stat, account(teleport.displayInfo("Memoirs").itemRequirements(item(995, 1)).build()));
 
 		assertFalse("another name", session.graph(stat, account(teleport.displayInfo("Book").build())).reused());
-		Transport other = teleport.itemRequirements("COINS=2").build();
+		Transport other = teleport.itemRequirements(item(995, 2)).build();
 		AStarRoutingSession.Lookup<SiteGraph> swapped = session.graph(stat, account(other));
 		assertFalse("another item", swapped.reused());
 		assertSame(other, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
 		assertTrue("the same item, read anew",
-			session.graph(stat, account(teleport.itemRequirements("COINS=2").build())).reused());
+			session.graph(stat, account(teleport.itemRequirements(item(995, 2)).build())).reused());
 		assertFalse("another object", session.graph(stat, account(teleport.objectInfo("Travel Jeb 4803").build())).reused());
 	}
 

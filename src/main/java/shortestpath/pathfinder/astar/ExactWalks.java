@@ -88,7 +88,7 @@ final class ExactWalks
 			for (int node : from[i]) ends.set(node);
 		}
 		int endCount = ends.cardinality();
-		PrimitiveIntList queue = new PrimitiveIntList();
+		PrimitiveIntList queue = new PrimitiveIntList(256);
 		for (int i = 0; i < sites.length; i++)
 		{
 			for (int node : from[i])

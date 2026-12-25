@@ -56,7 +56,7 @@ public final class RoutingStatic
 		for (int tile : bankTiles)
 			if (searchIndex(tile) >= 0) bankNodes.set(searchIndex(tile));
 		PrimitiveIntList[] sites = new PrimitiveIntList[routingComponentCount];
-		Arrays.setAll(sites, component -> new PrimitiveIntList());
+		Arrays.setAll(sites, component -> new PrimitiveIntList(10));
 		for (int site = 0; site < siteTiles.length; site++)
 			for (int component : siteComponents[site]) sites[component].add(site);
 		componentSites = Arrays.stream(sites).map(list -> list.column(1, 0)).toArray(int[][]::new);

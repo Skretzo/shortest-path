@@ -252,7 +252,7 @@ public class AStarPathfinderTest
 			try
 			{
 				new AStarPathfinder(config, () -> null, null, RoutingStaticTestFixture.A,
-					Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, weight);
+					Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, weight, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 				fail("weight " + weight);
 			}
 			catch (IllegalArgumentException expected)
