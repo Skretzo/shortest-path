@@ -54,7 +54,7 @@ public final class SeaFlags
 	final CollisionMap map;
 	private final SailingLegs legs;
 	/** The south-west tile of each region with sea. */
-	final PrimitiveIntList seaRegions = new PrimitiveIntList();
+	final PrimitiveIntList seaRegions = new PrimitiveIntList(10);
 	/** The sea's cells by kind of boat and set of parts, filled in by {@link SeaCells#of}. */
 	final Map<List<Object>, SeaCells> cells = new HashMap<>();
 

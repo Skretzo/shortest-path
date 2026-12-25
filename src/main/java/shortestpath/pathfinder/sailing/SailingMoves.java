@@ -65,7 +65,7 @@ public final class SailingMoves
 		{
 			return ESTIMATE;
 		}
-		PrimitiveIntList moves = new PrimitiveIntList();
+		PrimitiveIntList moves = new PrimitiveIntList(4 * HEADINGS);
 		for (int heading = 0; heading < HEADINGS; heading++)
 		{
 			// Headings are 128 angle units apart: 0 is south, 512 west, 1024 north, 1536 east
@@ -104,7 +104,7 @@ public final class SailingMoves
 	{
 		SailingMoves both = withSlow;
 		if (both != null) return both;
-		PrimitiveIntList moves = new PrimitiveIntList();
+		PrimitiveIntList moves = new PrimitiveIntList(4 * HEADINGS);
 		for (SailingMoves some : List.of(this, SLOW))
 		{
 			for (int move = 0; move < some.size(); move++)

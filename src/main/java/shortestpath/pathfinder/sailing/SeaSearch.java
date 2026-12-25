@@ -1,6 +1,6 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.Arrays;
+import java.util.*;
 import lombok.AllArgsConstructor;
 import net.runelite.api.Constants;
 import shortestpath.*;
@@ -166,13 +166,13 @@ final class SeaSearch
 	// slowed move on the same heading goes a slightly different way), and every few tiles along a line
 	private Path path(int tile, PagedSearchArray via)
 	{
-		PrimitiveIntList back = new PrimitiveIntList();
+		Deque<Integer> back = new ArrayDeque<>();
 		int ticks = 0;
 		for (int at = tile, after = -1; ; )
 		{
 			int m = via.get(index(at));
-			if (m < 0 || m != after || Tiles.distance(at, back.get(0)) >= MAX_RUN) back.add(0, at);
-			if (m < 0) return new Path(back.column(1, 0), ticks);
+			if (m < 0 || m != after || Tiles.distance(at, back.peek()) >= MAX_RUN) back.push(at);
+			if (m < 0) return new Path(back.stream().mapToInt(Integer::intValue).toArray(), ticks);
 			ticks += moves.ticks(m);
 			after = m;
 			at = WorldPointUtil.dxdy(at, -moves.dx(m), -moves.dy(m));
