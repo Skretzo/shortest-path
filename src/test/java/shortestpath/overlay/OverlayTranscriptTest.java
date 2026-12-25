@@ -917,11 +917,8 @@ public class OverlayTranscriptTest
 	{
 		int dramen = ItemVariations.fromName("DRAMEN_STAFF").getIds()[0];
 		Transport ring = transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
-			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(
-				new int[][]{null},
-				new int[][]{ItemVariations.fromName("DRAMEN_STAFF").getIds()},
-				new int[][]{null},
-				new int[]{1}));
+			TransportType.FAIRY_RING, "Fairy ring").withItemRequirements(new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(null, ItemVariations.fromName("DRAMEN_STAFF").getIds(), null, 1))));
 		when(annotator.transportsForEdge(any(), any())).thenReturn(Set.of(ring));
 		when(search.getPath()).thenReturn(bankedPath());
 		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(
@@ -966,8 +963,8 @@ public class OverlayTranscriptTest
 		Transport spell = transport(Transport.UNDEFINED_ORIGIN, packed(BASE + 21, BASE + 20),
 			TransportType.TELEPORTATION_SPELL, "Varrock Teleport");
 		Transport scroll = transport(Transport.UNDEFINED_ORIGIN, packed(BASE + 21, BASE + 20),
-			TransportType.TELEPORTATION_ITEM, "Master scroll book: Digsite teleport").withItemRequirements(new TransportItems(
-				new int[][]{{CARRIED_ITEM, WORN_ITEM}}, null, null, new int[]{1}));
+			TransportType.TELEPORTATION_ITEM, "Master scroll book: Digsite teleport").withItemRequirements(new TransportItems(java.util.List.of(
+			new shortestpath.requirement.model.ItemRequirement(new int[]{CARRIED_ITEM, WORN_ITEM}, null, null, 1))));
 		when(annotator.transportsForEdge(any(), any())).thenReturn(new LinkedHashSet<>(List.of(spell, scroll)));
 		when(search.getPath()).thenReturn(bankedPath());
 		when(annotator.getBankStop(any(), eq(2), any())).thenReturn(
