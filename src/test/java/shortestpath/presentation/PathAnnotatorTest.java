@@ -369,6 +369,22 @@ public class PathAnnotatorTest
 	}
 
 	@Test
+	public void testFormatTransportDisplayUsesShownJewelleryBoxKey()
+	{
+		Transport box = transport(TransportType.TELEPORTATION_BOX, "J: Farming Guild",
+			"Teleport Menu Fancy Jewellery Box 37501", 0);
+		assertEquals("J: Farming Guild", annotator.formatTransportDisplay(box));
+
+		pohService.gameLine("<col=735a28>J</col>: Farming Guild");
+		pohService.putJewelleryBoxLine("<col=735a28>Shift+F</col>: Farming Guild");
+		assertEquals("Shift+F: Farming Guild", annotator.formatTransportDisplay(box));
+
+		// A mounted item's label carries no key and is left alone.
+		Transport glory = transport(TransportType.TELEPORTATION_BOX, "Edgeville", "Mounted Amulet of Glory", 0);
+		assertEquals("Edgeville", annotator.formatTransportDisplay(glory));
+	}
+
+	@Test
 	public void testGetPohExitInfo()
 	{
 		int inside1 = WorldPointUtil.packWorldPoint(1900, 7060, 0);

@@ -446,17 +446,43 @@ public class ShortestPathPlugin extends Plugin
 		}
 	}
 
-	@Subscribe
-	public void onScriptPostFired(ScriptPostFired event)
+	/**
+	 * Reads a teleport menu line as the game created it. This runs before
+	 * plugins that rewrite the line's key (Better Teleport Menu subscribes at
+	 * priority 1); {@link #onScriptPostFired} then reads the line as shown.
+	 */
+	@Subscribe(priority = 10)
+	public void onScriptPostFiredGameLine(ScriptPostFired event)
 	{
-		if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE)
+		if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE
+			&& event.getScriptId() != PohService.POH_JEWELLERY_BOX_ADDBUTTON)
 		{
 			return;
 		}
 		Widget widget = client.getScriptActiveWidget();
-		if (widget != null)
+		pohService.gameLine(widget == null ? null : widget.getText());
+	}
+
+	@Subscribe(priority = -10)
+	public void onScriptPostFired(ScriptPostFired event)
+	{
+		if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE
+			&& event.getScriptId() != PohService.POH_JEWELLERY_BOX_ADDBUTTON)
+		{
+			return;
+		}
+		Widget widget = client.getScriptActiveWidget();
+		if (widget == null)
+		{
+			pohService.gameLine(null);
+		}
+		else if (event.getScriptId() == PohService.TELENEXUS_CREATE_TELELINE)
 		{
 			pohService.putFromDialogLine(widget.getText());
+		}
+		else
+		{
+			pohService.putJewelleryBoxLine(widget.getText());
 		}
 	}
 

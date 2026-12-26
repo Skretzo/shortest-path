@@ -46,7 +46,8 @@ public class RefreshCoordinator
 	private static final Map<String, String> POH_LOG_LABELS = Map.of(
 		"profile", "profile load",
 		"dialog", "nexus dialog",
-		"dialogLine", "nexus dialog line");
+		"dialogLine", "nexus dialog line",
+		"jewelleryBoxLine", "jewellery box line");
 
 	/**
 	 * While one of these is open, any item change re-plans the route on the next tick, since the
