@@ -42,18 +42,19 @@ public final class SailingQuery
 	private final SailingLegs stored;
 	private final int start;
 	private final Set<Integer> landTargets;
-	// The targets at sea, and those a transport sails to
+	// The targets at sea or offshore, and those a transport sails to
 	private final int[] atSea;
 	private final Set<Integer> seaTargets = new HashSet<>();
 	private final QueryTransports transports;
 	private long nanos;
 
 	/**
-	 * The sailing for a query from {@code start} to {@code targets} with {@code capability}. {@code walkedTo} is true for
-	 * the targets a walk can end on or beside; a blocked target it is false for is sailed to when water is near it.
+	 * The sailing for a query from {@code start} to {@code targets} with {@code capability}. Targets on sea tiles are
+	 * sailed to, and so are the others {@code offshore} is true for: blocked ones no route ashore can end on or beside,
+	 * such as a rock or a wreck.
 	 */
 	public SailingQuery(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets,
-		IntPredicate walkedTo)
+		IntPredicate offshore)
 	{
 		long started = System.nanoTime();
 		boolean sails = capability.active() && SeaFlags.of(map).present() && SeaFlags.of(map).legs().present();
@@ -62,10 +63,8 @@ public final class SailingQuery
 		this.stored = sails ? flags.legs() : null;
 		this.start = start;
 		this.landTargets = new HashSet<>(targets);
-		// Sailed to: targets at sea, and blocked ones no walk can end beside, such as a rock or a wreck offshore. The
-		// boat stops with its hull beside them (over); one with no water there either is left a land target
-		this.atSea = sails ? targets.stream()
-			.filter(target -> flags.contains(target) || map.isBlocked(target) && !walkedTo.test(target))
+		// One with no water in the hull's reach (over) is left a land target
+		this.atSea = sails ? targets.stream().filter(target -> flags.contains(target) || offshore.test(target))
 			.mapToInt(Integer::intValue).toArray() : new int[0];
 		this.transports = new QueryTransports(sailing.fleet().aboard() != null);
 		if (sails)

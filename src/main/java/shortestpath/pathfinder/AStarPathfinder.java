@@ -289,8 +289,8 @@ public final class AStarPathfinder implements ActiveSearch
 		GoalRule rule = goalRule.apply(startOverlay);
 		// A blocked target a walk can't end beside, such as a rock offshore, is sailed to instead
 		SailingQuery sea = new SailingQuery(collision, sailing, start, targets.points(),
-			target -> rule.endsOnItself(target) || transportDestination.test(target)
-				|| !rule.fallbackTiles(target).isEmpty());
+			target -> collision.isBlocked(target)
+				&& !TargetGoals.resolve(Set.of(target), transportDestination, rule).hasViableGoal());
 		goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination, rule), targets,
 			heldItems);
 		phaseStarted = System.nanoTime();
