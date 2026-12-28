@@ -13,7 +13,9 @@ import net.runelite.api.*;
 import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.game.ItemManager;
+import net.runelite.client.game.SpriteManager;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
@@ -30,19 +32,23 @@ public class PathTileOverlay extends Overlay
 	private static final int SPRITE_ITEM_ID = ItemID.GAUNTLET_ESCAPE_CRYSTAL;
 	private final Client client;
 	private final ItemManager itemManager;
+	private final SpriteManager spriteManager;
 	private final Settings settings;
 	private final PathRenderState renderState;
 	private final PathScheduler scheduler;
 	private final PathAnnotator annotator;
 	private final RoutePlanner planner;
 	private int playerTileLabelOffset = 0;
+	// Drawn left of the labels while set: the bank icon on transports taken on the way to the bank
+	private BufferedImage labelIcon;
 
 	@Inject
-	public PathTileOverlay(Client client, ItemManager itemManager, Settings settings,
+	public PathTileOverlay(Client client, ItemManager itemManager, SpriteManager spriteManager, Settings settings,
 		PathRenderState renderState, PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
+		this.spriteManager = spriteManager;
 		this.settings = settings;
 		this.renderState = renderState;
 		this.scheduler = scheduler;
@@ -511,8 +517,15 @@ public class PathTileOverlay extends Overlay
 	{
 		Rectangle2D textBounds = graphics.getFontMetrics().getStringBounds(text, graphics);
 		double height = textBounds.getHeight();
-		int x = (int) (point.getX() - textBounds.getWidth() / 2);
+		int iconWidth = labelIcon == null ? 0 : labelIcon.getWidth() + 2;
+		int x = (int) (point.getX() - (textBounds.getWidth() + iconWidth) / 2) + iconWidth;
 		int y = (int) (point.getY() - height) - verticalOffset;
+		if (labelIcon != null)
+		{
+			graphics.drawImage(labelIcon, x - iconWidth,
+				y - graphics.getFontMetrics().getAscent() / 2 - labelIcon.getHeight() / 2, null);
+			height = Math.max(height, labelIcon.getHeight());
+		}
 		graphics.setColor(Color.BLACK);
 		graphics.drawString(text, x + 1, y + 1);
 		graphics.setColor(settings.get(ConfigKey.COLOUR_TEXT));
@@ -600,12 +613,14 @@ public class PathTileOverlay extends Overlay
 			{
 				continue;
 			}
+			labelIcon = pickupLabel && hint.index < stop.index ? spriteManager.getSprite(SpriteID.Mapfunction.BANK, 0) : null;
 			for (String label : hint.labels)
 			{
 				offsets.put(hint.labelTile, drawLabelAtPackedLocation(graphics, hint.labelTile, label,
 					offsets.getOrDefault(hint.labelTile, 0)));
 			}
 		}
+		labelIcon = null;
 	}
 
 	/** How the route leaves the house it is in or heading to from {@code progress}, or {@code null}. */
