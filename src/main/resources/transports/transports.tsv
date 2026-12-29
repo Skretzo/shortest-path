@@ -5976,6 +5976,10 @@
 2800 2793 0	2800 2797 1	Climb-up Staircase						1	
 2800 2797 1	2800 2793 0	Climb-down Staircase						1	
 									
+# Ape Atoll temple: the trapdoor to the monkey zombie dungeon and the climbing rope back up									
+2806 2785 0	2807 9201 0	Climb-down Trapdoor 4880						2	
+2807 9201 0	2806 2785 0	Climb Climbing rope 4881						9	
+									
 # Ape Atoll - King Awowogei entrance									
 2802 2756 0	2802 2759 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I must speak with Awowogei on a subject of great import.
 2802 2759 0	2802 2756 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I would like to leave now.
@@ -7007,6 +7011,10 @@
 # Karamja Shipyard									
 2998 3032 1	3001 3032 0	Cross Gangplank 17397						3	
 3001 3032 0	2998 3032 1	Cross Gangplank 17396						3	
+									
+# Red chinchompa hunting ground: the Hunting expert lets players in after the hard Western Provinces diary									
+2527 2894 0	2532 9294 0	Enter Cave 19039				4473=1			
+2532 9294 0	2527 2894 0	Exit Cave 19037							
 									
 # Corsair Cove									
 2591 2851 1	2589 2851 0	Cross Gangplank 31756						3	
