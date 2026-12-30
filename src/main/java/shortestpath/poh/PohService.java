@@ -190,15 +190,28 @@ public class PohService
 	 * lines the game does not key at all render no hint; neither can be assigned
 	 * a key from their position — other plugins (e.g. Better Teleport Menu) can
 	 * rebind or strip keys, so a position-derived key may not exist in game.
+	 *
+	 * Such a plugin rewrites each line as it is created, so the plugin reads
+	 * every line twice: before the rewrite ({@link #gameLine}, the key the game
+	 * bound) and after it (the key the player actually presses). The key shown
+	 * after the rewrite is the one displayed; the difference tells which
+	 * destinations were rebound, and so must not be relearned from the Portal
+	 * Nexus configuration interface, which still lists the game's keys.
 	 */
 	public static final int TELENEXUS_CREATE_TELELINE = 2675;
+	public static final int POH_JEWELLERY_BOX_ADDBUTTON = 1688;
 
 	// The dialog takes a few client ticks to populate its lines, so the
 	// open arm retries the read up to this many times.
 	private static final int NEXUS_DIALOG_REFRESH_ATTEMPTS = 10;
 
+	// One key as RuneLite's Keybind renders it: "C", "F3", "NumPad-1", with any
+	// modifiers first ("Shift+C", "Ctrl+Alt+F3"). A multi-key sequence joins
+	// keys with spaces ("Shift+A B").
+	private static final String KEY = "(?:(?:Ctrl|Shift|Alt|Meta)\\+)*(?:[1-9A-Za-z]|[Ff](?:[1-9]|1[0-2])|NumPad-[0-9])";
+	private static final String KEYBIND = KEY + "(?: " + KEY + ")*";
 	// In-game labels look like "<col=ffffff>1 : Harmony Island" (space before the colon).
-	private static final Pattern KEYED_LINE = Pattern.compile("^([1-9A-Za-z]|F(?:[1-9]|1[0-2]))\\s*:\\s*(.+)$");
+	private static final Pattern KEYED_LINE = Pattern.compile("^(" + KEYBIND + ")\\s*:\\s*(.+)$");
 	private static final Pattern PARENTHETICAL = Pattern.compile("\\(([^()]*)\\)");
 	private static final String SERIAL_VERSION = "2";
 	private static Map<String, String> nameAliases()
@@ -217,6 +230,8 @@ public class PohService
 
 	private static final Map<String, String> NAME_ALIASES = nameAliases();
 	static final String CONFIG_KEY = "portalNexusKeybinds";
+	static final String REBOUND_CONFIG_KEY = "portalNexusReboundDestinations";
+	static final String JEWELLERY_BOX_CONFIG_KEY = "jewelleryBoxKeybinds";
 
 	private final ConfigManager configManager;
 	private final RefreshCoordinator coordinator;
@@ -224,6 +239,15 @@ public class PohService
 	private volatile Map<String, String> keysByNormalizedName = Map.of();
 	private String lastSaved = "";
 	private boolean dirty;
+	// Destinations whose shown key differs from the game's, by normalized name.
+	private volatile Set<String> reboundNames = Set.of();
+	// Jewellery box: the game's key for a destination -> the key shown for it
+	// ("" when the line shows none).
+	private volatile Map<String, String> jewelleryBoxKeys = Map.of();
+	// The line text as the game drew it, before other plugins rewrote it.
+	private String gameLine;
+	private String lastSavedRebound = "";
+	private String lastSavedJewelleryBox = "";
 
 	/**
 	 * Detached-coordinator seam for tests that exercise persistence without
@@ -274,6 +298,70 @@ public class PohService
 	}
 
 	/**
+	 * Rewrites a jewellery box label ("4: Fortis Colosseum", keyed with the
+	 * game's key) to the key last seen on that line of the box, which other
+	 * plugins may have rebound or cleared. Labels never seen pass unchanged.
+	 */
+	public String applyJewelleryBox(String displayInfo)
+	{
+		Matcher matcher = displayInfo == null ? null : KEYED_LINE.matcher(displayInfo);
+		if (matcher == null || !matcher.matches())
+		{
+			return displayInfo;
+		}
+		String shown = jewelleryBoxKeys.get(canonicalKeybind(matcher.group(1)));
+		if (shown == null)
+		{
+			return displayInfo;
+		}
+		return shown.isEmpty() ? matcher.group(2) : shown + ": " + matcher.group(2);
+	}
+
+	/**
+	 * Records a teleport menu line as the game created it, before other
+	 * plugins rewrite it; the next {@link #putFromDialogLine} or
+	 * {@link #putJewelleryBoxLine} call reads the same line as shown.
+	 */
+	public void gameLine(String rawText)
+	{
+		gameLine = rawText;
+	}
+
+	private String takeGameLine()
+	{
+		String line = gameLine;
+		gameLine = null;
+		return line;
+	}
+
+	/**
+	 * Records one jewellery box line as shown, against the key the game gave
+	 * it (from {@link #gameLine}). The box's keys are fixed per destination,
+	 * so the game's key identifies the line without matching names.
+	 */
+	public void putJewelleryBoxLine(String rawText)
+	{
+		String game = takeGameLine();
+		Matcher gameMatcher = KEYED_LINE.matcher(clean(game));
+		if (game == null || !gameMatcher.matches())
+		{
+			return;
+		}
+		String gameKey = canonicalKeybind(gameMatcher.group(1));
+		Matcher shownMatcher = KEYED_LINE.matcher(clean(rawText));
+		String shownKey = shownMatcher.matches() ? canonicalKeybind(shownMatcher.group(1)) : "";
+		if (shownKey.equals(jewelleryBoxKeys.get(gameKey)))
+		{
+			return;
+		}
+		Map<String, String> learned = new HashMap<>(jewelleryBoxKeys);
+		learned.put(gameKey, shownKey);
+		jewelleryBoxKeys = learned;
+		dirty = true;
+		declare(new PohChange("jewelleryBoxLine", Set.of(Effect.DISPLAY_ONLY)));
+	}
+
+	/**
 	 * Marks that the teleport menu is (re)building. The dialog is authoritative
 	 * for its hotkeys: keys are relearned from its lines and widget text on
 	 * every open, so cached mappings for slots the player unassigned must be
@@ -321,17 +409,45 @@ public class PohService
 	 */
 	public void putFromDialogLine(String rawText)
 	{
-		String cleaned = rawText == null ? "" : Text.removeTags(rawText).trim();
+		String cleaned = clean(rawText);
 		Matcher matcher = KEYED_LINE.matcher(cleaned);
+		noteRebinding(takeGameLine(), matcher.matches() ? matcher.group(1) : null,
+			matcher.matches() ? matcher.group(2) : cleaned);
 		if (!matcher.matches())
 		{
 			return;
 		}
 		Map<String, String> learned = new HashMap<>(keysByNormalizedName);
-		putMapping(learned, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
+		putMapping(learned, matcher.group(2), canonicalKeybind(matcher.group(1)));
 		keysByNormalizedName = learned;
 		dirty = true;
 		declare(new PohChange("dialogLine", Set.of(Effect.DISPLAY_ONLY)));
+	}
+
+	/**
+	 * Tracks whether the line's shown key differs from the one the game drew,
+	 * by comparing it with the line as the game created it.
+	 */
+	private void noteRebinding(String game, String shownKey, String destination)
+	{
+		Matcher gameMatcher = KEYED_LINE.matcher(clean(game));
+		if (game == null || destination.isEmpty())
+		{
+			return;
+		}
+		String gameKey = gameMatcher.matches() ? canonicalKeybind(gameMatcher.group(1)) : null;
+		String shown = shownKey == null ? null : canonicalKeybind(shownKey);
+		Map<String, String> aliases = new HashMap<>();
+		putMapping(aliases, destination, "");
+		Set<String> rebound = new HashSet<>(reboundNames);
+		boolean changed = Objects.equals(gameKey, shown)
+			? rebound.removeAll(aliases.keySet())
+			: rebound.addAll(aliases.keySet());
+		if (changed)
+		{
+			reboundNames = Set.copyOf(rebound);
+			dirty = true;
+		}
 	}
 
 	/**
@@ -345,6 +461,10 @@ public class PohService
 		dirty = false;
 		keysByNormalizedName = Map.of();
 		lastSaved = "";
+		reboundNames = Set.of();
+		jewelleryBoxKeys = Map.of();
+		lastSavedRebound = "";
+		lastSavedJewelleryBox = "";
 		if (configManager == null)
 		{
 			return;
@@ -354,6 +474,14 @@ public class PohService
 		deserialize(stored, loaded);
 		keysByNormalizedName = loaded;
 		lastSaved = serialize(loaded);
+		reboundNames = Set.copyOf(deserializeNames(
+			configManager.getRSProfileConfiguration(Settings.CONFIG_GROUP, REBOUND_CONFIG_KEY)));
+		lastSavedRebound = serializeNames(reboundNames);
+		Map<String, String> jewelleryBox = new HashMap<>();
+		deserializeJewelleryBox(
+			configManager.getRSProfileConfiguration(Settings.CONFIG_GROUP, JEWELLERY_BOX_CONFIG_KEY), jewelleryBox);
+		jewelleryBoxKeys = jewelleryBox;
+		lastSavedJewelleryBox = serializeJewelleryBox(jewelleryBox);
 		declare(new PohChange("profile", Set.of(Effect.DISPLAY_ONLY)));
 	}
 
@@ -398,7 +526,52 @@ public class PohService
 		{
 			collectSlotNames(gameWidgets.selfAndChildTexts(InterfaceID.Telenexus.ROWS2), names);
 		}
-		return replaceIfPresent(parseSlotLabels(names));
+		return replaceFromConfigurationSlots(names);
+	}
+
+	PohChange replaceFromConfigurationSlots(List<String> names)
+	{
+		Map<String, String> parsed = parseSlotLabels(names);
+		// The configuration interface lists the game's keys. Where another
+		// plugin rebound a destination, keep the key the teleport menu shows.
+		Map<String, String> shown = keysByNormalizedName;
+		for (String name : reboundNames)
+		{
+			if (!parsed.containsKey(name))
+			{
+				continue;
+			}
+			if (shown.containsKey(name))
+			{
+				parsed.put(name, shown.get(name));
+			}
+			else
+			{
+				parsed.remove(name);
+			}
+		}
+		return replaceIfPresent(parsed);
+	}
+
+	private static String clean(String rawText)
+	{
+		return rawText == null ? "" : Text.removeTags(rawText).trim();
+	}
+
+	/**
+	 * Upper-cases each key's final character(s) ("f5" -> "F5", "Shift+c" ->
+	 * "Shift+C"), the way the game and RuneLite render keys.
+	 */
+	static String canonicalKeybind(String bind)
+	{
+		String[] keys = bind.trim().split(" +");
+		for (int i = 0; i < keys.length; i++)
+		{
+			int plus = keys[i].lastIndexOf('+');
+			String key = keys[i].substring(plus + 1);
+			keys[i] = keys[i].substring(0, plus + 1) + (key.startsWith("NumPad") ? key : key.toUpperCase(Locale.ROOT));
+		}
+		return String.join(" ", keys);
 	}
 
 	static String stripKeyPrefix(String displayInfo)
@@ -521,18 +694,98 @@ public class PohService
 				continue;
 			}
 			String name = entry.substring(0, split);
-			String key = entry.substring(split + 1).toUpperCase(Locale.ROOT);
-			if (key.matches("[1-9A-Z]|F(?:[1-9]|1[0-2])"))
+			String key = canonicalKeybind(entry.substring(split + 1));
+			if (key.matches(KEYBIND))
 			{
 				keys.put(name, key);
 			}
 		}
 	}
 
+	static String serializeNames(Set<String> names)
+	{
+		if (names.isEmpty())
+		{
+			return "";
+		}
+		List<String> sorted = new ArrayList<>(names);
+		Collections.sort(sorted);
+		return SERIAL_VERSION + "|" + String.join("|", sorted);
+	}
+
+	static Set<String> deserializeNames(String stored)
+	{
+		Set<String> names = new HashSet<>();
+		String[] entries = stored == null ? new String[0] : stored.split("\\|");
+		if (entries.length > 0 && SERIAL_VERSION.equals(entries[0]))
+		{
+			names.addAll(Arrays.asList(entries).subList(1, entries.length));
+			names.remove("");
+		}
+		return names;
+	}
+
+	/** "2|1=1|2=Shift+A|3=": the game's key, then the key shown ("" for none). */
+	static String serializeJewelleryBox(Map<String, String> keys)
+	{
+		if (keys.isEmpty())
+		{
+			return "";
+		}
+		List<String> gameKeys = new ArrayList<>(keys.keySet());
+		Collections.sort(gameKeys);
+		StringBuilder sb = new StringBuilder(SERIAL_VERSION);
+		for (String gameKey : gameKeys)
+		{
+			sb.append('|').append(gameKey).append('=').append(keys.get(gameKey));
+		}
+		return sb.toString();
+	}
+
+	static void deserializeJewelleryBox(String stored, Map<String, String> keys)
+	{
+		String[] entries = stored == null ? new String[0] : stored.split("\\|");
+		if (entries.length == 0 || !SERIAL_VERSION.equals(entries[0]))
+		{
+			return;
+		}
+		for (int i = 1; i < entries.length; i++)
+		{
+			int split = entries[i].indexOf('=');
+			if (split <= 0)
+			{
+				continue;
+			}
+			String gameKey = canonicalKeybind(entries[i].substring(0, split));
+			String shown = entries[i].substring(split + 1);
+			shown = shown.isEmpty() ? "" : canonicalKeybind(shown);
+			if (gameKey.matches(KEY) && (shown.isEmpty() || shown.matches(KEYBIND)))
+			{
+				keys.put(gameKey, shown);
+			}
+		}
+	}
+
 	private void saveToProfile()
 	{
+		if (configManager == null)
+		{
+			return;
+		}
+		String rebound = serializeNames(reboundNames);
+		if (!rebound.equals(lastSavedRebound))
+		{
+			lastSavedRebound = rebound;
+			configManager.setRSProfileConfiguration(Settings.CONFIG_GROUP, REBOUND_CONFIG_KEY, rebound);
+		}
+		String jewelleryBox = serializeJewelleryBox(jewelleryBoxKeys);
+		if (!jewelleryBox.equals(lastSavedJewelleryBox))
+		{
+			lastSavedJewelleryBox = jewelleryBox;
+			configManager.setRSProfileConfiguration(Settings.CONFIG_GROUP, JEWELLERY_BOX_CONFIG_KEY, jewelleryBox);
+		}
 		Map<String, String> keys = keysByNormalizedName;
-		if (configManager == null || keys.isEmpty())
+		if (keys.isEmpty())
 		{
 			return;
 		}
@@ -588,7 +841,7 @@ public class PohService
 		Matcher matcher = KEYED_LINE.matcher(Text.removeTags(rawText).trim());
 		if (matcher.matches())
 		{
-			putMapping(parsed, matcher.group(2), matcher.group(1).toUpperCase(Locale.ROOT));
+			putMapping(parsed, matcher.group(2), canonicalKeybind(matcher.group(1)));
 		}
 	}
 

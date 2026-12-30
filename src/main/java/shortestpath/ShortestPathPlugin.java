@@ -150,6 +150,7 @@ public class ShortestPathPlugin extends Plugin
 	protected void startUp()
 	{
 		activeConfigProfileId = configManager.getProfile().getId();
+		eventBus.register(gameLineReader);
 		respawn.loadFromProfile();
 
 		pathfinderConfig = new PathfinderConfig(client, config, settings);
@@ -207,6 +208,7 @@ public class ShortestPathPlugin extends Plugin
 	@Override
 	protected void shutDown()
 	{
+		eventBus.unregister(gameLineReader);
 		// The composite is built in startUp — a shutDown reached after a
 		// failed startUp has nothing to unregister.
 		if (pluginOverlays != null)
@@ -446,17 +448,50 @@ public class ShortestPathPlugin extends Plugin
 		}
 	}
 
-	@Subscribe
+	/**
+	 * Reads a teleport menu line as the game created it. This runs before
+	 * plugins that rewrite the line's key (Better Teleport Menu subscribes at
+	 * priority 1); the plugin's {@link #onScriptPostFired} then reads the line
+	 * as shown. A class may subscribe to an event with one method only, so this
+	 * one is a separate subscriber.
+	 */
+	private final class GameLineReader
+	{
+		@Subscribe(priority = 10)
+		public void onScriptPostFired(ScriptPostFired event)
+		{
+			if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE
+				&& event.getScriptId() != PohService.POH_JEWELLERY_BOX_ADDBUTTON)
+			{
+				return;
+			}
+			Widget widget = client.getScriptActiveWidget();
+			pohService.gameLine(widget == null ? null : widget.getText());
+		}
+	}
+
+	private final GameLineReader gameLineReader = new GameLineReader();
+
+	@Subscribe(priority = -10)
 	public void onScriptPostFired(ScriptPostFired event)
 	{
-		if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE)
+		if (event.getScriptId() != PohService.TELENEXUS_CREATE_TELELINE
+			&& event.getScriptId() != PohService.POH_JEWELLERY_BOX_ADDBUTTON)
 		{
 			return;
 		}
 		Widget widget = client.getScriptActiveWidget();
-		if (widget != null)
+		if (widget == null)
+		{
+			pohService.gameLine(null);
+		}
+		else if (event.getScriptId() == PohService.TELENEXUS_CREATE_TELELINE)
 		{
 			pohService.putFromDialogLine(widget.getText());
+		}
+		else
+		{
+			pohService.putJewelleryBoxLine(widget.getText());
 		}
 	}
 

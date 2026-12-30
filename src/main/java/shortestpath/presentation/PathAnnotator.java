@@ -281,6 +281,12 @@ public class PathAnnotator
 		{
 			return pohService == null ? info : pohService.apply(info);
 		}
+		String objectInfo = transport.getObjectInfo();
+		if (TransportType.TELEPORTATION_BOX.equals(transport.getType())
+			&& objectInfo != null && objectInfo.contains("Jewellery Box"))
+		{
+			return pohService == null ? info : pohService.applyJewelleryBox(info);
+		}
 		return info;
 	}
 
