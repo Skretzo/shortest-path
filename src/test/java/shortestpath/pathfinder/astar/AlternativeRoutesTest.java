@@ -32,7 +32,8 @@ public class AlternativeRoutesTest
 	private static final int TARGET = tile(6000);
 	private static final int BANK = tile(7000);
 	private static final int OTHER_BANK = tile(8000);
-	private static final int[] TILES = {START, NEAR_START, FAST, NEAR_FAST, SLOWER, SLOWEST, GATE, TARGET, BANK, OTHER_BANK};
+	private static final int ELSEWHERE = tile(9000);
+	private static final int[] TILES = {START, NEAR_START, FAST, NEAR_FAST, SLOWER, SLOWEST, GATE, TARGET, BANK, OTHER_BANK, ELSEWHERE};
 	private static final int[] BANKS = {BANK, OTHER_BANK};
 
 	@Test
@@ -66,6 +67,18 @@ public class AlternativeRoutesTest
 
 		assertEquals(List.of(110), costs(found));
 		assertEquals(List.of(START, SLOWER, GATE, TARGET), tiles(found.get(0)));
+	}
+
+	@Test
+	public void aRejectedRouteDoesNotUseUpThePlacesItGoes()
+	{
+		// The route from SLOWEST is found first and is over the budget; the one offered goes through SLOWER as it did
+		List<AlternativeRoutes.Alternative> found = find(2, teleport(FAST), local(FAST, GATE, 48), local(GATE, TARGET, 50),
+			teleport(SLOWEST), local(SLOWEST, ELSEWHERE, 10), local(ELSEWHERE, SLOWER, 64), local(SLOWER, TARGET, 50),
+			local(FAST, SLOWER, 53));
+
+		assertEquals(List.of(105), costs(found));
+		assertEquals(List.of(START, FAST, SLOWER, TARGET), tiles(found.get(0)));
 	}
 
 	@Test

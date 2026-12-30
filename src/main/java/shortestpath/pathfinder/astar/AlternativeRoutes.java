@@ -38,7 +38,7 @@ public final class AlternativeRoutes
 	}
 
 	/**
-	 * Up to {@code count} routes besides {@code first}, cheapest first, each going somewhere no route before it went.
+	 * Up to {@code count} routes besides {@code first}, cheapest first, each going somewhere no route offered before it goes.
 	 * {@code search} runs the search that found {@code first} towards the same target at other costs.
 	 */
 	public static List<Alternative> find(PreparedTarget target, AStarForwardSearch.Result first, int count,
@@ -48,6 +48,8 @@ public final class AlternativeRoutes
 		// What a journey costs extra, by where it lands
 		Map<Integer, Integer> charges = new HashMap<>();
 		charge(charges, first.path(), budget);
+		// Where the routes offered go: one found but not offered is charged too, but takes nothing from a later one
+		Set<Integer> offered = new HashSet<>(charges.keySet());
 		List<Alternative> found = new ArrayList<>();
 		for (int i = 0; i < count * SEARCHES_PER_ALTERNATIVE && found.size() < count && !charges.isEmpty(); i++)
 		{
@@ -64,10 +66,13 @@ public final class AlternativeRoutes
 			int cost = result.cost();
 			for (Transport journey : journeys(result.path())) cost -= charged.getOrDefault(journey, 0);
 			List<Transport> choices = choices(result.path());
-			boolean isNew = choices.isEmpty()
-				|| choices.stream().anyMatch(journey -> chargeAt(charges, journey.getDestination()) == 0);
+			boolean isNew = choices.isEmpty() || choices.stream().anyMatch(journey ->
+				offered.stream().noneMatch(tile -> isSamePlace(tile, journey.getDestination())));
 			if (isNew && cost <= first.cost() + budget)
+			{
 				found.add(new Alternative(result, cost, chargedTarget.overlay().account()));
+				for (Transport journey : choices) offered.add(journey.getDestination());
+			}
 			// Walking all the way costs nothing extra, so every later search would find it again
 			if (choices.isEmpty()) break;
 			charge(charges, result.path(), budget);
@@ -101,11 +106,16 @@ public final class AlternativeRoutes
 			|| WorldPointUtil.distanceBetween2D(origin, transport.getDestination()) > SAME_PLACE_TILES;
 	}
 
+	private static boolean isSamePlace(int tile, int other)
+	{
+		return WorldPointUtil.distanceBetween(tile, other) <= SAME_PLACE_TILES;
+	}
+
 	private static int chargeAt(Map<Integer, Integer> charges, int tile)
 	{
 		int charge = 0;
 		for (Map.Entry<Integer, Integer> entry : charges.entrySet())
-			if (WorldPointUtil.distanceBetween(entry.getKey(), tile) <= SAME_PLACE_TILES)
+			if (isSamePlace(entry.getKey(), tile))
 				charge = Math.max(charge, entry.getValue());
 		return charge;
 	}
