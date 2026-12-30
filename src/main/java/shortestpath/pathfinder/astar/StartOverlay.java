@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.astar;
 
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 import shortestpath.PrimitiveIntList;
@@ -53,23 +52,13 @@ public final class StartOverlay
 				pocket.add(next);
 			}
 		}
-		// Flipping the sign bit makes the signed sort an unsigned one.
-		int[] sorted = new int[pocket.size()];
-		for (int i = 0; i < sorted.length; i++) sorted[i] = pocket.get(i) ^ Integer.MIN_VALUE;
-		Arrays.sort(sorted);
-		for (int i = 0; i < sorted.length; i++) sorted[i] ^= Integer.MIN_VALUE;
-		return new StartOverlay(stat, sorted);
+		return new StartOverlay(stat, IntArrays.sortedUnsigned(pocket.column(1, 0)));
 	}
 
 	/** Whether some route from this start can walk on {@code tile}: a search tile or a pocket tile. */
 	public boolean reachable(int tile)
 	{
 		return stat.searchIndex(tile) >= 0 || contains(tile);
-	}
-
-	boolean belongsTo(RoutingStatic routingStatic)
-	{
-		return stat == routingStatic;
 	}
 
 	/** Whether {@code tile} is one of the pocket tiles this overlay adds. */
@@ -82,11 +71,5 @@ public final class StartOverlay
 	int[] tiles()
 	{
 		return tiles;
-	}
-
-	/** The number of pocket tiles this overlay adds. */
-	public int size()
-	{
-		return tiles.length;
 	}
 }

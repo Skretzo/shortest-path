@@ -8,9 +8,9 @@ import shortestpath.requirement.model.VarRequirement;
  * The overridable seams the requirement gate chain reads through. The chain
  * never consults {@code PathfinderConfig} or the client directly; instead it
  * calls these hooks for every check a test or the dashboard harness may
- * bypass. {@code PathfinderConfig} implements them itself, so overrides such
- * as {@code TestPathfinderConfig}'s bypass flags change transport and
- * bank-destination verdicts alike.
+ * bypass. {@code PathfinderConfig} is
+ * the implementation, so a subclass that overrides {@link #varChecks}, such as {@code TestPathfinderConfig}, changes
+ * transport and bank-destination verdicts alike.
  *
  * <p>Failure polarity contract: {@code varChecks} returns {@code true} when
  * a check FAILED — the same polarity every override uses. Do not invert it.
@@ -32,7 +32,17 @@ public interface RequirementHooks
 	 * the other var family is invisible to the call. Returns {@code true}
 	 * when a check FAILED.
 	 */
-	boolean varChecks(Collection<VarRequirement> requirements,
+	default boolean varChecks(Collection<VarRequirement> requirements,
 		Map<Integer, Integer> values, long evaluationTimeMinutes,
-		VarRequirement.VarType kind);
+		VarRequirement.VarType kind)
+	{
+		for (VarRequirement requirement : requirements)
+		{
+			if (requirement.getVarType() == kind && !requirement.check(values, evaluationTimeMinutes))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
 }

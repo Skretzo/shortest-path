@@ -215,7 +215,7 @@ public class PathfinderConfig implements RequirementHooks
 	{
 		this.client = client;
 		this.settings = settings;
-		this.playerStateSource = new ClientPlayerStateSource(client);
+		this.playerStateSource = new PlayerStateSource(client);
 		this.map = ThreadLocal.withInitial(() -> new CollisionMap(mapData));
 		this.allTransports = transports.values().stream().flatMap(Set::stream).toArray(Transport[]::new);
 		TransportAvailability.Builder display = new TransportAvailability.Builder(allTransports.length);
@@ -232,16 +232,6 @@ public class PathfinderConfig implements RequirementHooks
 		this.filteredDestinations = filterDestinations(allDestinations);
 		this.destinations = allDestinations;
 		this.bankRequirements = bankRequirements;
-	}
-
-	/**
-	 * Pure combat-level formula, extracted for testability; the canonical
-	 * implementation lives on {@link PlayerStateSource} so the capture path
-	 * and this shim always agree.
-	 */
-	static int computeCombatLevel(int attack, int strength, int defence, int hitpoints, int magic, int ranged, int prayer)
-	{
-		return PlayerStateSource.computeCombatLevel(attack, strength, defence, hitpoints, magic, ranged, prayer);
 	}
 
 	public CollisionMap getMap()
@@ -286,13 +276,13 @@ public class PathfinderConfig implements RequirementHooks
 	}
 
 	/**
-	 * Snapshots the already-evaluated account and config state for the A* graph.
-	 * {@code targetsNeedBank} lets the route visit a bank even when {@code includeBankPath} is off, for a target whose items are in the bank.
+	 * This query's account, as A* routes it. {@code targetsNeedBank} lets the route visit
+	 * a bank even when {@code includeBankPath} is off, for a target whose items are in the bank.
 	 * The banked layer's transports still follow the settings, so that alone unlocks no teleports.
 	 * A bank within the Other Bank Threshold of {@code start} counts as preferred, so a route that
 	 * starts beside a bank never leaves it for a preferred one further away.
 	 */
-	public PreparedRoutingAccount prepareAStarRoutingAccount(boolean allowTransports, boolean targetsNeedBank, int start)
+	public PreparedRoutingAccount prepareAStarRoutingAccount(boolean targetsNeedBank, int start)
 	{
 		Set<Integer> preferred = preferredBankTiles;
 		if (!preferred.isEmpty() && start != WorldPointUtil.UNDEFINED)
@@ -300,10 +290,10 @@ public class PathfinderConfig implements RequirementHooks
 			preferred = new HashSet<>(preferred);
 			preferred.addAll(PreferredBanks.near(start, otherBankCost));
 		}
-		return PreparedRoutingAccount.compile(
+		return new PreparedRoutingAccount(
 			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED),
 			includeBankPath || targetsNeedBank, accessibleBankTiles, bankVisitCost, preferred,
-			otherBankCost, allowTransports, this::getAdditionalTransportCost);
+			otherBankCost, this::getAdditionalTransportCost);
 	}
 
 	/**
@@ -397,13 +387,13 @@ public class PathfinderConfig implements RequirementHooks
 			}
 			else
 			{
-				enabled = !type.hasEnabledKey() || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
+				enabled = type.getEnabledKey() == null || settings.bool(ConfigKey.forKey(type.getEnabledKey()));
 			}
 			if (enabled)
 			{
 				enabledTypes.add(type);
 			}
-			typeCosts[type.ordinal()] = type.hasCostKey() ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
+			typeCosts[type.ordinal()] = type.getCostKey() != null ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
 		}
 	}
 
@@ -477,8 +467,6 @@ public class PathfinderConfig implements RequirementHooks
 		// option of the family that representative id heads — the engine-facing
 		// set holds the option's whole label-group destination set, expanded
 		// here so a blocked option suppresses every tile variant it covers.
-		// The map is frozen deep so the refresh snapshot can never observe a
-		// later config edit through a shared inner set.
 		Set<Integer> blockedItems = new HashSet<>();
 		Map<Integer, Integer> thresholdOverrides = new HashMap<>();
 		Map<Integer, Set<Integer>> optionBlocks = new HashMap<>();
@@ -631,25 +619,8 @@ public class PathfinderConfig implements RequirementHooks
 			return 0;
 		}
 		TransportItems itemRequirements = transport.getItemRequirements();
-		if (itemRequirements == null)
-		{
-			return 0;
-		}
-		int max = 0;
-		for (ItemRequirement requirement : itemRequirements.getRequirements())
-		{
-			for (ItemRequirement.Branch branch : requirement.getBranches())
-			{
-				for (int[] ids : new int[][]{branch.getItemIds(), branch.getStaffIds(), branch.getOffhandIds()})
-				{
-					for (int i = 0; ids != null && i < ids.length; i++)
-					{
-						max = Math.max(max, itemThresholdOverrides.getOrDefault(ids[i], 0));
-					}
-				}
-			}
-		}
-		return max;
+		return itemRequirements == null ? 0
+			: itemRequirements.ids().map(itemId -> itemThresholdOverrides.getOrDefault(itemId, 0)).max().orElse(0);
 	}
 
 	private void refreshTransports(long evaluationTimeMinutes, Set<Integer> blockedItems,
@@ -691,7 +662,6 @@ public class PathfinderConfig implements RequirementHooks
 		eligibility = context.getEligibility();
 		eligibilityStale = false;
 		heldItems = eligibility.heldItems();
-
 		requirements = new Requirements(context, policy, this);
 		SailingFleet fleet = sailingFleet();
 		// Without boats, the stored legs aren't loaded and the moorings aren't checked
@@ -782,22 +752,6 @@ public class PathfinderConfig implements RequirementHooks
 	public QuestState getQuestState(Quest quest)
 	{
 		return playerStateSource.questState(quest);
-	}
-
-	/** Whether any requirement of this kind fails; the test twin overrides this to bypass player state. */
-	@Override
-	public boolean varChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes,
-		VarRequirement.VarType kind)
-	{
-		for (VarRequirement varRequirement : requirements)
-		{
-			if (varRequirement.getVarType() == kind && !varRequirement.check(values, evaluationTimeMinutes))
-			{
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**

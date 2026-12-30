@@ -15,8 +15,7 @@ import shortestpath.requirement.model.VarRequirement;
 //
 // In particular, at the moment you can provide default values for:
 //  * getQuestState: Whether all quests are completed or not started.
-//  * varbitChecks: Ignore any varbitChecks.
-//  * varPlayerChecks: Ignore any varPlayerChecks.
+//  * varChecks: Ignore any varbit checks, or any varplayer checks.
 // Other methods are delegated to a normal PathfinderConfig.
 public class TestPathfinderConfig extends PathfinderConfig
 {

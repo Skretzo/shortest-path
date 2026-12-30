@@ -59,6 +59,12 @@ public class PohService
 		return x >= POH_MIN_X && x <= POH_MAX_X && y >= POH_MIN_Y && y <= POH_MAX_Y;
 	}
 
+	/** {@link #isInsidePoh(int, int)} for a packed tile. */
+	public static boolean isInsidePoh(int tile)
+	{
+		return isInsidePoh(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile));
+	}
+
 	/**
 	 * Remaps POH transport destinations to the house landing tile.
 	 * Transports that arrive inside the POH (e.g., fairy ring DIQ, spirit tree "Your house")

@@ -24,6 +24,7 @@ import shortestpath.requirement.model.VarRequirement;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -392,7 +393,7 @@ public class GateChainParityTest
 	{
 		List<String> lines = new ArrayList<>();
 
-		Transport varbit = transport(TransportType.TRANSPORT).varbits("4481=1").build();
+		Transport varbit = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars("4481=1", null)).build();
 		TransportEligibility pool = RequirementTestFixtures.eligibility(MODE, Map.of());
 		RequirementContext passing = RequirementTestFixtures.context()
 			.eligibility(pool).varbitValues(Map.of(4481, 1)).build();
@@ -404,7 +405,7 @@ public class GateChainParityTest
 				new TestRequirementHooks().failVarbits(true)),
 			pool, varbit));
 
-		Transport varplayer = transport(TransportType.TRANSPORT).varPlayers("4130>1999").build();
+		Transport varplayer = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars(null, "4130>1999")).build();
 		RequirementContext passingVarp = RequirementTestFixtures.context()
 			.eligibility(pool).varPlayerValues(Map.of(4130, 2000)).build();
 		lines.add(verdict("varplayer/pass",
@@ -420,7 +421,7 @@ public class GateChainParityTest
 		// world the transport reaches it.
 		Transport seasonalVarbit = transport(TransportType.SEASONAL_TRANSPORTS)
 			.origin(POH).destination(POH)
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext seasonalContext = RequirementTestFixtures.context()
 			.eligibility(pool)

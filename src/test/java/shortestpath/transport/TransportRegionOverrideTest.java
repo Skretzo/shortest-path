@@ -53,7 +53,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("ASGARNIA")
+			.regionOverride(Transport.parseRegion("ASGARNIA"))
 			.build();
 		Assert.assertEquals(LeagueRegion.ASGARNIA, t.getRegionOverride());
 	}
@@ -65,7 +65,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("  kandarin  ")
+			.regionOverride(Transport.parseRegion("  kandarin  "))
 			.build();
 		Assert.assertEquals(LeagueRegion.KANDARIN, t.getRegionOverride());
 	}
@@ -77,7 +77,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride((String) null)
+			.regionOverride(Transport.parseRegion((String) null))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}
@@ -89,7 +89,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("")
+			.regionOverride(Transport.parseRegion(""))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}
@@ -103,7 +103,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("NOT_A_REGION")
+			.regionOverride(Transport.parseRegion("NOT_A_REGION"))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}

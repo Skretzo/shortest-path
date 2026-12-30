@@ -263,7 +263,7 @@ public class SailingService
 		}
 
 		SailingState previous = state;
-		refresh(new ClientPlayerStateSource(client));
+		refresh(new PlayerStateSource(client));
 		// Hold back the change while out of sync
 		SailingChange change = previous.materiallyEquals(state) || outOfSync()
 			? null

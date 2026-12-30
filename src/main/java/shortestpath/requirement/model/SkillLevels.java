@@ -14,7 +14,7 @@ import lombok.*;
  * layout. The backing array is the TSV wire contract and never escapes
  * this type.
  */
-@AllArgsConstructor
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode
 public final class SkillLevels
 {
@@ -47,29 +47,24 @@ public final class SkillLevels
 	 * cloned — later mutation of the source cannot move the value — and
 	 * normalised to {@link #LENGTH} (short input zero-pads the tail, which
 	 * is how a shorter requirement set declares nothing for the missing
-	 * indices). Null and all-zero input compact onto {@link #NONE}, so
+	 * indices). All-zero input compact onto {@link #NONE}, so
 	 * requirement-free callers share one instance.
 	 */
 	public static SkillLevels of(int[] levels)
 	{
-		if (levels == null)
+		int[] copy = Arrays.copyOf(levels, LENGTH);
+		return Arrays.equals(copy, NONE.levels) ? NONE : new SkillLevels(copy);
+	}
+
+	/** The higher level of the two sets in every slot. */
+	public static SkillLevels max(SkillLevels first, SkillLevels second)
+	{
+		int[] levels = first.levels.clone();
+		for (int i = 0; i < LENGTH; i++)
 		{
-			return NONE;
+			levels[i] = Math.max(levels[i], second.levels[i]);
 		}
-		int[] copy = new int[LENGTH];
-		boolean any = false;
-		for (int i = 0; i < levels.length; i++)
-		{
-			if (i < LENGTH)
-			{
-				copy[i] = levels[i];
-			}
-			if (levels[i] != 0)
-			{
-				any = true;
-			}
-		}
-		return any ? new SkillLevels(copy) : NONE;
+		return of(levels);
 	}
 
 	public int get(int index)
@@ -82,77 +77,24 @@ public final class SkillLevels
 		return levels[skill.ordinal()];
 	}
 
-	public int totalLevel()
-	{
-		return levels[TOTAL_LEVEL_INDEX];
-	}
-
-	public int combatLevel()
-	{
-		return levels[COMBAT_LEVEL_INDEX];
-	}
-
-	public int length()
-	{
-		return levels.length;
-	}
-
-	/**
-	 * Debug-only copy of the backing array; the internal array never
-	 * escapes — hot paths read through {@link #get(int)}.
-	 */
-	public int[] toArray()
-	{
-		return levels.clone();
-	}
-
-	/**
-	 * Whether every slot reads zero — the no-requirement / nothing-captured
-	 * shape.
-	 */
-	public boolean isEmpty()
-	{
-		for (int level : levels)
-		{
-			if (level != 0)
-			{
-				return false;
-			}
-		}
-		return true;
-	}
-
 	/**
 	 * The level a {@code Max} requirement resolves to at the given index:
-	 * 99 for the skill ordinals, the all-99 total, 126 for combat, the
-	 * refresh-state quest-point and music caps for their slots, and the sentinel
-	 * itself anywhere else (an index outside the layout declares no cap).
+	 * 99 for the skill ordinals, the all-99 total, 126 for combat, and the
+	 * refresh-state quest-point and music caps for their slots.
 	 * The quest and music caps arrive as parameters because they change
 	 * between refreshes — constants here would go stale.
 	 */
 	public static int maximumLevel(int index, int currentMaxQuestPoints, int currentMaxMusicTracks)
 	{
-		if (index < TOTAL_LEVEL_INDEX)
+		if (index <= TOTAL_LEVEL_INDEX)
 		{
-			return MAX_SKILL_LEVEL;
-		}
-		if (index == TOTAL_LEVEL_INDEX)
-		{
-			return MAX_SKILL_LEVEL * Skill.values().length;
+			return index < TOTAL_LEVEL_INDEX ? MAX_SKILL_LEVEL : MAX_SKILL_LEVEL * TOTAL_LEVEL_INDEX;
 		}
 		if (index == COMBAT_LEVEL_INDEX)
 		{
 			return MAX_COMBAT_LEVEL;
 		}
-		if (index == QUEST_POINTS_INDEX)
-		{
-			return currentMaxQuestPoints;
-		}
-		if (index == MUSIC_TRACKS_INDEX)
-		{
-			return currentMaxMusicTracks;
-		}
-		return MAX_LEVEL;
+		return index == QUEST_POINTS_INDEX ? currentMaxQuestPoints : currentMaxMusicTracks;
 	}
 
 	/**
@@ -168,25 +110,11 @@ public final class SkillLevels
 	public RejectionReason missingRequirement(SkillLevels required, boolean skipTotalLevel,
 		int currentMaxQuestPoints, int currentMaxMusicTracks)
 	{
-		if (required == null)
+		for (int i = 0; i < LENGTH; i++)
 		{
-			return RejectionReason.NONE;
-		}
-		for (int i = 0; i < levels.length; i++)
-		{
-			if (skipTotalLevel && i == TOTAL_LEVEL_INDEX)
-			{
-				continue;
-			}
-			int level = levels[i];
-			// A shorter requirement set declares no level for the missing
-			// indices — read 0 rather than throwing.
-			int requiredLevel = i < required.levels.length ? required.levels[i] : 0;
-			if (requiredLevel == MAX_LEVEL)
-			{
-				requiredLevel = maximumLevel(i, currentMaxQuestPoints, currentMaxMusicTracks);
-			}
-			if (level < requiredLevel)
+			int requiredLevel = required.levels[i] == MAX_LEVEL
+				? maximumLevel(i, currentMaxQuestPoints, currentMaxMusicTracks) : required.levels[i];
+			if (levels[i] < requiredLevel && !(skipTotalLevel && i == TOTAL_LEVEL_INDEX))
 			{
 				return RejectionReason.SKILL_LEVEL;
 			}
