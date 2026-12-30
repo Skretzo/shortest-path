@@ -1,6 +1,5 @@
 package shortestpath.requirement;
 
-import java.io.IOException;
 import java.util.*;
 import javax.inject.*;
 import net.runelite.client.config.ConfigManager;
@@ -39,7 +38,7 @@ public class RespawnService
 	private String lastLine = "";
 
 	@Inject
-	RespawnService(ConfigManager configManager, Settings settings) throws IOException
+	RespawnService(ConfigManager configManager, Settings settings)
 	{
 		Util.each("/respawn-signals.tsv", (line, cols) ->
 		{

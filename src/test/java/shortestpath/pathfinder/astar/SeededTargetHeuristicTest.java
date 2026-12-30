@@ -29,27 +29,26 @@ public class SeededTargetHeuristicTest
 		SyntheticCollisionMap collision = new SyntheticCollisionMap(walkable,
 			SyntheticCollisionMap.symmetricAdjacency(edges.toArray(new int[0][])), 1);
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, Map.of(), Set.of(), new int[0], tile(10)).routingStatic;
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-			TransportAvailabilityFixture.of(), false, Set.of(), 0, Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount account = new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+			TransportAvailabilityFixture.of(), false, Set.of(), 0, Set.of(), 0, ignored -> 0);
 		SiteGraph graph = new SiteGraph(stat, account);
 		int[] targets = {tile(10), tile(25), tile(40)};
 		int[] seeds = {30, 2, 7};
-		long[] canonical = TargetOverlay.canonicalTargets(targets, null);
-		TargetOverlay overlay = new TargetOverlay(graph, collision, canonical,
-			TargetOverlay.canonicalSeedCosts(canonical, targets, seeds));
+		TargetOverlay overlay = new TargetOverlay(graph, collision,
+			new TargetOverlay.Key(targets, new int[] {3, 3, 3}, seeds));
 		PreparedHeuristic seeded = PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay));
 		for (int x = 10; x <= 40; x++)
 		{
 			int expected = CostArithmetic.INF;
 			for (int i = 0; i < targets.length; i++)
 			{
-				PreparedTarget single = PreparedTarget.prepare(graph, collision, targets[i]);
+				PreparedTarget single = AStarTesting.prepare(graph, collision, targets[i]);
 				expected = Math.min(expected, CostArithmetic.add(seeds[i],
-					single.heuristic().estimate(tile(x), BankVisitState.CARRIED)));
+					ReverseLabelsOracle.estimate(single.heuristic(), tile(x), BankVisitState.CARRIED)));
 			}
-			assertEquals("at x=" + x, expected, seeded.estimate(tile(x), BankVisitState.CARRIED));
+			assertEquals("at x=" + x, expected, ReverseLabelsOracle.estimate(seeded, tile(x), BankVisitState.CARRIED));
 		}
-		assertEquals(2, seeded.estimate(tile(25), BankVisitState.CARRIED));
+		assertEquals(2, ReverseLabelsOracle.estimate(seeded, tile(25), BankVisitState.CARRIED));
 	}
 
 	private static int tile(int x)

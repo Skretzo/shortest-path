@@ -29,6 +29,7 @@ import shortestpath.sailing.SailingService;
 import shortestpath.sailing.SailingTestServices;
 import shortestpath.sailing.SailingState;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /**
  * Pins the render seam's delegation contract: every read flows through to
@@ -64,7 +65,7 @@ public class PathRenderStateTest
 		// DisplayView is an immutable final value, so the unreachable cases
 		// run against a real settings view rather than a mock.
 		unreachableState = new PathRenderState(scheduler, sailing,
-			Settings.wrap(new TestShortestPathConfig()));
+			TestSettings.wrap(new TestShortestPathConfig()));
 		search = mock(ActiveSearch.class);
 	}
 
@@ -91,16 +92,6 @@ public class PathRenderStateTest
 		when(search.isDone()).thenReturn(true);
 		when(search.getPath()).thenReturn(steps);
 		when(search.getTargets()).thenReturn(Targets.at(targets));
-	}
-
-	@Test
-	public void sailingPivotsDelegateToTheScheduler()
-	{
-		when(scheduler.getSailingPivotX()).thenReturn(-64);
-		when(scheduler.getSailingPivotY()).thenReturn(32);
-
-		assertEquals(-64, renderState.getSailingPivotX());
-		assertEquals(32, renderState.getSailingPivotY());
 	}
 
 	@Test

@@ -226,7 +226,7 @@ final class RequirementTestFixtures
 		private Map<Quest, QuestState> questStates = Map.of();
 		private Map<Integer, Integer> varbitValues = Map.of();
 		private Map<Integer, Integer> varPlayerValues = Map.of();
-		private TransportEligibility eligibility = TransportEligibility.forPlayerAndBank(
+		private TransportEligibility eligibility = EligibilityFixtures.forPlayerAndBank(
 			Map.of(), Map.of(), -1, Map.of());
 		private Set<Unlock> unlocks = Set.of();
 		private RespawnPoint respawnPoint = RespawnPoint.LUMBRIDGE;
@@ -308,9 +308,9 @@ final class RequirementTestFixtures
 
 		RequirementContext build()
 		{
-			return new RequirementContext(evaluationTimeMinutes, boostedSkillLevelsAndMore,
+			return new RequirementContext(evaluationTimeMinutes, SkillLevels.of(boostedSkillLevelsAndMore),
 				currentMaxQuestPoints, SkillLevels.MAX_LEVEL, questStates, varbitValues, varPlayerValues, eligibility,
-				unlocks, respawnPoint, onSailingBoat, leagueModeState, availableSpiritTrees);
+				unlocks, respawnPoint, onSailingBoat, leagueModeState.snapshot(), availableSpiritTrees);
 		}
 	}
 
@@ -335,6 +335,10 @@ final class RequirementTestFixtures
 		Set<Quest> quests, Set<VarRequirement> varbits,
 		Set<VarRequirement> varPlayers)
 	{
-		return new DestinationRequirements(skillLevels, quests, varbits, varPlayers);
+		Set<VarRequirement> vars = new HashSet<>();
+		if (varbits != null) vars.addAll(varbits);
+		if (varPlayers != null) vars.addAll(varPlayers);
+		return new DestinationRequirements(skillLevels == null ? SkillLevels.NONE : skillLevels,
+			quests == null ? Set.of() : quests, vars);
 	}
 }

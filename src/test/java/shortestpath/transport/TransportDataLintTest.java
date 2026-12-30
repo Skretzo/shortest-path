@@ -15,14 +15,13 @@ import net.runelite.api.Quest;
 import net.runelite.api.Skill;
 import org.junit.Assert;
 import org.junit.Test;
+import shortestpath.requirement.model.SkillLevels;
 import shortestpath.Util;
 import shortestpath.WorldPointUtil;
-import shortestpath.overlay.ScrollBookHighlightOverlay;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.SplitFlagMap;
 import shortestpath.requirement.TeleportRestriction;
-import shortestpath.transport.parser.TransportRecord;
-import shortestpath.transport.parser.TsvParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Unit tests for validating transport data integrity.
@@ -30,6 +29,21 @@ import shortestpath.transport.parser.TsvParser;
  */
 public class TransportDataLintTest
 {
+	/** An item name without ids would match nothing, so every transport that needs it would be unusable. */
+	@Test
+	public void everyItemVariationHasIds()
+	{
+		List<String> withoutIds = new ArrayList<>();
+		Util.each("/item-variations.tsv", (line, cols) ->
+		{
+			if (cols.length < 2 || cols[1].isBlank())
+			{
+				withoutIds.add(cols[0]);
+			}
+		});
+		Assert.assertEquals("item-variations.tsv rows without item ids", List.of(), withoutIds);
+	}
+
 	@Test
 	public void ardougneLockedCrossingsUseTheirRequirements()
 	{
@@ -41,7 +55,7 @@ public class TransportDataLintTest
 				&& t.getSkillLevels().get(Skill.THIEVING) == 46 && t.getItemRequirements() == null));
 		Assert.assertTrue(transports.get(towerInside).stream().anyMatch(t ->
 			t.getDestination() == towerOutside && "Open Door 11723".equals(t.getObjectInfo())
-				&& t.getSkillLevels().isEmpty()));
+				&& t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		int west = WorldPointUtil.packWorldPoint(2655, 9714, 0);
 		int east = WorldPointUtil.packWorldPoint(2656, 9714, 0);
@@ -50,12 +64,12 @@ public class TransportDataLintTest
 				&& t.getSkillLevels().get(Skill.THIEVING) == 31 && t.getItemRequirements() == null));
 		Assert.assertTrue(transports.get(east).stream().anyMatch(t ->
 			t.getDestination() == west && "Open Gate 11722".equals(t.getObjectInfo())
-				&& t.getSkillLevels().isEmpty()));
+				&& t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		int sewerEntrance = WorldPointUtil.packWorldPoint(2631, 9694, 0);
 		int manhole = WorldPointUtil.packWorldPoint(2632, 3295, 0);
 		Assert.assertTrue(transports.get(manhole).stream().anyMatch(t ->
-			t.getDestination() == sewerEntrance && t.getSkillLevels().isEmpty()));
+			t.getDestination() == sewerEntrance && t.getSkillLevels().equals(SkillLevels.NONE)));
 
 		for (int y : new int[]{9663, 9664})
 		{
@@ -109,7 +123,7 @@ public class TransportDataLintTest
 			{
 				Assert.assertEquals("each row accepts only its amulet", tier == itemTier,
 					teleport.getItemRequirements().isSatisfiedBy(
-						Map.of(13132 + itemTier, 1), Set.of(), Integer.MAX_VALUE));
+						Map.of(13132 + itemTier, 1), Map.of(), Integer.MAX_VALUE, Set.of()));
 			}
 		}
 	}
@@ -191,7 +205,7 @@ public class TransportDataLintTest
 					String existingInfo = duplicateInfo.get(signature);
 					String newInfo = String.format("MaxWilderness: %d, Skills: %s",
 						transport.getMaxWildernessLevel(),
-						Arrays.toString(transport.getSkillLevels().toArray()));
+						Arrays.toString(TransportCells.levels(transport.getSkillLevels())));
 
 					duplicatesFound.add(String.format("Exact duplicate transport: %s\n" +
 							"First occurrence: %s\n" +
@@ -206,7 +220,7 @@ public class TransportDataLintTest
 					// Store information about this transport for error reporting
 					String info = String.format("MaxWilderness: %d, Skills: %s",
 						transport.getMaxWildernessLevel(),
-						Arrays.toString(transport.getSkillLevels().toArray()));
+						Arrays.toString(TransportCells.levels(transport.getSkillLevels())));
 					duplicateInfo.put(signature, info);
 				}
 			}
@@ -351,12 +365,12 @@ public class TransportDataLintTest
 
 		// Collect the raw numeric item ids referenced by the source TSV's Items
 		// cells (UNLOCK_* tokens are unlock requirements, not item ids)
-		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
+		List<Map<String, String>> records = ResourceLoader.teleportationItemRecords();
 
 		Set<Integer> tsvItemIds = new HashSet<>();
-		for (TransportRecord record : records)
+		for (Map<String, String> record : records)
 		{
-			String items = record.getItems();
+			String items = record.get("Items");
 			if (items == null || items.isEmpty())
 			{
 				continue;
@@ -470,15 +484,15 @@ public class TransportDataLintTest
 			}
 		}
 
-		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
+		List<Map<String, String>> records = ResourceLoader.teleportationItemRecords();
 
 		List<String> violations = new ArrayList<>();
 		// family name -> destination cell -> option label its rows carry
 		Map<String, Map<String, String>> servedLabels = new HashMap<>();
 		int servingRows = 0;
-		for (TransportRecord record : records)
+		for (Map<String, String> record : records)
 		{
-			String items = record.getItems();
+			String items = record.get("Items");
 			if (items == null || items.isEmpty())
 			{
 				continue;
@@ -507,13 +521,13 @@ public class TransportDataLintTest
 				continue;
 			}
 			servingRows++;
-			String displayInfo = record.getDisplayInfo();
+			String displayInfo = record.get("Display info");
 			String trimmed = displayInfo == null ? "" : displayInfo.trim();
 			String label = null;
 			if (trimmed.isEmpty())
 			{
 				violations.add("blank Display info on family-serving row to '"
-					+ record.getDestination() + "'");
+					+ record.get("Destination") + "'");
 			}
 			else
 			{
@@ -530,7 +544,7 @@ public class TransportDataLintTest
 				}
 			}
 			// A boat tablet goes to wherever the boat is: it offers no destination option
-			if (label == null || record.getDestination() == null || record.getDestination().isBlank())
+			if (label == null || record.get("Destination") == null || record.get("Destination").isBlank())
 			{
 				continue;
 			}
@@ -538,11 +552,11 @@ public class TransportDataLintTest
 			{
 				Map<String, String> byDest =
 					servedLabels.computeIfAbsent(family, k -> new HashMap<>());
-				String previous = byDest.putIfAbsent(record.getDestination(), label);
+				String previous = byDest.putIfAbsent(record.get("Destination"), label);
 				if (previous != null && !previous.equals(label))
 				{
 					violations.add("family '" + family + "' destination '"
-						+ record.getDestination() + "' carries two labels ('" + previous
+						+ record.get("Destination") + "' carries two labels ('" + previous
 						+ "' vs '" + label + "') — a tile must belong to exactly one option");
 				}
 			}
@@ -602,18 +616,18 @@ public class TransportDataLintTest
 
 	/**
 	 * Asserts every {@code Master scroll book: } row in {@code teleportation_items.tsv} has a key in
-	 * {@link ScrollBookHighlightOverlay}, and every overlay key has a row. The overlay only covers
+	 * {@code spell-widget-ids.tsv}, and every overlay key has a row. The overlay only covers
 	 * master scroll book entries; scrolls outside the book need no overlay entry.
 	 */
 	@Test
 	public void testScrollBookOverlayMatchesTsv() throws IOException
 	{
-		List<TransportRecord> records = ResourceLoader.teleportationItemRecords();
+		List<Map<String, String>> records = ResourceLoader.teleportationItemRecords();
 
 		Set<String> tsvDisplayInfo = new HashSet<>();
-		for (TransportRecord record : records)
+		for (Map<String, String> record : records)
 		{
-			String displayInfo = record.getDisplayInfo();
+			String displayInfo = record.get("Display info");
 			if (displayInfo != null && displayInfo.trim().startsWith("Master scroll book: "))
 			{
 				tsvDisplayInfo.add(displayInfo.trim());
@@ -622,16 +636,23 @@ public class TransportDataLintTest
 		Assert.assertFalse("teleportation_items.tsv should contain master scroll book rows",
 			tsvDisplayInfo.isEmpty());
 
-		Set<String> overlayDisplayInfo = ScrollBookHighlightOverlay.SCROLL_WIDGET_IDS.keySet();
+		Set<String> overlayDisplayInfo = new HashSet<>();
+		Util.each("/spell-widget-ids.tsv", (line, c) ->
+		{
+			if (c[0].startsWith("Master scroll book: "))
+			{
+				overlayDisplayInfo.add(c[0]);
+			}
+		});
 
 		Set<String> missingFromOverlay = new HashSet<>(tsvDisplayInfo);
 		missingFromOverlay.removeAll(overlayDisplayInfo);
-		Assert.assertTrue("master scroll book Display info missing from ScrollBookHighlightOverlay: "
+		Assert.assertTrue("master scroll book Display info missing from HighlightOverlay: "
 			+ missingFromOverlay, missingFromOverlay.isEmpty());
 
 		Set<String> missingFromTsv = new HashSet<>(overlayDisplayInfo);
 		missingFromTsv.removeAll(tsvDisplayInfo);
-		Assert.assertTrue("ScrollBookHighlightOverlay Display info not found in teleportation_items.tsv: "
+		Assert.assertTrue("HighlightOverlay Display info not found in teleportation_items.tsv: "
 			+ missingFromTsv, missingFromTsv.isEmpty());
 
 		System.out.printf("Validated %d master scroll book overlay entries.\n", tsvDisplayInfo.size());
@@ -639,7 +660,7 @@ public class TransportDataLintTest
 
 	/**
 	 * Asserts every teleport spell's Display info has a row in {@code spell-widget-ids.tsv}, and
-	 * every row there is used by a spell. {@code SpellbookHighlightOverlay} skips a spell it cannot
+	 * every row there is used by a spell. {@code HighlightOverlay} skips a spell it cannot
 	 * find without warning, so a missing or misspelled row only shows up as a missing highlight.
 	 * Spellbook Swap twins ({@code Spellbook Swap (Book): Spell}) highlight the Spellbook Swap
 	 * spell itself, the same way the overlay looks them up.
@@ -648,7 +669,13 @@ public class TransportDataLintTest
 	public void testSpellbookOverlayMatchesSpellTransports() throws IOException
 	{
 		Set<String> widgetDisplayInfo = new TreeSet<>();
-		Util.each("/spell-widget-ids.tsv", (line, c) -> widgetDisplayInfo.add(c[0]));
+		Util.each("/spell-widget-ids.tsv", (line, c) ->
+		{
+			if (!c[0].startsWith("Master scroll book: "))
+			{
+				widgetDisplayInfo.add(c[0]);
+			}
+		});
 		Assert.assertFalse("spell-widget-ids.tsv should contain rows", widgetDisplayInfo.isEmpty());
 
 		Set<String> spellDisplayInfo = new TreeSet<>();
@@ -666,7 +693,7 @@ public class TransportDataLintTest
 				{
 					continue;
 				}
-				// Mirrors SpellbookHighlightOverlay: a swapped spell highlights Spellbook Swap.
+				// Mirrors HighlightOverlay: a swapped spell highlights Spellbook Swap.
 				if (displayInfo.startsWith("Spellbook Swap ("))
 				{
 					displayInfo = "Spellbook Swap";
@@ -714,8 +741,8 @@ public class TransportDataLintTest
 	public void testBalloonLogBasketUnlockPlacement() throws IOException
 	{
 		String tsv = new String(
-			Util.readAllBytes(Objects.requireNonNull(
-				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv"))),
+			Objects.requireNonNull(
+				TransportDataLintTest.class.getResourceAsStream("/transports/hot_air_balloons.tsv")).readAllBytes(),
 			StandardCharsets.UTF_8);
 
 		int unlockRows = 0;
@@ -802,12 +829,11 @@ public class TransportDataLintTest
 	@Test
 	public void everyBundledRecordBuildsATransport() throws IOException
 	{
-		TsvParser parser = new TsvParser();
 		List<String> dropped = new ArrayList<>();
 		int built = 0;
 		for (TransportType type : TransportType.values())
 		{
-			if (!type.hasResourcePath())
+			if (type.getResourcePath() == null)
 			{
 				continue;
 			}
@@ -815,20 +841,20 @@ public class TransportDataLintTest
 			for (String path : type.getResourcePath().split(","))
 			{
 				String tsv = new String(
-					Util.readAllBytes(Objects.requireNonNull(
-						TransportDataLintTest.class.getResourceAsStream(path), path)),
+					Objects.requireNonNull(
+						TransportDataLintTest.class.getResourceAsStream(path), path).readAllBytes(),
 					StandardCharsets.UTF_8);
-				for (TransportRecord record : parser.parse(tsv))
+				for (Map<String, String> record : Tsv.rows(tsv))
 				{
 					try
 					{
-						new Transport(record, type);
+						Transport.parse(record, type);
 						built++;
 					}
 					catch (IllegalArgumentException e)
 					{
-						dropped.add(path + " (" + record.getOrigin() + " -> "
-							+ record.getDestination() + "): " + e.getMessage());
+						dropped.add(path + " (" + record.get("Origin") + " -> "
+							+ record.get("Destination") + "): " + e.getMessage());
 					}
 				}
 			}

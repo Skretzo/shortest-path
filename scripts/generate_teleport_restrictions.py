@@ -8,7 +8,7 @@ sequence of rows) and emits
 src/main/resources/transports/teleport_restrictions.tsv — the checked-in
 family -> item-id map the config panel's restriction checklist groups by.
 
-Why this exists: '#' lines in the transport TSVs are comments that TsvParser
+Why this exists: '#' lines in the transport TSVs are comments that the plugin
 skips at runtime, so the category grouping has to be materialized as its own
 resource.
 
@@ -64,7 +64,7 @@ def fail(message):
 def parse_item_ids(items_cell, line_no):
     """Return the numeric item ids referenced by an Items cell, in cell order.
 
-    Mirrors ItemRequirementParser's grammar: '&'/ '|' (and their doubled
+    Mirrors the grammar of Tsv.items: '&'/ '|' (and their doubled
     forms) separate 'NAME=qty' operands; UNLOCK_* tokens are unlock
     requirements, not item ids. A non-numeric, non-UNLOCK_ operand is an
     ItemVariations name — the map is numeric-only, so fail loudly.

@@ -9,7 +9,8 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Assert;
 import org.junit.Test;
 import shortestpath.ItemVariations;
-import shortestpath.transport.parser.ItemRequirementParser;
+import shortestpath.transport.ItemRows;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Combination staves, tomes and leftover runes for {@link TransportItems#isSatisfiedBy}.
@@ -134,7 +135,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void aetherRunePaysForSoulRune()
 	{
-		TransportItems soulSpell = new ItemRequirementParser().parse("LAW_RUNE=2&&SOUL_RUNE=1");
+		TransportItems soulSpell = Tsv.items("LAW_RUNE=2&&SOUL_RUNE=1");
 		Assert.assertTrue(satisfied(soulSpell,
 			ItemID.AETHERRUNE, 1,
 			ItemID.LAWRUNE, 2));
@@ -187,9 +188,25 @@ public class TransportItemsSatisfactionTest
 	}
 
 	@Test
+	public void passBranchWinsOverABlockedCoinBranchListedFirst()
+	{
+		Assert.assertTrue(satisfiedWithThreshold(Tsv.items("COINS=5|SHANTAY_PASS=1"), 0,
+			ItemID.SHANTAY_PASS, 1,
+			ItemID.COINS, 100));
+	}
+
+	@Test
+	public void zeroQuantityRequiresOwningNone()
+	{
+		TransportItems noMap = Tsv.items("SKAVID_MAP=0");
+		Assert.assertTrue(satisfied(noMap));
+		Assert.assertFalse(satisfied(noMap, ItemID.SKAVIDMAP, 1));
+	}
+
+	@Test
 	public void staffCoveringOneRuneBranchSatisfiesOrGroup()
 	{
-		TransportItems runes = new ItemRequirementParser().parse("AIR_RUNE=3|WATER_RUNE=5&LAW_RUNE=1");
+		TransportItems runes = Tsv.items("AIR_RUNE=3|WATER_RUNE=5&LAW_RUNE=1");
 		Assert.assertTrue(satisfied(runes,
 			ItemID.STAFF_OF_AIR, 1,
 			ItemID.LAWRUNE, 1));
@@ -198,7 +215,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void noRuneStaffFailsRuneOrGroup()
 	{
-		TransportItems runes = new ItemRequirementParser().parse("AIR_RUNE=3|WATER_RUNE=5&LAW_RUNE=1");
+		TransportItems runes = Tsv.items("AIR_RUNE=3|WATER_RUNE=5&LAW_RUNE=1");
 		Assert.assertFalse(satisfied(runes,
 			ItemID.LAWRUNE, 1));
 	}
@@ -206,7 +223,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void unlockBranchParsesAsReliefAlternative()
 	{
-		TransportItems items = new ItemRequirementParser().parse("AXE=1|UNLOCK_CANOE_AXE=1");
+		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1");
 		Assert.assertNotNull("An UNLOCK_* cell must parse", items);
 		Assert.assertEquals(1, items.getRequirements().size());
 		ItemRequirement req = items.getRequirements().get(0);
@@ -215,13 +232,13 @@ public class TransportItemsSatisfactionTest
 		ItemRequirement.Branch unlock = req.getBranches().get(1);
 		Assert.assertNull(unlock.getItemIds());
 		Assert.assertEquals(Unlock.CANOE_AXE, unlock.getUnlock());
-		Assert.assertTrue(unlock.isUnlockOnly());
+		Assert.assertTrue(unlock.getUnlock() != null);
 	}
 
 	@Test
 	public void andedUnlockParsesAsPureGateRequirement()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13393=1&UNLOCK_XERICS_HONOUR=1");
+		TransportItems items = Tsv.items("13393=1&UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
 		Assert.assertEquals(2, items.getRequirements().size());
 		Assert.assertFalse(items.getRequirements().get(0).isPureUnlock());
@@ -231,19 +248,19 @@ public class TransportItemsSatisfactionTest
 	@Test(expected = IllegalArgumentException.class)
 	public void unknownUnlockNameIsALoudParseFailure()
 	{
-		new ItemRequirementParser().parse("UNLOCK_BOGUS=1");
+		Tsv.items("UNLOCK_BOGUS=1");
 	}
 
 	@Test(expected = IllegalArgumentException.class)
 	public void zeroQuantityUnlockIsMalformed()
 	{
-		new ItemRequirementParser().parse("UNLOCK_CANOE_AXE=0");
+		Tsv.items("UNLOCK_CANOE_AXE=0");
 	}
 
 	@Test
 	public void declaredUnlockRelievesItemRequirement()
 	{
-		TransportItems items = new ItemRequirementParser().parse("AXE=1|UNLOCK_CANOE_AXE=1");
+		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1");
 		Assert.assertNotNull(items);
 		Assert.assertTrue(satisfiedWithUnlocks(items, Set.of(Unlock.CANOE_AXE)));
 	}
@@ -251,7 +268,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void undeclaredUnlockDoesNotRelieveItemRequirement()
 	{
-		TransportItems items = new ItemRequirementParser().parse("AXE=1|UNLOCK_CANOE_AXE=1");
+		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1");
 		Assert.assertNotNull(items);
 		Assert.assertFalse(satisfiedWithUnlocks(items, Set.of()));
 		Assert.assertTrue(satisfiedWithUnlocks(items, Set.of(), ItemID.BRONZE_AXE, 1));
@@ -261,7 +278,7 @@ public class TransportItemsSatisfactionTest
 	public void declaredUnlockOnlySatisfiesItself()
 	{
 		// A declared unlock must never relieve an unrelated requirement.
-		TransportItems items = new ItemRequirementParser().parse("AXE=1|UNLOCK_CANOE_AXE=1");
+		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1");
 		Assert.assertNotNull(items);
 		Assert.assertFalse(satisfiedWithUnlocks(items, Set.of(Unlock.DRAGONTOOTH)));
 		Assert.assertFalse(satisfiedWithUnlocks(items, Set.of(Unlock.XERICS_HONOUR)));
@@ -270,7 +287,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void unlockGateNeedsItemAndUnlock()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13393=1&UNLOCK_XERICS_HONOUR=1");
+		TransportItems items = Tsv.items("13393=1&UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
 		// Item without the declared unlock does not satisfy the gate.
 		Assert.assertFalse(satisfiedWithUnlocks(items, Set.of(), 13393, 1));
@@ -283,7 +300,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void pureUnlockRequirementIsSatisfiedOnlyWhenDeclared()
 	{
-		TransportItems items = new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=1");
+		TransportItems items = Tsv.items("UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
 		Assert.assertFalse(satisfiedWithUnlocks(items, Set.of()));
 		Assert.assertTrue(satisfiedWithUnlocks(items, Set.of(Unlock.XERICS_HONOUR)));
@@ -294,9 +311,9 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void unlockBranchesEmitNoNullItemArrays()
 	{
-		TransportItems items = new ItemRequirementParser().parse("AXE=1|UNLOCK_CANOE_AXE=1&13393=1&UNLOCK_XERICS_HONOUR=1");
+		TransportItems items = Tsv.items("AXE=1|UNLOCK_CANOE_AXE=1&13393=1&UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
-		for (int[] alternatives : items.getItems())
+		for (int[] alternatives : ItemRows.items(items))
 		{
 			Assert.assertNotNull(alternatives);
 		}
@@ -311,13 +328,13 @@ public class TransportItemsSatisfactionTest
 	public void balloonLogBasketUnlockResolvesFromName()
 	{
 		Assert.assertNotNull("UNLOCK_BALLOON_LOG_BASKET must name a real unlock",
-			Unlock.fromName("UNLOCK_BALLOON_LOG_BASKET"));
+			Tsv.items("UNLOCK_BALLOON_LOG_BASKET=1").getRequirements().get(0).getBranches().get(0).getUnlock());
 	}
 
 	@Test
 	public void balloonLogBasketUnlockParsesAsReliefAlternative()
 	{
-		TransportItems items = new ItemRequirementParser().parse("1511=1|UNLOCK_BALLOON_LOG_BASKET=1");
+		TransportItems items = Tsv.items("1511=1|UNLOCK_BALLOON_LOG_BASKET=1");
 		Assert.assertNotNull("An UNLOCK_* cell must parse", items);
 		Assert.assertEquals(1, items.getRequirements().size());
 		ItemRequirement req = items.getRequirements().get(0);
@@ -326,13 +343,13 @@ public class TransportItemsSatisfactionTest
 		ItemRequirement.Branch unlock = req.getBranches().get(1);
 		Assert.assertNull(unlock.getItemIds());
 		Assert.assertEquals(Unlock.BALLOON_LOG_BASKET, unlock.getUnlock());
-		Assert.assertTrue(unlock.isUnlockOnly());
+		Assert.assertTrue(unlock.getUnlock() != null);
 	}
 
 	@Test
 	public void declaredBalloonLogBasketRelievesLogRequirement()
 	{
-		TransportItems items = new ItemRequirementParser().parse("1511=1|UNLOCK_BALLOON_LOG_BASKET=1");
+		TransportItems items = Tsv.items("1511=1|UNLOCK_BALLOON_LOG_BASKET=1");
 		Assert.assertNotNull(items);
 		// Stored basket declared: the pilot flies without any carried log.
 		Assert.assertTrue(satisfiedWithUnlocks(items, Set.of(Unlock.BALLOON_LOG_BASKET)));
@@ -350,7 +367,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void blockedLastAlternativeKillsTheRequirement()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13121=1");
+		TransportItems items = Tsv.items("13121=1");
 		Assert.assertNotNull(items);
 		Assert.assertFalse(items.survivesBlockedItems(Set.of(13121)));
 		Assert.assertTrue(items.survivesBlockedItems(Set.of(99999)));
@@ -360,7 +377,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void orGroupSurvivesOnItsUnblockedBranch()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13121=1|13124=1");
+		TransportItems items = Tsv.items("13121=1|13124=1");
 		Assert.assertNotNull(items);
 		Assert.assertTrue(items.survivesBlockedItems(Set.of(13121)));
 		Assert.assertFalse(items.survivesBlockedItems(Set.of(13121, 13124)));
@@ -369,7 +386,7 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void andedRequirementsDieWhenEitherLosesEveryBranch()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13121=1|13122=1&13124=1");
+		TransportItems items = Tsv.items("13121=1|13122=1&13124=1");
 		Assert.assertNotNull(items);
 		// First requirement survives on 13122, second is fully blocked.
 		Assert.assertFalse(items.survivesBlockedItems(Set.of(13121, 13124)));
@@ -379,11 +396,11 @@ public class TransportItemsSatisfactionTest
 	@Test
 	public void unlockBranchesCanNeverBeBlocked()
 	{
-		TransportItems items = new ItemRequirementParser().parse("13121=1|UNLOCK_XERICS_HONOUR=1");
+		TransportItems items = Tsv.items("13121=1|UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(items);
 		Assert.assertTrue(items.survivesBlockedItems(Set.of(13121)));
 
-		TransportItems pureUnlock = new ItemRequirementParser().parse("UNLOCK_XERICS_HONOUR=1");
+		TransportItems pureUnlock = Tsv.items("UNLOCK_XERICS_HONOUR=1");
 		Assert.assertNotNull(pureUnlock);
 		Assert.assertTrue(pureUnlock.survivesBlockedItems(Set.of(13121, 13124)));
 	}
@@ -393,7 +410,7 @@ public class TransportItemsSatisfactionTest
 	{
 		// A fire-rune requirement whose every rune variant is blocked still
 		// survives while a fire staff substitute is not.
-		TransportItems items = new ItemRequirementParser().parse("FIRE_RUNE=1");
+		TransportItems items = Tsv.items("FIRE_RUNE=1");
 		Assert.assertNotNull(items);
 		Set<Integer> allRunes =
 			Arrays.stream(ItemVariations.fromName("FIRE_RUNE").getIds()).boxed().collect(Collectors.toSet());
@@ -402,18 +419,18 @@ public class TransportItemsSatisfactionTest
 
 	private static boolean satisfied(TransportItems items, int... idAndQuantity)
 	{
-		return items.isSatisfiedBy(counts(idAndQuantity), TransportItems.CURRENCIES, Integer.MAX_VALUE);
+		return items.isSatisfiedBy(counts(idAndQuantity), Map.of(), Integer.MAX_VALUE, Set.of());
 	}
 
 	private static boolean satisfiedWithUnlocks(TransportItems items, Set<Unlock> unlocks, int... idAndQuantity)
 	{
 		Map<Integer, Integer> counts = counts(idAndQuantity);
-		return items.isSatisfiedBy(counts, counts, TransportItems.CURRENCIES, Integer.MAX_VALUE, unlocks);
+		return items.isSatisfiedBy(counts, counts, Integer.MAX_VALUE, unlocks);
 	}
 
 	private static boolean satisfiedWithThreshold(TransportItems items, int threshold, int... idAndQuantity)
 	{
-		return items.isSatisfiedBy(counts(idAndQuantity), TransportItems.CURRENCIES, threshold);
+		return items.isSatisfiedBy(counts(idAndQuantity), Map.of(), threshold, Set.of());
 	}
 
 	private static Map<Integer, Integer> counts(int... idAndQuantity)
@@ -428,12 +445,12 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems shantayGate()
 	{
-		return new ItemRequirementParser().parse("SHANTAY_PASS=1|COINS=5");
+		return Tsv.items("SHANTAY_PASS=1|COINS=5");
 	}
 
 	private static TransportItems faladorTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("WATER_RUNE").getIds(),
@@ -451,7 +468,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems houseTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("EARTH_RUNE").getIds(),
@@ -469,7 +486,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems varrockTeleport()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("AIR_RUNE").getIds(),
 				ItemVariations.fromName("FIRE_RUNE").getIds(),
@@ -487,7 +504,7 @@ public class TransportItemsSatisfactionTest
 
 	private static TransportItems earthAndFire()
 	{
-		return new TransportItems(
+		return ItemRows.of(
 			new int[][]{
 				ItemVariations.fromName("EARTH_RUNE").getIds(),
 				ItemVariations.fromName("FIRE_RUNE").getIds()},

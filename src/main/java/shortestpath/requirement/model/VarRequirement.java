@@ -38,16 +38,6 @@ public final class VarRequirement
 		{
 			return false;
 		}
-		return checkValue(currentValue, currentTimeMinutes);
-	}
-
-	/**
-	 * Same logic as {@link #check(Map, long)} but with the variable value already resolved (e.g. from the client).
-	 *
-	 * @param currentTimeMinutes current game time in minutes
-	 */
-	public boolean checkValue(int currentValue, long currentTimeMinutes)
-	{
 		switch (checkType)
 		{
 			case EQUAL:
@@ -68,11 +58,6 @@ public final class VarRequirement
 	public boolean isVarbit()
 	{
 		return varType == VarType.VARBIT;
-	}
-
-	public boolean isVarPlayer()
-	{
-		return varType == VarType.VARPLAYER;
 	}
 
 	@Override

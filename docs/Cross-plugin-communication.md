@@ -22,6 +22,9 @@ Plugin hub plugins can't share classes, so all data uses JDK and RuneLite types:
 | [`clear`](#clear) | to Shortest Path | Remove the shown path and setting overrides |
 | [`transports`](#transports) | from Shortest Path | The transports on the shown path, when enabled |
 
+See [Compatibility](#compatibility) for how this API changes over time, and the
+[changelog](#changelog) for what changed.
+
 ## Targets
 
 `path` and `query` take a `target`, which is one target or a `Collection` (`Set`, `List`, ...) of
@@ -272,3 +275,25 @@ override. Existing saved values apply when there is no override.
 
 The message has four lists of the same length, one entry per transport on the path: `origin` and `destination` (`List<WorldPoint>`), and `objectInfo` and
 `displayInfo` (`List<String>`).
+
+## Compatibility
+
+About 80 plugins send messages to Shortest Path, and some plugins also read messages meant for it.
+None of them can see a type or version number, so changes follow these rules:
+
+- **Existing keys keep their meaning and their type.** A key that holds a `WorldPoint` keeps
+  holding a `WorldPoint`.
+- **New features get new keys.** Plugins that don't know a key ignore it, and keep working as
+  before.
+- **Old forms stay accepted.** A form that is replaced is marked deprecated here, and Shortest Path
+  stops sending it, but keeps reading it.
+- **Changes are listed in the [changelog](#changelog).**
+
+If your plugin reads `shortestpath` messages itself (for example to act as a replacement or to draw
+the route), ignore keys you don't know rather than the whole message.
+
+## Changelog
+
+- **1.21.3:** added item requirements through target maps in `target`. This came before the rules
+  above: `target` could now hold maps as well as points, so plugins that read `target` themselves
+  need to handle target maps.
