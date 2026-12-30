@@ -150,6 +150,7 @@ public class ConfigChangeTest
 	public void refreshReadsTheRegexMissedAreRouteInvalidating()
 	{
 		assertRouteInvalidating("calculationCutoff");
+		assertRouteInvalidating("showAlternativeRoutes");
 		assertRouteInvalidating("unreachableTargetDistanceThreshold");
 		assertRouteInvalidating("respawnPoint");
 		assertRouteInvalidating("blockedTeleportItems");

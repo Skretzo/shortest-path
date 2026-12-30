@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -210,5 +211,17 @@ public class PathSchedulerQueryTest
 		assertNotNull(result);
 		assertEquals(PathTerminationReason.BACKEND_FAILURE, result.getTerminationReason());
 		assertTrue(result.getMessage().contains("no routing statics in this test"));
+	}
+
+	@Test
+	public void alternativesAreLookedForOnlyWhileTheirSettingIsOn()
+	{
+		ActiveSearch search = mock(ActiveSearch.class);
+		scheduler.findAlternatives(search);
+		verify(search, never()).findAlternatives();
+
+		when(pathfinderConfig.isShowAlternativeRoutes()).thenReturn(true);
+		scheduler.findAlternatives(search);
+		verify(search).findAlternatives();
 	}
 }

@@ -188,8 +188,9 @@ public class PathScheduler
 	}
 
 	// The route is showing already, so a failure here only means it has no alternatives
-	private void findAlternatives(ActiveSearch search)
+	void findAlternatives(ActiveSearch search)
 	{
+		if (!pathfinderConfig.isShowAlternativeRoutes()) return;
 		try
 		{
 			search.findAlternatives();

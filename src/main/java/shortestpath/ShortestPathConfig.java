@@ -91,6 +91,19 @@ public interface ShortestPathConfig extends Config
 		return 0;
 	}
 
+	@ConfigItem(
+		keyName = "showAlternativeRoutes",
+		name = "Show Alternative Routes",
+		description = "Whether to look for other ways to the target that are not much slower,<br>" +
+			"and list them in the sidebar panel to choose from",
+		position = 105,
+		section = routing
+	)
+	default boolean showAlternativeRoutes()
+	{
+		return true;
+	}
+
 	@ConfigSection(
 		name = "Banking",
 		description = "Routes that visit a bank to collect teleport items",

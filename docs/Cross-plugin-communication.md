@@ -150,7 +150,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
 - `boolean`: `avoidWilderness`, `collisionAwareBlockedTargets`, `drawClickPoints`,
   `drawCollisionMap`, `drawMap`, `drawMinimap`, `drawTiles`, `drawTransports`,
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
-  `includeBankPath`, `postTransports`, `showBankPickupInfo`,
+  `includeBankPath`, `postTransports`, `showAlternativeRoutes`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
   `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,

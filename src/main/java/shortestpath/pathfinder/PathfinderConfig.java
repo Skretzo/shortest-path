@@ -147,6 +147,8 @@ public class PathfinderConfig implements RequirementHooks
 	@Getter
 	private volatile boolean collisionAwareBlockedTargets;
 	@Getter
+	private volatile boolean showAlternativeRoutes;
+	@Getter
 	private volatile double aStarHeuristicWeight = 1;
 	@Getter
 	private volatile boolean avoidWilderness;
@@ -411,6 +413,7 @@ public class PathfinderConfig implements RequirementHooks
 		calculationCutoffMillis = (long) settings.num(ConfigKey.CALCULATION_CUTOFF) * Constants.GAME_TICK_LENGTH;
 		unreachableTargetDistance = settings.num(ConfigKey.UNREACHABLE_TARGET_DISTANCE_THRESHOLD);
 		collisionAwareBlockedTargets = settings.bool(ConfigKey.COLLISION_AWARE_BLOCKED_TARGETS);
+		showAlternativeRoutes = settings.bool(ConfigKey.SHOW_ALTERNATIVE_ROUTES);
 		// @Range only bounds the config panel, so also clamp overrides to the same 100-300% range.
 		aStarHeuristicWeight = Math.max(100, Math.min(300,
 			settings.num(ConfigKey.A_STAR_HEURISTIC_WEIGHT))) / 100.0;
