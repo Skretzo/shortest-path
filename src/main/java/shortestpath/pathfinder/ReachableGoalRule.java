@@ -43,7 +43,7 @@ final class ReachableGoalRule implements GoalRule
 	@Override
 	public boolean endsOnItself(int target)
 	{
-		return !TargetGoals.isBlocked(map, target) && reachable.test(target);
+		return !map.isBlocked(target) && reachable.test(target);
 	}
 
 	// Rules 2 and 4; an empty set is rule 3.

@@ -109,6 +109,12 @@ public class CollisionMap
 		return s(x, y, z) && w(x, y - 1, z) && w(x, y, z) && s(x - 1, y, z);
 	}
 
+	public boolean isBlocked(int tile)
+	{
+		return isBlocked(WorldPointUtil.unpackWorldX(tile), WorldPointUtil.unpackWorldY(tile),
+			WorldPointUtil.unpackWorldPlane(tile));
+	}
+
 	public boolean isBlocked(int x, int y, int z)
 	{
 		return !n(x, y, z) && !s(x, y, z) && !e(x, y, z) && !w(x, y, z);

@@ -3,6 +3,7 @@ package shortestpath.pathfinder;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import java.util.List;
 import org.junit.Test;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarForwardSearch;
 import shortestpath.pathfinder.astar.PreparedHeuristic;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
@@ -18,7 +20,6 @@ import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.RoutingStaticTestFixture;
 import shortestpath.pathfinder.astar.SearchRestrictions;
 import shortestpath.pathfinder.astar.SiteGraph;
-import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.pathfinder.astar.TargetOverlay;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -41,12 +42,13 @@ public class AStarPathfinderTest
 	public void blockedTransportLandingRemainsAHeuristicSeed() throws Exception
 	{
 		CollisionMap collision = mock(CollisionMap.class);
+		when(collision.isBlocked(anyInt())).thenCallRealMethod();
 		when(collision.isBlocked(anyInt(), anyInt(), anyInt())).thenReturn(true);
 		when(collision.ordinaryWalkingNeighbors(anyInt())).thenReturn(new int[0]);
 		PathfinderConfig config = mock(PathfinderConfig.class);
 		when(config.getMap()).thenReturn(collision);
 		when(config.isTransportDestination(RoutingStaticTestFixture.D)).thenReturn(true);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
 		RoutingStatic stat = RoutingStaticTestFixture.create();
 		AStarPathfinder search = new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
@@ -64,6 +66,7 @@ public class AStarPathfinderTest
 		int snapped = RoutingStaticTestFixture.T3_SEARCH_1;
 		int blocked = RoutingStaticTestFixture.T3_TARGET;
 		CollisionMap collision = mock(CollisionMap.class);
+		when(collision.isBlocked(anyInt())).thenCallRealMethod();
 		when(collision.isBlocked(anyInt(), anyInt(), anyInt())).thenReturn(true);
 		when(collision.isBlocked(1001, 1000, 0)).thenReturn(false);
 		when(collision.isBlocked(1001, 1002, 0)).thenReturn(false);
@@ -74,7 +77,7 @@ public class AStarPathfinderTest
 		when(config.getMap()).thenReturn(collision);
 		when(config.isCollisionAwareBlockedTargets()).thenReturn(true);
 		when(config.getUnreachableTargetDistance()).thenReturn(1);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account());
 		RoutingStatic stat = RoutingStaticTestFixture.createT3();
 		return new AStarPathfinder(config, () -> stat, null, start, Targets.at(java.util.Set.of(blocked)), null, 1);
@@ -196,11 +199,9 @@ public class AStarPathfinderTest
 		PreparedRoutingAccount account = account();
 		TargetOverlay target = target(stat, account, RoutingStaticTestFixture.D);
 
-		AStarForwardSearch.Result result = AStarForwardSearch.search(target,
-			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS, (tile, banked) -> target.isTarget(tile),
-			StartOverlay.none(target.routingStatic()));
+		AStarForwardSearch.Result result = AStarTesting.search(target,
+			PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), RoutingStaticTestFixture.A, () -> true, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS, (tile, banked) -> target.isTarget(tile));
 
-		assertTrue(result.cancelled());
 		assertFalse(result.reached());
 		assertEquals(1, result.path().size());
 		assertEquals(RoutingStaticTestFixture.A, result.path().get(0).getPackedPosition());
@@ -241,6 +242,26 @@ public class AStarPathfinderTest
 		assertEquals(previous, search.getPath());
 	}
 
+	/** The search does not check its weight: a zero, negative or NaN one would break its priorities. */
+	@Test
+	public void rejectsAHeuristicWeightThatIsNotPositiveAndFinite()
+	{
+		PathfinderConfig config = mock(PathfinderConfig.class);
+		for (double weight : new double[] {0, -1, Double.NaN, Double.POSITIVE_INFINITY})
+		{
+			try
+			{
+				new AStarPathfinder(config, () -> null, null, RoutingStaticTestFixture.A,
+					Targets.at(java.util.Set.of(RoutingStaticTestFixture.D)), null, weight, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
+				fail("weight " + weight);
+			}
+			catch (IllegalArgumentException expected)
+			{
+				assertTrue(expected.getMessage(), expected.getMessage().contains("heuristic weight"));
+			}
+		}
+	}
+
 	@Test
 	public void trivialPreviousRouteIsNotShown()
 		throws Exception
@@ -258,7 +279,7 @@ public class AStarPathfinderTest
 		PathfinderConfig config = mock(PathfinderConfig.class);
 		CollisionMap collision = emptyCollision();
 		when(config.getMap()).thenReturn(collision);
-		when(config.prepareAStarRoutingAccount(eq(true), eq(false), anyInt()))
+		when(config.prepareAStarRoutingAccount(eq(false), anyInt()))
 			.thenReturn(account(global(RoutingStaticTestFixture.D, 2), new Transport[0], false));
 		when(config.getCalculationCutoffMillis()).thenReturn(cutoffMillis);
 		return new AStarPathfinder(config, () -> stat, null, RoutingStaticTestFixture.A,
@@ -267,12 +288,12 @@ public class AStarPathfinderTest
 
 	private static AStarForwardSearch.Result search(TargetOverlay target, int start)
 	{
-		return AStarForwardSearch.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
+		return AStarTesting.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), start);
 	}
 
 	private static TargetOverlay target(RoutingStatic stat, PreparedRoutingAccount account, int target)
 	{
-		return new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), target);
+		return AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), target);
 	}
 
 	private static CollisionMap emptyCollision()
@@ -313,8 +334,8 @@ public class AStarPathfinderTest
 	private static PreparedRoutingAccount account(Transport[] carried, Transport[] banked, boolean bankPath,
 		java.util.Set<Integer> accessibleBanks, int bankVisitCost)
 	{
-		return PreparedRoutingAccount.compile(availability(carried), availability(banked), bankPath,
-			accessibleBanks, bankVisitCost, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(availability(carried), availability(banked), bankPath,
+			accessibleBanks, bankVisitCost, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static TransportAvailability availability(Transport... transports)

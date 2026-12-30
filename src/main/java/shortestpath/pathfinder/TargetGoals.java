@@ -141,7 +141,7 @@ public final class TargetGoals
 			@Override
 			public boolean endsOnItself(int target)
 			{
-				return !isBlocked(map, target);
+				return !map.isBlocked(target);
 			}
 
 			// The target tile is blocked so it can never be walked into. Route to the
@@ -172,12 +172,6 @@ public final class TargetGoals
 	static int expansionRadius(int unreachableDistance)
 	{
 		return Math.min(unreachableDistance, MAX_GOAL_EXPANSION_RADIUS);
-	}
-
-	static boolean isBlocked(CollisionMap map, int packed)
-	{
-		return map.isBlocked(WorldPointUtil.unpackWorldX(packed), WorldPointUtil.unpackWorldY(packed),
-			WorldPointUtil.unpackWorldPlane(packed));
 	}
 
 	// The tiles on Chebyshev ring r as flat (dx, dy) pairs, perimeter order.

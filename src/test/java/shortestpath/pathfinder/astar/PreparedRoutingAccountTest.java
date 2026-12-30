@@ -40,12 +40,12 @@ public class PreparedRoutingAccountTest
 				.type(TransportType.TRANSPORT).duration(1).build();
 		TransportAvailability availability = TransportAvailabilityFixture.of(transports);
 
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(availability, availability, false, java.util.Set.of(), 0, java.util.Set.of(), 0, true,
+		PreparedRoutingAccount account = new PreparedRoutingAccount(availability, availability, false, java.util.Set.of(), 0, java.util.Set.of(), 0,
 			ignored -> 0);
 
 		PreparedRoutingAccount.View view = account.localView(BankVisitState.CARRIED);
-		assertEquals(origins.length, view.destinations.length);
-		for (int i = 1; i < view.destinations.length; i++)
+		assertEquals(origins.length, view.rows.length);
+		for (int i = 1; i < view.rows.length; i++)
 			assertTrue(Integer.compareUnsigned(view.origins[i - 1], view.origins[i]) <= 0);
 	}
 
@@ -59,62 +59,73 @@ public class PreparedRoutingAccountTest
 		Transport ordinary = global(RoutingStaticTestFixture.D, 5, 29);
 
 		PreparedRoutingAccount first =
-			PreparedRoutingAccount.compile(availability(carriedLocal, sharedLocal, wilderness, ordinary),
-				availability(bankedLocal, sharedLocal, wilderness, ordinary), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true, ignored -> penalty);
+			new PreparedRoutingAccount(availability(carriedLocal, sharedLocal, wilderness, ordinary),
+				availability(bankedLocal, sharedLocal, wilderness, ordinary), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, ignored -> penalty);
 		PreparedRoutingAccount second =
-			PreparedRoutingAccount.compile(availability(ordinary, wilderness, sharedLocal, carriedLocal),
-				availability(ordinary, wilderness, sharedLocal, bankedLocal), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, true, ignored -> penalty);
+			new PreparedRoutingAccount(availability(ordinary, wilderness, sharedLocal, carriedLocal),
+				availability(ordinary, wilderness, sharedLocal, bankedLocal), true, Set.of(RoutingStaticTestFixture.BANK), 0, java.util.Set.of(), 0, ignored -> penalty);
 
-		assertEquals(2, first.localView(BankVisitState.CARRIED).destinations.length);
-		assertEquals(2, first.localView(BankVisitState.BANKED).destinations.length);
-		assertEquals(2, first.globalCount(BankVisitState.CARRIED));
-		assertEquals(2, first.globalCount(BankVisitState.BANKED));
-		assertEquals(1, first.globalCount(TeleportCapability.OVER_20, BankVisitState.CARRIED));
-		assertEquals(1, first.globalCount(TeleportCapability.OVER_20, BankVisitState.BANKED));
-		assertEquals(6, first.localView(BankVisitState.CARRIED).costs[0]);
-		assertEquals(7, first.localView(BankVisitState.BANKED).costs[0]);
-		assertEquals(6, first.globalCost(TeleportCapability.OVER_20, BankVisitState.BANKED, 0));
-		assertEquals(first.fingerprint(), second.fingerprint());
+		assertEquals(2, first.localView(BankVisitState.CARRIED).rows.length);
+		assertEquals(2, first.localView(BankVisitState.BANKED).rows.length);
+		assertEquals(2, first.globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows.length);
+		assertEquals(2, first.globalView(TeleportCapability.ALL, BankVisitState.BANKED).rows.length);
+		assertEquals(1, first.globalView(TeleportCapability.OVER_20, BankVisitState.CARRIED).rows.length);
+		assertEquals(1, first.globalView(TeleportCapability.OVER_20, BankVisitState.BANKED).rows.length);
+		assertEquals(6, first.localView(BankVisitState.CARRIED).rows[0].cost);
+		assertEquals(7, first.localView(BankVisitState.BANKED).rows[0].cost);
+		assertEquals(6, first.globalView(TeleportCapability.OVER_20, BankVisitState.BANKED).rows[0].cost);
+		assertEquals(first, second);
 
 		// The prepared arrays are query-local; later mutation of a source transport cannot alter them.
 		carriedLocal.setDestination(RoutingStaticTestFixture.D);
-		assertEquals(RoutingStaticTestFixture.BANK, first.localView(BankVisitState.CARRIED).destinations[0]);
+		assertEquals(RoutingStaticTestFixture.BANK, first.localView(BankVisitState.CARRIED).rows[0].destination);
 	}
 
 	@Test
 	public void classifiesWildernessAtTheDeepWildernessThreshold()
 	{
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(
+		PreparedRoutingAccount account = new PreparedRoutingAccount(
 			availability(global(RoutingStaticTestFixture.C, 1, 29), global(RoutingStaticTestFixture.D, 1, 30)),
-			availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
-		assertEquals(2, account.globalCount(BankVisitState.CARRIED));
-		assertEquals(1, account.globalCount(TeleportCapability.OVER_20, BankVisitState.CARRIED));
-		assertEquals(30, account.globalView(TeleportCapability.OVER_20, BankVisitState.CARRIED).maxWilderness[0]);
+			availability(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
+		assertEquals(2, account.globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows.length);
+		assertEquals(1, account.globalView(TeleportCapability.OVER_20, BankVisitState.CARRIED).rows.length);
+		assertEquals(30, account.globalView(TeleportCapability.OVER_20, BankVisitState.CARRIED).rows[0].transport.getMaxWildernessLevel());
 	}
 
 	@Test
 	public void rejectsMissingEndpointAndSaturatesOverflow()
 	{
-		try
+		// Either end of a local transport, and a teleport in either bank layer, with bank visits off
+		TransportAvailability none = availability();
+		TransportAvailability[][] missing = {
+			{availability(local(RoutingStaticTestFixture.A, 12345, 1)), none},
+			{none, availability(local(12345, RoutingStaticTestFixture.A, 1))},
+			{availability(global(12345, 1, 0)), none},
+			{none, availability(global(12345, 1, 0))},
+		};
+		for (TransportAvailability[] layers : missing)
 		{
-			new SiteGraph(stat,
-				PreparedRoutingAccount.compile(availability(local(RoutingStaticTestFixture.A, 12345, 1)),
-					availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0));
-			fail("missing endpoint must fail");
-		}
-		catch (IllegalStateException expected)
-		{
+			try
+			{
+				new SiteGraph(stat, new PreparedRoutingAccount(layers[0], layers[1], false, Set.of(), 0, Set.of(), 0,
+					ignored -> 0));
+				fail("missing endpoint must fail");
+			}
+			catch (IllegalArgumentException expected)
+			{
+				assertTrue(expected.getMessage(), expected.getMessage().endsWith(": 12345"));
+			}
 		}
 
-		PreparedRoutingAccount overflow = PreparedRoutingAccount.compile(
+		PreparedRoutingAccount overflow = new PreparedRoutingAccount(
 			availability(local(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK, Integer.MAX_VALUE)),
-			availability(), false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 1);
-		assertEquals(CostArithmetic.INF, overflow.localView(BankVisitState.CARRIED).costs[0]);
+			availability(), false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 1);
+		assertEquals(CostArithmetic.INF, overflow.localView(BankVisitState.CARRIED).rows[0].cost);
 		try
 		{
-			PreparedRoutingAccount.compile(
+			new PreparedRoutingAccount(
 				availability(local(RoutingStaticTestFixture.A, RoutingStaticTestFixture.BANK, 1)), availability(),
-				false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> - 1);
+				false, Set.of(), 0, java.util.Set.of(), 0, ignored -> - 1);
 			fail("negative cost must fail");
 		}
 		catch (IllegalArgumentException expected)
