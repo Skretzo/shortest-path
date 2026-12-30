@@ -132,6 +132,11 @@ public final class RoutingStaticLoader
 			}
 		}
 
+		// An east step goes to the next tile in the array, so it is only a step if that is the tile to the east:
+		// the map can leave an edge open into a region it has no data for.
+		for (int i = 0; i < count; i++)
+			if (i + 1 == count || tiles[i + 1] != tiles[i] + 1) masks[i] &= ~(1 << 2);
+
 		IntFunction<int[]> attachments = point -> RoutingStatic.attachments(point, collision, tile ->
 		{
 			int index = IntArrays.binarySearch(tiles, tile);
