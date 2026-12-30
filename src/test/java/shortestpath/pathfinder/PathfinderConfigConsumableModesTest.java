@@ -210,7 +210,7 @@ public class PathfinderConfigConsumableModesTest
 		when(client.getBoostedSkillLevel(any(Skill.class))).thenReturn(99);
 		ItemStateService itemState = ItemStateTestServices.forTesting();
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 	}
 

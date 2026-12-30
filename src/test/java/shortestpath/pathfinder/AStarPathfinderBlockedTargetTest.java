@@ -69,7 +69,7 @@ public class AStarPathfinderBlockedTargetTest
 	private AStarPathfinder search(int start, Set<Integer> targets)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(pathfinderConfig, () -> routingStatic, null, start,
-			Targets.at(targets), null);
+			Targets.at(targets), null, pathfinderConfig.getAStarHeuristicWeight(), shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}

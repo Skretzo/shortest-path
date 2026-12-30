@@ -52,11 +52,6 @@ public final class SearchRestrictions
 		return avoidWilderness || blockedRegion != null;
 	}
 
-	boolean avoidsWilderness()
-	{
-		return avoidWilderness;
-	}
-
 	/** Whether {@code tile} is inside the league's always-blocked region; false when the gate is off. */
 	boolean inBlockedRegion(int tile)
 	{

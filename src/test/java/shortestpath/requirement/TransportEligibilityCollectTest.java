@@ -146,7 +146,7 @@ public class TransportEligibilityCollectTest
 	public void bankSeededViaNoteBankContainerFeedsTheBankedPool()
 	{
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(containerOf(new Item(ItemID.SHANTAY_PASS, 1)));
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerOf(new Item(ItemID.SHANTAY_PASS, 1)));
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
@@ -160,7 +160,7 @@ public class TransportEligibilityCollectTest
 	public void includeBankPathOffLeavesBankItemsOutOfTheBankedPool()
 	{
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(containerOf(new Item(ItemID.SHANTAY_PASS, 1)));
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerOf(new Item(ItemID.SHANTAY_PASS, 1)));
 		PlayerStateSource source = sourceWith(null, null, Map.of());
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
@@ -174,7 +174,7 @@ public class TransportEligibilityCollectTest
 	public void bankedRunePouchSuppliesItsRunesOnTheBankPath()
 	{
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(containerOf(new Item(ItemID.BH_RUNE_POUCH, 1)));
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerOf(new Item(ItemID.BH_RUNE_POUCH, 1)));
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
 		TransportEligibility eligibility = collect(source, service.getBank(),
@@ -191,7 +191,7 @@ public class TransportEligibilityCollectTest
 		// The bank holds two pouch variants; the selector must pick the one
 		// earliest in the declared pouch order (BH before DIVINE).
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(containerOf(
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerOf(
 			new Item(ItemID.DIVINE_RUNE_POUCH, 1), new Item(ItemID.BH_RUNE_POUCH, 1)));
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
@@ -211,7 +211,7 @@ public class TransportEligibilityCollectTest
 		// The source reports pouch runes, but without a pouch in the bank the
 		// bank-pouch rune pool must stay empty and the pickup unsatisfiable.
 		ItemStateService service = ItemStateTestServices.forTesting();
-		service.noteBankContainer(containerOf());
+		service.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, containerOf());
 		PlayerStateSource source = sourceWith(null, null, Map.of(ItemID.AIRRUNE, 3));
 
 		TransportEligibility eligibility = collect(source, service.getBank(),

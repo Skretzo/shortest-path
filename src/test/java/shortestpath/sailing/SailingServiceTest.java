@@ -7,7 +7,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
@@ -19,7 +18,6 @@ import static org.mockito.Mockito.when;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
@@ -34,21 +32,20 @@ import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.gameval.DBTableID;
 import shortestpath.WorldPointUtil;
-import shortestpath.requirement.ClientPlayerStateSource;
+import shortestpath.requirement.PlayerStateSource;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 
 /**
  * Pins the capture arm of the sailing producer: a refresh reads the four
- * sailing varbits through the handed {@link ClientPlayerStateSource} whenever
+ * sailing varbits through the handed {@link PlayerStateSource} whenever
  * the client is logged in — never gated on the aboard flag — and resolves the
  * entity side (boat presence, hull bounds and config id, packed boat point,
  * in-tile pivot, target orientation) only when the service holds a client.
  * The publication contract the readers rely on — one immutable
  * {@link SailingState}, {@link SailingState#EMPTY} before the first refresh —
  * is what these tests guard. The event-arm cases pin the declare contract:
- * only the four sailing varbits re-capture, and only a material diff mints a
- * fact — untracked events, identical snapshots, positional-only movement and
+ * only the four sailing varbits re-capture, and only a material diff reaches
+ * the coordinator — untracked events, identical snapshots, positional-only movement and
  * detached instances all declare nothing.
  */
 @RunWith(MockitoJUnitRunner.Silent.class)
@@ -67,9 +64,9 @@ public class SailingServiceTest
 		when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
 	}
 
-	private ClientPlayerStateSource source()
+	private PlayerStateSource source()
 	{
-		return new ClientPlayerStateSource(client);
+		return new PlayerStateSource(client);
 	}
 
 	private void stubVarbits(int boarded, int baseSpeed, int speedCap, int acceleration)
@@ -166,14 +163,14 @@ public class SailingServiceTest
 		when(client.getDBTableField(103, DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0))
 			.thenReturn(new Object[]{50});
 
-		assertEquals(4125, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 6));
-		assertEquals(4125, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 253));
-		assertEquals(6000, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 254));
-		assertEquals(7875, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 0, 255));
-		assertEquals(5625, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 4, 6));
-		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 3, 0, 6));
-		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 1, 99, 6));
-		assertEquals(-1, SailingService.recoveryCost(new ClientPlayerStateSource(client), 0, 0, 6));
+		assertEquals(4125, SailingService.recoveryCost(new PlayerStateSource(client), 1, 0, 6));
+		assertEquals(4125, SailingService.recoveryCost(new PlayerStateSource(client), 1, 0, 253));
+		assertEquals(6000, SailingService.recoveryCost(new PlayerStateSource(client), 1, 0, 254));
+		assertEquals(7875, SailingService.recoveryCost(new PlayerStateSource(client), 1, 0, 255));
+		assertEquals(5625, SailingService.recoveryCost(new PlayerStateSource(client), 1, 4, 6));
+		assertEquals(-1, SailingService.recoveryCost(new PlayerStateSource(client), 3, 0, 6));
+		assertEquals(-1, SailingService.recoveryCost(new PlayerStateSource(client), 1, 99, 6));
+		assertEquals(-1, SailingService.recoveryCost(new PlayerStateSource(client), 0, 0, 6));
 	}
 
 	@Test
@@ -397,7 +394,7 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.FAIRY2_QUEENCURE_QUEST);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -408,10 +405,10 @@ public class SailingServiceTest
 		SailingService service = SailingTestServices.forTesting(client, coordinator);
 		service.refresh(source());
 
-		// The re-capture produces an identical snapshot, so the event mints no fact.
+		// The re-capture produces an identical snapshot, so the event declares nothing.
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_SPEEDCAP);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -428,9 +425,7 @@ public class SailingServiceTest
 		service.onVarbitChanged(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED);
 
 		assertEquals(2, service.getState().getBoardedSlot());
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -446,11 +441,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(1);
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		SailingChange change = captor.getValue();
-		assertEquals("varbit:" + VarbitID.SAILING_BOARDED_BOAT, change.getKey());
-		assertTrue(change.getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -470,13 +461,13 @@ public class SailingServiceTest
 			when(client.getVarbitValue(VarbitID.SAILING_BOARDED_BOAT)).thenReturn(boarding ? 1 : 0);
 			service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 			service.onGameTick();
-			verify(coordinator, never()).sailingChanged(any(), anyInt());
+			verify(coordinator, never()).sailingChanged(anyInt());
 
 			when(player.getWorldView()).thenReturn(boarding ? deck : shore);
 			service.onGameTick();
 			service.onGameTick();
 			// Once, from the boat or from where the player landed, with the boat read again
-			verify(coordinator).sailingChanged(any(), eq(WorldPointUtil.packWorldPoint(boarding ? 3010 : 3013, 3120, 0)));
+			verify(coordinator).sailingChanged(eq(WorldPointUtil.packWorldPoint(boarding ? 3010 : 3013, 3120, 0)));
 			assertEquals(boarding, service.getState().hasBoat());
 		}
 	}
@@ -494,9 +485,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT)).thenReturn(1);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_CRYSTALFLECKED_RESISTANT);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -512,9 +501,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED)).thenReturn(160);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
-		ArgumentCaptor<SailingChange> captor = ArgumentCaptor.forClass(SailingChange.class);
-		verify(coordinator).sailingChanged(captor.capture(), anyInt());
-		assertTrue(captor.getValue().getEffects().contains(Effect.ROUTE_INVALIDATING));
+		verify(coordinator).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -533,7 +520,7 @@ public class SailingServiceTest
 		when(client.getVarbitValue(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION)).thenReturn(64);
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_ACCELERATION);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -580,7 +567,7 @@ public class SailingServiceTest
 		when(boat.getTargetLocation()).thenReturn(new LocalPoint(11 * 128 + 80, 20 * 128 + 40, BOAT_WORLDVIEW));
 		service.onVarbitChanged(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 
 	@Test
@@ -591,6 +578,6 @@ public class SailingServiceTest
 
 		service.onVarbitChanged(VarbitID.SAILING_BOARDED_BOAT);
 
-		verify(coordinator, never()).sailingChanged(any(), anyInt());
+		verify(coordinator, never()).sailingChanged(anyInt());
 	}
 }

@@ -65,7 +65,7 @@ public class ShortestPathDebugPlugin extends Plugin
 		Injector injector = plugin.getInjector().createChildInjector(
 			binder -> binder.bind(DebugConfig.class).toInstance(config));
 		// Use the annotator that received the running plugin's routing data at startup.
-		PathAnnotator annotator = plugin.getPathAnnotator();
+		PathAnnotator annotator = injector.getInstance(PathAnnotator.class);
 		PathScheduler scheduler = injector.getInstance(PathScheduler.class);
 		Settings settings = injector.getInstance(Settings.class);
 		DebugMapOverlay map = new DebugMapOverlay(client, annotator, scheduler, settings, config,

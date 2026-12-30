@@ -12,7 +12,6 @@ import net.runelite.api.gameval.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.*;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
 
 /**
  * Owns the plugin's sailing state observed at refresh time: the boarded-boat
@@ -24,10 +23,9 @@ import shortestpath.settings.Effect;
  * never observe a torn snapshot.
  *
  * <p>The producer contract mirrors the other domain services: capture happens
- * at refresh, and change facts are minted at observation points and declared
- * to the injected {@link RefreshCoordinator} — {@link #onVarbitChanged} is
- * the observation arm, re-capturing on the sailing varbit events and
- * declaring a {@link SailingChange} only when the route-relevant fields
+ * at refresh, and changes are reported to the injected
+ * {@link RefreshCoordinator} — {@link #onVarbitChanged} re-captures on the
+ * sailing varbit events and reports only when the route-relevant fields
  * moved. Capture only ever reads; nothing here writes back to the
  * engine.
  */
@@ -235,8 +233,8 @@ public class SailingService
 
 	/**
 	 * Consumes a varbit event: one of the sailing varbits re-captures
-	 * and publishes a fresh snapshot, then declares a {@link SailingChange}
-	 * carrying {@link Effect#ROUTE_INVALIDATING} when the new state differs
+	 * and publishes a fresh snapshot, then tells the
+	 * coordinator when the new state differs
 	 * on any route-relevant field — boarding or disembarking changes whether
 	 * the shown route is sail-able at all, and a hull or speed change alters
 	 * what the route costs. Any other varbit is not sailing state and
@@ -255,11 +253,11 @@ public class SailingService
 		}
 
 		SailingState previous = state;
-		refresh(new ClientPlayerStateSource(client));
+		refresh(new PlayerStateSource(client));
 		// Hold back the change while out of sync
 		if (coordinator != null && !previous.equals(state) && !outOfSync())
 		{
-			coordinator.sailingChanged(new SailingChange("varbit:" + varbitId, Set.of(Effect.ROUTE_INVALIDATING)), playerLocation());
+			coordinator.sailingChanged(playerLocation());
 		}
 	}
 

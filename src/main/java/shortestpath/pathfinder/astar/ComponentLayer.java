@@ -4,7 +4,6 @@ import java.io.*;
 import java.nio.*;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import shortestpath.Util;
 
 /**
  * The collision-derived half of the A* routing data, stored as {@code routing-components.bin}: a
@@ -60,7 +59,7 @@ final class ComponentLayer
 	static ComponentLayer read(InputStream stream) throws IOException
 	{
 		if (stream == null) throw new IOException("missing " + RESOURCE);
-		ByteBuffer in = ByteBuffer.wrap(Util.readAllBytes(stream));
+		ByteBuffer in = ByteBuffer.wrap(stream.readAllBytes());
 		try
 		{
 			byte[] magic = new byte[MAGIC.length];

@@ -14,7 +14,7 @@ import shortestpath.WorldPointUtil;
  * consumer shares, so its value semantics are the contract: {@code EMPTY}'s
  * documented defaults for the never-refreshed case, and an equality that
  * ignores positional fields so ordinary boat movement can never
- * mint a route-restarting change fact.
+ * restart the route.
  */
 public class SailingStateTest
 {

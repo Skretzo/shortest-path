@@ -108,14 +108,7 @@ public enum PohNexusPortal
 		private static Map<String, String[]> load()
 		{
 			Map<String, String[]> rows = new HashMap<>();
-			try
-			{
-				Util.each("/poh-nexus-portals.tsv", (line, cols) -> rows.put(cols[0], cols));
-			}
-			catch (Exception e)
-			{
-				throw new IllegalStateException("failed to load poh-nexus-portals.tsv", e);
-			}
+			Util.each("/poh-nexus-portals.tsv", (line, cols) -> rows.put(cols[0], cols));
 			return rows;
 		}
 	}
