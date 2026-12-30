@@ -4,11 +4,13 @@ import java.util.*;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.runelite.api.Quest;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.poh.PohService;
 import shortestpath.sailing.SailingBoat;
 import shortestpath.transport.*;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Sailing between moorings as ordinary transports: one from a mooring's land tile to another's for each boat of the
@@ -86,7 +88,7 @@ public final class SailingTransports
 	// A shipwright bringing the boat to their mooring, for coins
 	private static Transport recovery(int coins)
 	{
-		return new Transport.TransportBuilder().itemRequirements("BANK_COINS=" + coins).duration(SailingMooring.RECOVER_TICKS)
+		return new Transport.TransportBuilder().itemRequirements(Tsv.items("BANK_COINS=" + coins)).duration(SailingMooring.RECOVER_TICKS)
 			.displayInfo(String.format("Recover Boat (%,d gp)", coins)).build();
 	}
 
@@ -104,7 +106,7 @@ public final class SailingTransports
 		for (Transport spell : TELEPORTS) teleports.add(spell.withDestination(landTile));
 		teleports.add(new Transport.TransportBuilder().type(TransportType.TELEPORTATION_PORTAL_POH)
 			.origin(WorldPointUtil.packWorldPoint(PohService.POH_LANDING_X, PohService.POH_LANDING_Y, 0))
-			.destination(landTile).quests("Pandemonium").objectInfo("Enter Boat Portal 60799").duration(1)
+			.destination(landTile).quests(Set.of(Quest.PANDEMONIUM)).objectInfo("Enter Boat Portal 60799").duration(1)
 			.displayInfo("Boat Portal").build());
 		return teleports;
 	}

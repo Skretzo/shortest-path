@@ -97,8 +97,6 @@ public class SpiritTreeServiceTest
 		assertEquals("Port Sarim", SpiritTreePatches.patchNameForRegion(12082));
 		assertEquals("Farming Guild", SpiritTreePatches.patchNameForRegion(4922));
 		assertNull(SpiritTreePatches.patchNameForRegion(11826)); // unmapped region
-		assertEquals(-1, SpiritTreePatches.regionForPatch("Tree Gnome Village"));
-		assertEquals(-1, SpiritTreePatches.varbitForPatch("Tree Gnome Village"));
 	}
 
 	@Test

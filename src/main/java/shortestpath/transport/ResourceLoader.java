@@ -7,11 +7,10 @@ import java.util.*;
 import lombok.*;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.Quest;
 import shortestpath.*;
 import shortestpath.leagues.LeagueRegion;
 import shortestpath.requirement.model.*;
-import shortestpath.transport.parser.*;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * The single typed resource-loading path for the plugin's bundled data.
@@ -32,23 +31,15 @@ import shortestpath.transport.parser.*;
  * The remaining postures are preserved verbatim from the incumbent readers.
  * <p>
  * The class is a loader, not a universal TSV iterator — per-resource row
- * idioms that diverge from {@link TsvParser} stay as private methods here
+ * idioms that diverge from {@link Tsv} stay as private methods here
  * rather than being normalized.
  */
 @Slf4j
 public final class ResourceLoader
 {
-	private static final TsvParser tsvParser = new TsvParser();
-	private static final FieldParser<SkillLevels> SKILL_PARSER = new SkillRequirementParser();
-	private static final FieldParser<Integer> WORLD_POINT_PARSER = new WorldPointParser();
-	private static final FieldParser<Set<Quest>> QUEST_PARSER = new QuestParser();
-	private static final FieldParser<Set<VarRequirement>> VARBIT_PARSER = VarRequirementParser.forVarbits();
-	private static final FieldParser<Set<VarRequirement>> VARPLAYER_PARSER = VarRequirementParser.forVarPlayers();
 	private static final String DELIM_COLUMN = "\t";
 	private static final String PREFIX_COMMENT = "#";
-	private static final String FILE_EXTENSION = ".";
-	private static final String DELIM_PATH = "/";
-	private static final String DELIM = " ";
+	private static final String BANKS = "/destinations/game_features/bank.tsv";
 	private static final String LEAGUE_REGIONS_PATH = "/leagues/regions.tsv";
 	private static final String FAMILY_RESOURCE = "/transports/teleport_restrictions.tsv";
 	private static final String BOAT_TABLETS = "/sailing/boat_tablets.tsv";
@@ -75,14 +66,14 @@ public final class ResourceLoader
 		TransportType transportType,
 		int radiusThreshold)
 	{
-		List<TransportRecord> records = tsvParser.parse(contents);
+		List<Map<String, String>> records = Tsv.rows(contents);
 
 		Set<Transport> newTransports = new LinkedHashSet<>();
-		for (TransportRecord record : records)
+		for (Map<String, String> row : records)
 		{
 			try
 			{
-				newTransports.add(new Transport(record, transportType));
+				newTransports.add(Transport.parse(row, transportType));
 			}
 			catch (IllegalArgumentException e)
 			{
@@ -94,7 +85,7 @@ public final class ResourceLoader
 				// exceptions are genuine bugs and stay fatal. The bundled
 				// data is checked by a test, since this only logs.
 				log.warn("Skipping malformed {} transport record ({} -> {}): {}",
-					transportType, record.getOrigin(), record.getDestination(), e.getMessage());
+					transportType, row.get("Origin"), row.get("Destination"), e.getMessage());
 			}
 		}
 
@@ -134,23 +125,21 @@ public final class ResourceLoader
 			int destination = transport.getDestination();
 			// Logic to determine ordinary transport vs teleport vs permutation (e.g. fairy
 			// ring)
-			if ((origin == Transport.UNDEFINED_ORIGIN && destination == Transport.UNDEFINED_DESTINATION)
-				|| (origin == Transport.LOCATION_PERMUTATION && destination == Transport.LOCATION_PERMUTATION))
+			if (origin == Transport.LOCATION_PERMUTATION)
 			{
-				continue;
+				if (destination != Transport.UNDEFINED_DESTINATION && destination != origin)
+				{
+					transportDestinations.add(transport);
+				}
 			}
-			else if (origin != Transport.LOCATION_PERMUTATION && origin != Transport.UNDEFINED_ORIGIN
-				&& destination == Transport.LOCATION_PERMUTATION)
+			else if (destination == Transport.LOCATION_PERMUTATION)
 			{
-				transportOrigins.add(transport);
+				if (origin != Transport.UNDEFINED_ORIGIN)
+				{
+					transportOrigins.add(transport);
+				}
 			}
-			else if (origin == Transport.LOCATION_PERMUTATION && destination != Transport.UNDEFINED_DESTINATION)
-			{
-				transportDestinations.add(transport);
-			}
-			if (origin != Transport.LOCATION_PERMUTATION
-				&& destination != Transport.UNDEFINED_DESTINATION && destination != Transport.LOCATION_PERMUTATION
-				&& (origin == Transport.UNDEFINED_ORIGIN || origin != destination))
+			else if (destination != Transport.UNDEFINED_DESTINATION && destination != origin)
 			{
 				transports.computeIfAbsent(origin, k -> new LinkedHashSet<>()).add(transport);
 			}
@@ -163,7 +152,7 @@ public final class ResourceLoader
 				// same origin and destination
 				if (WorldPointUtil.distanceBetween2D(origin.getOrigin(), destination.getDestination()) > radiusThreshold)
 				{
-					Transport combined = new Transport(origin, destination);
+					Transport combined = Transport.merge(origin, destination);
 					transports
 						.computeIfAbsent(origin.getOrigin(), k -> new LinkedHashSet<>())
 						.add(combined);
@@ -189,7 +178,7 @@ public final class ResourceLoader
 			for (String path : type.getResourcePaths())
 			{
 				addTransportsFromContents(transports, contents(path), type,
-					type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
+					type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
 			}
 		}
 
@@ -205,14 +194,19 @@ public final class ResourceLoader
 	public static List<Transport> boatSpells()
 	{
 		List<Transport> spells = new ArrayList<>();
-		for (String path : List.of("/sailing/boat_spells.tsv", "/sailing/boat_spells_swapped.tsv"))
-			for (TransportRecord record : tsvParser.parse(contents(path)))
-				spells.add(new Transport(record, TransportType.TELEPORTATION_SPELL));
-		for (TransportRecord record : tsvParser.parse(contents(BOAT_TABLETS)))
-			spells.add(new Transport(record, TransportType.TELEPORTATION_TABLET));
-		for (TransportRecord record : tsvParser.parse(contents("/sailing/boat_items.tsv")))
-			spells.add(new Transport(record, TransportType.TELEPORTATION_ITEM));
+		addSpells(spells, "/sailing/boat_spells.tsv", TransportType.TELEPORTATION_SPELL);
+		addSpells(spells, "/sailing/boat_spells_swapped.tsv", TransportType.TELEPORTATION_SPELL);
+		addSpells(spells, BOAT_TABLETS, TransportType.TELEPORTATION_TABLET);
+		addSpells(spells, "/sailing/boat_items.tsv", TransportType.TELEPORTATION_ITEM);
 		return spells;
+	}
+
+	private static void addSpells(List<Transport> spells, String path, TransportType type)
+	{
+		for (Map<String, String> row : Tsv.rows(contents(path)))
+		{
+			spells.add(Transport.parse(row, type));
+		}
 	}
 
 	/**
@@ -223,109 +217,45 @@ public final class ResourceLoader
 	public static Map<String, Set<Integer>> destinations()
 	{
 		Map<String, Set<Integer>> destinations = new HashMap<>(10);
-		addDestinations(destinations, "/destinations/game_features/altar.tsv");
-		addDestinations(destinations, "/destinations/game_features/bank.tsv");
-		addDestinations(destinations, "/destinations/training/anvil.tsv");
-		addDestinations(destinations, "/destinations/shopping/apothecary.tsv");
+		for (String path : List.of("/destinations/game_features/altar.tsv", BANKS,
+			"/destinations/training/anvil.tsv", "/destinations/shopping/apothecary.tsv"))
+		{
+			parseDestinations(destinations, path, contents(path));
+		}
 		return destinations;
 	}
 
 	/**
-	 * Parses a TSV resource of destination coordinates and merges them into the provided map.
-	 * The key in the destination map is derived from the directory component immediately preceding the file
-	 * name (e.g., {@code /destinations/game_features/bank.tsv -> bank}).
-	 *
-	 * @param destinations accumulator map of category key to a set of packed world point integers.
-	 * @param path         classpath resource path to a TSV file beginning with a header line.
-	 * @throws RuntimeException wrapping {@link IOException} if the resource cannot be read.
-	 */
-	private static void addDestinations(Map<String, Set<Integer>> destinations, String path)
-	{
-		try
-		{
-			String s = Util.resourceString(path);
-			parseDestinations(destinations, path, s);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
-	}
-
-	/**
-	 * Content seam for the destinations row idiom: header-aware with
-	 * duplicate-header accumulation and drop-arity field splitting, kept
-	 * verbatim from the incumbent reader. Package-private for tests.
+	 * Parses a TSV of destination coordinates and merges them into the provided map, skipping a row whose
+	 * Destination is no coordinate. The key in the destination map is the file name
+	 * (e.g., {@code /destinations/game_features/bank.tsv -> bank}). Package-private for tests.
 	 */
 	static void parseDestinations(Map<String, Set<Integer>> destinations, String path, String contents)
 	{
-		Scanner scanner = new Scanner(contents);
-
-		// Header line is the first line in the file and will start with either '#' or
-		// '# '
-		String[] headers = parse_header_line(scanner);
-
-		String[] parts = path.replace(FILE_EXTENSION, DELIM_PATH).split(DELIM_PATH);
-		String entry = parts[parts.length - 2];
-
-		while (scanner.hasNextLine())
+		String[] parts = path.split("[/.]");
+		for (Map<String, String> row : Tsv.rows(contents))
 		{
-			String line = scanner.nextLine();
-
-			if (line.startsWith(PREFIX_COMMENT) || line.isBlank())
+			Integer tile = destinationTile(row);
+			if (tile != null)
 			{
-				continue;
-			}
-
-			String[] fields = line.split(DELIM_COLUMN);
-			Map<String, List<String>> fieldMap = new HashMap<>();
-			for (int i = 0; i < headers.length; i++)
-			{
-				if (i < fields.length)
-				{
-					List<String> values = fieldMap.getOrDefault(headers[i], new ArrayList<>());
-					values.add(fields[i]);
-					fieldMap.put(headers[i], values);
-				}
-			}
-			for (String field : fieldMap.keySet())
-			{
-				if ("Destination".equals(field))
-				{
-					for (String value : fieldMap.get(field))
-					{
-						try
-						{
-							String[] destinationArray = value.split(DELIM);
-							if (destinationArray.length == 3)
-							{
-								Set<Integer> entryDestinations = destinations.getOrDefault(entry, new HashSet<>());
-								entryDestinations.add(WorldPointUtil.packWorldPoint(
-									Integer.parseInt(destinationArray[0]),
-									Integer.parseInt(destinationArray[1]),
-									Integer.parseInt(destinationArray[2])));
-								destinations.put(entry, entryDestinations);
-							}
-						}
-						catch (NumberFormatException e)
-						{
-							log.error("Invalid destination coordinate", e);
-						}
-					}
-				}
+				destinations.computeIfAbsent(parts[parts.length - 2], k -> new HashSet<>()).add(tile);
 			}
 		}
-		scanner.close();
 	}
 
-	private static String[] parse_header_line(Scanner scanner)
+	// The tile a row's Destination names, or null when it is no coordinate
+	private static Integer destinationTile(Map<String, String> row)
 	{
-		String headerLine = scanner.nextLine();
-		headerLine = headerLine.startsWith(PREFIX_COMMENT + " ")
-			? headerLine.replace(PREFIX_COMMENT + " ", PREFIX_COMMENT)
-			: headerLine;
-		headerLine = headerLine.startsWith(PREFIX_COMMENT) ? headerLine.replace(PREFIX_COMMENT, "") : headerLine;
-		return headerLine.split(DELIM_COLUMN);
+		try
+		{
+			int tile = Tsv.worldPoint(row.get("Destination"));
+			return tile == Transport.LOCATION_PERMUTATION || tile == Transport.UNDEFINED_DESTINATION ? null : tile;
+		}
+		catch (NumberFormatException e)
+		{
+			log.error("Invalid destination coordinate", e);
+			return null;
+		}
 	}
 
 	/**
@@ -337,16 +267,7 @@ public final class ResourceLoader
 	 */
 	public static Map<Integer, List<DestinationRequirements>> bankRequirements()
 	{
-		final String path = "/destinations/game_features/bank.tsv";
-		try
-		{
-			String s = Util.resourceString(path);
-			return parseBankRequirements(s);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		return parseBankRequirements(contents(BANKS));
 	}
 
 	/**
@@ -355,124 +276,29 @@ public final class ResourceLoader
 	 */
 	public static Map<Integer, String> bankNames()
 	{
-		try
+		Map<Integer, String> names = new LinkedHashMap<>();
+		for (Map<String, String> row : Tsv.rows(contents(BANKS)))
 		{
-			Map<Integer, String> names = new LinkedHashMap<>();
-			for (TransportRecord row : tsvParser.parse(Util.resourceString("/destinations/game_features/bank.tsv")))
-			{
-				names.putIfAbsent(WORLD_POINT_PARSER.parse(row.getDestination()), row.get("Info").trim());
-			}
-			return names;
+			names.putIfAbsent(Tsv.worldPoint(row.get("Destination")), row.get("Info").trim());
 		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
+		return names;
 	}
 
-	/**
-	 * Content seam for the bank-requirements row idiom: keep-arity field
-	 * splitting with trimmed headers, kept verbatim from the incumbent
-	 * reader. Package-private for tests.
-	 */
+	/** The content seam of {@link #bankRequirements}. Package-private for tests. */
 	static Map<Integer, List<DestinationRequirements>> parseBankRequirements(String contents)
 	{
 		Map<Integer, List<DestinationRequirements>> requirements = new HashMap<>();
-		final String DELIM_COLUMN = "\t";
-		final String PREFIX_COMMENT = "#";
-		final String DELIM = " ";
-
-		try (Scanner scanner = new Scanner(contents))
+		for (Map<String, String> row : Tsv.rows(contents))
 		{
-			String[] headers = parse_header_line(scanner);
-			for (int i = 0; i < headers.length; i++)
+			Integer tile = destinationTile(row);
+			if (tile != null)
 			{
-				headers[i] = headers[i].trim();
-			}
-
-			int destCol = indexOf(headers, "Destination");
-			int skillsCol = indexOf(headers, "Skills");
-			int questsCol = indexOf(headers, "Quests");
-			int varbitsCol = indexOf(headers, "Varbits");
-			int varPlayersCol = indexOf(headers, "VarPlayers");
-			if (destCol < 0)
-			{
-				return requirements;
-			}
-
-			while (scanner.hasNextLine())
-			{
-				String line = scanner.nextLine();
-				if (line.startsWith(PREFIX_COMMENT) || line.isBlank())
-				{
-					continue;
-				}
-				String[] fields = line.split(DELIM_COLUMN, -1);
-				if (fields.length <= destCol)
-				{
-					continue;
-				}
-				String destField = fields[destCol].trim();
-				String[] destinationArray = destField.split(DELIM);
-				if (destinationArray.length != 3)
-				{
-					continue;
-				}
-				int packed;
-				try
-				{
-					packed = WorldPointUtil.packWorldPoint(
-						Integer.parseInt(destinationArray[0]),
-						Integer.parseInt(destinationArray[1]),
-						Integer.parseInt(destinationArray[2]));
-				}
-				catch (NumberFormatException e)
-				{
-					log.error("Invalid destination coordinate in bank.tsv", e);
-					continue;
-				}
-
-				String skillsStr = fieldAt(fields, skillsCol);
-				String questsStr = fieldAt(fields, questsCol);
-				String varbitsStr = fieldAt(fields, varbitsCol);
-				String varPlayersStr = fieldAt(fields, varPlayersCol);
-
-				SkillLevels skillLevels = skillsCol >= 0 ? SKILL_PARSER.parse(blankToNull(skillsStr)) : SkillLevels.NONE;
-				Set<Quest> quests = questsCol >= 0 ? QUEST_PARSER.parse(blankToNull(questsStr)) : Set.of();
-				Set<VarRequirement> varbits = varbitsCol >= 0 ? VARBIT_PARSER.parse(blankToNull(varbitsStr)) : Set.of();
-				Set<VarRequirement> varPlayers = varPlayersCol >= 0 ? VARPLAYER_PARSER.parse(blankToNull(varPlayersStr)) : Set.of();
-
-				DestinationRequirements rowReq = new DestinationRequirements(skillLevels, quests, varbits, varPlayers);
-				requirements.computeIfAbsent(packed, k -> new ArrayList<>(1)).add(rowReq);
+				requirements.computeIfAbsent(tile, k -> new ArrayList<>(1)).add(new DestinationRequirements(
+					Tsv.skills(row.get("Skills")), Tsv.quests(row.get("Quests")),
+					Tsv.vars(row)));
 			}
 		}
 		return requirements;
-	}
-
-	private static int indexOf(String[] headers, String name)
-	{
-		for (int i = 0; i < headers.length; i++)
-		{
-			if (name.equals(headers[i]))
-			{
-				return i;
-			}
-		}
-		return -1;
-	}
-
-	private static String fieldAt(String[] fields, int col)
-	{
-		if (col < 0 || col >= fields.length)
-		{
-			return "";
-		}
-		return fields[col];
-	}
-
-	private static String blankToNull(String s)
-	{
-		return s == null || s.isBlank() ? null : s;
 	}
 
 	/**
@@ -503,8 +329,7 @@ public final class ResourceLoader
 	/**
 	 * Content seam for the league-regions row grammar: two-column
 	 * whitespace-split rows keyed by region id, non-header and
-	 * non-numeric/unknown rows warn-and-skip. Kept verbatim from the
-	 * incumbent reader.
+	 * non-numeric/unknown rows warn-and-skip.
 	 */
 	public static Map<Integer, LeagueRegion> parseLeagueRegions(String tsv)
 	{
@@ -513,42 +338,21 @@ public final class ResourceLoader
 		{
 			return result;
 		}
-		int lineNumber = 0;
-		for (String rawLine : tsv.split("\\R"))
+		for (String line : tsv.split("\\R"))
 		{
-			lineNumber++;
-			String line = rawLine.trim();
-			if (line.isEmpty() || line.startsWith("#"))
+			if (line.isBlank() || line.startsWith("#"))
 			{
 				continue;
 			}
-			String[] parts = line.split("\\s+", 2);
-			if (parts.length != 2)
-			{
-				log.warn("Skipping malformed league regions row {}: '{}'", lineNumber, rawLine);
-				continue;
-			}
-			final int regionId;
 			try
 			{
-				regionId = Integer.parseInt(parts[0]);
+				String[] parts = line.trim().split("\\s+", 2);
+				result.put(Integer.parseInt(parts[0]), LeagueRegion.valueOf(parts[1]));
 			}
-			catch (NumberFormatException e)
+			catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e)
 			{
-				log.warn("Skipping league regions row {} with non-numeric region id '{}'", lineNumber, parts[0]);
-				continue;
+				log.warn("Skipping malformed league regions row '{}'", line);
 			}
-			final LeagueRegion region;
-			try
-			{
-				region = LeagueRegion.valueOf(parts[1]);
-			}
-			catch (IllegalArgumentException e)
-			{
-				log.warn("Skipping league regions row {} with unknown region '{}'", lineNumber, parts[1]);
-				continue;
-			}
-			result.put(regionId, region);
 		}
 		return result;
 	}
@@ -600,15 +404,15 @@ public final class ResourceLoader
 	/**
 	 * Loads the raw records of every item-teleport type's resources (teleport
 	 * items and teleport tablets), and the boat tablets, through the shared
-	 * {@link TsvParser} — the same resources those transports load from. Records stay raw
+	 * {@link Tsv} — the same resources those transports load from. Records stay raw
 	 * field maps; domain mapping is the caller's job (same division as
 	 * {@link #families()}/{@link #parseFamilies}). A missing resource degrades
 	 * to no records with a warning; an {@link IOException} is wrapped in
 	 * {@link RuntimeException}.
 	 */
-	public static List<TransportRecord> teleportationItemRecords()
+	public static List<Map<String, String>> teleportationItemRecords()
 	{
-		List<TransportRecord> records = new ArrayList<>();
+		List<Map<String, String>> records = new ArrayList<>();
 		for (TransportType type : TransportType.values())
 		{
 			if (!type.isItemTeleport())
@@ -625,7 +429,7 @@ public final class ResourceLoader
 				}
 				try
 				{
-					records.addAll(tsvParser.parse(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
+					records.addAll(Tsv.rows(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
 				}
 				catch (IOException e)
 				{
@@ -634,7 +438,7 @@ public final class ResourceLoader
 			}
 		}
 		// The boat tablets teleport to wherever the boat is, so they're loaded by SailingTransports, not their type
-		records.addAll(tsvParser.parse(contents(BOAT_TABLETS)));
+		records.addAll(Tsv.rows(contents(BOAT_TABLETS)));
 		return records;
 	}
 
@@ -744,24 +548,14 @@ public final class ResourceLoader
 	}
 
 	/**
-	 * Deduplicates the requirement objects shared across the loaded transports, so identical
-	 * {@code TransportItems}/{@code VarRequirement} requirements point at one shared instance
-	 * instead of a per-transport copy (issue #491). The interning pools are local and discarded
-	 * once loading finishes.
+	 * Deduplicates the values shared across the loaded transports, so equal item requirements, var
+	 * requirement sets, quest sets and display strings point at one shared instance instead of a
+	 * per-transport copy (issue #491). Different sets don't share the var requirements they have in
+	 * common. The pool is local and discarded once loading finishes.
 	 */
 	private static void internRequirements(Map<Integer, Set<Transport>> transports)
 	{
-		LoadInterner interner = new LoadInterner();
-		Set<Transport> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-		for (Set<Transport> set : transports.values())
-		{
-			for (Transport transport : set)
-			{
-				if (visited.add(transport))
-				{
-					transport.internRequirements(interner);
-				}
-			}
-		}
+		Map<Object, Object> pool = new HashMap<>();
+		transports.values().forEach(set -> set.forEach(transport -> transport.internRequirements(pool)));
 	}
 }

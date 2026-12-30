@@ -16,27 +16,22 @@ import org.junit.Test;
 import shortestpath.ShortestPathPlugin;
 import shortestpath.Util;
 import shortestpath.WorldPointUtil;
-import shortestpath.transport.parser.ItemRequirementParser;
-import shortestpath.transport.parser.QuestParser;
-import shortestpath.transport.parser.SkillRequirementParser;
-import shortestpath.transport.parser.TransportRecord;
-import shortestpath.transport.parser.TsvParser;
 import shortestpath.requirement.model.SkillLevels;
 import shortestpath.requirement.model.VarRequirement;
-import shortestpath.transport.parser.VarRequirementParser;
+import shortestpath.transport.parser.Tsv;
 
 /**
  * Loader-fidelity lint for the committed transport TSV data.
  *
- * The transport parsers degrade silently in several places: {@link TsvParser}
- * maps only the columns a row actually carries, {@code WorldPointParser} turns
+ * The transport parsers degrade silently in several places: {@link Tsv}
+ * maps only the columns a row actually carries, {@link Tsv#worldPoint} turns
  * any non-three-part coordinate into a permutation marker, and the requirement
  * parsers log-and-continue on bad tokens. A malformed row can therefore pass a
  * "file loaded" check while producing no transport at all. These tests run
- * every committed row through the real {@link TsvParser} ->
+ * every committed row through the real {@link Tsv} ->
  * {@link ResourceLoader#addTransportsFromContents} path and assert that a
  * concretely-anchored row always yields a {@link Transport} in the loader's
- * map, that header cells match the canonical {@link TransportRecord.Fields}
+ * map, that header cells match the canonical column
  * names exactly, and that requirement cells are fully consumed by their
  * parsers. Failures are collected per file so one run reports every bad row.
  */
@@ -79,30 +74,30 @@ public class ResourceLoaderFidelityTest
 	};
 
 	private static final Set<String> CANONICAL_FIELDS = new HashSet<>(Arrays.asList(
-		TransportRecord.Fields.ORIGIN,
-		TransportRecord.Fields.DESTINATION,
-		TransportRecord.Fields.SKILLS,
-		TransportRecord.Fields.ITEMS,
-		TransportRecord.Fields.QUESTS,
-		TransportRecord.Fields.DURATION,
-		TransportRecord.Fields.DISPLAY_INFO,
-		TransportRecord.Fields.CONSUMABLE,
-		TransportRecord.Fields.WILDERNESS_LEVEL,
-		TransportRecord.Fields.OBJECT_INFO,
-		TransportRecord.Fields.VARBITS,
-		TransportRecord.Fields.VAR_PLAYERS,
-		TransportRecord.Fields.REGION_OVERRIDE));
+		"Origin",
+		"Destination",
+		"Skills",
+		"Items",
+		"Quests",
+		"Duration",
+		"Display info",
+		"Consumable",
+		"Wilderness level",
+		"menuOption menuTarget objectID",
+		"Varbits",
+		"VarPlayers",
+		"Region override"));
 
 	/**
 	 * A concrete coordinate cell is exactly three space-separated unsigned
 	 * integers. Anything else non-empty silently becomes a permutation marker
-	 * inside {@code WorldPointParser}.
+	 * inside {@link Tsv#worldPoint}.
 	 */
 	private static final Pattern CONCRETE_POINT = Pattern.compile("^\\d+ \\d+ \\d+$");
 
 	/**
 	 * A single raw TSV data row, kept parallel to the record list
-	 * {@link TsvParser#parse} produces so assertion failures can name the
+	 * {@link Tsv#rows} produces so assertion failures can name the
 	 * file line they came from.
 	 */
 	private static final class RawFile
@@ -125,7 +120,7 @@ public class ResourceLoaderFidelityTest
 	}
 
 	/**
-	 * Independently scans raw file contents the same way {@link TsvParser}
+	 * Independently scans raw file contents the same way {@link Tsv}
 	 * does: first line is the header (a leading {@code #} or {@code # } is
 	 * stripped), later lines starting with {@code #} or blank are skipped.
 	 */
@@ -242,7 +237,7 @@ public class ResourceLoaderFidelityTest
 	/**
 	 * Row-count and parse fidelity: every row whose anchor cell is a concrete
 	 * {@code x y z} triple must produce a {@link Transport} through the real
-	 * {@link TsvParser} + {@link ResourceLoader#addTransportsFromContents}
+	 * {@link Tsv} + {@link ResourceLoader#addTransportsFromContents}
 	 * path. A row that is well-formed yet yields no map entry is a silent
 	 * drop, which is exactly what this test exists to catch.
 	 *
@@ -260,11 +255,11 @@ public class ResourceLoaderFidelityTest
 			String contents = readResource(path);
 			RawFile raw = scanRaw(contents);
 
-			List<TransportRecord> records = new TsvParser().parse(contents);
+			List<Map<String, String>> records = Tsv.rows(contents);
 			if (records.size() != raw.dataFields.size())
 			{
 				failures.add(String.format(
-					"%s: TsvParser produced %d records from %d data rows",
+					"%s: Tsv.rows produced %d records from %d data rows",
 					path, records.size(), raw.dataFields.size()));
 			}
 
@@ -277,10 +272,10 @@ public class ResourceLoaderFidelityTest
 
 			Map<Integer, Set<Transport>> transports = new HashMap<>();
 			ResourceLoader.addTransportsFromContents(transports, contents, type,
-				type.hasRadiusThreshold() ? type.getRadiusThreshold() : 0);
+				type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
 
-			int originIdx = columnIndex(raw.headers, TransportRecord.Fields.ORIGIN);
-			int destinationIdx = columnIndex(raw.headers, TransportRecord.Fields.DESTINATION);
+			int originIdx = columnIndex(raw.headers, "Origin");
+			int destinationIdx = columnIndex(raw.headers, "Destination");
 
 			for (int i = 0; i < raw.dataFields.size(); i++)
 			{
@@ -353,9 +348,9 @@ public class ResourceLoaderFidelityTest
 
 	/**
 	 * Header coverage: every header cell of every file must be one of the
-	 * canonical {@link TransportRecord.Fields} names. The parser maps columns
-	 * by exact header text, so a misspelled or padded header silently drops
-	 * the entire column.
+	 * canonical column names, without padding. The parser maps columns by
+	 * trimmed header text, so a misspelled header silently drops the entire
+	 * column.
 	 */
 	@Test
 	public void testHeadersAreCanonical() throws IOException
@@ -370,7 +365,7 @@ public class ResourceLoaderFidelityTest
 				if (!CANONICAL_FIELDS.contains(header))
 				{
 					failures.add(String.format(
-						"%s: header cell '%s' is not a canonical TransportRecord.Fields column",
+						"%s: header cell '%s' is not a canonical column",
 						path, header));
 				}
 			}
@@ -383,7 +378,7 @@ public class ResourceLoaderFidelityTest
 	 * Coordinate shape: every non-empty Origin/Destination cell must be a
 	 * three-part numeric {@code x y z} triple. Blank cells are permutation
 	 * markers and are skipped; any other content silently degrades to a
-	 * permutation inside {@code WorldPointParser}.
+	 * permutation inside {@link Tsv#worldPoint}.
 	 */
 	@Test
 	public void testConcreteCoordinatesAreThreePartNumeric() throws IOException
@@ -393,8 +388,8 @@ public class ResourceLoaderFidelityTest
 		for (String path : TRANSPORT_RESOURCES)
 		{
 			RawFile raw = scanRaw(readResource(path));
-			int originIdx = columnIndex(raw.headers, TransportRecord.Fields.ORIGIN);
-			int destinationIdx = columnIndex(raw.headers, TransportRecord.Fields.DESTINATION);
+			int originIdx = columnIndex(raw.headers, "Origin");
+			int destinationIdx = columnIndex(raw.headers, "Destination");
 
 			for (int i = 0; i < raw.dataFields.size(); i++)
 			{
@@ -437,22 +432,22 @@ public class ResourceLoaderFidelityTest
 		{
 			String contents = readResource(path);
 			RawFile raw = scanRaw(contents);
-			List<TransportRecord> records = new TsvParser().parse(contents);
+			List<Map<String, String>> records = Tsv.rows(contents);
 
 			for (int i = 0; i < records.size() && i < raw.lineNumbers.size(); i++)
 			{
-				TransportRecord record = records.get(i);
+				Map<String, String> record = records.get(i);
 				int lineNo = raw.lineNumbers.get(i);
 
-				if (record.has(TransportRecord.Fields.VARBITS))
+				if (!record.getOrDefault("Varbits", "").isEmpty())
 				{
-					for (String clause : record.getVarbits().split(";"))
+					for (String clause : record.get("Varbits").split(";"))
 					{
 						if (clause.isEmpty())
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = VarRequirementParser.forVarbits().parse(clause);
+						Set<VarRequirement> parsed = Tsv.vars(Map.of("Varbits", clause));
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(
@@ -462,15 +457,15 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.VAR_PLAYERS))
+				if (!record.getOrDefault("VarPlayers", "").isEmpty())
 				{
-					for (String clause : record.getVarPlayers().split(";"))
+					for (String clause : record.get("VarPlayers").split(";"))
 					{
 						if (clause.isEmpty())
 						{
 							continue;
 						}
-						Set<VarRequirement> parsed = VarRequirementParser.forVarPlayers().parse(clause);
+						Set<VarRequirement> parsed = Tsv.vars(Map.of("VarPlayers", clause));
 						if (parsed.size() != 1)
 						{
 							failures.add(String.format(
@@ -480,25 +475,25 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.ITEMS)
-					&& new ItemRequirementParser().parse(record.getItems()) == null)
+				if (!record.getOrDefault("Items", "").isEmpty()
+					&& Tsv.items(record.get("Items")) == null)
 				{
 					failures.add(String.format(
 						"%s:%d: Items cell '%s' failed to parse",
-						path, lineNo, record.getItems()));
+						path, lineNo, record.get("Items")));
 				}
 
-				if (record.has(TransportRecord.Fields.SKILLS))
+				if (!record.getOrDefault("Skills", "").isEmpty())
 				{
-					for (String token : record.getSkills().split(";"))
+					for (String token : record.get("Skills").split(";"))
 					{
 						if (token.isEmpty())
 						{
 							continue;
 						}
-						SkillLevels levels = new SkillRequirementParser().parse(token);
+						SkillLevels levels = Tsv.skills(token);
 						int set = 0;
-						for (int level : levels.toArray())
+						for (int level : TransportCells.levels(levels))
 						{
 							if (level != 0)
 							{
@@ -514,15 +509,15 @@ public class ResourceLoaderFidelityTest
 					}
 				}
 
-				if (record.has(TransportRecord.Fields.QUESTS))
+				if (!record.getOrDefault("Quests", "").isEmpty())
 				{
-					for (String token : record.getQuests().split(";"))
+					for (String token : record.get("Quests").split(";"))
 					{
 						if (token.isEmpty())
 						{
 							continue;
 						}
-						if (new QuestParser().parse(token).size() != 1)
+						if (Tsv.quests(token).size() != 1)
 						{
 							failures.add(String.format(
 								"%s:%d: Quests token '%s' matched no Quest enum entry",

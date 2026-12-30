@@ -365,7 +365,7 @@ public class SpiritTreeService
 		if (localPlayer != null
 			// Varbits are not transmitted while a modal widget is open; a stale
 			// read of the shared slot could carry another patch's value.
-			&& !ClientPlayerStateSource.modalWidgetOpen(client)
+			&& !PlayerStateSource.modalWidgetOpen(client)
 			// On the region-entry tick the slot can still carry the previous
 			// region's values; only sample once the region has settled.
 			&& isRegionSettled(playerRegion))

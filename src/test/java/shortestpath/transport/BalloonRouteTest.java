@@ -27,12 +27,16 @@ import shortestpath.settings.TeleportationItem;
  */
 public class BalloonRouteTest
 {
+	private static final Map<BalloonRoute, Integer> LOG_ITEM_IDS = Map.of(BalloonRoute.ENTRANA, 1511,
+		BalloonRoute.TAVERLEY, 1511, BalloonRoute.CRAFTING_GUILD, 1521, BalloonRoute.VARROCK, 1519,
+		BalloonRoute.CASTLE_WARS, 1515, BalloonRoute.GRAND_TREE, 1513);
+
 	private static Transport balloonTo(BalloonRoute route)
 	{
 		return new Transport.TransportBuilder()
 			.type(TransportType.HOT_AIR_BALLOON)
 			.destination(route.getPackedDestination())
-			.itemRequirements(route.getLogItemId() + "=1|UNLOCK_BALLOON_LOG_BASKET=1")
+			.itemRequirements(TransportCells.items(LOG_ITEM_IDS.get(route) + "=1|UNLOCK_BALLOON_LOG_BASKET=1"))
 			.build();
 	}
 
@@ -45,24 +49,22 @@ public class BalloonRouteTest
 	}
 
 	private static void assertRoute(BalloonRoute route, String label, int x, int y,
-		int logItemId, String logLabel)
+		String logLabel)
 	{
-		assertEquals(label, route.getLabel());
+		assertEquals(label + " (" + logLabel + ")", route.toString());
 		assertEquals(WorldPointUtil.packWorldPoint(x, y, 0), route.getPackedDestination());
-		assertEquals(logItemId, route.getLogItemId());
-		assertEquals(logLabel, route.getLogLabel());
 	}
 
 	@Test
 	public void enumCoversExactlyTheSixTsvRoutes()
 	{
 		assertEquals(6, BalloonRoute.values().length);
-		assertRoute(BalloonRoute.ENTRANA, "Entrana", 2808, 3354, 1511, "logs");
-		assertRoute(BalloonRoute.TAVERLEY, "Taverley", 2941, 3420, 1511, "logs");
-		assertRoute(BalloonRoute.CRAFTING_GUILD, "Crafting Guild", 2923, 3302, 1521, "oak logs");
-		assertRoute(BalloonRoute.VARROCK, "Varrock", 3299, 3482, 1519, "willow logs");
-		assertRoute(BalloonRoute.CASTLE_WARS, "Castle Wars", 2459, 3110, 1515, "yew logs");
-		assertRoute(BalloonRoute.GRAND_TREE, "Grand Tree", 2478, 3456, 1513, "magic logs");
+		assertRoute(BalloonRoute.ENTRANA, "Entrana", 2808, 3354, "logs");
+		assertRoute(BalloonRoute.TAVERLEY, "Taverley", 2941, 3420, "logs");
+		assertRoute(BalloonRoute.CRAFTING_GUILD, "Crafting Guild", 2923, 3302, "oak logs");
+		assertRoute(BalloonRoute.VARROCK, "Varrock", 3299, 3482, "willow logs");
+		assertRoute(BalloonRoute.CASTLE_WARS, "Castle Wars", 2459, 3110, "yew logs");
+		assertRoute(BalloonRoute.GRAND_TREE, "Grand Tree", 2478, 3456, "magic logs");
 	}
 
 	@Test
@@ -79,8 +81,8 @@ public class BalloonRouteTest
 	@Test
 	public void displayLabelNamesRouteAndLog()
 	{
-		assertEquals("Grand Tree (magic logs)", BalloonRoute.GRAND_TREE.displayLabel());
-		assertEquals("Castle Wars (yew logs)", BalloonRoute.CASTLE_WARS.displayLabel());
+		assertEquals("Grand Tree (magic logs)", BalloonRoute.GRAND_TREE.toString());
+		assertEquals("Castle Wars (yew logs)", BalloonRoute.CASTLE_WARS.toString());
 	}
 
 	@Test
@@ -137,7 +139,7 @@ public class BalloonRouteTest
 		Transport notABalloon = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.destination(BalloonRoute.GRAND_TREE.getPackedDestination())
-			.itemRequirements("1513=1|UNLOCK_BALLOON_LOG_BASKET=1")
+			.itemRequirements(TransportCells.items("1513=1|UNLOCK_BALLOON_LOG_BASKET=1"))
 			.build();
 		TransportEligibility eligibility = eligibilityWith(Map.of(), Map.of(),
 			Set.of(BalloonRoute.GRAND_TREE.getPackedDestination()));

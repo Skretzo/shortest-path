@@ -32,6 +32,7 @@ import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 import java.util.HashSet;
 import java.util.stream.Collectors;
@@ -1076,7 +1077,7 @@ public class RequirementsTest
 	public void skillRequirementsCompareAgainstBoostedLevels()
 	{
 		Transport ninetyNineCooking = transport(TransportType.TRANSPORT)
-			.skillLevels("99 Cooking").build();
+			.skillLevels(TransportCells.skills("99 Cooking")).build();
 		assertEquals("the TSV grammar must place Cooking", 99,
 			ninetyNineCooking.getSkillLevels().get(Skill.COOKING));
 
@@ -1096,7 +1097,7 @@ public class RequirementsTest
 	@Test
 	public void maxSkillRequirementResolvesPerSlot()
 	{
-		Transport maxed = transport(TransportType.TRANSPORT).skillLevels("Max Cooking").build();
+		Transport maxed = transport(TransportType.TRANSPORT).skillLevels(TransportCells.skills("Max Cooking")).build();
 		assertEquals(RejectionReason.NONE,
 			requirements(RequirementTestFixtures.context().build(),
 				RequirementTestFixtures.policy(TeleportationItem.INVENTORY)).check(maxed));
@@ -1116,7 +1117,7 @@ public class RequirementsTest
 		required[SkillLevels.TOTAL_LEVEL_INDEX] = 2000;      // total level
 		required[SkillLevels.QUEST_POINTS_INDEX] = 150;      // quest points
 		Transport gated = transport(TransportType.TRANSPORT)
-			.startSkillLevels(SkillLevels.of(required)).build();
+			.skillLevels(SkillLevels.of(required)).build();
 
 		assertEquals(RejectionReason.NONE,
 			requirements(RequirementTestFixtures.context().build(),
@@ -1135,7 +1136,7 @@ public class RequirementsTest
 	public void skillGateRunsBeforeQuests()
 	{
 		Transport both = transport(TransportType.TRANSPORT)
-			.skillLevels("99 Cooking")
+			.skillLevels(TransportCells.skills("99 Cooking"))
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
 			.build();
 		int[] low = RequirementTestFixtures.maxedSkills();
@@ -1175,7 +1176,7 @@ public class RequirementsTest
 	public void maxRequirementsAtTheTailSlotsResolveAgainstTheirCaps()
 	{
 		Transport maxedTail = transport(TransportType.TRANSPORT)
-			.skillLevels("Max Total;Max Combat;Max Quest").build();
+			.skillLevels(TransportCells.skills("Max Total;Max Combat;Max Quest")).build();
 
 		// The default fixture's caps: 2376 total, 126 combat, 300 quest
 		// points — a maxed player satisfies all three sentinels.
@@ -1202,7 +1203,7 @@ public class RequirementsTest
 	public void maxQuestRequirementFollowsTheContextCap()
 	{
 		Transport maxedCape = transport(TransportType.TRANSPORT)
-			.skillLevels("Max Quest").build();
+			.skillLevels(TransportCells.skills("Max Quest")).build();
 
 		// The sentinel resolves against the context's quest-point cap,
 		// not a hard-coded constant.
@@ -1230,7 +1231,7 @@ public class RequirementsTest
 		// the skill gate is what decides.
 		Transport gated = transport(TransportType.TRANSPORT)
 			.origin(POH).destination(POH)
-			.skillLevels("99 Cooking;2000 Total").build();
+			.skillLevels(TransportCells.skills("99 Cooking;2000 Total")).build();
 
 		// Non-seasonal control: the total slot is enforced.
 		int[] belowTotal = RequirementTestFixtures.maxedSkills();
@@ -1265,7 +1266,7 @@ public class RequirementsTest
 	public void passingSkillsNeverMaskAFailingQuestGate()
 	{
 		Transport gated = transport(TransportType.TRANSPORT)
-			.skillLevels("99 Cooking")
+			.skillLevels(TransportCells.skills("99 Cooking"))
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
 			.build();
 		// A maxed player missing the quest still hears QUEST — a passing
@@ -1319,7 +1320,7 @@ public class RequirementsTest
 	@Test
 	public void varbitRequirementEvaluatesCapturedValues()
 	{
-		Transport gated = transport(TransportType.TRANSPORT).varbits("4481=1").build();
+		Transport gated = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars("4481=1", null)).build();
 
 		assertEquals(RejectionReason.NONE,
 			requirements(RequirementTestFixtures.context()
@@ -1339,7 +1340,7 @@ public class RequirementsTest
 	public void varplayerRequirementUsesStrictGreaterThan()
 	{
 		// The bank.tsv Fortis Colosseum shape: varplayer 4130 above 1999.
-		Transport gated = transport(TransportType.TRANSPORT).varPlayers("4130>1999").build();
+		Transport gated = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars(null, "4130>1999")).build();
 
 		assertEquals(RejectionReason.VARPLAYER,
 			requirements(RequirementTestFixtures.context()
@@ -1359,7 +1360,7 @@ public class RequirementsTest
 	{
 		// @ is the cooldown-minutes check: the requirement passes only when
 		// strictly more than the cooldown has elapsed since the stored use.
-		Transport cooldown = transport(TransportType.TRANSPORT).varPlayers("3095@10").build();
+		Transport cooldown = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars(null, "3095@10")).build();
 
 		// evaluationTime 1000, last use 990 → exactly 10 elapsed → not enough.
 		assertEquals(RejectionReason.VARPLAYER,
@@ -1374,7 +1375,7 @@ public class RequirementsTest
 					.varPlayerValues(Map.of(3095, 989)).build(),
 				RequirementTestFixtures.policy(TeleportationItem.INVENTORY)).check(cooldown));
 		// Varbit cooldowns run through the varbit hook instead.
-		Transport varbitCooldown = transport(TransportType.TRANSPORT).varbits("9999@60").build();
+		Transport varbitCooldown = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars("9999@60", null)).build();
 		assertEquals(RejectionReason.VARBIT,
 			requirements(RequirementTestFixtures.context()
 					.evaluationTimeMinutes(100)
@@ -1391,7 +1392,7 @@ public class RequirementsTest
 	public void varbitRunsBeforeVarplayer()
 	{
 		Transport both = transport(TransportType.TRANSPORT)
-			.varbits("4481=1").varPlayers("4130>1999").build();
+			.varRequirements(TransportCells.vars("4481=1", "4130>1999")).build();
 		RequirementContext failing = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 0)).varPlayerValues(Map.of(4130, 0)).build();
 		assertEquals(RejectionReason.VARBIT,
@@ -1605,7 +1606,7 @@ public class RequirementsTest
 		// Quest beats varbit; varplayer beats planted spirit tree.
 		Transport questVarbit = transport(TransportType.TRANSPORT)
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
-			.varbits("4481=1").build();
+			.varRequirements(TransportCells.vars("4481=1", null)).build();
 		RequirementContext failing = RequirementTestFixtures.context()
 			.varbitValues(Map.of(4481, 0)).build();
 		assertEquals(RejectionReason.QUEST,
@@ -1614,7 +1615,7 @@ public class RequirementsTest
 
 		Transport varplayerTree = transport(TransportType.SPIRIT_TREE)
 			.destination(PORT_SARIM_PATCH)
-			.varPlayers("4130>1999").build();
+			.varRequirements(TransportCells.vars(null, "4130>1999")).build();
 		RequirementContext treeContext = RequirementTestFixtures.context()
 			.varPlayerValues(Map.of(4130, 0))
 			.availableSpiritTrees(Set.of())
@@ -1634,8 +1635,8 @@ public class RequirementsTest
 		Transport plain = transport(TransportType.BOAT).build();
 		Transport gated = transport(TransportType.BOAT)
 			.quests(Set.of(Quest.BONE_VOYAGE)).build();
-		assertTrue(requirements.usable(plain));
-		assertFalse(requirements.usable(gated));
+		assertTrue(requirements.check(plain) == RejectionReason.NONE);
+		assertFalse(requirements.check(gated) == RejectionReason.NONE);
 		assertEquals(RejectionReason.NONE, requirements.check(plain));
 		assertEquals(RejectionReason.QUEST, requirements.check(gated));
 	}
