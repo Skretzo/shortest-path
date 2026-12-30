@@ -303,9 +303,20 @@ public final class Requirements
 		{
 			return false;
 		}
-		return transport.getItemRequirements() == null
-			|| transport.getItemRequirements().getRequirements().stream().allMatch(requirement -> !requirement.isPureUnlock()
-				|| requirement.getBranches().stream().anyMatch(branch -> unlocks.contains(branch.getUnlock())));
+		if (transport.getItemRequirements() == null)
+		{
+			return true;
+		}
+		// A plain loop: every refresh runs this for each transport, and few have a pure unlock
+		for (ItemRequirement requirement : transport.getItemRequirements().getRequirements())
+		{
+			if (requirement.isPureUnlock()
+				&& requirement.getBranches().stream().noneMatch(branch -> unlocks.contains(branch.getUnlock())))
+			{
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

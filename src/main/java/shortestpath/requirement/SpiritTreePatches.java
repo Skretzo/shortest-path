@@ -67,6 +67,14 @@ public final class SpiritTreePatches
 
 	private static String find(Predicate<int[]> test)
 	{
-		return PATCHES.keySet().stream().filter(name -> test.test(PATCHES.get(name))).findFirst().orElse(null);
+		// A plain loop: every refresh asks this for both ends of each item teleport
+		for (Map.Entry<String, int[]> patch : PATCHES.entrySet())
+		{
+			if (test.test(patch.getValue()))
+			{
+				return patch.getKey();
+			}
+		}
+		return null;
 	}
 }
