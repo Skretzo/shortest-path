@@ -26,6 +26,7 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.TargetStatus;
 import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 
 /**
@@ -185,7 +186,8 @@ public class PluginApiTargetRequirementsTest
 	{
 		try (PluginApiHarness api = new PluginApiHarness())
 		{
-			assertFalse("bank visits are off in the settings", api.settings.includeBankPath);
+			assertEquals("bank visits are off in the settings",
+				TeleportItemFilter.NONE, api.settings.value("bankTeleportItems"));
 			api.bank(ItemID.SPADE, 1);
 			Map<String, Object> result = api.query(START, target(NEAR, ItemID.SPADE));
 			assertEquals(true, result.get("reached"));

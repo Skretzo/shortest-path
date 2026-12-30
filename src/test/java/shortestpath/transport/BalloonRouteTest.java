@@ -16,7 +16,7 @@ import shortestpath.pathfinder.BankVisitState;
 import shortestpath.requirement.PlayerStateSource;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.TransportEligibility.BankPickupPlan;
-import shortestpath.settings.TeleportationItem;
+import shortestpath.requirement.TeleportationItemPolicy;
 
 /**
  * The {@link BalloonRoute} enum against the {@code hot_air_balloons.tsv}
@@ -40,7 +40,7 @@ public class BalloonRouteTest
 		Map<Integer, Integer> bankHas, Set<Integer> balloonDests)
 	{
 		return new TransportEligibility(carried, carried, bankHas, -1, Map.of(),
-			false, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), false,
+			false, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), false,
 			balloonDests);
 	}
 
@@ -152,8 +152,8 @@ public class BalloonRouteTest
 	{
 		Transport grandTree = balloonTo(BalloonRoute.GRAND_TREE);
 		TransportEligibility eligibility = TransportEligibility.collect(
-			mock(PlayerStateSource.class), null, TeleportationItem.NONE,
-			Integer.MAX_VALUE, false, Set.of(), Set.of());
+			mock(PlayerStateSource.class), null, TeleportationItemPolicy.NONE,
+			Integer.MAX_VALUE, Set.of(), Set.of());
 
 		assertFalse("an empty basket-destination set captures no unlocked balloon routes",
 			eligibility.usable(grandTree, BankVisitState.CARRIED));

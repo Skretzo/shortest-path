@@ -7,6 +7,7 @@ import java.util.Set;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.requirement.model.DestinationRequirements;
 import shortestpath.poh.JewelleryBoxTier;
@@ -85,7 +86,6 @@ final class RequirementTestFixtures
 		private Set<PohMountedItem> enabledPohMountedItems = new HashSet<>(java.util.Arrays.asList(PohMountedItem.values()));
 		private JewelleryBoxTier pohJewelleryBoxTier = JewelleryBoxTier.ORNATE;
 		private int currencyThreshold = Integer.MAX_VALUE;
-		private boolean includeBankPath = true;
 		private Set<Integer> blockedItemIds = Set.of();
 		private Map<Integer, Set<Integer>> blockedOptionDests = Map.of();
 
@@ -149,12 +149,6 @@ final class RequirementTestFixtures
 			return this;
 		}
 
-		PolicyBuilder includeBankPath(boolean value)
-		{
-			includeBankPath = value;
-			return this;
-		}
-
 		PolicyBuilder blockedItemIds(Set<Integer> ids)
 		{
 			blockedItemIds = ids;
@@ -169,9 +163,9 @@ final class RequirementTestFixtures
 
 		RoutingPolicy build()
 		{
-			return new RoutingPolicy(enabledTypes, teleportationItemSetting, usePoh,
+			return new RoutingPolicy(enabledTypes, TestShortestPathConfig.policy(teleportationItemSetting), usePoh,
 				usePohFairyRing, usePohSpiritTree, usePohObelisk, enabledPohNexusPortals,
-				enabledPohMountedItems, pohJewelleryBoxTier, currencyThreshold, includeBankPath,
+				enabledPohMountedItems, pohJewelleryBoxTier, currencyThreshold,
 				blockedItemIds, blockedOptionDests);
 		}
 	}
@@ -192,7 +186,7 @@ final class RequirementTestFixtures
 		int currencyThreshold)
 	{
 		return new TransportEligibility(carried, carried, Map.of(), -1, Map.of(),
-			false, mode, currencyThreshold, Set.of(), false, Set.of());
+			false, TestShortestPathConfig.policy(mode), currencyThreshold, Set.of(), false, Set.of());
 	}
 
 	/**
@@ -204,7 +198,7 @@ final class RequirementTestFixtures
 		Map<Integer, Integer> bankPath)
 	{
 		return new TransportEligibility(carried, bankPath, Map.of(), -1, Map.of(),
-			false, mode, Integer.MAX_VALUE, Set.of(), true, Set.of());
+			false, TestShortestPathConfig.policy(mode), Integer.MAX_VALUE, Set.of(), true, Set.of());
 	}
 
 	/** A context with every field defaulted to the always-passing value. */
@@ -226,7 +220,7 @@ final class RequirementTestFixtures
 		private Map<Quest, QuestState> questStates = Map.of();
 		private Map<Integer, Integer> varbitValues = Map.of();
 		private Map<Integer, Integer> varPlayerValues = Map.of();
-		private TransportEligibility eligibility = TransportEligibility.forPlayerAndBank(
+		private TransportEligibility eligibility = TransportEligibilityFixture.forPlayerAndBank(
 			Map.of(), Map.of(), -1, Map.of());
 		private Set<Unlock> unlocks = Set.of();
 		private RespawnPoint respawnPoint = RespawnPoint.LUMBRIDGE;

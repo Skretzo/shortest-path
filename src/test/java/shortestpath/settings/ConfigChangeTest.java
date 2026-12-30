@@ -63,7 +63,7 @@ public class ConfigChangeTest
 	public void formerRestartArmsAreRouteInvalidating()
 	{
 		assertRouteInvalidating("avoidWilderness");
-		assertRouteInvalidating("includeBankPath");
+		assertRouteInvalidating("bankTeleportItems");
 		assertRouteInvalidating("currencyThreshold");
 		assertRouteInvalidating("aStarHeuristicWeight");
 		assertRouteInvalidating("usePoh");
@@ -89,7 +89,8 @@ public class ConfigChangeTest
 		assertRouteInvalidating("useQuetzals");
 		assertRouteInvalidating("useSeasonalTransports");
 		assertRouteInvalidating("useSpiritTrees");
-		assertRouteInvalidating("useTeleportationItems");
+		assertRouteInvalidating("inventoryTeleportItems");
+		assertRouteInvalidating("teleportItemCheck");
 		assertRouteInvalidating("useTeleportationLevers");
 		assertRouteInvalidating("useTeleportationMinigames");
 		assertRouteInvalidating("useTeleportationPortals");

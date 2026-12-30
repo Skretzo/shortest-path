@@ -640,7 +640,6 @@ public class AStarSailingRoutesTest
 		// Bank visits pay with what the bank has only in a mode that counts it, as for any transport's items
 		settings.setUseTeleportationItemsValue(bankPath ? TeleportationItem.INVENTORY_AND_BANK : TeleportationItem.NONE);
 		settings.setCalculationCutoffValue(100);
-		settings.setIncludeBankPathValue(bankPath);
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, quests, true, true)
 		{
 			@Override

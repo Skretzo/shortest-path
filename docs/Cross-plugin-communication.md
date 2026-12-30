@@ -97,7 +97,7 @@ holds, and against what they hold plus the bank:
   if there were no requirements, so the player still sees the way to their destination. The shown
   path then reads "Not found in inventory or bank: ..." on the player's tile, adding "(bank not
   checked)" when the bank hasn't been opened yet.
-- **Bank visits happen even with "Include path to bank" off**, because the player can't complete
+- **Bank visits happen even with Bank Items at None**, because the player can't complete
   the target without one. They don't unlock teleports from the bank: which teleport items a route
   may use still follows the user's settings.
 - **Items are checked once, when the search starts.** Items a route uses up on the way (coins for
@@ -150,7 +150,7 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
 - `boolean`: `avoidWilderness`, `collisionAwareBlockedTargets`, `drawClickPoints`,
   `drawCollisionMap`, `drawMap`, `drawMinimap`, `drawTiles`, `drawTransports`,
   `highlightBankPickupItems`, `highlightInventoryItems`, `highlightSpellbookSpells`,
-  `includeBankPath`, `postTransports`, `showBankPickupInfo`,
+  `postTransports`, `showBankPickupInfo`,
   `showTeleportPulse`, `showTransportInfo`, `showUnreachableText`, `teleportationItemsEnabled`,
   `unlockCanoeAxe`, `unlockDragontoothPassage`, `unlockXericsHonour`, `usePoh`,
   `usePohFairyRing`, `usePohObelisk`, `usePohSpiritTree`, `useSailingMoves`,
@@ -168,11 +168,15 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
   `colourPathCalculating`, `colourPathUnreachable`, `colourTeleportPulse`, `colourText`,
   `colourTransports`
 - `String` naming an option as the settings panel shows it:
-  - `useTeleportationItems`: `None`, `Inventory`, `Inventory (perm)`, `Inventory and Bank`,
-    `Inventory and Bank (perm)`, `Inventory (all) and Bank (perm)`, `Unlocked`,
-    `Unlocked (perm)`, `All`, `All (perm)`
-    - `Inventory (all) and Bank (perm)` uses all carried items, including tablets, and only
-      permanent items from the bank. The `(perm)` options skip consumables such as tablets.
+  - `inventoryTeleportItems`, `bankTeleportItems`: `None`, `Permanent`, `All`. `Permanent` skips
+    consumables such as tablets. `bankTeleportItems` is limited to what `inventoryTeleportItems`
+    allows. Routes may visit a bank unless either is `None`.
+  - `teleportItemCheck`: `Carried`, `Unlocked`, `Everything`. `Everything` skips the skill, quest and
+    game variable checks of teleport items; declared unlocks still apply, and a teleport to the
+    player's house still leads only to the town the house is in. With `Unlocked` or `Everything` a
+    teleport item counts at once, whether carried, banked or not owned, so `bankTeleportItems` does
+    not limit teleport items and a route need not visit a bank for them. It still decides whether
+    routes may visit a bank for coins, runes and staves.
   - `pohJewelleryBoxTier`: `None`, `Basic`, `Fancy`, `Ornate`
   - `showTileCounter`: `Disabled`, `Travelled`, `Remaining`
   - `pathStyle`: `Tiles`, `Lines`
@@ -180,13 +184,30 @@ eventBus.post(new PluginMessage("shortestpath", "path", data));
     `Kourend Castle`, `Civitas illa Fortis`. The older boolean `respawnPrifddinas` is still
     accepted: `true` means `Prifddinas` unless `respawnPoint` is also sent.
 
+Still accepted: the string `useTeleportationItems`, which `inventoryTeleportItems`,
+`bankTeleportItems` and `teleportItemCheck` replaced. Any of those three sent with it wins.
+`includeBankPath` is accepted and ignored, because `bankTeleportItems` decides bank visits.
+
+| `useTeleportationItems` | `inventoryTeleportItems` | `bankTeleportItems` | `teleportItemCheck` |
+| --- | --- | --- | --- |
+| `None` | `None` | `None` | `Carried` |
+| `Inventory` | `All` | `None` | `Carried` |
+| `Inventory (perm)` | `Permanent` | `None` | `Carried` |
+| `Inventory and Bank` | `All` | `All` | `Carried` |
+| `Inventory and Bank (perm)` | `Permanent` | `Permanent` | `Carried` |
+| `Inventory (all) and Bank (perm)` | `All` | `Permanent` | `Carried` |
+| `Unlocked` | `All` | `None` | `Unlocked` |
+| `Unlocked (perm)` | `Permanent` | `None` | `Unlocked` |
+| `All` | `All` | `None` | `Everything` |
+| `All (perm)` | `Permanent` | `None` | `Everything` |
+
 The transport, collision and click-point drawing overrides apply when the local Shortest Path Debug plugin is enabled.
 
 ```java
 Map<String, Object> configOverride = new HashMap<>();
 configOverride.put("colourPath", new Color(255, 255, 0));
 configOverride.put("showTileCounter", "Disabled");
-configOverride.put("useTeleportationItems", "Inventory (perm)");
+configOverride.put("inventoryTeleportItems", "Permanent");
 data.put("config", configOverride);
 ```
 

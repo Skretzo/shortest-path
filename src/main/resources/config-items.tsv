@@ -13,9 +13,10 @@ useMagicMushtrees	Use Magic Mushtrees	Whether to include Fossil Island Magic Mus
 useMinecarts	Use Minecarts	Whether to include minecarts in the path<br>(e.g. the Keldagrim and Lovakengj minecart networks)		
 useQuetzals	Use Quetzals	Whether to include quetzals in the path		
 useSpiritTrees	Use Spirit Trees	Whether to include spirit trees in the path		
-useTeleportationItems	Use Teleportation Items	Which teleportation items and tablets to use.<br>(perm) options skip consumables, such as tablets.<br>Inventory (all) and Bank (perm) allows carried consumables, but banked permanent items only.<br>The All options do not check skill, quest or item requirements.		
-teleportationItemsEnabled	Use Teleportation Items	Whether to include teleportation items in the path.<br>Which items count is set by Use Teleportation Items in the plugin settings.		
-useTeleportationTablets	Use Teleportation Tablets	Whether to include teleport tablets in the path.<br>Which tablets count is set by Use Teleportation Items in the plugin settings.<br>Tablets are consumable, so (perm) options exclude them.		
+inventoryTeleportItems	Inventory Items	Which teleport items you carry or wear to use.<br>Permanent skips consumables, such as tablets.		
+teleportItemCheck	Item Check	Carried: items you have.<br>Unlocked: also items you lack but meet the requirements for.<br>Everything: all items, without skill, quest or game unlock checks.<br>Unlocked and Everything ignore Bank Items for teleport items.		
+teleportationItemsEnabled	Use Teleportation Items	Whether to include teleportation items in the path.<br>Which items count is set by Inventory Items and Bank Items in the plugin settings.		
+useTeleportationTablets	Use Teleportation Tablets	Whether to include teleport tablets in the path.<br>Which tablets count is set by Inventory Items and Bank Items in the plugin settings.<br>Tablets are consumable, so Permanent excludes them.		
 useTeleportationLevers	Use Teleportation Levers	Whether to include teleportation levers in the path<br>(e.g. the lever from Edgeville to Wilderness)		
 useTeleportationPortals	Use Teleportation Portals	Whether to include teleportation portals in the path<br>(e.g. the portal from Ferox Enclave to Castle Wars)		
 useTeleportationSpells	Use Teleportation Spells	Whether to include teleportation spells in the path		
@@ -28,7 +29,7 @@ respawnPoint	Respawn Point	Your respawn point. Updates when you change it in gam
 unlockCanoeAxe	Axe Stored At A Canoe Station	Enable if you have stored an axe at a canoe station.<br>The game does not expose the stored axe to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		
 unlockXericsHonour	Xeric's Honour Unlocked	Enable if you have used an ancient tablet on your Xeric's talisman.<br>The game does not expose the tablet unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		
 unlockDragontoothPassage	Dragontooth Island Free Passage	Enable if you have permanently unlocked free boat passage to Dragontooth Island<br>(the one-time Ghosts Ahoy reward paid to the ghost captain).<br>The game does not expose the unlock to the client,<br>so the plugin cannot detect it automatically.<br>Enabling this declares the unlock without verification		
-includeBankPath	Include Path To Bank	Whether to include the path to the closest bank<br>when suggesting teleports from the bank		
+bankTeleportItems	Bank Items	Which teleport items from your bank to use.<br>No more than Inventory Items allows. Unless None, routes may visit a bank<br>and use banked coins, runes and staves, while teleport items or tablets are on.		
 currencyThreshold	Currency Threshold	The maximum amount of currency to use on a single transportation method.<br>The currencies affected by the threshold are coins, trading sticks, ecto-tokens and warrior guild tokens.		
 cancelInstead	Cancel Instead Of Recalculating	Whether the path should be cancelled rather than recalculated when the recalculate distance limit is exceeded		
 recalculateDistance	Recalculate Distance	Distance from the path the player should be for it to be recalculated (-1 for never)	-1	20000

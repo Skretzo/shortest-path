@@ -38,6 +38,8 @@ public class Settings
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
+	/** What an old teleport item mode among the overrides stands for; a valid override of the same key wins. */
+	private volatile Map<String, Object> legacyOverrides = Map.of();
 	private final Map<String, List<Runnable>> listeners = new ConcurrentHashMap<>();
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
 
@@ -81,6 +83,10 @@ public class Settings
 	public <T> T get(ConfigKey key)
 	{
 		Object value = key.coerce(overrides.get(key.getKey()));
+		if (value == null)
+		{
+			value = key.coerce(legacyOverrides.get(key.getKey()));
+		}
 		return (T) (value != null ? value : storedOrDefault(key, true));
 	}
 
@@ -122,17 +128,47 @@ public class Settings
 		return key.flagDefault(withOverrides ? bool(flag) : Boolean.TRUE.equals(storedOrDefault(flag, false)));
 	}
 
+	/**
+	 * Moves a stored old teleport item mode to the three settings that replaced it. It
+	 * overwrites them, because their defaults are stored before the plugin starts.
+	 * The old default was stored the same way, so it is dropped rather than moved.
+	 * So was a Bank Visit Threshold of 0, which becomes the current default for a mode
+	 * without bank items. That default is stored, because RuneLite's settings page shows
+	 * a missing number as 0.
+	 */
+	public void loadFromProfile()
+	{
+		// Not through write(), which runs panel listeners on the calling thread
+		String mode = configManager.getConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
+		Map<String, Object> replaced = TeleportationItem.settingsOf(mode);
+		if (!TeleportationItem.INVENTORY_NON_CONSUMABLE.name().equals(mode))
+		{
+			replaced.forEach((key, value) -> configManager.setConfiguration(CONFIG_GROUP, key, value));
+		}
+		String threshold = ConfigKey.COST_BANK_VISIT.getKey();
+		if (replaced.get("bankTeleportItems") == TeleportItemFilter.NONE
+			&& "0".equals(configManager.getConfiguration(CONFIG_GROUP, threshold)))
+		{
+			configManager.setConfiguration(CONFIG_GROUP, threshold, ConfigKey.COST_BANK_VISIT.getDef());
+		}
+		configManager.unsetConfiguration(CONFIG_GROUP, TeleportationItem.KEY);
+		configManager.unsetConfiguration(CONFIG_GROUP, "includeBankPath");
+		cache.clear();
+	}
+
 	public void applyOverrides(Map<String, Object> payload)
 	{
 		if (payload != null && !payload.isEmpty())
 		{
 			overrides = Collections.unmodifiableMap(new HashMap<>(payload));
+			legacyOverrides = TeleportationItem.settingsOf(payload.get(TeleportationItem.KEY));
 		}
 	}
 
 	public void clearOverrides()
 	{
 		overrides = Map.of();
+		legacyOverrides = Map.of();
 	}
 
 	/** Panel metadata for a key: the bundled {@code config-items.tsv} row, else the {@code @ConfigItem}. */

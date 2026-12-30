@@ -114,7 +114,7 @@ class RestrictionListPanel extends JPanel
 
 		// External edits to either key rebuild the checklist state in place.
 		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
-		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
+		panel.registerConfigListener("inventoryTeleportItems", this::syncFromConfig);
 		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
 		panel.registerConfigListener("useTeleportationTablets", this::syncFromConfig);
 
@@ -351,7 +351,7 @@ class RestrictionListPanel extends JPanel
 	}
 
 	/**
-	 * Re-reads the hidden CSV key + the teleportation-items mode and mirrors
+	 * Re-reads the hidden CSV key + the inventory item filter and mirrors
 	 * them into every row. Runs under the {@link #syncing} guard, so the
 	 * setValue / setSelected calls this triggers never write back to config.
 	 */
@@ -380,7 +380,7 @@ class RestrictionListPanel extends JPanel
 	{
 		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
 			&& !Boolean.TRUE.equals(settings.configured("useTeleportationTablets"))
-			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
+			|| settings.configured("inventoryTeleportItems") == TeleportItemFilter.NONE;
 	}
 
 	private void writeCsv()

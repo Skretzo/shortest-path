@@ -4,7 +4,9 @@ import java.util.*;
 
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.*;
 import shortestpath.pathfinder.BankVisitState;
@@ -39,7 +41,7 @@ public final class Requirements
 	/**
 	 * Item ids that only exist on Deadman Mode worlds ({@code WorldType.DEADMAN}).
 	 * Transports requiring them are filtered out on every other world type,
-	 * regardless of the teleportation-item setting.
+	 * regardless of the teleportation-item settings.
 	 */
 	private static final Set<Integer> DEADMAN_ONLY_ITEM_IDS = Set.of(
 		ItemID.MAGIC_ROCK_OF_FAIRIES);
@@ -111,12 +113,17 @@ public final class Requirements
 		if (reason == RejectionReason.NONE) reason = pohVariant(transport);
 		if (reason == RejectionReason.NONE) reason = teleportationItem(transport);
 		if (reason == RejectionReason.NONE) reason = respawn(transport);
+		// Declared unlocks, world and configuration gates hold even when Everything counts
+		boolean checked = policy.teleportItems().getCheck() != TeleportItemCheck.EVERYTHING
+			|| !TeleportRestriction.isItemTeleportType(transport.getType());
 		if (reason == RejectionReason.NONE) reason = unlockGate(transport);
 		if (reason == RejectionReason.NONE) reason = jewelleryBoxTier(transport);
-		if (reason == RejectionReason.NONE) reason = skillLevel(transport);
-		if (reason == RejectionReason.NONE) reason = quest(transport);
-		if (reason == RejectionReason.NONE) reason = varbit(transport);
-		if (reason == RejectionReason.NONE) reason = varplayer(transport);
+		if (reason == RejectionReason.NONE && checked) reason = skillLevel(transport);
+		if (reason == RejectionReason.NONE && checked) reason = quest(transport);
+		// The house location is where a house teleport lands, not something to unlock
+		if (reason == RejectionReason.NONE && (checked || transport.getVarRequirements().stream()
+			.anyMatch(v -> v.getId() == VarbitID.POH_HOUSE_LOCATION))) reason = varbit(transport);
+		if (reason == RejectionReason.NONE && checked) reason = varplayer(transport);
 		if (reason == RejectionReason.NONE) reason = plantedSpiritTree(transport);
 		return reason;
 	}
@@ -312,11 +319,9 @@ public final class Requirements
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
 		// selects the item pool at the itemRequirement gate below.
-		return TeleportationItemPolicy.verdict(
-			policy.teleportationItemSetting(), transport.isConsumable())
-				== TeleportationItemPolicy.Verdict.REJECT
-			? RejectionReason.TELEPORT_MODE
-			: RejectionReason.NONE;
+		return policy.teleportItems().allows(transport.isConsumable())
+			? RejectionReason.NONE
+			: RejectionReason.TELEPORT_MODE;
 	}
 
 

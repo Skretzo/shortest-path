@@ -4,20 +4,29 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.awt.Color;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
 import org.junit.Test;
 
 import net.runelite.client.config.ConfigItem;
+import net.runelite.client.config.ConfigManager;
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.ShortestPathConfig;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.TileCounter;
@@ -30,6 +39,7 @@ public class SettingsTest
 {
 	private final TestShortestPathConfig config = new TestShortestPathConfig();
 	private final Settings settings = Settings.wrap(config);
+	private final Map<String, Object> profile = new HashMap<>();
 
 	@Test
 	public void overrideWinsOverStoredWinsOverDefault()
@@ -60,33 +70,46 @@ public class SettingsTest
 		assertEquals(TileCounter.DISABLED, settings.get(ConfigKey.SHOW_TILE_COUNTER));
 	}
 
-	@Test
-	public void mixedTeleportModeLabelOverrides()
+	/**
+	 * The old combined modes, which stored profiles and plugin messages may still name,
+	 * with what each means: enum name, label, inventory filter, bank filter, item check.
+	 */
+	private static final Object[][] OLD_MODES = {
+		{"NONE", "None", TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY", "Inventory", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY_NON_CONSUMABLE", "Inventory (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED},
+		{"INVENTORY_AND_BANK", "Inventory and Bank", TeleportItemFilter.ALL, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED},
+		{"INVENTORY_AND_BANK_NON_CONSUMABLE", "Inventory and Bank (perm)",
+			TeleportItemFilter.PERMANENT, TeleportItemFilter.PERMANENT, TeleportItemCheck.CARRIED},
+		{"INVENTORY_ALL_AND_BANK_NON_CONSUMABLE", "Inventory (all) and Bank (perm)",
+			TeleportItemFilter.ALL, TeleportItemFilter.PERMANENT, TeleportItemCheck.CARRIED},
+		{"UNLOCKED", "Unlocked", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.UNLOCKED},
+		{"UNLOCKED_NON_CONSUMABLE", "Unlocked (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.UNLOCKED},
+		{"ALL", "All", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.EVERYTHING},
+		{"ALL_NON_CONSUMABLE", "All (perm)", TeleportItemFilter.PERMANENT, TeleportItemFilter.NONE, TeleportItemCheck.EVERYTHING}};
+
+	private void assertTeleportItemSettings(String message, Object inventory, Object bank, Object check)
 	{
-		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and Bank (perm)"));
-		assertEquals(TeleportationItem.INVENTORY_ALL_AND_BANK_NON_CONSUMABLE, settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+		assertEquals(message + " inventory", inventory, settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+		assertEquals(message + " bank", bank, settings.get(ConfigKey.BANK_TELEPORT_ITEMS));
+		assertEquals(message + " check", check, settings.get(ConfigKey.TELEPORT_ITEM_CHECK));
 	}
 
-	/** The labels callers send as overrides, as documented in docs/Cross-plugin-communication.md. */
-	private static final String[] TELEPORT_MODE_LABELS = {
-		"None", "Inventory", "Inventory (perm)", "Inventory and Bank", "Inventory and Bank (perm)",
-		"Inventory (all) and Bank (perm)", "Unlocked", "Unlocked (perm)", "All", "All (perm)"};
-
 	@Test
-	public void everyTeleportModeLabelRoundTripsAsAnOverride() throws Exception
+	public void everyOldModeLabelSetsTheThreeSettingsAsAnOverride() throws Exception
 	{
-		TeleportationItem[] modes = TeleportationItem.values();
-		assertEquals("a new mode needs its label listed here and in the docs",
-			TELEPORT_MODE_LABELS.length, modes.length);
+		assertEquals("every old mode needs a row here and in the docs",
+			OLD_MODES.length, TeleportationItem.values().length);
 		String docs = Files.readString(Paths.get("docs", "Cross-plugin-communication.md"));
-		for (int i = 0; i < modes.length; i++)
+		for (Object[] row : OLD_MODES)
 		{
-			assertEquals("label of " + modes[i], TELEPORT_MODE_LABELS[i], modes[i].toString());
-			assertTrue(TELEPORT_MODE_LABELS[i] + " is documented", docs.contains("`" + TELEPORT_MODE_LABELS[i] + "`"));
-			// The stored value differs from the mode, so a label that fails to resolve cannot pass.
-			config.setUseTeleportationItemsValue(modes[i] == TeleportationItem.NONE ? TeleportationItem.ALL : TeleportationItem.NONE);
-			settings.applyOverrides(Map.of("useTeleportationItems", TELEPORT_MODE_LABELS[i]));
-			assertEquals(TELEPORT_MODE_LABELS[i], modes[i], settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+			String label = (String) row[1];
+			assertEquals("label of " + row[0], label, TeleportationItem.valueOf((String) row[0]).toString());
+			assertTrue(label + " is documented", docs.contains("`" + label + "`"));
+			// The stored values differ from the row, so a label that fails to resolve cannot pass.
+			config.setUseTeleportationItemsValue("NONE".equals(row[0]) ? TeleportationItem.ALL : TeleportationItem.NONE);
+			settings.applyOverrides(Map.of("useTeleportationItems", label));
+			assertTeleportItemSettings(label, row[2], row[3], row[4]);
 		}
 	}
 
@@ -95,8 +118,167 @@ public class SettingsTest
 	{
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
 		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory (all) and bank (perm)"));
-		assertEquals("a differently cased label is not a mode",
-			TeleportationItem.NONE, settings.get(ConfigKey.USE_TELEPORTATION_ITEMS));
+		assertTeleportItemSettings("a differently cased label is not a mode",
+			TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
+	}
+
+	@Test
+	public void aNewKeySentWithTheOldOneWins()
+	{
+		Map<String, Object> payload = Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "None");
+		settings.applyOverrides(payload);
+		assertTeleportItemSettings("mixed payload", TeleportItemFilter.ALL, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
+		assertEquals("the echo is the payload as sent", payload, settings.getOverrides());
+	}
+
+	@Test
+	public void anInvalidNewKeyLeavesTheOldOneInForce()
+	{
+		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
+		// The display label is "None", so the constant name is not a value of the key
+		settings.applyOverrides(Map.of("useTeleportationItems", "Inventory and Bank", "bankTeleportItems", "NONE"));
+		assertTeleportItemSettings("invalid new key", TeleportItemFilter.ALL, TeleportItemFilter.ALL, TeleportItemCheck.CARRIED);
+	}
+
+	@Test
+	public void clearingOverridesDropsTheExpandedSettings()
+	{
+		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
+		settings.applyOverrides(Map.of("useTeleportationItems", "All"));
+		settings.clearOverrides();
+		assertTeleportItemSettings("cleared", TeleportItemFilter.NONE, TeleportItemFilter.NONE, TeleportItemCheck.CARRIED);
+	}
+
+	/** Settings over a config manager whose profile is {@link #profile}. */
+	private Settings profileSettings()
+	{
+		return new Settings(profileConfigManager(profile), new ShortestPathConfig()
+		{
+		});
+	}
+
+	/** A config manager that reads, writes and unsets the entries of {@code profile}. */
+	public static ConfigManager profileConfigManager(Map<String, Object> profile)
+	{
+		ConfigManager configManager = mock(ConfigManager.class);
+		when(configManager.getConfiguration(anyString(), anyString()))
+			.thenAnswer(i -> (String) profile.get(i.<String>getArgument(1)));
+		when(configManager.getConfiguration(anyString(), anyString(), any(Type.class)))
+			.thenAnswer(i -> profile.get(i.<String>getArgument(1)));
+		doAnswer(i -> profile.put(i.getArgument(1), i.getArgument(2)))
+			.when(configManager).setConfiguration(anyString(), anyString(), (Object) any());
+		doAnswer(i -> profile.remove(i.<String>getArgument(1)))
+			.when(configManager).unsetConfiguration(anyString(), anyString());
+		return configManager;
+	}
+
+	@Test
+	public void everyChosenOldModeMovesToTheThreeSettings()
+	{
+		Settings stored = profileSettings();
+		for (Object[] row : OLD_MODES)
+		{
+			if ("INVENTORY_NON_CONSUMABLE".equals(row[0]))
+			{
+				continue;
+			}
+			profile.put("useTeleportationItems", row[0]);
+			profile.put("includeBankPath", "true");
+			// RuneLite stores the defaults of the new keys before the plugin starts.
+			profile.put("inventoryTeleportItems", TeleportItemFilter.ALL);
+			profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+			profile.put("teleportItemCheck", TeleportItemCheck.CARRIED);
+
+			stored.loadFromProfile();
+
+			assertEquals("the whole profile after moving " + row[0],
+				Map.of("inventoryTeleportItems", row[2], "bankTeleportItems", row[3], "teleportItemCheck", row[4]),
+				profile);
+		}
+	}
+
+	@Test
+	public void theStoredZeroBankVisitThresholdBecomesTheStoredDefaultForModesWithoutBankItems()
+	{
+		// Stored, not removed: RuneLite's settings page shows a missing number as 0
+		Settings stored = profileSettings();
+		for (Object[] row : OLD_MODES)
+		{
+			profile.put("useTeleportationItems", row[0]);
+			profile.put("costBankVisit", "0");
+
+			stored.loadFromProfile();
+
+			assertEquals((String) row[0], row[3] == TeleportItemFilter.NONE ? (Object) 10 : "0",
+				profile.get("costBankVisit"));
+		}
+
+		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
+		profile.put("costBankVisit", "25");
+		stored.loadFromProfile();
+		assertEquals("a chosen threshold stays", "25", profile.get("costBankVisit"));
+
+		profile.put("costBankVisit", "0");
+		stored.loadFromProfile();
+		assertEquals("a 0 set after the conversion stays", "0", profile.get("costBankVisit"));
+	}
+
+	@Test
+	public void theStoredOldDefaultIsDroppedSoTheNewDefaultsApply()
+	{
+		// RuneLite stored the old default for players who never chose a mode
+		profile.put("useTeleportationItems", "INVENTORY_NON_CONSUMABLE");
+		Settings stored = profileSettings();
+
+		stored.loadFromProfile();
+
+		assertEquals(Map.of(), profile);
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.INVENTORY_TELEPORT_ITEMS));
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+	}
+
+	@Test
+	public void aLaterLoadKeepsWhatThePlayerChangedSince()
+	{
+		Settings stored = profileSettings();
+		profile.put("useTeleportationItems", "INVENTORY");
+		stored.loadFromProfile();
+		profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+
+		stored.loadFromProfile();
+
+		assertEquals(TeleportItemFilter.ALL, profile.get("bankTeleportItems"));
+	}
+
+	@Test
+	public void aProfileWithoutAnOldValueIsLeftAlone()
+	{
+		profileSettings().loadFromProfile();
+
+		assertEquals(Map.of(), profile);
+	}
+
+	@Test
+	public void anUnknownOldValueIsRemovedAndChangesNothing()
+	{
+		profile.put("useTeleportationItems", "EVERYTHING");
+		profile.put("bankTeleportItems", TeleportItemFilter.ALL);
+
+		profileSettings().loadFromProfile();
+
+		assertEquals(Map.of("bankTeleportItems", TeleportItemFilter.ALL), profile);
+	}
+
+	@Test
+	public void aSettingReadBeforeTheMoveReturnsTheMovedValueAfterIt()
+	{
+		Settings stored = profileSettings();
+		profile.put("useTeleportationItems", "INVENTORY");
+		assertEquals(TeleportItemFilter.ALL, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
+
+		stored.loadFromProfile();
+
+		assertEquals(TeleportItemFilter.NONE, stored.get(ConfigKey.BANK_TELEPORT_ITEMS));
 	}
 
 	@Test

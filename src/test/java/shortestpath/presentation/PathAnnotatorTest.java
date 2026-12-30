@@ -47,6 +47,7 @@ import shortestpath.poh.PohService;
 import shortestpath.poh.PohTestServices;
 import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
 import shortestpath.requirement.TransportEligibility;
+import shortestpath.requirement.TransportEligibilityFixture;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -576,7 +577,7 @@ public class PathAnnotatorTest
 		// TransportEligibility is a final value type — a real empty snapshot
 		// proves the pass-through just as well as a mock would.
 		TransportEligibility eligibility =
-			TransportEligibility.forPlayerAndBank(Map.of(), Map.of(), 0, Map.of());
+			TransportEligibilityFixture.forPlayerAndBank(Map.of(), Map.of(), 0, Map.of());
 		Set<Integer> destinations = Set.of(1, 2);
 		when(config.getMap()).thenReturn(map);
 		when(config.getTransports()).thenReturn(transports);

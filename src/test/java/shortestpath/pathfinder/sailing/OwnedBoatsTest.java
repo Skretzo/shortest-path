@@ -448,9 +448,8 @@ public class OwnedBoatsTest
 	@Test
 	public void bankedCoinsPayOnlyForARecovery()
 	{
-		// With the bank path on and banked items not used for teleports, a transport that costs coins still needs them
-		// carried: only a shipwright takes them from the bank
-		config.set("includeBankPath", true);
+		// With bank items not in use, a transport that costs coins still needs them carried: only a shipwright takes
+		// them from the bank
 		ItemContainer bank = mock(ItemContainer.class);
 		when(bank.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, 1000000)});
 		ItemStateService items = ItemStateTestServices.forTesting();
