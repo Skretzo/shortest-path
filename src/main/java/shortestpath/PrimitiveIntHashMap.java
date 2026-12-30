@@ -11,9 +11,10 @@ public class PrimitiveIntHashMap<V>
 	private Object[] values;
 	@Getter @Accessors(fluent = true) private int size;
 
+	/** A map that holds {@code expectedSize} entries before it has to grow, which it does at three quarters full. */
 	public PrimitiveIntHashMap(int expectedSize)
 	{
-		allocate(Integer.highestOneBit(Math.max(7, expectedSize)) << 1);
+		allocate(Integer.highestOneBit(Math.max(7, expectedSize * 4 / 3)) << 1);
 	}
 
 	private void allocate(int length)
@@ -61,14 +62,15 @@ public class PrimitiveIntHashMap<V>
 	}
 
 	/** Stores {@code value} and returns the one it replaces, or {@code null}. */
+	@SuppressWarnings("unchecked")
 	public V put(int key, V value)
 	{
 		if (value == null)
 		{
 			throw new IllegalArgumentException("Cannot insert a null value");
 		}
-		V previous = get(key);
 		int slot = slot(key);
+		V previous = (V) values[slot];
 		keys[slot] = key;
 		values[slot] = value;
 		if (previous == null && ++size >= keys.length * 3 / 4)
