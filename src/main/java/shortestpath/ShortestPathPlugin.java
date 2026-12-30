@@ -152,7 +152,7 @@ public class ShortestPathPlugin extends Plugin
 		activeConfigProfileId = configManager.getProfile().getId();
 		respawn.loadFromProfile();
 
-		pathfinderConfig = new PathfinderConfig(client, config, settings);
+		pathfinderConfig = new PathfinderConfig(client, settings);
 		pathfinderConfig.setSpiritTreeService(spiritTrees);
 		pathfinderConfig.setItemStateService(itemState);
 		pathfinderConfig.setSailingService(sailing);

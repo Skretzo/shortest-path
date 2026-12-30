@@ -27,15 +27,8 @@ public class SpellbookHighlightOverlay extends AbstractHighlightOverlay
 	static
 	{
 		// spell display name -> InterfaceID.MagicSpellbook widget id
-		try
-		{
-			Util.each("/spell-widget-ids.tsv", (line, c) ->
-				SPELL_WIDGET_IDS.put(c[0], Integer.valueOf(c[1])));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load spell-widget-ids.tsv", e);
-		}
+		Util.each("/spell-widget-ids.tsv", (line, c) ->
+			SPELL_WIDGET_IDS.put(c[0], Integer.valueOf(c[1])));
 	}
 
 	@Inject

@@ -13,8 +13,7 @@ import shortestpath.requirement.model.VarRequirement;
  * transport and bank-destination verdicts alike.
  *
  * <p>Failure polarity contract: {@code varChecks} returns {@code true} when
- * a check FAILED — the same polarity the {@code PathfinderConfig} methods
- * and every existing override use. Do not invert it.
+ * a check FAILED — the same polarity every override uses. Do not invert it.
  */
 public interface RequirementHooks
 {

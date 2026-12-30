@@ -25,15 +25,8 @@ public final class SpiritTreePatches
 	static
 	{
 		Map<String, int[]> patches = new LinkedHashMap<>();
-		try
-		{
-			Util.each("/spirit-tree-patches.tsv", (line, c) ->
-				patches.put(c[0], Arrays.stream(c).skip(1).mapToInt(Integer::parseInt).toArray()));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load spirit-tree-patches.tsv", e);
-		}
+		Util.each("/spirit-tree-patches.tsv", (line, c) ->
+			patches.put(c[0], Arrays.stream(c).skip(1).mapToInt(Integer::parseInt).toArray()));
 		PATCHES = Collections.unmodifiableMap(patches);
 	}
 

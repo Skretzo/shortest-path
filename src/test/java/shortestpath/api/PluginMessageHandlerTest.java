@@ -334,7 +334,7 @@ public class PluginMessageHandlerTest
 		PathStep second = new PathStep(packed(2, 2), null);
 		PathfinderResult result = new PathfinderResult(packed(1, 1), packed(9, 9), true,
 			List.of(first, second), packed(9, 9), 42, 7, 3, 5L,
-			PathTerminationReason.TARGET_REACHED);
+			PathTerminationReason.TARGET_REACHED, null, null);
 		ActiveSearch query = mock(ActiveSearch.class);
 		when(query.getResult()).thenReturn(result);
 		Transport transport = mock(Transport.class);
@@ -369,7 +369,7 @@ public class PluginMessageHandlerTest
 		PathStep startStep = new PathStep(packed(1, 1), null);
 		PathfinderResult result = new PathfinderResult(packed(1, 1), packed(9, 9), false,
 			List.of(startStep), packed(1, 1), PathfinderResult.NO_PATH_COST, 0, 0, 5L,
-			PathTerminationReason.BACKEND_FAILURE, "A* backend unavailable: boom");
+			PathTerminationReason.BACKEND_FAILURE, "A* backend unavailable: boom", null);
 		ActiveSearch query = mock(ActiveSearch.class);
 		when(query.getResult()).thenReturn(result);
 

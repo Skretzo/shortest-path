@@ -45,14 +45,7 @@ public final class SailingMoorings
 
 	private static List<SailingMooring> load()
 	{
-		try
-		{
-			return parse(Util.resourceString(RESOURCE));
-		}
-		catch (java.io.IOException error)
-		{
-			throw new IllegalStateException("cannot read " + RESOURCE, error);
-		}
+		return parse(Util.resourceString(RESOURCE));
 	}
 
 	/** Parses the moorings TSV; a quest name it doesn't know is dropped, as in the transport TSVs. */

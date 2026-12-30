@@ -180,7 +180,7 @@ public class AStarBankAccessParityTest
 	private static AStarPathfinder aStar(PathfinderConfig config, AStarRoutingSession session)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, session, START,
-			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1);
+			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}
@@ -219,7 +219,7 @@ public class AStarBankAccessParityTest
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
 		shortestpath.items.ItemStateService itemState = shortestpath.items.ItemStateTestServices.forTesting();
 		config.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		config.refresh();
 		return config;
 	}

@@ -30,6 +30,6 @@ public final class SpiritTreeTestServices
 	 */
 	public static SpiritTreeService forTesting(RefreshCoordinator coordinator)
 	{
-		return new SpiritTreeService(null, null, coordinator);
+		return new SpiritTreeService(null, null, coordinator, null);
 	}
 }

@@ -48,18 +48,6 @@ public final class ResourceLoader
 	{
 	}
 
-	private static String contents(String path)
-	{
-		try
-		{
-			return Util.resourceString(path);
-		}
-		catch (IOException e)
-		{
-			throw new RuntimeException(e);
-		}
-	}
-
 	public static void addTransportsFromContents(
 		Map<Integer, Set<Transport>> transports,
 		String contents,
@@ -177,7 +165,7 @@ public final class ResourceLoader
 		{
 			for (String path : type.getResourcePaths())
 			{
-				addTransportsFromContents(transports, contents(path), type,
+				addTransportsFromContents(transports, Util.resourceString(path), type,
 					type.getRadiusThreshold() != null ? type.getRadiusThreshold() : 0);
 			}
 		}
@@ -203,7 +191,7 @@ public final class ResourceLoader
 
 	private static void addSpells(List<Transport> spells, String path, TransportType type)
 	{
-		for (Map<String, String> row : Tsv.rows(contents(path)))
+		for (Map<String, String> row : Tsv.rows(Util.resourceString(path)))
 		{
 			spells.add(Transport.parse(row, type));
 		}
@@ -220,7 +208,7 @@ public final class ResourceLoader
 		for (String path : List.of("/destinations/game_features/altar.tsv", BANKS,
 			"/destinations/training/anvil.tsv", "/destinations/shopping/apothecary.tsv"))
 		{
-			parseDestinations(destinations, path, contents(path));
+			parseDestinations(destinations, path, Util.resourceString(path));
 		}
 		return destinations;
 	}
@@ -267,7 +255,7 @@ public final class ResourceLoader
 	 */
 	public static Map<Integer, List<DestinationRequirements>> bankRequirements()
 	{
-		return parseBankRequirements(contents(BANKS));
+		return parseBankRequirements(Util.resourceString(BANKS));
 	}
 
 	/**
@@ -277,7 +265,7 @@ public final class ResourceLoader
 	public static Map<Integer, String> bankNames()
 	{
 		Map<Integer, String> names = new LinkedHashMap<>();
-		for (Map<String, String> row : Tsv.rows(contents(BANKS)))
+		for (Map<String, String> row : Tsv.rows(Util.resourceString(BANKS)))
 		{
 			names.putIfAbsent(Tsv.worldPoint(row.get("Destination")), row.get("Info").trim());
 		}
@@ -316,7 +304,7 @@ public final class ResourceLoader
 				log.warn("League regions resource not found at {}; defaulting all tiles to NEUTRAL", LEAGUE_REGIONS_PATH);
 				return new HashMap<>();
 			}
-			String body = new String(Util.readAllBytes(Objects.requireNonNull(in)), StandardCharsets.UTF_8);
+			String body = new String(Objects.requireNonNull(in).readAllBytes(), StandardCharsets.UTF_8);
 			return parseLeagueRegions(body);
 		}
 		catch (IOException e)
@@ -392,7 +380,7 @@ public final class ResourceLoader
 					FAMILY_RESOURCE);
 				return Collections.emptyList();
 			}
-			contents = new String(Util.readAllBytes(stream), StandardCharsets.UTF_8);
+			contents = new String(stream.readAllBytes(), StandardCharsets.UTF_8);
 		}
 		catch (IOException e)
 		{
@@ -429,7 +417,7 @@ public final class ResourceLoader
 				}
 				try
 				{
-					records.addAll(Tsv.rows(new String(Util.readAllBytes(stream), StandardCharsets.UTF_8)));
+					records.addAll(Tsv.rows(new String(stream.readAllBytes(), StandardCharsets.UTF_8)));
 				}
 				catch (IOException e)
 				{
@@ -438,7 +426,7 @@ public final class ResourceLoader
 			}
 		}
 		// The boat tablets teleport to wherever the boat is, so they're loaded by SailingTransports, not their type
-		records.addAll(Tsv.rows(contents(BOAT_TABLETS)));
+		records.addAll(Tsv.rows(Util.resourceString(BOAT_TABLETS)));
 		return records;
 	}
 

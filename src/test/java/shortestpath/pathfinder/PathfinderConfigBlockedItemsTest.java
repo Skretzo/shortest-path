@@ -558,9 +558,9 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		BlockedItemsPathfinderConfig(Client client, ShortestPathConfig config, Transport... transports)
 		{
-			super(client, config, null,
+			super(client, shortestpath.settings.Settings.wrap(config), null,
 				Map.of(Transport.UNDEFINED_ORIGIN, Set.of(transports)),
-				Map.of(), Map.of(), Map.of());
+				Map.of(), Map.of());
 		}
 
 		@Override

@@ -1,9 +1,10 @@
 package shortestpath.pathfinder;
 
 import java.util.List;
-import lombok.Getter;
+import lombok.*;
 import shortestpath.transport.Transport;
 
+@AllArgsConstructor
 @Getter
 public final class PathStep
 {
@@ -22,14 +23,6 @@ public final class PathStep
 	 * later passes and the overlays tell sailing from walking, as a sailing move can be a single tile.
 	 */
 	private final boolean sailing;
-
-	public PathStep(int packedPosition, BankVisitState bankVisitState, Transport transport, boolean sailing)
-	{
-		this.packedPosition = packedPosition;
-		this.bankVisitState = bankVisitState;
-		this.transport = transport;
-		this.sailing = sailing;
-	}
 
 	/** A walking step, or a transport step when {@code transport} is set. */
 	public PathStep(int packedPosition, BankVisitState bankVisitState, Transport transport)

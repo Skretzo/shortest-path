@@ -38,11 +38,10 @@ public class TestPathfinderConfig extends PathfinderConfig
 	private TestPathfinderConfig(RefreshScopedClient reads, ShortestPathConfig config, QuestState questState,
 		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
 	{
-		super(reads.client(), config,
+		super(reads.client(), shortestpath.settings.Settings.wrap(config),
 			TestWorldData.map(),
 			TestWorldData.transports(),
 			TestWorldData.destinations(),
-			TestWorldData.filteredDestinations(),
 			TestWorldData.bankRequirements());
 		this.reads = reads;
 		this.questState = questState;
