@@ -44,6 +44,7 @@ import shortestpath.scheduler.RefreshCoordinator;
 import shortestpath.settings.ConfigKey;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.transport.Transport;
 
 /**
@@ -76,7 +77,7 @@ public class PluginMessageHandlerTest
 		eventBus = mock(EventBus.class);
 		scheduler = mock(PathScheduler.class);
 		coordinator = mock(RefreshCoordinator.class);
-		settings = Settings.wrap(new TestShortestPathConfig());
+		settings = TestSettings.wrap(new TestShortestPathConfig());
 		annotator = mock(PathAnnotator.class);
 		handler = new PluginMessageHandler(client, clientThread, eventBus, scheduler,
 			coordinator, settings, annotator);

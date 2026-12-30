@@ -1,5 +1,6 @@
 package shortestpath.pathfinder;
 
+import shortestpath.settings.TestSettings;
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -38,7 +39,7 @@ public class TestPathfinderConfig extends PathfinderConfig
 	private TestPathfinderConfig(RefreshScopedClient reads, ShortestPathConfig config, QuestState questState,
 		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
 	{
-		super(reads.client(), shortestpath.settings.Settings.wrap(config),
+		super(reads.client(), TestSettings.wrap(config),
 			TestWorldData.map(),
 			TestWorldData.transports(),
 			TestWorldData.destinations(),

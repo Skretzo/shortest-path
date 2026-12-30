@@ -130,7 +130,7 @@ final class PluginApiHarness implements AutoCloseable
 		}).when(eventBus).post(any());
 
 		pathfinderConfig = new TestPathfinderConfig(client, settings);
-		shortestpath.settings.Settings settingsService = shortestpath.settings.Settings.wrap(settings);
+		shortestpath.settings.Settings settingsService = shortestpath.settings.TestSettings.wrap(settings);
 		set("client", client);
 		set("clientThread", clientThread);
 		set("config", settings);
@@ -240,7 +240,7 @@ final class PluginApiHarness implements AutoCloseable
 
 	void send(String name, Map<String, Object> data)
 	{
-		plugin.onPluginMessage(new PluginMessage(ShortestPathPlugin.CONFIG_GROUP, name, data));
+		plugin.onPluginMessage(new PluginMessage(shortestpath.settings.Settings.CONFIG_GROUP, name, data));
 	}
 
 	/** Sends a {@code path} message and waits for the displayed search it starts to finish. */

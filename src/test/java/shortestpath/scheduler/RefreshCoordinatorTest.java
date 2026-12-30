@@ -32,6 +32,7 @@ import shortestpath.pathfinder.Targets;
 import shortestpath.poh.*;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /**
  * Pins the coordinator's channel contract: every reported change maps to its
@@ -56,7 +57,7 @@ public class RefreshCoordinatorTest
 	{
 		scheduler = mock(PathScheduler.class);
 		config = new TestShortestPathConfig();
-		settings = Settings.wrap(config);
+		settings = TestSettings.wrap(config);
 		coordinator = new RefreshCoordinator(scheduler, settings);
 		search = mock(ActiveSearch.class);
 	}
@@ -75,7 +76,7 @@ public class RefreshCoordinatorTest
 	 */
 	private static ConfigChange configChange(String key)
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup("shortestpath");
 		event.setKey(key);

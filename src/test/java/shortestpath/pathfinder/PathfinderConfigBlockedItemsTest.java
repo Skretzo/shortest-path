@@ -1,5 +1,6 @@
 package shortestpath.pathfinder;
 
+import shortestpath.settings.TestSettings;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -558,7 +559,7 @@ public class PathfinderConfigBlockedItemsTest
 	{
 		BlockedItemsPathfinderConfig(Client client, ShortestPathConfig config, Transport... transports)
 		{
-			super(client, shortestpath.settings.Settings.wrap(config), null,
+			super(client, TestSettings.wrap(config), null,
 				Map.of(Transport.UNDEFINED_ORIGIN, Set.of(transports)),
 				Map.of(), Map.of());
 		}

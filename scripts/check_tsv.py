@@ -64,10 +64,10 @@ KNOWN_COLUMNS = {
 # transport TSV — its familyName/displayItemId/memberItemIds/memberLabels
 # columns are not transport columns.
 SKIP_FILES = {
-    "config-items.tsv",
     "config-keys.tsv",
     "item-variations.tsv",
     "moorings.tsv",
+    "panel-cards.tsv",
     "poh-name-aliases.tsv",
     "respawn-signals.tsv",
     "spell-widget-ids.tsv",
