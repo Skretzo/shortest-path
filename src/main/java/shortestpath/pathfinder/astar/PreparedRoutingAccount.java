@@ -48,7 +48,10 @@ public final class PreparedRoutingAccount
 			TransportAvailability availability = layer == 0 ? carried : banked;
 			List<Row> rows = new ArrayList<>();
 			PrimitiveIntHashMap<Transport[]> transports = availability.getTransportsPacked();
-			for (int origin : transports.keys())
+			// The view sorts the rows: in the map's own order that takes six times the comparisons, on the client thread
+			int[] origins = transports.keys();
+			Arrays.sort(origins);
+			for (int origin : origins)
 				for (Transport transport : transports.get(origin)) rows.add(new Row(origin, transport, additionalCost));
 			local[layer] = new View(rows);
 			for (TeleportCapability capability : TeleportCapability.values())
