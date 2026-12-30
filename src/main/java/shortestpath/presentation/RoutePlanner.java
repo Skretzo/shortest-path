@@ -59,7 +59,7 @@ public class RoutePlanner
 
 	private RoutePlan build(ActiveSearch search, List<PathStep> path)
 	{
-		TransportEligibility eligibility = annotator.getEligibility();
+		TransportEligibility eligibility = annotator.getPathfinderConfig().getEligibility();
 		List<RoutePlan.Hint> hints = new ArrayList<>();
 		Set<Integer> fairyRingItemIds = new HashSet<>();
 		int lastFairyRingIndex = -1;
@@ -109,36 +109,17 @@ public class RoutePlanner
 			}
 		}
 
+		// Items are banked from the step before the switch, which stands on the bank tile, or from
+		// the first step when the route starts banked
 		RoutePlan.BankStop bankStop = null;
-		int bankIndex = bankStopIndex(path);
-		if (bankIndex >= 0)
+		for (int i = 0; i < path.size() && bankStop == null; i++)
 		{
-			BankPickupRequirements.BankPickupResult pickup = annotator.getBankPickup(path, bankIndex, search);
-			bankStop = new RoutePlan.BankStop(bankIndex, path.get(bankIndex).getPackedPosition(),
-				pickup == null ? List.of() : pickup.phrases, pickup == null ? Set.of() : pickup.bankItemIds);
-		}
-		return new RoutePlan(path, hints, bankStop, fairyRingItemIds, lastFairyRingIndex);
-	}
-
-	/**
-	 * The step where the route switches to banked items: the step before the switch, which stands on
-	 * the bank tile, or 0 when the route starts banked. -1 when it never banks.
-	 */
-	private static int bankStopIndex(List<PathStep> path)
-	{
-		if (path.get(0).getBankVisitState() == BankVisitState.BANKED)
-		{
-			return 0;
-		}
-		for (int i = 0; i + 1 < path.size(); i++)
-		{
-			if (path.get(i).getBankVisitState() == BankVisitState.CARRIED
-				&& path.get(i + 1).getBankVisitState() == BankVisitState.BANKED)
+			if (path.get(i).getBankVisitState() == BankVisitState.BANKED)
 			{
-				return i;
+				bankStop = annotator.getBankStop(path, Math.max(i - 1, 0), search);
 			}
 		}
-		return -1;
+		return new RoutePlan(path, hints, bankStop, fairyRingItemIds, lastFairyRingIndex);
 	}
 
 	/** Adds every item, staff and offhand id of {@code items} to {@code target}. */

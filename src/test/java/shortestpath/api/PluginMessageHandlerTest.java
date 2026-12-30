@@ -15,7 +15,6 @@ import static org.mockito.Mockito.when;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -89,10 +88,6 @@ public class PluginMessageHandlerTest
 			return null;
 		}).when(clientThread).invokeLater(any(Runnable.class));
 		// Execute the locked body inline — the assertion is on what the body did.
-		// Both overloads are stubbed explicitly: a bare any() cannot bind once
-		// the scheduler carries both a Supplier and a Runnable withSchedulerLock.
-		when(scheduler.withSchedulerLock(any(Supplier.class))).thenAnswer(invocation ->
-			((Supplier<?>) invocation.getArgument(0)).get());
 		doAnswer(invocation ->
 		{
 			((Runnable) invocation.getArgument(0)).run();
