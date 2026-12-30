@@ -17,7 +17,7 @@ import net.runelite.client.game.ItemManager;
 import net.runelite.client.ui.overlay.*;
 import shortestpath.*;
 import shortestpath.pathfinder.*;
-import shortestpath.poh.PohService;
+import shortestpath.poh.*;
 import shortestpath.presentation.*;
 import shortestpath.scheduler.*;
 
@@ -35,11 +35,13 @@ public class PathTileOverlay extends Overlay
 	private final PathScheduler scheduler;
 	private final PathAnnotator annotator;
 	private final RoutePlanner planner;
+	private final PohApiClient pohApi;
 	private int playerTileLabelOffset = 0;
 
 	@Inject
 	public PathTileOverlay(Client client, ItemManager itemManager, Settings settings,
-		PathRenderState renderState, PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner)
+		PathRenderState renderState, PathScheduler scheduler, PathAnnotator annotator, RoutePlanner planner,
+		PohApiClient pohApi)
 	{
 		this.client = client;
 		this.itemManager = itemManager;
@@ -48,6 +50,7 @@ public class PathTileOverlay extends Overlay
 		this.scheduler = scheduler;
 		this.annotator = annotator;
 		this.planner = planner;
+		this.pohApi = pohApi;
 		setPosition(OverlayPosition.DYNAMIC);
 		setPriority(Overlay.PRIORITY_LOW);
 		setLayer(OverlayLayer.ABOVE_SCENE);
@@ -571,7 +574,7 @@ public class PathTileOverlay extends Overlay
 
 		// Inside the house the route's tiles don't match the instance, so its exit is named at the player
 		boolean playerInPoh = playerInsidePoh(player);
-		String pohExit = playerInPoh ? pohExit(path, progress) : null;
+		String pohExit = playerInPoh && !pohApi.isGuiding() ? pohExit(path, progress) : null;
 		Point playerPoint = Perspective.localToCanvas(client, player.getLocalLocation(),
 			client.getTopLevelWorldView().getPlane());
 		if (pohExit != null && playerPoint != null)

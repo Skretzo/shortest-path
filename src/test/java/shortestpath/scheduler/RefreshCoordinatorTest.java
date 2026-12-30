@@ -311,6 +311,33 @@ public class RefreshCoordinatorTest
 	}
 
 	@Test
+	public void houseChangeReplansOnceFromThePlayerOnTheNextTick()
+	{
+		int player = WorldPointUtil.packWorldPoint(3100, 3200, 0);
+		Targets targets = Targets.at(Set.of(WorldPointUtil.packWorldPoint(3300, 3300, 0)));
+		runningSearch(1, targets);
+		when(scheduler.isNearPath(anyInt())).thenReturn(true);
+
+		coordinator.houseChanged();
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
+		coordinator.offRouteTick(player, false, WorldPointUtil.UNDEFINED);
+		coordinator.offRouteTick(player, false, WorldPointUtil.UNDEFINED);
+
+		verify(scheduler, times(1)).restart("items changed", player, targets);
+	}
+
+	@Test
+	public void houseChangeWithoutARunningSearchQueuesNothing()
+	{
+		coordinator.houseChanged();
+		runningSearch(1, Targets.at(Set.of(2)));
+		when(scheduler.isNearPath(anyInt())).thenReturn(true);
+		coordinator.offRouteTick(WorldPointUtil.packWorldPoint(3100, 3200, 0), false, WorldPointUtil.UNDEFINED);
+
+		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
+	}
+
+	@Test
 	public void pohChangedIsLogOnlyAndNeverTouchesTheScheduler()
 	{
 		// Every POH label feeds the debug/warn log lines, not a scheduler

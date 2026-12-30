@@ -146,6 +146,7 @@ public class OverlayTranscriptTest
 	private PathRenderState renderState;
 	private Map<Integer, Widget> widgets;
 	private PathTileOverlay tileOverlay;
+	private final shortestpath.poh.PohApiClient pohApi = mock(shortestpath.poh.PohApiClient.class);
 	private Injector injector;
 
 	@Before
@@ -257,6 +258,7 @@ public class OverlayTranscriptTest
 				bind(PathRenderState.class).toInstance(renderState);
 				bind(PathScheduler.class).toInstance(scheduler);
 				bind(PathAnnotator.class).toInstance(annotator);
+				bind(shortestpath.poh.PohApiClient.class).toInstance(pohApi);
 				bind(ItemManager.class).toInstance(itemManager);
 				bind(WidgetGeometry.class).toInstance(geometry);
 			}
@@ -420,6 +422,25 @@ public class OverlayTranscriptTest
 	}
 
 	@Test
+	public void theExitTextIsLeftOutWhilePohApiShowsTheTeleport()
+	{
+		when(search.getPath()).thenReturn(List.of(
+			step(1860, 7050), step(1861, 7050), step(1862, 7050)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(1862, 7050))));
+		when(client.getLocalPlayer().getWorldLocation()).thenReturn(new WorldPoint(1861, 7050, 0));
+		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenReturn("Nexus: Varrock");
+		when(pohApi.isGuiding()).thenReturn(true);
+
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+		graphics.dispose();
+
+		assertEquals(0, transcript.stream().filter(line -> line.contains("Exit: ")).count());
+	}
+
+	@Test
 	public void aRouteThroughTheHouseTwiceShowsOneExit()
 	{
 		// Through the house to a bank, then back through the house to the fairy ring.
@@ -540,7 +561,7 @@ public class OverlayTranscriptTest
 		live.refresh(source);
 		renderState = new PathRenderState(scheduler, live, settings);
 		// PathTileOverlay's ctor is public — no rebinding needed.
-		tileOverlay = new PathTileOverlay(client, itemManager, settings, renderState, scheduler, annotator, new shortestpath.presentation.RoutePlanner(annotator));
+		tileOverlay = new PathTileOverlay(client, itemManager, settings, renderState, scheduler, annotator, new shortestpath.presentation.RoutePlanner(annotator), pohApi);
 
 		// A route that starts aboard: every step a point of the sailing leg
 		when(search.getPath()).thenReturn(defaultPath().stream()

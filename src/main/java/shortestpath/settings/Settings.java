@@ -16,10 +16,11 @@ import shortestpath.ShortestPathConfig;
 /**
  * Reads and writes the plugin's settings. A key's value is, in order: the
  * override another plugin sent through the plugin-message API (when it has
- * the key's type), the stored value, then the key's default.
+ * the key's type), the value detected in the player's house, the stored
+ * value, then the key's default.
  *
  * <p>The sidebar panel edits stored values with {@link #write} and shows them
- * with {@link #configured}, which ignores overrides.
+ * with {@link #configured}, which ignores overrides and detected values.
  *
  * <p>This package is a leaf: it must not reference the plugin class.
  */
@@ -38,6 +39,8 @@ public class Settings
 	/** The overrides as received, unknown keys included, so they can be echoed back. */
 	@Getter
 	private volatile Map<String, Object> overrides = Map.of();
+	/** What the player's own house has; never stored. */
+	private volatile Map<ConfigKey, Object> detected = Map.of();
 	private final Map<String, List<Runnable>> listeners = new ConcurrentHashMap<>();
 	private final Map<String, Thread> writeInFlight = new ConcurrentHashMap<>();
 
@@ -76,11 +79,15 @@ public class Settings
 		return wrap(null, config);
 	}
 
-	/** The value routing and drawing use: override, else stored, else default. */
+	/** The value routing and drawing use: override, else detected, else stored, else default. */
 	@SuppressWarnings("unchecked")
 	public <T> T get(ConfigKey key)
 	{
 		Object value = key.coerce(overrides.get(key.getKey()));
+		if (value == null)
+		{
+			value = key.coerce(detected.get(key));
+		}
 		return (T) (value != null ? value : storedOrDefault(key, true));
 	}
 
@@ -95,7 +102,7 @@ public class Settings
 		return value instanceof Number ? ((Number) value).intValue() : 0;
 	}
 
-	/** The value the player configured, ignoring overrides: stored, else default. */
+	/** The value the player configured, ignoring overrides and detected values: stored, else default. */
 	@SuppressWarnings("unchecked")
 	public <T> T configured(String key)
 	{
@@ -133,6 +140,14 @@ public class Settings
 	public void clearOverrides()
 	{
 		overrides = Map.of();
+	}
+
+	/** Replaces the detected values; returns whether they changed. */
+	public boolean setDetected(Map<ConfigKey, Object> values)
+	{
+		boolean changed = !detected.equals(values);
+		detected = values;
+		return changed;
 	}
 
 	/** Panel metadata for a key: the bundled {@code config-items.tsv} row, else the {@code @ConfigItem}. */

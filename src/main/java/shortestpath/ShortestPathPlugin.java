@@ -24,7 +24,7 @@ import shortestpath.api.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.overlay.*;
 import shortestpath.pathfinder.PathfinderConfig;
-import shortestpath.poh.PohService;
+import shortestpath.poh.*;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.requirement.*;
 import shortestpath.sailing.SailingService;
@@ -74,6 +74,8 @@ public class ShortestPathPlugin extends Plugin
 	private KeyManager keyManager;
 	@Inject
 	private PohService pohService;
+	@Inject
+	private PohApiClient pohApi;
 	@Inject
 	private SpiritTreeService spiritTrees;
 	@Inject
@@ -215,6 +217,7 @@ public class ShortestPathPlugin extends Plugin
 		}
 
 		scheduler.shutdown();
+		pohApi.refresh();
 
 		keyManager.unregisterKeyListener(clearPathKeylistener);
 
@@ -260,6 +263,10 @@ public class ShortestPathPlugin extends Plugin
 		if ("showSidebarPanel".equals(change.getKey()))
 		{
 			syncSidebarButton();
+		}
+		else if (ConfigKey.USE_POH_API.getKey().equals(change.getKey()))
+		{
+			pohApi.refresh();
 		}
 
 		coordinator.configChanged(change);
@@ -315,6 +322,10 @@ public class ShortestPathPlugin extends Plugin
 	public void onGameStateChanged(GameStateChanged event)
 	{
 		coordinator.gameStateChanged(event.getGameState(), client.getTickCount());
+		if (event.getGameState() == GameState.LOGIN_SCREEN)
+		{
+			pohApi.refresh();
+		}
 	}
 
 	/**
@@ -345,12 +356,24 @@ public class ShortestPathPlugin extends Plugin
 		// profile's record replaces the previous account's.
 		itemState.loadFromProfile();
 		respawn.loadFromProfile();
+		pohApi.refresh();
+	}
+
+	@Subscribe
+	public void onPluginChanged(PluginChanged event)
+	{
+		// This plugin's own start is announced once it can receive the answer, unlike in startUp
+		if (event.getPlugin() == this || "POH API".equals(event.getPlugin().getName()))
+		{
+			pohApi.refresh();
+		}
 	}
 
 	@Subscribe
 	public void onPluginMessage(PluginMessage event)
 	{
 		apiHandler.onPluginMessage(event);
+		pohApi.onPluginMessage(event);
 	}
 
 	@Subscribe
@@ -376,6 +399,7 @@ public class ShortestPathPlugin extends Plugin
 		// resolved change is declared to the coordinator, which owns the
 		// restart decision.
 		spiritTrees.onGameTick();
+		pohApi.update(localPlayer == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, localPlayer));
 
 		if (localPlayer == null || scheduler.getActiveSearch() == null)
 		{
