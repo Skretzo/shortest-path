@@ -74,6 +74,9 @@ import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.util.AsyncBufferedImage;
 import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
+import shortestpath.pathfinder.PathTerminationReason;
+import shortestpath.pathfinder.PathfinderResult;
+import shortestpath.pathfinder.Route;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.requirement.TeleportRestriction;
@@ -362,6 +365,44 @@ public class ShortestPathPanelLayoutTest
 
 
 
+
+	@Test
+	public void eachRouteIsAButtonAndTheShownOneIsDisabled() throws Exception
+	{
+		panel = newPanel();
+		Route walk = route(60), other = route(70);
+		List<Route> chosen = new ArrayList<>();
+		SwingUtilities.invokeAndWait(() -> panel.showRoutes(List.of(walk, other), walk.getResult(), chosen::add));
+		List<JButton> buttons = new ArrayList<>();
+		collectRouteButtons(panel, buttons);
+		assertEquals(2, buttons.size());
+		assertEquals("<html>60 ticks: Walk</html>", buttons.get(0).getText());
+		assertFalse(buttons.get(0).isEnabled());
+		buttons.get(1).doClick();
+		assertEquals(List.of(other), chosen);
+
+		SwingUtilities.invokeAndWait(() -> panel.showRoutes(List.of(), null, chosen::add));
+		buttons.clear();
+		collectRouteButtons(panel, buttons);
+		assertTrue(buttons.isEmpty());
+	}
+
+	private static Route route(int cost)
+	{
+		return new Route(new PathfinderResult(0, 1, true, List.of(), 1, cost, 0, 0, 0,
+			PathTerminationReason.TARGET_REACHED, null, null), null, List.of());
+	}
+
+	private static void collectRouteButtons(Container container, List<JButton> into)
+	{
+		for (Component child : container.getComponents())
+		{
+			if (child instanceof JButton && ((JButton) child).getText() != null && ((JButton) child).getText().contains(" ticks: "))
+				into.add((JButton) child);
+			else if (child instanceof Container)
+				collectRouteButtons((Container) child, into);
+		}
+	}
 
 	@Test
 	public void theScrollViewIsViewportWidth()

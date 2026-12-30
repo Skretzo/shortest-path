@@ -282,6 +282,19 @@ public class AStarSailingRoutesTest
 	}
 
 	@Test
+	public void alternativesToATargetAtSeaAllSailToIt()
+	{
+		AStarPathfinder search = search(RAFT_AT_EVERY_DOCK, 99, VARROCK, MUDSKIPPER_DIVE);
+		search.findAlternatives();
+		assertTrue("found " + search.getRoutes().size(), search.getRoutes().size() > 1);
+		for (Route route : search.getRoutes())
+		{
+			assertEquals(MUDSKIPPER_DIVE, route.getDrawn().getSeaTarget());
+			assertTrue(route.getResult().getPathSteps().get(route.getResult().getPathSteps().size() - 1).isSailing());
+		}
+	}
+
+	@Test
 	public void aboardToLandDocksAndWalks()
 	{
 		AStarPathfinder search = search(ABOARD_IN_THE_BAY, 99, PORT_SARIM_BAY, WYDINS);

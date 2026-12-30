@@ -41,7 +41,8 @@ public final class AStarPathfinder implements ActiveSearch
 	@Getter private volatile long graphPrepareNanos;
 	private volatile boolean cancelled;
 	@Getter private volatile boolean done;
-	private volatile List<PathStep> path;
+	// The route found, or the one shown in its place: until then, just the start
+	private volatile DrawnRoute drawn;
 	private volatile List<PathStep> provisionalPath;
 	@Getter private volatile PathfinderResult result;
 	@Getter private volatile AStarForwardSearch.Counters aStarStats = AStarForwardSearch.Counters.empty();
@@ -51,15 +52,15 @@ public final class AStarPathfinder implements ActiveSearch
 	@Getter private volatile long walkNanos;
 	// The account's boats and moorings, prepared with the account: a start aboard and targets at sea come from it
 	private PreparedSailingCapability sailing = PreparedSailingCapability.NONE;
-	// The target at sea the route ends aboard at, or UNDEFINED
-	@Getter private volatile int seaTarget = WorldPointUtil.UNDEFINED;
 	// Time planning at sea and drawing the route's stretches at sea
 	private volatile long seaNanos;
-	@Getter private volatile List<Integer> clickPoints = List.of();
-	@Getter private volatile List<Integer> keptStepIndices = List.of();
 	@Getter private volatile boolean graphReused;
 	// Whether this search's target set was already prepared in the session
 	@Getter private volatile boolean targetReused;
+	private static final int MAX_ALTERNATIVES = 2;
+	// Finds the routes besides the one found, or null when none was
+	private Supplier<List<Route>> alternatives;
+	@Getter private volatile List<Route> routes = List.of();
 
 	/**
 	 * A search that ends at whichever of {@code targets} is cheapest to reach holding that target's
@@ -128,7 +129,8 @@ public final class AStarPathfinder implements ActiveSearch
 		this.start = start;
 		this.targets = targets;
 		this.completionCallback = completionCallback;
-		this.path = List.of(new PathStep(start, BankVisitState.CARRIED));
+		this.drawn = new DrawnRoute(List.of(new PathStep(start, BankVisitState.CARRIED)), List.of(), List.of(),
+			WorldPointUtil.UNDEFINED);
 	}
 
 	public static AStarPathfinder failed(int start, Targets targets, Runnable completionCallback, Throwable error)
@@ -165,7 +167,7 @@ public final class AStarPathfinder implements ActiveSearch
 	public List<PathStep> getPath()
 	{
 		List<PathStep> shown = provisionalPath;
-		return shown != null ? shown : path;
+		return shown != null ? shown : drawn.getPath();
 	}
 
 	/**
@@ -198,10 +200,48 @@ public final class AStarPathfinder implements ActiveSearch
 	@Override
 	public int sailingArrivedTarget(int boatTile)
 	{
-		int target = seaTarget;
+		int target = getSeaTarget();
 		SailingFleet.Aboard aboard = sailing.fleet().aboard();
 		if (target == WorldPointUtil.UNDEFINED || aboard == null) return WorldPointUtil.UNDEFINED;
 		return aboard.vessel().reaches(target, boatTile) ? target : WorldPointUtil.UNDEFINED;
+	}
+
+	/** The target at sea a route found ends aboard at, or {@link WorldPointUtil#UNDEFINED}. */
+	public int getSeaTarget()
+	{
+		return drawn.getSeaTarget();
+	}
+
+	@Override
+	public List<Integer> getClickPoints()
+	{
+		return drawn.getClickPoints();
+	}
+
+	/**
+	 * Ascending indices into the route's steps of the walking steps that kept the canonical step because no in-game click
+	 * realises them; empty until a route is found.
+	 */
+	public List<Integer> getKeptStepIndices()
+	{
+		return drawn.getKeptStepIndices();
+	}
+
+	@Override
+	public void findAlternatives()
+	{
+		if (alternatives == null || cancelled) return;
+		List<Route> found = new ArrayList<>(alternatives.get());
+		if (cancelled || found.isEmpty()) return;
+		found.add(0, new Route(result, drawn, AlternativeRoutes.journeys(drawn.getPath())));
+		routes = List.copyOf(found);
+	}
+
+	@Override
+	public void show(Route route)
+	{
+		result = route.getResult();
+		drawn = route.getDrawn();
 	}
 
 	// Static data is built once; only the search that built it spends measurable time on it.
@@ -243,7 +283,7 @@ public final class AStarPathfinder implements ActiveSearch
 		PathfinderResult outcome = null;
 		try
 		{
-			outcome = failure != null ? unreached(started, path,
+			outcome = failure != null ? unreached(started, drawn.getPath(),
 				PathTerminationReason.BACKEND_FAILURE, failure) : search(started);
 		}
 		// Errors too: the static build allocates the large search arrays, where OOM is the most
@@ -251,7 +291,7 @@ public final class AStarPathfinder implements ActiveSearch
 		// "unreachable" rather than a backend failure. Matches runQuery's catch.
 		catch (RuntimeException | Error error)
 		{
-			outcome = unreached(started, path,
+			outcome = unreached(started, drawn.getPath(),
 				PathTerminationReason.BACKEND_FAILURE, "A* backend failed: " + detail(error));
 		}
 		finally
@@ -330,59 +370,93 @@ public final class AStarPathfinder implements ActiveSearch
 				heuristicPrepareNanos = prepared.value().heuristicPrepareNanos();
 			}
 			phaseStarted = System.nanoTime();
-			AStarForwardSearch.Result current = new AStarForwardSearch(prepared.value().heuristic(), start, true,
-				heuristicWeight, restrictions, startOverlay, sea.transports()).run(() ->
-				{
-					if (!cancelled && deadline.expired()) timedOut.set(true);
-					return cancelled || timedOut.get();
-				}, deadline::progressed, (tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked));
+			Function<PreparedTarget, AStarForwardSearch.Result> forwardSearch = target ->
+				new AStarForwardSearch(target.heuristic(), start, true, heuristicWeight, restrictions, startOverlay,
+					sea.transports()).run(() ->
+					{
+						if (!cancelled && deadline.expired()) timedOut.set(true);
+						return cancelled || timedOut.get();
+					}, deadline::progressed, (tile, banked) -> sea.isSeaTarget(tile) || goals.accepts(tile, banked));
+			AStarForwardSearch.Result current = forwardSearch.apply(prepared.value());
 			forwardSearchNanos = System.nanoTime() - phaseStarted;
 			aStarStats = current.counters();
 			// A cut-off search still routes to the tile it got closest to.
 			if (current.reached() || timedOut.get() && !cancelled)
 			{
-				AStarRoute found = current.route();
 				cost = current.cost();
-				// Publish only the final path, so the render thread never shows the raw one: turn each
-				// walking leg into the clicks along it and the paths the game's own walking takes between them.
+				// Publish only the final path, so the render thread never shows the raw one
 				phaseStarted = System.nanoTime();
-				// The rewrite changes no cost and no non-walking step, so if it fails the search's own
-				// route is still a valid answer: keep it rather than report the search as failed.
-				List<PathStep> steps = found.steps();
-				List<Integer> clicks = List.of();
-				List<Integer> kept = List.of();
-				try
-				{
-					AStarWalkCanonicalizer walked = new AStarWalkCanonicalizer(collision, account, restrictions,
-						found);
-					steps = walked.path();
-					clicks = walked.clickPoints();
-					kept = walked.keptStepIndices();
-				}
-				catch (RuntimeException e)
-				{
-					log.warn("Walk canonicalization failed; keeping the search's own route", e);
-				}
+				drawn = draw(current.route(), account, sea);
 				walkNanos = System.nanoTime() - phaseStarted;
-				// A route that ends at sea ends on its target
-				int end = last(steps);
-				SailingQuery.Filled withLegs = sea.fill(steps);
-				keptStepIndices = moved(kept, withLegs.indices);
-				clickPoints = moved(clicks, withLegs.indices);
-				path = withLegs.path;
 				seaNanos = sea.nanos();
 				if (current.reached())
 				{
-					seaTarget = sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED;
-					bestTarget = seaTarget != WorldPointUtil.UNDEFINED ? end : last(path);
+					bestTarget = targetOf(drawn);
 					reached = true;
+					alternatives = () -> alternatives(prepared.value(), current, sea, target ->
+					{
+						deadline.progressed();
+						return forwardSearch.apply(target);
+					});
 				}
 			}
 		}
 		return cancelled ? unreached(started, List.of(new PathStep(start, BankVisitState.CARRIED)),
 				PathTerminationReason.CANCELLED, null)
-			: result(started, path, bestTarget, reached, cost, timedOut.get() ? PathTerminationReason.CUTOFF_REACHED
+			: result(started, drawn.getPath(), bestTarget, reached, cost, timedOut.get() ? PathTerminationReason.CUTOFF_REACHED
 				: reached ? PathTerminationReason.TARGET_REACHED : PathTerminationReason.SEARCH_EXHAUSTED, null);
+	}
+
+	private List<Route> alternatives(PreparedTarget target, AStarForwardSearch.Result first, SailingQuery sea,
+		Function<PreparedTarget, AStarForwardSearch.Result> search)
+	{
+		List<Route> found = new ArrayList<>();
+		for (AlternativeRoutes.Alternative alternative : AlternativeRoutes.find(target, first, MAX_ALTERNATIVES, search))
+		{
+			DrawnRoute route = draw(alternative.result.route(), alternative.account, sea);
+			AStarForwardSearch.Counters counters = alternative.result.counters();
+			List<PathStep> path = route.getPath();
+			PathStep end = path.get(path.size() - 1);
+			found.add(new Route(new PathfinderResult(start, targetOf(route), true, path, end.getPackedPosition(),
+				alternative.cost, counters.get(AStarForwardSearch.Counter.STATES_POPPED),
+				counters.get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES), 0, PathTerminationReason.TARGET_REACHED, null,
+				goals.arrival(end.getPackedPosition(), end.getBankVisitState())), route, AlternativeRoutes.journeys(path)));
+		}
+		return found;
+	}
+
+	private static int targetOf(DrawnRoute route)
+	{
+		return route.getSeaTarget() != WorldPointUtil.UNDEFINED ? route.getSeaTarget() : last(route.getPath());
+	}
+
+	/**
+	 * A route found with {@code costs}, as shown: each walking leg turned into the clicks along it and the paths the
+	 * game's own walking takes between them, and each stretch at sea drawn.
+	 */
+	private DrawnRoute draw(AStarRoute found, PreparedRoutingAccount costs, SailingQuery sea)
+	{
+		List<PathStep> steps = found.steps();
+		List<Integer> clicks = List.of();
+		List<Integer> kept = List.of();
+		// The rewrite changes no cost and no non-walking step, so if it fails the search's own route is still a valid
+		// answer: keep it rather than report the search as failed.
+		try
+		{
+			AStarWalkCanonicalizer walked = new AStarWalkCanonicalizer(collision, costs, restrictions, found);
+			steps = walked.path();
+			clicks = walked.clickPoints();
+			kept = walked.keptStepIndices();
+		}
+		catch (RuntimeException e)
+		{
+			log.warn("Walk canonicalization failed; keeping the search's own route", e);
+		}
+		// A route that ends at sea ends on its target
+		int end = last(steps);
+		SailingQuery.Filled withLegs = sea.fill(steps);
+		return new DrawnRoute(withLegs.path, moved(clicks, withLegs.indices), moved(kept, withLegs.indices),
+			sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED);
 	}
 
 	// Indices into a route as indices of the same steps in the route made from it, by where each step went

@@ -6,6 +6,7 @@ import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import javax.inject.Inject;
@@ -26,9 +27,12 @@ import net.runelite.client.ui.overlay.*;
 import net.runelite.client.util.*;
 import lombok.RequiredArgsConstructor;
 import shortestpath.items.ItemStateService;
+import shortestpath.pathfinder.PathfinderResult;
+import shortestpath.pathfinder.Route;
 import shortestpath.settings.*;
 import shortestpath.poh.*;
 import shortestpath.transport.BalloonRoute;
+import shortestpath.transport.Transport;
 
 /**
  * Sidebar panel hosting the route-affecting plugin options. The keys stay on
@@ -108,6 +112,7 @@ public class ShortestPathPanel extends PluginPanel
 	private final JPanel body = new JPanel(new CardLayout());
 	private final JPanel grid = new JPanel(new DynamicGridLayout(0, 2, TILE_GAP, TILE_GAP));
 	private final List<Tile> tiles = new ArrayList<>();
+	private final JPanel routesPanel = new JPanel(new GridLayout(0, 1, 0, 2));
 
 	@Inject
 	ShortestPathPanel(Settings settings, Client client,
@@ -158,6 +163,8 @@ public class ShortestPathPanel extends PluginPanel
 
 		JPanel topPanel = row(searchBar, null);
 		topPanel.setBorder(new EmptyBorder(8, 10, 8, 10));
+		routesPanel.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		topPanel.add(routesPanel, BorderLayout.SOUTH);
 		add(topPanel, BorderLayout.NORTH);
 
 		body.setBackground(ColorScheme.DARK_GRAY_COLOR);
@@ -169,6 +176,35 @@ public class ShortestPathPanel extends PluginPanel
 		buildPohCategory();
 		loadItemIcon(ItemID.WHITECOG, addTile("Settings", this::openConfigurationPanel, () -> ""), TILE_ICON_SIZE);
 		showHome();
+	}
+
+	/** Lists the routes to choose from, a button each, with the one {@code shown} is of disabled. Swing thread only. */
+	void showRoutes(List<Route> routes, PathfinderResult shown, Consumer<Route> onChosen)
+	{
+		routesPanel.removeAll();
+		for (Route route : routes)
+		{
+			JButton button = new JButton("<html>" + route.getResult().getPathCost() + " ticks: " + describe(route) + "</html>");
+			button.setHorizontalAlignment(SwingConstants.LEFT);
+			button.setEnabled(route.getResult() != shown);
+			button.addActionListener(e -> onChosen.accept(route));
+			routesPanel.add(button);
+		}
+		routesPanel.revalidate();
+		routesPanel.repaint();
+	}
+
+	private static String describe(Route route)
+	{
+		StringJoiner journeys = new StringJoiner(", then ");
+		journeys.setEmptyValue("Walk");
+		for (Transport journey : route.getJourneys())
+		{
+			String name = journey.getDisplayInfo() != null ? journey.getDisplayInfo() : journey.getObjectInfo();
+			// An object's description ends with its id
+			journeys.add(name == null ? journey.getType().toString() : name.replaceAll(" \\d+$", ""));
+		}
+		return journeys.toString();
 	}
 
 	// ---- Section builders -------------------------------------------------

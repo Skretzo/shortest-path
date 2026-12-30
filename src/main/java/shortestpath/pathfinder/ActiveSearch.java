@@ -72,6 +72,25 @@ public interface ActiveSearch extends Runnable
 		return Map.of();
 	}
 
+	/**
+	 * Looks for other ways to make the trip, on the calling thread, once this search is done. The route shown does not
+	 * change; {@link #getRoutes()} lists what was found.
+	 */
+	default void findAlternatives()
+	{
+	}
+
+	/** Every route to choose from, cheapest first; empty until {@link #findAlternatives()} has found another. */
+	default List<Route> getRoutes()
+	{
+		return List.of();
+	}
+
+	/** Makes {@code route}, one of {@link #getRoutes()}, the one {@link #getPath()} and {@link #getResult()} give. */
+	default void show(Route route)
+	{
+	}
+
 	PathfinderResult getResult();
 
 }

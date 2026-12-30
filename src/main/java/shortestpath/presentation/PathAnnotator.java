@@ -75,22 +75,22 @@ public class PathAnnotator
 
 	private boolean fairyRingScrolled;
 	private boolean fairyRingAdded;
-	// The missing-items label of missingItemsSearch, built on the client thread when first drawn.
-	private ActiveSearch missingItemsSearch;
+	// The missing-items label of missingItemsResult, built on the client thread when first drawn.
+	private PathfinderResult missingItemsResult;
 	private String missingItemsText;
 
 	/**
 	 * The label naming the items the displayed route's target needs but the player was not found to
-	 * hold, or {@code null} when nothing is missing. Built once per search, on the client thread.
+	 * hold, or {@code null} when nothing is missing. Built once per route, on the client thread.
 	 */
 	public String getMissingTargetItemsText(ActiveSearch search)
 	{
-		if (search != missingItemsSearch)
+		PathfinderResult result = search == null ? null : search.getResult();
+		if (result != missingItemsResult)
 		{
-			missingItemsSearch = search;
+			missingItemsResult = result;
 			missingItemsText = null;
 		}
-		PathfinderResult result = search == null ? null : search.getResult();
 		if (missingItemsText == null && result != null)
 		{
 			Arrival arrival = result.getArrival();

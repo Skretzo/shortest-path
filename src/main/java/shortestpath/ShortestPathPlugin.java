@@ -2,6 +2,8 @@ package shortestpath;
 
 import com.google.inject.*;
 import java.awt.event.KeyEvent;
+import java.util.List;
+import javax.swing.SwingUtilities;
 import net.runelite.api.*;
 import net.runelite.api.coords.LocalPoint;
 import net.runelite.api.events.*;
@@ -21,7 +23,10 @@ import net.runelite.client.util.ImageUtil;
 import shortestpath.api.*;
 import shortestpath.items.ItemStateService;
 import shortestpath.overlay.*;
+import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.PathfinderConfig;
+import shortestpath.pathfinder.PathfinderResult;
+import shortestpath.pathfinder.Route;
 import shortestpath.poh.PohService;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.requirement.*;
@@ -154,6 +159,15 @@ public class ShortestPathPlugin extends Plugin
 		itemState.loadFromProfile();
 
 		panel = injector.getInstance(ShortestPathPanel.class);
+		// The pathfinding thread may still report after shutDown clears the field
+		ShortestPathPanel routesPanel = panel;
+		scheduler.setRoutesListener(() ->
+		{
+			ActiveSearch search = scheduler.getActiveSearch();
+			List<Route> routes = search == null ? List.of() : search.getRoutes();
+			PathfinderResult shown = search == null ? null : search.getResult();
+			SwingUtilities.invokeLater(() -> routesPanel.showRoutes(routes, shown, scheduler::showRoute));
+		});
 		navButton = NavigationButton.builder()
 			.tooltip("Shortest Path")
 			.icon(ImageUtil.loadImageResource(ShortestPathPlugin.class, "/shortestpath/panel_icon.png"))
