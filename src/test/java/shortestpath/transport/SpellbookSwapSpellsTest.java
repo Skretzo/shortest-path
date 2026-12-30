@@ -116,7 +116,7 @@ public class SpellbookSwapSpellsTest
 		assertEquals(TransportType.TELEPORTATION_SPELL_HOME, twin.getType());
 		assertEquals(home.getDuration() + 4, twin.getDuration());
 		assertTrue(twin.getVarRequirements().containsAll(home.getVarRequirements().stream()
-			.filter(VarRequirement::isVarPlayer).collect(java.util.stream.Collectors.toSet())));
+			.filter(requirement -> !requirement.isVarbit()).collect(java.util.stream.Collectors.toSet())));
 		assertEquals(4, twin.getItemRequirements().size());
 	}
 
@@ -128,8 +128,8 @@ public class SpellbookSwapSpellsTest
 			ItemID.ASTRALRUNE, 3, ItemID.COSMICRUNE, 2, ItemID.AIRRUNE, 3, ItemID.FIRERUNE, 1, ItemID.LAWRUNE, 1));
 
 		assertFalse("one law rune pays only one of the two casts",
-			twin.getItemRequirements().isSatisfiedBy(items, items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
+			twin.getItemRequirements().isSatisfiedBy(items, items, 0, Set.of(Unlock.SPELLBOOK_SWAP)));
 		items.put(ItemID.LAWRUNE, 2);
-		assertTrue(twin.getItemRequirements().isSatisfiedBy(items, items, Set.of(), 0, Set.of(Unlock.SPELLBOOK_SWAP)));
+		assertTrue(twin.getItemRequirements().isSatisfiedBy(items, items, 0, Set.of(Unlock.SPELLBOOK_SWAP)));
 	}
 }

@@ -39,8 +39,8 @@ public final class AStarRoutingStaticProvider implements Supplier<RoutingStatic>
 	/** A seam for tests: where the layer comes from. A {@code null} stream is a missing resource. */
 	AStarRoutingStaticProvider(Supplier<CollisionMap> collision, Supplier<InputStream> layerSource)
 	{
-		this.collision = Objects.requireNonNull(collision, "collision");
-		this.layerSource = Objects.requireNonNull(layerSource, "layerSource");
+		this.collision = collision;
+		this.layerSource = layerSource;
 	}
 
 	@Override

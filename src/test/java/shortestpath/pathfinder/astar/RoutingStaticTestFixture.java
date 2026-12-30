@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.astar;
 
-import java.io.IOException;
 import shortestpath.WorldPointUtil;
 import shortestpath.poh.PohService;
 
@@ -28,56 +27,55 @@ public final class RoutingStaticTestFixture
 	{
 	}
 
-	static TileComponents components(int... ids)
+	static char[] components(int... ids)
 	{
-		int count = 0;
-		for (int id : ids) count = Math.max(count, id + 1);
-		TileComponents components = new TileComponents(ids.length, count);
-		for (int i = 0; i < ids.length; i++) components.set(i, ids[i]);
+		char[] components = new char[ids.length];
+		for (int i = 0; i < ids.length; i++) components[i] = (char) ids[i];
 		return components;
 	}
 
 	public static RoutingStatic create() throws Exception
 	{
 		int[] sites = {A, BANK, C, D, POH_ORIGIN, POH_LANDING};
-		return takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0], new char[0], new char[0], sites,
-			new int[] {0, 1, 2, 3, 4, 5, 6}, new int[] {0, 0, 0, 0, 0, 0}, 1, new int[] {0, 6},
-			new int[] {0, 1, 2, 3, 4, 5}, new int[] {BANK}, new int[] {0}, new int[] {2}, new int[] {1});
+		return withNetwork(new int[0], new char[0], new byte[0],
+				sites, new int[] {0, 1, 2, 3, 4, 5, 6}, new int[] {0, 0, 0, 0, 0, 0}, 1, new int[] {BANK}, 0, 2);
 	}
 
 	public static RoutingStatic createT3() throws Exception
 	{
 		int[] sites = {T3_A, T3_B, T3_E, T3_F, T3_C, T3_G, T3_D};
-		return takeOwnershipWithNetwork(new int[] {T3_SEARCH_0, T3_SEARCH_1}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
-			new char[2], new char[2], sites, new int[] {0, 1, 3, 4, 5, 6, 7, 8},
-			new int[] {0, 1, 2, 1, 2, 0, 0, 3}, 4, new int[] {0, 3, 5, 7, 8}, new int[] {0, 4, 5, 1, 2, 1, 3, 6},
-			new int[] {T3_B}, new int[0], new int[0], new int[0]);
+		return withNetwork(new int[] {T3_SEARCH_0, T3_SEARCH_1}, RoutingStaticTestFixture.components(0, 1), new byte[] {0, 0},
+				sites, new int[] {0, 1, 3, 4, 5, 6, 7, 8}, new int[] {0, 1, 2, 1, 2, 0, 0, 3}, 4, new int[] {T3_B});
 	}
 
 	public static RoutingStatic createT4Walking() throws Exception
 	{
 		int[] sites = {A, BANK, C, D};
-		return takeOwnershipWithNetwork(new int[] {A, BANK, C}, RoutingStaticTestFixture.components(0, 0, 0),
-			new byte[] {4, 68, 64}, new char[3], new char[3], sites,
-			new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 0}, 1, new int[] {0, 4},
-			new int[] {0, 1, 2, 3}, new int[] {BANK}, new int[0], new int[0], new int[0]);
+		return withNetwork(new int[] {A, BANK, C}, RoutingStaticTestFixture.components(0, 0, 0), new byte[] {4, 68, 64},
+				sites, new int[] {0, 1, 2, 3, 4}, new int[] {0, 0, 0, 0}, 1, new int[] {BANK});
 	}
 
-	/**
-	 * As {@link RoutingStatic#takeOwnership}, with the sparse walking network the builder derives from the
-	 * sites and their component attachments, as it does for real data.
-	 */
-	static RoutingStatic takeOwnershipWithNetwork(int[] searchTiles, TileComponents searchComponents, byte[] walkingMasks,
-		char[] northOffsets, char[] southOffsets, int[] siteTiles, int[] siteComponentOffsets, int[] siteComponentIds,
-		int routingComponentCount, int[] componentSiteOffsets, int[] componentSiteIds, int[] reachableBankTiles,
-		int[] crossingFromSite, int[] crossingToSite, int[] crossingCosts) throws IOException
+	/** Sites by their component offsets and ids, joined by the network without exact walks. */
+	static RoutingStatic withNetwork(int[] searchTiles, char[] searchComponents, byte[] walkingMasks, int[] siteTiles,
+		int[] siteComponentOffsets, int[] siteComponentIds, int routingComponentCount, int[] bankTiles, int... crossings)
 	{
-		SparseWalkingNetworkBuilder.Result network =
-			SparseWalkingNetworkBuilder.build(siteTiles, siteComponentOffsets, siteComponentIds);
-		return RoutingStatic.takeOwnership(searchTiles, searchComponents, walkingMasks, northOffsets, southOffsets,
-			siteTiles, siteComponentOffsets, siteComponentIds, routingComponentCount, componentSiteOffsets,
-			componentSiteIds, reachableBankTiles, crossingFromSite, crossingToSite, crossingCosts,
-			network.originalCount, network.vertexCount, network.steinerCount, network.undirectedEdgeCount,
-			network.adjacencyCount(), network.offsets, network.destinations, network.weights);
+		RoutingStatic stat = new RoutingStatic(searchTiles, searchComponents, walkingMasks, routingComponentCount, siteTiles,
+			split(siteComponentOffsets, siteComponentIds), bankTiles, crossings);
+		stat.sparse = SparseWalkingNetworkBuilder.build(siteTiles, stat.componentSites, new int[routingComponentCount][]);
+		return stat;
+	}
+
+	/** The network over sites given by their component offsets and ids, without exact walks. */
+	static ReverseEdges network(int[] siteTiles, int[] siteComponentOffsets, int[] siteComponentIds)
+	{
+		return withNetwork(new int[0], new char[0], new byte[0], siteTiles, siteComponentOffsets, siteComponentIds, 2,
+			new int[0]).sparse;
+	}
+
+	private static int[][] split(int[] offsets, int[] ids)
+	{
+		int[][] result = new int[offsets.length - 1][];
+		for (int i = 0; i < result.length; i++) result[i] = java.util.Arrays.copyOfRange(ids, offsets[i], offsets[i + 1]);
+		return result;
 	}
 }

@@ -17,7 +17,7 @@ import org.junit.Test;
  * Mechanical guard for the requirement package's dependency direction.
  *
  * <p>The middleware must stay RuneLite-client-free except for the named adapter files that
- * deliberately delegate to {@code (Client)}-taking helpers ({@link ClientPlayerStateSource} is the
+ * deliberately delegate to {@code (Client)}-taking helpers ({@link PlayerStateSource} is the
  * capture-path source). The model package is the leaf layer: it must reference
  * neither the client nor anything under {@code shortestpath.pathfinder}. Per-search restrictions
  * ({@code SearchRestrictions}) belong to the A* backend's search layer and must never leak into
@@ -30,7 +30,7 @@ public class RequirementPackageBoundaryTest
 
 	/** Files sanctioned to reference {@code net.runelite.api.Client}. */
 	private static final Set<String> CLIENT_WHITELIST = Set.of(
-		"ClientPlayerStateSource.java");
+		"PlayerStateSource.java");
 
 	@Test
 	public void clientReferencesAreConfinedToSanctionedAdapters() throws IOException

@@ -20,16 +20,12 @@ public final class OwnedItems
 		ItemID.BH_RUNE_POUCH, ItemID.BH_RUNE_POUCH_TROUVER,
 		ItemID.DIVINE_RUNE_POUCH, ItemID.DIVINE_RUNE_POUCH_TROUVER
 	);
-	public static final int[] RUNE_POUCH_RUNE_VARBITS =
-		{
+	public static final List<Integer> RUNE_POUCH_RUNE_VARBITS = List.of(
 			VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_TYPE_4,
-			VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_TYPE_6
-		};
-	public static final int[] RUNE_POUCH_AMOUNT_VARBITS =
-		{
+			VarbitID.RUNE_POUCH_TYPE_5, VarbitID.RUNE_POUCH_TYPE_6);
+	public static final List<Integer> RUNE_POUCH_AMOUNT_VARBITS = List.of(
 			VarbitID.RUNE_POUCH_QUANTITY_1, VarbitID.RUNE_POUCH_QUANTITY_2, VarbitID.RUNE_POUCH_QUANTITY_3, VarbitID.RUNE_POUCH_QUANTITY_4,
-			VarbitID.RUNE_POUCH_QUANTITY_5, VarbitID.RUNE_POUCH_QUANTITY_6
-		};
+			VarbitID.RUNE_POUCH_QUANTITY_5, VarbitID.RUNE_POUCH_QUANTITY_6);
 
 	/**
 	 * Item id to quantity summed across the given containers — the
@@ -85,11 +81,11 @@ public final class OwnedItems
 		{
 			return runes;
 		}
-		for (int i = 0; i < RUNE_POUCH_RUNE_VARBITS.length; i++)
+		for (int i = 0; i < RUNE_POUCH_RUNE_VARBITS.size(); i++)
 		{
-			int runeEnumId = client.getVarbitValue(RUNE_POUCH_RUNE_VARBITS[i]);
+			int runeEnumId = client.getVarbitValue(RUNE_POUCH_RUNE_VARBITS.get(i));
 			int runeId = runeEnumId > 0 ? runePouchEnum.getIntValue(runeEnumId) : 0;
-			int runeAmount = client.getVarbitValue(RUNE_POUCH_AMOUNT_VARBITS[i]);
+			int runeAmount = client.getVarbitValue(RUNE_POUCH_AMOUNT_VARBITS.get(i));
 			if (runeId > 0 && runeAmount > 0)
 			{
 				runes.merge(runeId, runeAmount, Integer::sum);

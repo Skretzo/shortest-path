@@ -2977,6 +2977,31 @@
 3106 3957 0	3106 3959 0	Slash Web 733		SLASH=1				4	
 3105 3956 0	3105 3951 0	Pull Lever 9706					267>0	5	
 3105 3951 0	3105 3956 0	Pull Lever 9707					267>0	5	
+## Mage Arena sparkling pools									
+2540 4719 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2540 4720 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2540 4721 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2541 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2541 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2542 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2542 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2543 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2543 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4719 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4720 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4721 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2507 4686 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2507 4687 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2507 4688 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2508 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2508 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2509 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2509 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2510 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2510 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4686 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4687 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4688 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
 3018 3958 0	3018 3958 1	Climb-up Ship's ladder 272						2	
 3018 3958 1	3018 3958 0	Climb-down Ship's ladder 273						2	
 3019 3958 1	3019 3960 2	Climb-up Ship's ladder 245						2	
@@ -5976,6 +6001,63 @@
 2800 2793 0	2800 2797 1	Climb-up Staircase						1	
 2800 2797 1	2800 2793 0	Climb-down Staircase						1	
 									
+# Ape Atoll: Marim bamboo ladders, each used from one tile									
+2712 2766 0	2712 2766 2	Climb-up Bamboo Ladder 4775						3	
+2712 2766 2	2712 2766 0	Climb-down Bamboo Ladder 4777						2	
+2730 2766 0	2730 2766 2	Climb-up Bamboo Ladder 4774						3	
+2730 2766 2	2730 2766 0	Climb-down Bamboo Ladder 4776						2	
+2734 2792 0	2734 2792 1	Climb-up Bamboo Ladder 4772						3	
+2734 2792 1	2734 2792 0	Climb-down Bamboo Ladder 4778						2	
+2750 2795 0	2750 2795 1	Climb-up Bamboo Ladder 4772						3	
+2750 2795 1	2750 2795 0	Climb-down Bamboo Ladder 4778						2	
+2751 2799 1	2751 2799 2	Climb-up Bamboo Ladder 4772						3	
+2751 2799 2	2751 2799 1	Climb-down Bamboo Ladder 4778						2	
+2752 2768 0	2752 2768 1	Climb-up Bamboo Ladder 4772						3	
+2752 2768 1	2752 2768 0	Climb-down Bamboo Ladder 4778						2	
+2749 2768 1	2749 2768 2	Climb-up Bamboo Ladder 4772						3	
+2749 2768 2	2749 2768 1	Climb-down Bamboo Ladder 4778						2	
+2760 2764 0	2760 2764 1	Climb-up Bamboo Ladder 4772						3	
+2760 2764 1	2760 2764 0	Climb-down Bamboo Ladder 4778						2	
+2769 2749 0	2769 2749 1	Climb-up Bamboo Ladder 4772						3	
+2769 2749 1	2769 2749 0	Climb-down Bamboo Ladder 4778						2	
+2768 2780 0	2768 2780 1	Climb-up Bamboo Ladder 4772						3	
+2768 2780 1	2768 2780 0	Climb-down Bamboo Ladder 4778						2	
+2769 2789 0	2769 2789 1	Climb-up Bamboo Ladder 4772						3	
+2769 2789 1	2769 2789 0	Climb-down Bamboo Ladder 4778						2	
+2775 2777 0	2775 2777 1	Climb-up Bamboo Ladder 4772						3	
+2775 2777 1	2775 2777 0	Climb-down Bamboo Ladder 4778						2	
+2779 2767 0	2779 2767 1	Climb-up Bamboo Ladder 4772						3	
+2779 2767 1	2779 2767 0	Climb-down Bamboo Ladder 4778						2	
+2779 2784 0	2779 2784 1	Climb-up Bamboo Ladder 4772						3	
+2779 2784 1	2779 2784 0	Climb-down Bamboo Ladder 4778						2	
+2781 2784 1	2781 2784 2	Climb-up Bamboo Ladder 4772						3	
+2781 2784 2	2781 2784 1	Climb-down Bamboo Ladder 4778						2	
+2793 2773 0	2793 2773 1	Climb-up Bamboo Ladder 4772						3	
+2793 2773 1	2793 2773 0	Climb-down Bamboo Ladder 4778						2	
+2806 2785 0	2806 2785 1	Climb-up Bamboo Ladder 4772						3	
+2806 2785 1	2806 2785 0	Climb-down Bamboo Ladder 4778						2	
+2787 2796 1	2787 2794 2	Climb-up Bamboo Ladder 4773						3	
+2787 2794 2	2787 2796 1	Climb-down Bamboo Ladder 4779						2	
+2790 2784 1	2788 2784 2	Climb-up Bamboo Ladder 4773						3	
+2788 2784 2	2790 2784 1	Climb-down Bamboo Ladder 4779						2	
+2768 2804 1	2768 2802 2	Climb-up Bamboo Ladder 4773						3	
+2768 2802 2	2768 2804 1	Climb-down Bamboo Ladder 4779						2	
+									
+# Ape Atoll: Marim warehouse basement. The drop can cost a third of your hitpoints, less often with high Agility									
+2769 2766 0	2801 9169 0	Search Crate 4714						8	Yes, I'm sure. (the fall can hurt)
+2798 9170 0	2763 2767 0	Climb Climbing rope 4728						2	
+2765 9165 0	2748 2767 0	Climb Climbing rope 4889						2	
+									
+# Ape Atoll temple: the trapdoor to the monkey zombie dungeon and the climbing rope back up									
+2806 2785 0	2807 9201 0	Climb-down Trapdoor 4880						2	
+2807 9201 0	2806 2785 0	Climb Climbing rope 4881						9	
+# Ape Atoll temple dungeon: the door to the monkey skull room opens after the hard Western Provinces diary									
+2777 9195 0	2776 9195 0	Open Bamboo Door 14974				4473=1		1	
+2776 9195 0	2777 9195 0	Open Bamboo Door 14974				4473=1		1	
+# Ape Atoll temple dungeon: the crevice to the hot rocks cave									
+2804 9199 0	3068 5485 0	Enter Exit 16061						2	
+3068 5485 0	2804 9199 0	Enter Exit 16100						2	
+									
 # Ape Atoll - King Awowogei entrance									
 2802 2756 0	2802 2759 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I must speak with Awowogei on a subject of great import.
 2802 2759 0	2802 2756 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I would like to leave now.
@@ -7007,6 +7089,10 @@
 # Karamja Shipyard									
 2998 3032 1	3001 3032 0	Cross Gangplank 17397						3	
 3001 3032 0	2998 3032 1	Cross Gangplank 17396						3	
+									
+# Red chinchompa hunting ground: the Hunting expert lets players in after the hard Western Provinces diary									
+2527 2894 0	2532 9294 0	Enter Cave 19039				4473=1			
+2532 9294 0	2527 2894 0	Exit Cave 19037							
 									
 # Corsair Cove									
 2591 2851 1	2589 2851 0	Cross Gangplank 31756						3	

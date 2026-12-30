@@ -48,7 +48,7 @@ public class GoalStatesTest
 
 	private static TargetGoals tiles(Set<Integer> points)
 	{
-		return TargetGoals.resolve(points, config::isTransportDestination, TargetGoals.collisionRule(config, START));
+		return TargetGoals.resolve(points, config::isTransportDestination, ConnectedGoalRule.of(config, START));
 	}
 
 	private static boolean needsBank(HeldItems held, Target... targets)

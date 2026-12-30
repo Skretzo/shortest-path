@@ -39,13 +39,15 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.SkillLevels;
+import shortestpath.requirement.model.Unlock;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.poh.PohMountedItem;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
-import shortestpath.transport.parser.VarRequirementParser;
+import shortestpath.transport.parser.Tsv;
 import java.util.HashSet;
 
 /**
@@ -93,7 +95,7 @@ public class PlayerStateSourceTest
 		}
 		when(client.getIntStack()).thenReturn(new int[]{1 << 2});
 		when(client.getDBTableField(1, DBTableID.Music.COL_DISPLAYNAME, 0)).thenReturn(new Object[]{"Adventure"});
-		Logger logger = (Logger) LoggerFactory.getLogger(ClientPlayerStateSource.class);
+		Logger logger = (Logger) LoggerFactory.getLogger(PlayerStateSource.class);
 		Level previousLevel = logger.getLevel();
 		ListAppender<ILoggingEvent> appender = new ListAppender<>();
 		appender.start();
@@ -101,11 +103,11 @@ public class PlayerStateSourceTest
 		logger.setLevel(Level.DEBUG);
 		try
 		{
-			assertEquals(1, new ClientPlayerStateSource(client).musicTracks().getUnlocked());
+			assertEquals(1, new PlayerStateSource(client).musicTracks().getUnlocked());
 			assertEquals("Music cape: 1 required tracks locked (1 unlocked / 2 required): [Adventure]",
 				appender.list.get(0).getFormattedMessage());
 			// Both rows share varp index 1, so the script should only run once.
-			verify(client, times(1)).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 1);
+			verify(client, times(1)).runScript(PlayerStateSource.GET_MUSIC_VARP, 1);
 		}
 		finally
 		{
@@ -124,7 +126,7 @@ public class PlayerStateSourceTest
 				.realSkillLevel(Skill.HERBLORE, base).boostedSkillLevel(Skill.HERBLORE, 64)
 				.realSkillLevel(Skill.MAGIC, 59).boostedSkillLevel(Skill.MAGIC, 64);
 			Transport mixology = new Transport.TransportBuilder().type(TransportType.TELEPORTATION_MINIGAME)
-				.skillLevels("60 Herblore").build();
+				.skillLevels(TransportCells.skills("60 Herblore")).build();
 			RequirementContext context = RequirementContext.capture(source, new TestRequirementHooks(),
 				RequirementTestFixtures.policy(MODE), 0L, List.of(mixology), List.of(), null,
 				Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
@@ -153,14 +155,14 @@ public class PlayerStateSourceTest
 		Transport gated = new Transport.TransportBuilder()
 			.type(TransportType.TRANSPORT)
 			.origin(FALADOR).destination(VARROCK)
-			.varbits("1234=7")
+			.varRequirements(TransportCells.vars("1234=7", null))
 			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
 			.itemRequirements(new TransportItems(List.of(
 				new ItemRequirement(new int[]{ItemID.LAWRUNE}, null, null, 1))))
 			.build();
 		DestinationRequirements bankGated = RequirementTestFixtures.bankRequirements(
 			null, Set.of(Quest.BONE_VOYAGE), null,
-			VarRequirementParser.forVarPlayers().parse("4130>1999"));
+			Tsv.vars(Map.of("VarPlayers", "4130>1999")));
 
 		RequirementContext context = RequirementContext.capture(source, hooks,
 			RequirementTestFixtures.policy(MODE), 0L,
@@ -174,7 +176,7 @@ public class PlayerStateSourceTest
 		assertEquals(QuestState.FINISHED, context.getQuestStates().get(Quest.TREE_GNOME_VILLAGE));
 		assertEquals(QuestState.FINISHED, context.getQuestStates().get(Quest.BONE_VOYAGE));
 		assertEquals(99, context.getBoostedSkillLevelsAndMore().get(Skill.COOKING));
-		assertEquals(1500, context.getBoostedSkillLevelsAndMore().totalLevel());
+		assertEquals(1500, context.getBoostedSkillLevelsAndMore().get(SkillLevels.TOTAL_LEVEL_INDEX));
 		assertEquals(42, context.getBoostedSkillLevelsAndMore().get(SkillLevels.QUEST_POINTS_INDEX));
 		assertEquals(200, context.getCurrentMaxQuestPoints());
 		assertFalse(context.isOnSailingBoat());
@@ -196,6 +198,37 @@ public class PlayerStateSourceTest
 				new ItemRequirement(new int[]{ItemID.WATERRUNE}, null, null, 1))))
 			.build();
 		assertEquals(RejectionReason.ITEM_REQUIREMENT, requirements.check(missingItem));
+	}
+
+	@Test
+	public void aQuestWithoutAStateCountsAsUnfinished()
+	{
+		Transport quested = new Transport.TransportBuilder().type(TransportType.TRANSPORT)
+			.quests(Set.of(Quest.TREE_GNOME_VILLAGE)).build();
+		RequirementContext context = RequirementContext.capture(new MapPlayerStateSource(),
+			new TestRequirementHooks().questState(null), RequirementTestFixtures.policy(MODE), 0L,
+			List.of(quested), List.of(), null, Set.of(), RespawnPoint.LUMBRIDGE, new LeagueModeState(), null, Set.of());
+
+		assertEquals(Map.of(), context.getQuestStates());
+		assertEquals(RejectionReason.QUEST, RequirementTestFixtures.requirements(context,
+			RequirementTestFixtures.policy(MODE)).check(quested));
+	}
+
+	@Test
+	public void capturedMapsAndSetsRejectWrites()
+	{
+		Transport gated = new Transport.TransportBuilder().type(TransportType.TRANSPORT)
+			.quests(Set.of(Quest.TREE_GNOME_VILLAGE)).varRequirements(TransportCells.vars("1234=7", "4130>1999")).build();
+		RequirementContext context = RequirementContext.capture(new MapPlayerStateSource(), new TestRequirementHooks(),
+			RequirementTestFixtures.policy(MODE), 0L, List.of(gated), List.of(), null,
+			new HashSet<>(Set.of(Unlock.CANOE_AXE)), RespawnPoint.LUMBRIDGE, new LeagueModeState(),
+			new HashSet<>(Set.of("Port Sarim")), Set.of());
+
+		assertThrows(UnsupportedOperationException.class, context.getQuestStates()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getVarbitValues()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getVarPlayerValues()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getUnlocks()::clear);
+		assertThrows(UnsupportedOperationException.class, context.getAvailableSpiritTrees()::clear);
 	}
 
 	@Test
@@ -230,7 +263,7 @@ public class PlayerStateSourceTest
 	}
 
 	// ------------------------------------------------------------------
-	// ClientPlayerStateSource loud off-thread contract — the single
+	// PlayerStateSource loud off-thread contract — the single
 	// sanctioned client-mock test on this path.
 	// ------------------------------------------------------------------
 
@@ -248,7 +281,7 @@ public class PlayerStateSourceTest
 	@Test
 	public void everyCaptureGetterThrowsOffTheClientThread()
 	{
-		PlayerStateSource source = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource source = new PlayerStateSource(offThreadClient());
 		Map<Integer, Integer> owned = new HashMap<>();
 
 		assertThrows(IllegalStateException.class, source::checkOnClientThread);
@@ -272,7 +305,7 @@ public class PlayerStateSourceTest
 	@Test
 	public void captureEntryFailsLoudlyOffTheClientThread()
 	{
-		PlayerStateSource source = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource source = new PlayerStateSource(offThreadClient());
 		assertThrows(IllegalStateException.class, () -> RequirementContext.capture(
 			source, new TestRequirementHooks(),
 			RequirementTestFixtures.policy(MODE), 0L, List.of(), List.of(), null,
@@ -284,20 +317,20 @@ public class PlayerStateSourceTest
 	{
 		// Off the client thread the predicate reports false; it must not
 		// throw — the stale-eligibility envelope depends on it.
-		PlayerStateSource offThread = new ClientPlayerStateSource(offThreadClient());
+		PlayerStateSource offThread = new PlayerStateSource(offThreadClient());
 		assertFalse(offThread.isOnClientThread());
 
 		Client onThread = mock(Client.class);
 		when(onThread.getClientThread()).thenReturn(Thread.currentThread());
-		PlayerStateSource on = new ClientPlayerStateSource(onThread);
+		PlayerStateSource on = new PlayerStateSource(onThread);
 		assertTrue(on.isOnClientThread());
 		on.checkOnClientThread();
 	}
 
 	// ------------------------------------------------------------------
 	// Snapshot immutability: a chain built before a mutation keeps the
-	// frozen verdict — the policy copies its sets, the context copies its
-	// maps.
+	// frozen verdict — the policy copies its sets, and capture builds the
+	// context's maps itself.
 	// ------------------------------------------------------------------
 
 	@Test
@@ -340,31 +373,5 @@ public class PlayerStateSourceTest
 		// The sets the policy hands out are themselves immutable.
 		assertThrows(UnsupportedOperationException.class, policy.enabledPohNexusPortals()::clear);
 		assertThrows(UnsupportedOperationException.class, policy.enabledPohMountedItems()::clear);
-	}
-
-	@Test
-	public void aBuiltContextIsUnmovedByMutatingTheSourceMaps()
-	{
-		Map<Quest, QuestState> questStates = new HashMap<>();
-		questStates.put(Quest.TREE_GNOME_VILLAGE, QuestState.FINISHED);
-		Map<Integer, Integer> varbits = new HashMap<>();
-		varbits.put(4481, 1);
-
-		RequirementContext context = RequirementTestFixtures.context()
-			.questStates(questStates).varbitValues(varbits).build();
-		Requirements requirements = new Requirements(context,
-			RequirementTestFixtures.policy(MODE), new TestRequirementHooks());
-
-		Transport gated = new Transport.TransportBuilder()
-			.type(TransportType.TRANSPORT).origin(FALADOR).destination(VARROCK)
-			.quests(Set.of(Quest.TREE_GNOME_VILLAGE))
-			.varbits("4481=1")
-			.build();
-		assertEquals(RejectionReason.NONE, requirements.check(gated));
-
-		questStates.put(Quest.TREE_GNOME_VILLAGE, QuestState.NOT_STARTED);
-		varbits.put(4481, 0);
-
-		assertEquals(RejectionReason.NONE, requirements.check(gated));
 	}
 }

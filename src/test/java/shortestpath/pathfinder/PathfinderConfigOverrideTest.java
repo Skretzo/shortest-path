@@ -11,6 +11,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.requirement.model.Unlock;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -36,8 +37,8 @@ public class PathfinderConfigOverrideTest
 	public void setup()
 	{
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
-		settings = Settings.wrap(config);
-		pathfinderConfig = new PathfinderConfig(client, config, settings);
+		settings = TestSettings.wrap(config);
+		pathfinderConfig = new PathfinderConfig(client, settings);
 	}
 
 	@Test
