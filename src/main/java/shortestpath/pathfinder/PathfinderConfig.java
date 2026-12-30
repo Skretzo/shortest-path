@@ -197,6 +197,12 @@ public class PathfinderConfig implements RequirementHooks
 	private volatile int boatRecoveryThreshold;
 	/** Sailing the player's boats between moorings, as transports ({@link SailingTransports}). */
 	private volatile SailingTransports sailingTransports = SailingTransports.NONE;
+	/**
+	 * The account last prepared and what for, so plugin queries sent together share one. Everything else it is made
+	 * from is only set by {@link #refresh()}, which forgets it. Client thread only.
+	 */
+	private PreparedRoutingAccount preparedAccount;
+	private List<Object> preparedFor;
 
 	public PathfinderConfig(Client client, Settings settings)
 	{
@@ -290,10 +296,17 @@ public class PathfinderConfig implements RequirementHooks
 			preferred = new HashSet<>(preferred);
 			preferred.addAll(PreferredBanks.near(start, otherBankCost));
 		}
-		return new PreparedRoutingAccount(
-			getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED),
-			includeBankPath || targetsNeedBank, accessibleBankTiles, bankVisitCost, preferred,
-			otherBankCost, this::getAdditionalTransportCost);
+		boolean bankPath = includeBankPath || targetsNeedBank;
+		List<Object> preparing = List.of(bankPath, preferred);
+		if (!preparing.equals(preparedFor))
+		{
+			preparedAccount = new PreparedRoutingAccount(
+				getTransportAvailability(BankVisitState.CARRIED), getTransportAvailability(BankVisitState.BANKED),
+				bankPath, accessibleBankTiles, bankVisitCost, preferred,
+				otherBankCost, this::getAdditionalTransportCost);
+			preparedFor = preparing;
+		}
+		return preparedAccount;
 	}
 
 	/**
@@ -407,6 +420,7 @@ public class PathfinderConfig implements RequirementHooks
 
 	public void refresh()
 	{
+		preparedFor = null;
 		long evaluationTimeMinutes = currentTimeMinutes();
 		calculationCutoffMillis = (long) settings.num(ConfigKey.CALCULATION_CUTOFF) * Constants.GAME_TICK_LENGTH;
 		unreachableTargetDistance = settings.num(ConfigKey.UNREACHABLE_TARGET_DISTANCE_THRESHOLD);

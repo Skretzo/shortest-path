@@ -16,8 +16,8 @@ import shortestpath.pathfinder.CollisionMap;
  * search   AStarForwardSearch            per query
  * </pre>
  *
- * <p>Accounts are compared by what they route rather than by identity, because the plugin recompiles
- * the account before every query even when nothing routing-relevant changed. Changing the graph drops every prepared target.
+ * <p>Accounts are compared by what they route rather than by identity, because the plugin prepares
+ * the account again after every refresh even when nothing routing-relevant changed. Changing the graph drops every prepared target.
  *
  * <p>Prepared targets keep the collision map they were built with and the forward search reads
  * it, so they are only reused with that same collision map instance.

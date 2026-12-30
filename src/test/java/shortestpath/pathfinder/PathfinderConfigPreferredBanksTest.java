@@ -1,6 +1,10 @@
 package shortestpath.pathfinder;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.when;
 
 import net.runelite.api.Client;
@@ -66,6 +70,20 @@ public class PathfinderConfigPreferredBanksTest
 		assertEquals("another floor is not near", 17,
 			pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.packWorldPoint(2724, 3488, 1))
 				.bankVisitCost(SEERS_VILLAGE));
+	}
+
+	/** Plugin queries sent together share one account; it is prepared again for other needs and after a refresh. */
+	@Test
+	public void theAccountIsKeptUntilTheNextRefresh()
+	{
+		PreparedRoutingAccount account = account();
+		assertSame(account, pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED));
+		// Refreshed first, as another need would prepare a new account by itself
+		PreparedRoutingAccount refreshed = account();
+		assertNotSame("refreshed since", account, refreshed);
+		assertFalse(refreshed.bankPathEnabled());
+		assertTrue("a target's items are in the bank",
+			pathfinderConfig.prepareAStarRoutingAccount(true, WorldPointUtil.UNDEFINED).bankPathEnabled());
 	}
 
 	private PreparedRoutingAccount account()
