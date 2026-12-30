@@ -230,14 +230,7 @@ public enum ConfigKey
 
 		static
 		{
-			try
-			{
-				Util.each("/config-keys.tsv", (line, cols) -> BY_NAME.put(cols[0], cols));
-			}
-			catch (Exception e)
-			{
-				throw new IllegalStateException("failed to load config-keys.tsv", e);
-			}
+			Util.each("/config-keys.tsv", (line, cols) -> BY_NAME.put(cols[0], cols));
 		}
 	}
 }

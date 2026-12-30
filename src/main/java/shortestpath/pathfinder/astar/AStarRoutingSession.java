@@ -10,93 +10,56 @@ import shortestpath.pathfinder.CollisionMap;
  *
  * <pre>
  * static   RoutingStatic                 owned by the caller
- * account  SiteGraph                     reused while the routing fingerprint is unchanged
+ * account  SiteGraph                     reused while the account routes alike
  * target   PreparedTarget                reused for the same target set while its SiteGraph and
  *                                        collision map are
  * search   AStarForwardSearch            per query
  * </pre>
  *
- * <p>The account key is the {@link PreparedRoutingAccount#fingerprint() routing fingerprint}
- * rather than object identity, because the plugin recompiles the account before every query even
- * when nothing routing-relevant changed. Changing the graph drops every prepared target.
+ * <p>Accounts are compared by what they route rather than by identity, because the plugin recompiles
+ * the account before every query even when nothing routing-relevant changed. Changing the graph drops every prepared target.
  *
  * <p>Prepared targets keep the collision map they were built with and the forward search reads
  * it, so they are only reused with that same collision map instance.
  */
 public final class AStarRoutingSession
 {
-	public static final int DEFAULT_TARGET_CAPACITY = 16;
+	private static final int TARGET_CAPACITY = 16;
 
-	private final int targetCapacity;
-	private final LinkedHashMap<TargetKey, PreparedTarget> targets;
+	private final Map<TargetOverlay.Key, PreparedTarget> targets = new LinkedHashMap<>(32, 0.75f, true)
+	{
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<TargetOverlay.Key, PreparedTarget> eldest)
+		{
+			return size() > TARGET_CAPACITY;
+		}
+	};
 	private SiteGraph graph;
 	private CollisionMap targetCollision;
 
-	public AStarRoutingSession()
-	{
-		this(DEFAULT_TARGET_CAPACITY);
-	}
-
-	public AStarRoutingSession(int targetCapacity)
-	{
-		if (targetCapacity < 1) throw new IllegalArgumentException("target capacity must be positive");
-		this.targetCapacity = targetCapacity;
-		this.targets = new LinkedHashMap<>(targetCapacity * 2, 0.75f, true);
-	}
-
-	/** The account-lifetime graph for {@code account}, rebuilt only when its fingerprint changes. */
+	/** The account-lifetime graph for {@code account}, rebuilt only when it routes differently. */
 	public synchronized Lookup<SiteGraph> graph(RoutingStatic stat, PreparedRoutingAccount account)
 	{
-		if (stat == null || account == null) throw new NullPointerException();
 		if (graph != null && graph.routingStatic() == stat
-			&& graph.preparedAccount().fingerprint() == account.fingerprint())
+			&& graph.preparedAccount().equals(account))
 		{
 			return new Lookup<>(graph, true);
 		}
 		graph = new SiteGraph(stat, account);
 		targets.clear();
-		targetCollision = null;
 		return new Lookup<>(graph, false);
 	}
 
-	/** The prepared target for {@code packed}, reused while {@code graph} is the session's graph. */
-	public Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int packed)
-	{
-		return target(graph, collision, new int[] {packed});
-	}
-
 	/**
-	 * The prepared target for the set {@code packedTargets} (order and duplicates do not matter),
-	 * reused while {@code graph} is the session's graph.
-	 */
-	public synchronized Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int[] packedTargets)
-	{
-		return target(graph, collision, new TargetKey(packedTargets, null, new int[packedTargets.length]));
-	}
-
-	/** Target identity includes the terminal layers; duplicate coordinates union their masks. */
-	public Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int[] packedTargets,
-		int[] terminalLayers)
-	{
-		return target(graph, collision, packedTargets, terminalLayers, new int[packedTargets.length]);
-	}
-
-	/**
-	 * As above, with what reaching each target already costs ({@code seedCosts}, 0 for a destination): the same target
-	 * set with other costs is another entry.
+	 * The prepared target for the set {@code packedTargets} (order and duplicates do not matter), reused while
+	 * {@code graph} is the session's graph. Target identity includes the terminal layers and what reaching each target
+	 * already costs ({@code seedCosts}, 0 for a destination).
 	 */
 	public synchronized Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, int[] packedTargets,
 		int[] terminalLayers, int[] seedCosts)
 	{
-		return target(graph, collision, new TargetKey(packedTargets, Objects.requireNonNull(terminalLayers),
-			Objects.requireNonNull(seedCosts)));
-	}
-
-	private Lookup<PreparedTarget> target(SiteGraph graph, CollisionMap collision, TargetKey key)
-	{
-		if (graph == null || collision == null) throw new NullPointerException();
-		if (graph != this.graph)
-			return new Lookup<>(key.prepare(graph, collision), false);
+		TargetOverlay.Key key = new TargetOverlay.Key(packedTargets, terminalLayers, seedCosts);
+		if (graph != this.graph) return new Lookup<>(new PreparedTarget(graph, collision, key), false);
 		if (collision != targetCollision)
 		{
 			targets.clear();
@@ -104,56 +67,9 @@ public final class AStarRoutingSession
 		}
 		PreparedTarget cached = targets.get(key);
 		if (cached != null) return new Lookup<>(cached, true);
-		PreparedTarget prepared = key.prepare(graph, collision);
+		PreparedTarget prepared = new PreparedTarget(graph, collision, key);
 		targets.put(key, prepared);
-		for (Iterator<Map.Entry<TargetKey, PreparedTarget>> eldest = targets.entrySet().iterator();
-			targets.size() > targetCapacity; )
-		{
-			eldest.next();
-			eldest.remove();
-		}
 		return new Lookup<>(prepared, false);
-	}
-
-	/** Drops the prepared targets but keeps the account graph. */
-	public synchronized void clearTargets()
-	{
-		targets.clear();
-	}
-
-	/** Drops every cached stage, e.g. when the static routing data is replaced. */
-	public synchronized void clear()
-	{
-		graph = null;
-		targets.clear();
-		targetCollision = null;
-	}
-
-	public synchronized int cachedTargetCount()
-	{
-		return targets.size();
-	}
-
-	/** Unsigned tile coordinates and their two terminal-layer bits, sorted and duplicate-free. */
-	@EqualsAndHashCode(onlyExplicitlyIncluded = true)
-	private static final class TargetKey
-	{
-		@EqualsAndHashCode.Include
-		private final long[] states;
-		// Each canonical target's seed cost
-		@EqualsAndHashCode.Include
-		private final int[] seeds;
-
-		TargetKey(int[] packedTargets, int[] terminalLayers, int[] seedCosts)
-		{
-			states = TargetOverlay.canonicalTargets(packedTargets, terminalLayers);
-			seeds = TargetOverlay.canonicalSeedCosts(states, packedTargets, seedCosts);
-		}
-
-		PreparedTarget prepare(SiteGraph graph, CollisionMap collision)
-		{
-			return PreparedTarget.prepare(graph, collision, states, seeds);
-		}
 	}
 
 	/** A cached stage together with whether it was reused rather than built by this call. */

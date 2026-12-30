@@ -200,7 +200,7 @@ public class PathSchedulerQueryTest
 		// already happened: the real engine resolved goals against the map and
 		// compiled the routing account — calls the failed() stub never makes.
 		verify(pathfinderConfig, atLeastOnce()).getMap();
-		verify(pathfinderConfig).prepareAStarRoutingAccount(eq(true), eq(false), anyInt());
+		verify(pathfinderConfig).prepareAStarRoutingAccount(eq(false), anyInt());
 
 		// A real engine's run() reached the statics provider and folded the
 		// marker into the result's "A* backend failed:" message — the failed()

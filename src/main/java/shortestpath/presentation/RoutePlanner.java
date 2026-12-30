@@ -10,7 +10,6 @@ import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.sailing.SailingMooring;
 import shortestpath.pathfinder.sailing.SailingMoorings;
 import shortestpath.requirement.TransportEligibility;
-import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -60,7 +59,7 @@ public class RoutePlanner
 
 	private RoutePlan build(ActiveSearch search, List<PathStep> path)
 	{
-		TransportEligibility eligibility = annotator.getEligibility();
+		TransportEligibility eligibility = annotator.getPathfinderConfig().getEligibility();
 		List<RoutePlan.Hint> hints = new ArrayList<>();
 		Set<Integer> fairyRingItemIds = new HashSet<>();
 		int lastFairyRingIndex = -1;
@@ -110,65 +109,25 @@ public class RoutePlanner
 			}
 		}
 
+		// Items are banked from the step before the switch, which stands on the bank tile, or from
+		// the first step when the route starts banked
 		RoutePlan.BankStop bankStop = null;
-		int bankIndex = bankStopIndex(path);
-		if (bankIndex >= 0)
+		for (int i = 0; i < path.size() && bankStop == null; i++)
 		{
-			BankPickupRequirements.BankPickupResult pickup = annotator.getBankPickup(path, bankIndex, search);
-			bankStop = new RoutePlan.BankStop(bankIndex, path.get(bankIndex).getPackedPosition(),
-				pickup == null ? List.of() : pickup.phrases, pickup == null ? Set.of() : pickup.bankItemIds);
-		}
-		return new RoutePlan(path, hints, bankStop, fairyRingItemIds, lastFairyRingIndex);
-	}
-
-	/**
-	 * The step where the route switches to banked items: the step before the switch, which stands on
-	 * the bank tile, or 0 when the route starts banked. -1 when it never banks.
-	 */
-	private static int bankStopIndex(List<PathStep> path)
-	{
-		if (path.get(0).getBankVisitState() == BankVisitState.BANKED)
-		{
-			return 0;
-		}
-		for (int i = 0; i + 1 < path.size(); i++)
-		{
-			if (path.get(i).getBankVisitState() == BankVisitState.CARRIED
-				&& path.get(i + 1).getBankVisitState() == BankVisitState.BANKED)
+			if (path.get(i).getBankVisitState() == BankVisitState.BANKED)
 			{
-				return i;
+				bankStop = annotator.getBankStop(path, Math.max(i - 1, 0), search);
 			}
 		}
-		return -1;
+		return new RoutePlan(path, hints, bankStop, fairyRingItemIds, lastFairyRingIndex);
 	}
 
 	/** Adds every item, staff and offhand id of {@code items} to {@code target}. */
 	public static void addRequirementIds(TransportItems items, Set<Integer> target)
 	{
-		if (items == null)
+		if (items != null)
 		{
-			return;
-		}
-		for (ItemRequirement req : items.getRequirements())
-		{
-			addIds(req.getItemIds(), target);
-			addIds(req.getStaffIds(), target);
-			addIds(req.getOffhandIds(), target);
-		}
-	}
-
-	private static void addIds(int[] ids, Set<Integer> target)
-	{
-		if (ids == null)
-		{
-			return;
-		}
-		for (int id : ids)
-		{
-			if (id >= 0)
-			{
-				target.add(id);
-			}
+			items.ids().filter(id -> id >= 0).forEach(target::add);
 		}
 	}
 }

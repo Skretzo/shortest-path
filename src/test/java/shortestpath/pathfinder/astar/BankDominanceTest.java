@@ -18,11 +18,11 @@ public class BankDominanceTest
 	{
 		RoutingStatic stat = dominanceStatic();
 		PreparedRoutingAccount account = account();
-		TargetOverlay target = new TargetOverlay(new SiteGraph(stat, account), emptyCollision(), D);
+		TargetOverlay target = AStarTesting.overlay(new SiteGraph(stat, account), emptyCollision(), D);
 		PreparedHeuristic heuristic = PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target));
 
-		AStarForwardSearch.Result oracle = AStarForwardSearch.search(target, heuristic, A, () -> false, false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
-		AStarForwardSearch.Result optimized = AStarForwardSearch.search(target, heuristic, A, () -> false, true, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS);
+		AStarForwardSearch.Result oracle = AStarTesting.search(target, heuristic, A, () -> false, false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
+		AStarForwardSearch.Result optimized = AStarTesting.search(target, heuristic, A, () -> false, true, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS);
 
 		assertEquals(oracle.reached(), optimized.reached());
 		assertEquals(oracle.cost(), optimized.cost());
@@ -46,11 +46,8 @@ public class BankDominanceTest
 	{
 		try
 		{
-			return RoutingStaticTestFixture.takeOwnershipWithNetwork(new int[0], new TileComponents(0, 1), new byte[0],
-				new char[0], new char[0],
-				new int[] {A, X, BANK1, BANK2, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6},
-				new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {0, 4, 6},
-				new int[] {0, 1, 2, 3, 4, 5}, new int[] {BANK1, BANK2}, new int[0], new int[0], new int[0]);
+			return RoutingStaticTestFixture.withNetwork(new int[0], new char[0], new byte[0],
+				new int[] {A, X, BANK1, BANK2, Y, D}, new int[] {0, 1, 2, 3, 4, 5, 6}, new int[] {0, 0, 0, 0, 1, 1}, 2, new int[] {BANK1, BANK2});
 		}
 		catch (Exception error)
 		{
@@ -60,10 +57,10 @@ public class BankDominanceTest
 
 	private static PreparedRoutingAccount account()
 	{
-		return PreparedRoutingAccount.compile(
+		return new PreparedRoutingAccount(
 			TransportAvailabilityFixture.of(local(A, X, 1), local(A, BANK2, 5), local(X, BANK1, 1), local(BANK2, D, 7)),
 			TransportAvailabilityFixture.of(local(BANK2, Y, 10), local(Y, D, 1), global(D, 100)), true,
-			java.util.Set.of(BANK1, BANK2), 0, java.util.Set.of(), 0, true, ignored -> 0);
+			java.util.Set.of(BANK1, BANK2), 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static Transport local(int origin, int destination, int duration)

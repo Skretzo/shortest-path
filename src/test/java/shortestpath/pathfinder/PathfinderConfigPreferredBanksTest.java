@@ -60,17 +60,17 @@ public class PathfinderConfigPreferredBanksTest
 		config.set("preferredBank", PreferredBank.CASTLE_WARS);
 		pathfinderConfig.refresh();
 		int besideSeers = WorldPointUtil.packWorldPoint(2724, 3488, 0);
-		assertEquals(2, pathfinderConfig.prepareAStarRoutingAccount(true, false, besideSeers).bankVisitCost(SEERS_VILLAGE));
+		assertEquals(2, pathfinderConfig.prepareAStarRoutingAccount(false, besideSeers).bankVisitCost(SEERS_VILLAGE));
 		int pastTheThreshold = WorldPointUtil.packWorldPoint(2724, 3475, 0);
-		assertEquals(17, pathfinderConfig.prepareAStarRoutingAccount(true, false, pastTheThreshold).bankVisitCost(SEERS_VILLAGE));
+		assertEquals(17, pathfinderConfig.prepareAStarRoutingAccount(false, pastTheThreshold).bankVisitCost(SEERS_VILLAGE));
 		assertEquals("another floor is not near", 17,
-			pathfinderConfig.prepareAStarRoutingAccount(true, false, WorldPointUtil.packWorldPoint(2724, 3488, 1))
+			pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.packWorldPoint(2724, 3488, 1))
 				.bankVisitCost(SEERS_VILLAGE));
 	}
 
 	private PreparedRoutingAccount account()
 	{
 		pathfinderConfig.refresh();
-		return pathfinderConfig.prepareAStarRoutingAccount(true);
+		return pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED);
 	}
 }

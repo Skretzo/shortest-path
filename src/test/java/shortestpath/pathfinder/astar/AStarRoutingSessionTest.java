@@ -5,8 +5,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assert.assertArrayEquals;
-import static org.junit.Assert.assertThrows;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -16,6 +14,8 @@ import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.TransportAvailability;
 import shortestpath.pathfinder.TransportAvailabilityFixture;
+import shortestpath.requirement.model.ItemRequirement;
+import shortestpath.requirement.model.TransportItems;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -32,14 +32,13 @@ public class AStarRoutingSessionTest
 		AStarRoutingSession session = new AStarRoutingSession();
 		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account(global(D, 2))).value();
 		CollisionMap collision = emptyCollision();
-		PreparedTarget either = session.target(graph, collision, new int[] {D}, new int[] {3}).value();
-		assertTrue(session.target(graph, collision, D).reused());
-		AStarRoutingSession.Lookup<PreparedTarget> banked = session.target(graph, collision, new int[] {D}, new int[] {2});
+		PreparedTarget either = AStarTesting.target(session, graph, collision, new int[] {D}, new int[] {3}).value();
+		assertTrue(AStarTesting.target(session, graph, collision, D).reused());
+		AStarRoutingSession.Lookup<PreparedTarget> banked = AStarTesting.target(session, graph, collision, new int[] {D}, new int[] {2});
 		assertFalse(banked.reused());
 		assertNotSame(either, banked.value());
-		assertTrue(session.target(graph, collision, new int[] {D}, new int[] {2}).reused());
-		assertSame(either, session.target(graph, collision, new int[] {D}, new int[] {3}).value());
-		assertEquals(2, session.cachedTargetCount());
+		assertTrue(AStarTesting.target(session, graph, collision, new int[] {D}, new int[] {2}).reused());
+		assertSame(either, AStarTesting.target(session, graph, collision, new int[] {D}, new int[] {3}).value());
 	}
 
 	@Test
@@ -49,39 +48,33 @@ public class AStarRoutingSessionTest
 		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account(global(D, 2))).value();
 		CollisionMap collision = emptyCollision();
 		int[] tiles = {D, C, D}, masks = {1, 2, 2};
-		PreparedTarget first = session.target(graph, collision, tiles, masks).value();
+		PreparedTarget first = AStarTesting.target(session, graph, collision, tiles, masks).value();
 		tiles[0] = A;
 		masks[0] = 2;
-		AStarRoutingSession.Lookup<PreparedTarget> reordered = session.target(graph, collision,
+		AStarRoutingSession.Lookup<PreparedTarget> reordered = AStarTesting.target(session, graph, collision,
 			new int[] {C, D}, new int[] {2, 3});
 		assertTrue(reordered.reused());
 		assertSame(first, reordered.value());
-		assertEquals(2, first.overlay().targetLayers(0));
-		assertEquals(3, first.overlay().targetLayers(1));
-		assertFalse(session.target(graph, collision, new int[] {C, D}, new int[] {3, 2}).reused());
+		assertFalse(first.overlay().isTerminal(0, BankVisitState.CARRIED));
+		assertTrue(first.overlay().isTerminal(1, BankVisitState.CARRIED) && first.overlay().isTerminal(1, BankVisitState.BANKED));
+		assertFalse(AStarTesting.target(session, graph, collision, new int[] {C, D}, new int[] {3, 2}).reused());
 	}
 
 	@Test
-	public void layerInputsAreValidatedAndCanonicalTilesAreUnsigned() throws Exception
+	public void canonicalTilesAreUnsigned() throws Exception
 	{
 		SiteGraph graph = new SiteGraph(RoutingStaticTestFixture.create(), account(global(D, 2)));
 		CollisionMap collision = emptyCollision();
-		for (int invalid : new int[] {-1, 0, 4})
-			assertThrows(IllegalArgumentException.class,
-				() -> new TargetOverlay(graph, collision, new int[] {D}, new int[] {invalid}));
-		assertThrows(IllegalArgumentException.class,
-			() -> new TargetOverlay(graph, collision, new int[] {D}, new int[0]));
-		assertThrows(NullPointerException.class,
-			() -> new TargetOverlay(graph, collision, new int[] {D}, null));
 		int upper = shortestpath.WorldPointUtil.packWorldPoint(1000, 1000, 3);
-		TargetOverlay overlay = new TargetOverlay(graph, collision, new int[] {upper, C}, new int[] {2, 3});
-		assertArrayEquals(new int[] {C, upper}, overlay.packedTargets());
-		assertEquals(3, overlay.targetLayers(0));
-		assertEquals(2, overlay.targetLayers(1));
+		TargetOverlay overlay = AStarTesting.overlay(graph, collision, new int[] {upper, C}, new int[] {2, 3});
+		assertEquals(C, overlay.packedTarget(0));
+		assertEquals(upper, overlay.packedTarget(1));
+		assertTrue(overlay.isTerminal(0, BankVisitState.CARRIED));
+		assertFalse(overlay.isTerminal(1, BankVisitState.CARRIED));
 	}
 
 	@Test
-	public void graphIsReusedForAnEqualFingerprintFromAFreshCompile() throws Exception
+	public void graphIsReusedForAnEqualAccountFromAFreshCompile() throws Exception
 	{
 		RoutingStatic stat = RoutingStaticTestFixture.create();
 		AStarRoutingSession session = new AStarRoutingSession();
@@ -101,14 +94,56 @@ public class AStarRoutingSessionTest
 		CollisionMap collision = emptyCollision();
 		AStarRoutingSession session = new AStarRoutingSession();
 		SiteGraph before = session.graph(stat, account(global(D, 2))).value();
-		session.target(before, collision, D);
+		AStarTesting.target(session, before, collision, D);
 
 		AStarRoutingSession.Lookup<SiteGraph> after = session.graph(stat, account(global(D, 3)));
 
 		assertFalse(after.reused());
 		assertNotSame(before, after.value());
-		assertEquals(0, session.cachedTargetCount());
-		assertFalse(session.target(after.value(), collision, D).reused());
+		assertFalse(AStarTesting.target(session, after.value(), collision, D).reused());
+	}
+
+	/** The route shows the graph's transports, so a spell must not stand in for a tablet that costs the same. */
+	@Test
+	public void swappingToAnotherKindOfTeleportRebuildsTheGraph() throws Exception
+	{
+		RoutingStatic stat = RoutingStaticTestFixture.create();
+		AStarRoutingSession session = new AStarRoutingSession();
+		Transport.TransportBuilder teleport = new Transport.TransportBuilder().destination(D).duration(2);
+		session.graph(stat, account(teleport.type(TransportType.TELEPORTATION_SPELL).maxWildernessLevel(20).build()));
+
+		Transport tablet = teleport.type(TransportType.TELEPORTATION_TABLET).maxWildernessLevel(20).build();
+		AStarRoutingSession.Lookup<SiteGraph> swapped = session.graph(stat, account(tablet));
+		assertFalse(swapped.reused());
+		assertSame(tablet, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
+
+		assertFalse("usable deeper in the wilderness",
+			session.graph(stat, account(teleport.maxWildernessLevel(30).build())).reused());
+	}
+
+	private static TransportItems item(int id, int quantity)
+	{
+		return new TransportItems(List.of(new ItemRequirement(new int[] {id}, new int[0], new int[0], quantity)));
+	}
+
+	/** As Kharedst's memoirs and the Book of the dead: the same trip at the same cost, by another name, item or object. */
+	@Test
+	public void swappingToAnotherTeleportOfTheSameKindRebuildsTheGraph() throws Exception
+	{
+		RoutingStatic stat = RoutingStaticTestFixture.create();
+		AStarRoutingSession session = new AStarRoutingSession();
+		Transport.TransportBuilder teleport = new Transport.TransportBuilder().destination(D).duration(2)
+			.type(TransportType.TELEPORTATION_ITEM).maxWildernessLevel(20);
+		session.graph(stat, account(teleport.displayInfo("Memoirs").itemRequirements(item(995, 1)).build()));
+
+		assertFalse("another name", session.graph(stat, account(teleport.displayInfo("Book").build())).reused());
+		Transport other = teleport.itemRequirements(item(995, 2)).build();
+		AStarRoutingSession.Lookup<SiteGraph> swapped = session.graph(stat, account(other));
+		assertFalse("another item", swapped.reused());
+		assertSame(other, swapped.value().preparedAccount().globalView(TeleportCapability.ALL, BankVisitState.CARRIED).rows[0].transport);
+		assertTrue("the same item, read anew",
+			session.graph(stat, account(teleport.itemRequirements(item(995, 2)).build())).reused());
+		assertFalse("another object", session.graph(stat, account(teleport.objectInfo("Travel Jeb 4803").build())).reused());
 	}
 
 	@Test
@@ -149,18 +184,18 @@ public class AStarRoutingSessionTest
 		AStarRoutingSession session = new AStarRoutingSession();
 		SiteGraph graph = session.graph(stat, account).value();
 
-		AStarRoutingSession.Lookup<PreparedTarget> first = session.target(graph, collision, D);
-		AStarRoutingSession.Lookup<PreparedTarget> second = session.target(graph, collision, D);
+		AStarRoutingSession.Lookup<PreparedTarget> first = AStarTesting.target(session, graph, collision, D);
+		AStarRoutingSession.Lookup<PreparedTarget> second = AStarTesting.target(session, graph, collision, D);
 
 		assertFalse(first.reused());
 		assertTrue(second.reused());
 		assertSame(first.value(), second.value());
 		for (int start : new int[] {A, BANK, C})
 		{
-			TargetOverlay fresh = new TargetOverlay(new SiteGraph(stat, account), collision, D);
-			AStarForwardSearch.Result expected = AStarForwardSearch.search(fresh,
+			TargetOverlay fresh = AStarTesting.overlay(new SiteGraph(stat, account), collision, D);
+			AStarForwardSearch.Result expected = AStarTesting.search(fresh,
 				PreparedHeuristic.prepare(fresh, ReverseLabelsOracle.compute(fresh)), start);
-			AStarForwardSearch.Result actual = second.value().search(start, () -> false, 1);
+			AStarForwardSearch.Result actual = AStarTesting.search(second.value(), start, () -> false, 1);
 			assertEquals(expected.reached(), actual.reached());
 			assertEquals(expected.cost(), actual.cost());
 			assertEquals(positions(expected), positions(actual));
@@ -171,32 +206,17 @@ public class AStarRoutingSessionTest
 	public void leastRecentlyUsedTargetIsEvicted() throws Exception
 	{
 		CollisionMap collision = emptyCollision();
-		AStarRoutingSession session = new AStarRoutingSession(2);
-		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account(global(D, 2))).value();
-		session.target(graph, collision, A);
-		session.target(graph, collision, C);
-		assertTrue(session.target(graph, collision, A).reused());
-
-		session.target(graph, collision, D);
-
-		assertEquals(2, session.cachedTargetCount());
-		assertTrue(session.target(graph, collision, A).reused());
-		assertFalse(session.target(graph, collision, C).reused());
-	}
-
-	@Test
-	public void clearingTargetsKeepsTheGraph() throws Exception
-	{
-		RoutingStatic stat = RoutingStaticTestFixture.create();
-		CollisionMap collision = emptyCollision();
 		AStarRoutingSession session = new AStarRoutingSession();
-		SiteGraph graph = session.graph(stat, account(global(D, 2))).value();
-		session.target(graph, collision, D);
+		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account(global(D, 2))).value();
+		// A session holds sixteen targets
+		int[][] sets = java.util.stream.IntStream.range(0, 17).mapToObj(i -> new int[] {D + i}).toArray(int[][]::new);
+		for (int i = 0; i < 16; i++) AStarTesting.target(session, graph, collision, sets[i]);
+		assertTrue(AStarTesting.target(session, graph, collision, sets[0]).reused());
 
-		session.clearTargets();
+		AStarTesting.target(session, graph, collision, sets[16]);
 
-		assertTrue(session.graph(stat, account(global(D, 2))).reused());
-		assertFalse(session.target(graph, collision, D).reused());
+		assertTrue(AStarTesting.target(session, graph, collision, sets[0]).reused());
+		assertFalse(AStarTesting.target(session, graph, collision, sets[1]).reused());
 	}
 
 	@Test
@@ -204,9 +224,9 @@ public class AStarRoutingSessionTest
 	{
 		AStarRoutingSession session = new AStarRoutingSession();
 		SiteGraph graph = session.graph(RoutingStaticTestFixture.create(), account(global(D, 2))).value();
-		session.target(graph, emptyCollision(), D);
+		AStarTesting.target(session, graph, emptyCollision(), D);
 
-		assertFalse(session.target(graph, emptyCollision(), D).reused());
+		assertFalse(AStarTesting.target(session, graph, emptyCollision(), D).reused());
 	}
 
 	@Test
@@ -217,10 +237,9 @@ public class AStarRoutingSessionTest
 		AStarRoutingSession session = new AStarRoutingSession();
 		SiteGraph outside = new SiteGraph(stat, account(global(D, 2)));
 
-		session.target(outside, collision, D);
+		AStarTesting.target(session, outside, collision, D);
 
-		assertFalse(session.target(outside, collision, D).reused());
-		assertEquals(0, session.cachedTargetCount());
+		assertFalse(AStarTesting.target(session, outside, collision, D).reused());
 	}
 
 	private static List<Integer> positions(AStarForwardSearch.Result result)
@@ -231,7 +250,7 @@ public class AStarRoutingSessionTest
 	private static PreparedRoutingAccount account(Transport global)
 	{
 		TransportAvailability availability = TransportAvailabilityFixture.of(global);
-		return PreparedRoutingAccount.compile(availability, availability, false, java.util.Set.of(), 0, java.util.Set.of(), 0, true,
+		return new PreparedRoutingAccount(availability, availability, false, java.util.Set.of(), 0, java.util.Set.of(), 0,
 			ignored -> 0);
 	}
 
@@ -240,14 +259,14 @@ public class AStarRoutingSessionTest
 	{
 		Transport toBank = new Transport.TransportBuilder().origin(A).destination(BANK)
 			.type(TransportType.TRANSPORT).duration(1).build();
-		return PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(toBank),
-			TransportAvailabilityFixture.of(global(D, 3)), true, accessibleBanks, 0, java.util.Set.of(), 0, true, ignored -> 0);
+		return new PreparedRoutingAccount(TransportAvailabilityFixture.of(toBank),
+			TransportAvailabilityFixture.of(global(D, 3)), true, accessibleBanks, 0, java.util.Set.of(), 0, ignored -> 0);
 	}
 
 	private static AStarForwardSearch.Result search(SiteGraph graph, CollisionMap collision)
 	{
-		TargetOverlay target = new TargetOverlay(graph, collision, D);
-		return AStarForwardSearch.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), A);
+		TargetOverlay target = AStarTesting.overlay(graph, collision, D);
+		return AStarTesting.search(target, PreparedHeuristic.prepare(target, ReverseLabelsOracle.compute(target)), A);
 	}
 
 	private static Transport global(int destination, int duration)

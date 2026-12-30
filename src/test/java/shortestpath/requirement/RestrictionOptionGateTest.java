@@ -16,6 +16,7 @@ import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -52,7 +53,7 @@ public class RestrictionOptionGateTest
 		return new Transport.TransportBuilder()
 			.type(TransportType.TELEPORTATION_ITEM)
 			.destination(packedDest)
-			.itemRequirements(items)
+			.itemRequirements(TransportCells.items(items))
 			.build();
 	}
 

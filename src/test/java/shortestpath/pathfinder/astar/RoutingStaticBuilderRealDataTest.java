@@ -38,10 +38,9 @@ public class RoutingStaticBuilderRealDataTest
 	public void buildsSuccessfullyWithPlausibleCounts()
 	{
 		RoutingStatic mine = result.routingStatic;
-		// RoutingStatic.takeOwnership() already validated every structural invariant inside build().
 		assertTrue("search tile count should be substantial", mine.searchTileCount() > 1_000_000);
 		assertTrue("site count should be substantial", mine.siteCount() > 1_000);
-		assertTrue("at least one reachable bank", mine.reachableBankCount() > 0);
+		assertTrue("at least one reachable bank", AStarTesting.banks(mine).length > 0);
 		assertTrue("routing component count should exceed 1", mine.routingComponentCount() > 1);
 	}
 
@@ -54,9 +53,8 @@ public class RoutingStaticBuilderRealDataTest
 		int east = mine.siteIndex(shortestpath.WorldPointUtil.packWorldPoint(2857, 9918, 0));
 		assertTrue(west >= 0 && east >= 0);
 		int component = mine.siteComponents(west)[0];
-		assertTrue(mine.exactWalks().isExact(component));
 		int[] sites = mine.componentSites(component);
-		int[][] table = ExactWalks.pairDistances(mine, component);
+		int[][] table = new ExactWalks(mine).pairDistances(component);
 		int walk = table[Arrays.binarySearch(sites, west)][Arrays.binarySearch(sites, east)];
 		assertTrue("walk " + walk, walk > 3 * 30 && walk < CostArithmetic.INF);
 		assertTrue(result.diagnostics.exactComponentCount > 500);
@@ -76,10 +74,10 @@ public class RoutingStaticBuilderRealDataTest
 	{
 		RoutingStatic mine = result.routingStatic;
 		int expectedNodes = 0;
-		for (int i = 0; i < mine.reachableBankCount(); i++)
+		for (int i = 0; i < AStarTesting.banks(mine).length; i++)
 		{
-			int tile = mine.reachableBankTile(i);
-			assertTrue(mine.isBankSite(mine.siteIndex(tile)));
+			int tile = AStarTesting.banks(mine)[i];
+			assertTrue(mine.siteIndex(tile) >= 0);
 			int node = mine.searchIndex(tile);
 			if (node >= 0)
 			{
@@ -95,16 +93,7 @@ public class RoutingStaticBuilderRealDataTest
 				actualNodes++;
 			}
 		}
-		int actualSites = 0;
-		for (int site = 0; site < mine.siteCount(); site++)
-		{
-			if (mine.isBankSite(site))
-			{
-				actualSites++;
-			}
-		}
 		assertEquals(expectedNodes, actualNodes);
-		assertEquals(mine.reachableBankCount(), actualSites);
 	}
 
 	@Test
@@ -117,8 +106,6 @@ public class RoutingStaticBuilderRealDataTest
 		{
 			int[] expected = mine.siteComponents(site);
 			int[] actual = mine.attachments(mine.siteTile(site), collision);
-			Arrays.sort(expected);
-			Arrays.sort(actual);
 			if (!Arrays.equals(expected, actual) && mismatches++ < 3)
 			{
 				examples.append(" site ").append(site).append(" expected=").append(Arrays.toString(expected))

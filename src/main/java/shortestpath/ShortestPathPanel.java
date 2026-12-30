@@ -3,7 +3,6 @@ package shortestpath;
 import java.awt.*;
 import java.awt.event.ItemEvent;
 import java.awt.image.BufferedImage;
-import java.io.IOException;
 import java.util.*;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -177,32 +176,25 @@ public class ShortestPathPanel extends PluginPanel
 	private void buildTransportsCategory()
 	{
 		CategoryPanel transports = new CategoryPanel("Transports", this::showHome);
-		try
+		Util.each("/panel-cards.tsv", (line, cols) ->
 		{
-			Util.each("/panel-cards.tsv", (line, cols) ->
+			List<SearchRow> extraRows = new ArrayList<>();
+			for (String key : cols[2].isEmpty() ? new String[0] : cols[2].split(","))
 			{
-				List<SearchRow> extraRows = new ArrayList<>();
-				for (String key : cols[2].isEmpty() ? new String[0] : cols[2].split(","))
-				{
-					extraRows.add(configRow(key));
-				}
-				if ("useHotAirBalloons".equals(cols[0]))
-				{
-					// Which baskets are stocked is account state, not routing
-					// state, so the group stays editable while the balloon
-					// family itself is switched off.
-					SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
-						"Log Basket Routes", List.of(BalloonRoute.values()));
-					basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
-					extraRows.add(basketRoutes);
-				}
-				addFamilyCard(transports, cols[0], Integer.parseInt(cols[1]), false, extraRows);
-			});
-		}
-		catch (IOException e)
-		{
-			throw new IllegalStateException("failed to load panel-cards.tsv", e);
-		}
+				extraRows.add(configRow(key));
+			}
+			if ("useHotAirBalloons".equals(cols[0]))
+			{
+				// Which baskets are stocked is account state, not routing
+				// state, so the group stays editable while the balloon
+				// family itself is switched off.
+				SearchRow basketRoutes = enumSetGroupRow("balloonLogBasketRoutes",
+					"Log Basket Routes", List.of(BalloonRoute.values()));
+				basketRoutes.component.putClientProperty(ALWAYS_ENABLED, Boolean.TRUE);
+				extraRows.add(basketRoutes);
+			}
+			addFamilyCard(transports, cols[0], Integer.parseInt(cols[1]), false, extraRows);
+		});
 		List<TransportFamilyCard> cards = List.copyOf(transportCards);
 		// The tile wears the world map's transport POI glyph, a client sprite.
 		loadSpriteIcon(SpriteID.Mapfunction.TRANSPORTATION, addSection(transports, () ->

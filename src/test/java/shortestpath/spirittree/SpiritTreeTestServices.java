@@ -24,12 +24,12 @@ public final class SpiritTreeTestServices
 	}
 
 	/**
-	 * For asserting change declares: the returned instance hands admitted facts
-	 * to the given (typically mocked) coordinator while staying detached from
-	 * persistence and the client.
+	 * For asserting change declares: the returned instance reports to the given
+	 * (typically mocked) coordinator while staying detached from persistence and
+	 * the client.
 	 */
 	public static SpiritTreeService forTesting(RefreshCoordinator coordinator)
 	{
-		return new SpiritTreeService(null, null, coordinator);
+		return new SpiritTreeService(null, null, coordinator, null);
 	}
 }
