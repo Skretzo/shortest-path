@@ -18,7 +18,7 @@ import shortestpath.scheduler.RefreshCoordinator;
  * varbit, the side-panel speed varbits, and the boarded boat's entity-graph
  * facts (hull bounds, packed boat point, in-tile pivot).
  * {@link #refresh(PlayerStateSource)} captures all of it once
- * per engine refresh on the client thread and publishes a single immutable
+ * per engine refresh on the client thread and publishes a single
  * {@link SailingState} through a volatile holder, so readers on other threads
  * never observe a torn snapshot.
  *
@@ -38,10 +38,9 @@ public class SailingService
 
 	/**
 	 * The last published snapshot — {@link SailingState#EMPTY} until the first
-	 * refresh, so {@link #getState()} never returns null. Written solely
-	 * through {@link #publish} as a single volatile write of an immutable
-	 * value; readers on the render and pathfinder threads see whole
-	 * snapshots, never a torn field mix.
+	 * refresh, so {@link #getState()} never returns null. Written only
+	 * as a single volatile write of a value that never changes after it; readers on the render and pathfinder threads
+	 * see whole snapshots, never a torn field mix.
 	 */
 	@Getter private volatile SailingState state = SailingState.EMPTY;
 
@@ -54,7 +53,7 @@ public class SailingService
 	 */
 	public void reset()
 	{
-		publish(SailingState.EMPTY);
+		state = SailingState.EMPTY;
 	}
 
 	/**
@@ -144,8 +143,8 @@ public class SailingService
 			DBTableID.SailingBoatFacilityStats.COL_BOAT_ADDITIONAL_RECOVERY_COST_PERCENTAGE, 0);
 		if (percent < 0) return -1;
 		// A hull surcharge, plus half again if the boat capsized, or double if it was bottled
-		long surcharge = dock == SailingBoat.DOCK_CAPSIZED ? base / 2 : dock == SailingBoat.DOCK_BOTTLED ? base : 0;
-		long cost = base + (long) base * percent / 100 + surcharge;
+		long cost = base + (long) base * percent / 100
+			+ (dock == SailingBoat.DOCK_CAPSIZED ? base / 2 : dock == SailingBoat.DOCK_BOTTLED ? base : 0);
 		return cost > Integer.MAX_VALUE ? -1 : (int) cost;
 	}
 
@@ -181,7 +180,7 @@ public class SailingService
 	}
 
 	/**
-	 * Captures the sailing inputs into one immutable snapshot and publishes
+	 * Captures the sailing inputs into one snapshot and publishes
 	 * it. The varbit side reads the sailing varbits whenever the source
 	 * reports {@link GameState#LOGGED_IN} — deliberately not gated on the
 	 * aboard flag, since the side-panel reads are unconditional today —
@@ -202,37 +201,34 @@ public class SailingService
 	{
 		source.checkOnClientThread();
 
-		boolean loggedIn = GameState.LOGGED_IN.equals(source.gameState());
-		boolean aboard = loggedIn && source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0;
-		int baseSpeed = loggedIn ? source.varbit(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED) : 0;
-		Set<SeaArea> seaAreas = aboard ? seaAreas(source) : SeaArea.NONE;
-		List<SailingBoat> boats = loggedIn ? boats(source) : List.of();
+		if (source.gameState() != GameState.LOGGED_IN)
+		{
+			reset();
+			return;
+		}
+		boolean aboard = source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0;
 		// The slot of the personal boat last boarded: the one aboard, while aboard, which is then not at its dock
 		int boardedSlot = aboard ? source.varbit(VarbitID.SAILING_LAST_PERSONAL_BOAT_BOARDED) : 0;
 
-		Player localPlayer = !loggedIn || client == null ? null : client.getLocalPlayer();
+		Player localPlayer = client == null ? null : client.getLocalPlayer();
 		WorldEntity boat = localPlayer == null ? null : WorldPointUtil.boat(client, localPlayer);
 		LocalPoint boatLp = localPlayer == null ? null : WorldPointUtil.boatLocation(client, localPlayer);
 		WorldEntityConfig bounds = boat == null ? null : boat.getConfig();
 
-		boolean hasBoat = boat != null;
-		boolean hasBounds = bounds != null;
-		int boundsX = hasBounds ? bounds.getBoundsX() : 0;
-		int boundsY = hasBounds ? bounds.getBoundsY() : 0;
-		int boundsWidth = hasBounds ? bounds.getBoundsWidth() : 0;
-		int boundsHeight = hasBounds ? bounds.getBoundsHeight() : 0;
 		int boatPoint = boatLp == null ? WorldPointUtil.UNDEFINED
 			: WorldPointUtil.fromLocalInstance(client, boatLp);
 		// The game anchors a sailing search at the boat's tile centre; the pivot
 		// is the boat's offset from it in local units (128ths of a tile).
-		int pivotX = boatLp == null ? 0
-			: (boatLp.getX() & (Perspective.LOCAL_TILE_SIZE - 1)) - Perspective.LOCAL_HALF_TILE_SIZE;
-		int pivotY = boatLp == null ? 0
-			: (boatLp.getY() & (Perspective.LOCAL_TILE_SIZE - 1)) - Perspective.LOCAL_HALF_TILE_SIZE;
+		state = new SailingState(aboard, source.varbit(VarbitID.SAILING_SIDEPANEL_BOAT_BASESPEED),
+			aboard ? seaAreas(source) : SeaArea.NONE, boats(source), boardedSlot,
+			boat != null, bounds == null ? List.of()
+				: List.of(bounds.getBoundsX(), bounds.getBoundsY(), bounds.getBoundsWidth(), bounds.getBoundsHeight()),
+			boatPoint, boatLp == null ? 0 : inTile(boatLp.getX()), boatLp == null ? 0 : inTile(boatLp.getY()));
+	}
 
-		publish(new SailingState(aboard, baseSpeed, seaAreas, boats, boardedSlot,
-			hasBoat, hasBounds, boundsX, boundsY, boundsWidth, boundsHeight,
-			boatPoint, pivotX, pivotY));
+	private static int inTile(int local)
+	{
+		return (local & (Perspective.LOCAL_TILE_SIZE - 1)) - Perspective.LOCAL_HALF_TILE_SIZE;
 	}
 
 	/**
@@ -251,11 +247,7 @@ public class SailingService
 	 */
 	public void onVarbitChanged(int varbitId)
 	{
-		if (client == null)
-		{
-			return;
-		}
-		if (!STATE_VARBITS.contains(varbitId))
+		if (client == null || !STATE_VARBITS.contains(varbitId))
 		{
 			return;
 		}
@@ -263,7 +255,7 @@ public class SailingService
 		SailingState previous = state;
 		refresh(new PlayerStateSource(client));
 		// Hold back the change while out of sync
-		if (!previous.materiallyEquals(state) && !outOfSync() && coordinator != null)
+		if (coordinator != null && !previous.equals(state) && !outOfSync())
 		{
 			coordinator.sailingChanged(playerLocation());
 		}
@@ -298,13 +290,4 @@ public class SailingService
 		return boat == null ? WorldPointUtil.UNDEFINED : WorldPointUtil.fromLocalInstance(client, boat);
 	}
 
-	/**
-	 * Single-point publication of the captured snapshot: one volatile write
-	 * of an immutable {@link SailingState}, so a reader on another thread can
-	 * never observe a half-built state.
-	 */
-	private void publish(SailingState snapshot)
-	{
-		state = snapshot;
-	}
 }

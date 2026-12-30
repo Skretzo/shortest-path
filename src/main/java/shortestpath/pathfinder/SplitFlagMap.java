@@ -256,5 +256,12 @@ public class SplitFlagMap
 			return regionX < minX || regionY < minY || regionX > maxX || regionY > maxY ? -1
 				: regionX - minX + (regionY - minY) * (getWidth() + 1);
 		}
+
+		/** Index of tile (x, y) among every region's tiles, a region at a time; -1 off the map. */
+		public int tileIndex(int x, int y)
+		{
+			int region = index(x / REGION_SIZE, y / REGION_SIZE);
+			return region < 0 ? -1 : (region * REGION_SIZE + (y & REGION_MASK)) * REGION_SIZE + (x & REGION_MASK);
+		}
 	}
 }

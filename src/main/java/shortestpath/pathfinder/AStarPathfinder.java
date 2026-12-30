@@ -286,7 +286,7 @@ public final class AStarPathfinder implements ActiveSearch
 		RoutingStatic staticData = routingStatic.get();
 		routingStaticNanos = System.nanoTime() - phaseStarted;
 		StartOverlay startOverlay = StartOverlay.of(staticData, collision, start);
-		SailingQuery sea = SailingQuery.prepare(collision, sailing, start, targets.points());
+		SailingQuery sea = new SailingQuery(collision, sailing, start, targets.points());
 		goals = GoalStates.resolve(TargetGoals.resolve(sea.landTargets(), transportDestination,
 			goalRule.apply(startOverlay)), targets, heldItems);
 		phaseStarted = System.nanoTime();

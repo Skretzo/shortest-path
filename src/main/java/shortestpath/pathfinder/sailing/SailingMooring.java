@@ -1,7 +1,7 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.*;
-import lombok.Getter;
+import java.util.Set;
+import lombok.*;
 import lombok.experimental.Accessors;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.model.DestinationRequirements;
@@ -16,6 +16,7 @@ import shortestpath.requirement.model.DestinationRequirements;
  * anywhere in that range.
  */
 @Getter
+@AllArgsConstructor
 @Accessors(fluent = true)
 public final class SailingMooring
 {
@@ -49,21 +50,6 @@ public final class SailingMooring
 	/** Whether a shipwright here can bring the player's boat from wherever it is. */
 	private final boolean shipwright;
 
-	public SailingMooring(int id, String name, int landTile, int berthTile, DestinationRequirements requirements,
-		Set<SailingVessel.Kind> vessels, int dock, boolean shipwright)
-	{
-		this.id = id;
-		this.name = name;
-		this.landTile = landTile;
-		this.berthTile = berthTile;
-		this.requirements = requirements == null ? DestinationRequirements.EMPTY : requirements;
-		this.vessels = vessels == null || vessels.isEmpty()
-			? Collections.unmodifiableSet(EnumSet.allOf(SailingVessel.Kind.class))
-			: Collections.unmodifiableSet(EnumSet.copyOf(vessels));
-		this.dock = dock;
-		this.shipwright = shipwright;
-	}
-
 	/** Whether {@code vessel} fits this mooring. */
 	public boolean fits(SailingVessel vessel)
 	{
@@ -79,14 +65,7 @@ public final class SailingMooring
 	/** The tiles within docking range of the berth: where a boat can be to dock here. */
 	public int[] dockingTiles()
 	{
-		int x = WorldPointUtil.unpackWorldX(berthTile), y = WorldPointUtil.unpackWorldY(berthTile), z = WorldPointUtil.unpackWorldPlane(berthTile);
-		int[] tiles = new int[(2 * DOCKING_RANGE + 1) * (2 * DOCKING_RANGE + 1)];
-		int k = 0;
-		for (int dx = -DOCKING_RANGE; dx <= DOCKING_RANGE; dx++)
-		{
-			for (int dy = -DOCKING_RANGE; dy <= DOCKING_RANGE; dy++) tiles[k++] = WorldPointUtil.packWorldPoint(x + dx, y + dy, z);
-		}
-		return tiles;
+		return Tiles.box(berthTile, DOCKING_RANGE);
 	}
 
 	@Override

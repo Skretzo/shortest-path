@@ -141,8 +141,8 @@ public class SailingServiceTest
 		service.refresh(source());
 
 		assertEquals(List.of(
-			new SailingBoat(1, 1, 21, EnumSet.of(SeaArea.CRYSTALLINE, SeaArea.NORTHERN, SeaArea.FETID), 320),
-			new SailingBoat(3, 0, 0, EnumSet.of(SeaArea.TEMPOR_TANTRUM, SeaArea.KELP), 192)),
+			new SailingBoat(1, 1, 21, EnumSet.of(SeaArea.CRYSTALLINE, SeaArea.NORTHERN, SeaArea.FETID), 320, -1, 0),
+			new SailingBoat(3, 0, 0, EnumSet.of(SeaArea.TEMPOR_TANTRUM, SeaArea.KELP), 192, -1, 0)),
 			service.getState().getBoats());
 		assertEquals("not aboard", 0, service.getState().getBoardedSlot());
 	}
@@ -223,7 +223,7 @@ public class SailingServiceTest
 		// No client on the service means no entity side at all, even though the
 		// handed source is client-backed.
 		assertFalse(state.hasBoat());
-		assertFalse(state.hasBounds());
+		assertTrue(state.getBounds().isEmpty());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
 		assertEquals(0, state.getPivotX());
 		assertEquals(0, state.getPivotY());
@@ -276,11 +276,7 @@ public class SailingServiceTest
 		assertTrue(state.isAboard());
 		assertEquals(192, state.getBaseSpeed());
 		assertTrue(state.hasBoat());
-		assertTrue(state.hasBounds());
-		assertEquals(1, state.getBoundsX());
-		assertEquals(2, state.getBoundsY());
-		assertEquals(3, state.getBoundsWidth());
-		assertEquals(2, state.getBoundsHeight());
+		assertEquals(List.of(1, 2, 3, 2), state.getBounds());
 		assertEquals(WorldPointUtil.packWorldPoint(3010, 3120, 0), state.getBoatPoint());
 		assertEquals(16, state.getPivotX());
 		assertEquals(-24, state.getPivotY());
@@ -303,7 +299,7 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertTrue("the varbit side still reflects the source", state.isAboard());
 		assertFalse("a top-level world view means no boat in the scene", state.hasBoat());
-		assertFalse(state.hasBounds());
+		assertTrue(state.getBounds().isEmpty());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
 	}
 
@@ -324,7 +320,7 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertTrue("the varbit side still reflects the source", state.isAboard());
 		assertFalse(state.hasBoat());
-		assertFalse(state.hasBounds());
+		assertTrue(state.getBounds().isEmpty());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
 	}
 
@@ -346,7 +342,7 @@ public class SailingServiceTest
 		SailingState state = service.getState();
 		assertTrue("the varbit side still reflects the source", state.isAboard());
 		assertFalse(state.hasBoat());
-		assertFalse(state.hasBounds());
+		assertTrue(state.getBounds().isEmpty());
 		assertEquals(WorldPointUtil.UNDEFINED, state.getBoatPoint());
 	}
 
