@@ -289,7 +289,7 @@ public class AStarSailingRoutesTest
 		assertTrue("found " + search.getRoutes().size(), search.getRoutes().size() > 1);
 		for (Route route : search.getRoutes())
 		{
-			assertEquals(MUDSKIPPER_DIVE, route.getSeaTarget());
+			assertEquals(MUDSKIPPER_DIVE, route.getDrawn().getSeaTarget());
 			assertTrue(route.getResult().getPathSteps().get(route.getResult().getPathSteps().size() - 1).isSailing());
 		}
 	}

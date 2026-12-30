@@ -7,7 +7,6 @@ import shortestpath.leagues.LeagueModeState;
 import shortestpath.pathfinder.astar.*;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.sailing.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,7 +41,8 @@ public final class AStarPathfinder implements ActiveSearch
 	@Getter private volatile long graphPrepareNanos;
 	private volatile boolean cancelled;
 	@Getter private volatile boolean done;
-	private volatile List<PathStep> path;
+	// The route found, or the one shown in its place: until then, just the start
+	private volatile DrawnRoute drawn;
 	private volatile List<PathStep> provisionalPath;
 	@Getter private volatile PathfinderResult result;
 	@Getter private volatile AStarForwardSearch.Counters aStarStats = AStarForwardSearch.Counters.empty();
@@ -52,12 +52,8 @@ public final class AStarPathfinder implements ActiveSearch
 	@Getter private volatile long walkNanos;
 	// The account's boats and moorings, prepared with the account: a start aboard and targets at sea come from it
 	private PreparedSailingCapability sailing = PreparedSailingCapability.NONE;
-	// The target at sea the route ends aboard at, or UNDEFINED
-	@Getter private volatile int seaTarget = WorldPointUtil.UNDEFINED;
 	// Time planning at sea and drawing the route's stretches at sea
 	private volatile long seaNanos;
-	@Getter private volatile List<Integer> clickPoints = List.of();
-	@Getter private volatile List<Integer> keptStepIndices = List.of();
 	@Getter private volatile boolean graphReused;
 	// Whether this search's target set was already prepared in the session
 	@Getter private volatile boolean targetReused;
@@ -133,7 +129,8 @@ public final class AStarPathfinder implements ActiveSearch
 		this.start = start;
 		this.targets = targets;
 		this.completionCallback = completionCallback;
-		this.path = List.of(new PathStep(start, BankVisitState.CARRIED));
+		this.drawn = new DrawnRoute(List.of(new PathStep(start, BankVisitState.CARRIED)), List.of(), List.of(),
+			WorldPointUtil.UNDEFINED);
 	}
 
 	public static AStarPathfinder failed(int start, Targets targets, Runnable completionCallback, Throwable error)
@@ -170,7 +167,7 @@ public final class AStarPathfinder implements ActiveSearch
 	public List<PathStep> getPath()
 	{
 		List<PathStep> shown = provisionalPath;
-		return shown != null ? shown : path;
+		return shown != null ? shown : drawn.getPath();
 	}
 
 	/**
@@ -203,10 +200,31 @@ public final class AStarPathfinder implements ActiveSearch
 	@Override
 	public int sailingArrivedTarget(int boatTile)
 	{
-		int target = seaTarget;
+		int target = getSeaTarget();
 		SailingFleet.Aboard aboard = sailing.fleet().aboard();
 		if (target == WorldPointUtil.UNDEFINED || aboard == null) return WorldPointUtil.UNDEFINED;
 		return aboard.vessel().reaches(target, boatTile) ? target : WorldPointUtil.UNDEFINED;
+	}
+
+	/** The target at sea a route found ends aboard at, or {@link WorldPointUtil#UNDEFINED}. */
+	public int getSeaTarget()
+	{
+		return drawn.getSeaTarget();
+	}
+
+	@Override
+	public List<Integer> getClickPoints()
+	{
+		return drawn.getClickPoints();
+	}
+
+	/**
+	 * Ascending indices into the route's steps of the walking steps that kept the canonical step because no in-game click
+	 * realises them; empty until a route is found.
+	 */
+	public List<Integer> getKeptStepIndices()
+	{
+		return drawn.getKeptStepIndices();
 	}
 
 	@Override
@@ -215,17 +233,15 @@ public final class AStarPathfinder implements ActiveSearch
 		if (alternatives == null || cancelled) return;
 		List<Route> found = new ArrayList<>(alternatives.get());
 		if (cancelled || found.isEmpty()) return;
-		found.add(0, new Route(result, clickPoints, seaTarget, AlternativeRoutes.journeys(path)));
+		found.add(0, new Route(result, drawn, AlternativeRoutes.journeys(drawn.getPath())));
 		routes = List.copyOf(found);
 	}
 
 	@Override
 	public void show(Route route)
 	{
-		clickPoints = route.getClickPoints();
-		seaTarget = route.getSeaTarget();
 		result = route.getResult();
-		path = result.getPathSteps();
+		drawn = route.getDrawn();
 	}
 
 	// Static data is built once; only the search that built it spends measurable time on it.
@@ -267,7 +283,7 @@ public final class AStarPathfinder implements ActiveSearch
 		PathfinderResult outcome = null;
 		try
 		{
-			outcome = failure != null ? unreached(started, path,
+			outcome = failure != null ? unreached(started, drawn.getPath(),
 				PathTerminationReason.BACKEND_FAILURE, failure) : search(started);
 		}
 		// Errors too: the static build allocates the large search arrays, where OOM is the most
@@ -275,7 +291,7 @@ public final class AStarPathfinder implements ActiveSearch
 		// "unreachable" rather than a backend failure. Matches runQuery's catch.
 		catch (RuntimeException | Error error)
 		{
-			outcome = unreached(started, path,
+			outcome = unreached(started, drawn.getPath(),
 				PathTerminationReason.BACKEND_FAILURE, "A* backend failed: " + detail(error));
 		}
 		finally
@@ -370,16 +386,12 @@ public final class AStarPathfinder implements ActiveSearch
 				cost = current.cost();
 				// Publish only the final path, so the render thread never shows the raw one
 				phaseStarted = System.nanoTime();
-				Drawn drawn = draw(current.route(), account, sea);
+				drawn = draw(current.route(), account, sea);
 				walkNanos = System.nanoTime() - phaseStarted;
 				seaNanos = sea.nanos();
-				keptStepIndices = drawn.keptStepIndices;
-				clickPoints = drawn.clickPoints;
-				path = drawn.path;
 				if (current.reached())
 				{
-					seaTarget = drawn.seaTarget;
-					bestTarget = seaTarget != WorldPointUtil.UNDEFINED ? seaTarget : last(path);
+					bestTarget = targetOf(drawn);
 					reached = true;
 					alternatives = () -> alternatives(prepared.value(), current, sea, target ->
 					{
@@ -391,7 +403,7 @@ public final class AStarPathfinder implements ActiveSearch
 		}
 		return cancelled ? unreached(started, List.of(new PathStep(start, BankVisitState.CARRIED)),
 				PathTerminationReason.CANCELLED, null)
-			: result(started, path, bestTarget, reached, cost, timedOut.get() ? PathTerminationReason.CUTOFF_REACHED
+			: result(started, drawn.getPath(), bestTarget, reached, cost, timedOut.get() ? PathTerminationReason.CUTOFF_REACHED
 				: reached ? PathTerminationReason.TARGET_REACHED : PathTerminationReason.SEARCH_EXHAUSTED, null);
 	}
 
@@ -401,33 +413,28 @@ public final class AStarPathfinder implements ActiveSearch
 		List<Route> found = new ArrayList<>();
 		for (AlternativeRoutes.Alternative alternative : AlternativeRoutes.find(target, first, MAX_ALTERNATIVES, search))
 		{
-			Drawn drawn = draw(alternative.result.route(), alternative.account, sea);
+			DrawnRoute route = draw(alternative.result.route(), alternative.account, sea);
 			AStarForwardSearch.Counters counters = alternative.result.counters();
-			PathStep end = drawn.path.get(drawn.path.size() - 1);
-			found.add(new Route(new PathfinderResult(start,
-				drawn.seaTarget != WorldPointUtil.UNDEFINED ? drawn.seaTarget : end.getPackedPosition(), true, drawn.path,
-				end.getPackedPosition(), alternative.cost, counters.get(AStarForwardSearch.Counter.STATES_POPPED),
+			List<PathStep> path = route.getPath();
+			PathStep end = path.get(path.size() - 1);
+			found.add(new Route(new PathfinderResult(start, targetOf(route), true, path, end.getPackedPosition(),
+				alternative.cost, counters.get(AStarForwardSearch.Counter.STATES_POPPED),
 				counters.get(AStarForwardSearch.Counter.TRANSPORT_CANDIDATES), 0, PathTerminationReason.TARGET_REACHED, null,
-				goals.arrival(end.getPackedPosition(), end.getBankVisitState())), drawn.clickPoints, drawn.seaTarget,
-				AlternativeRoutes.journeys(drawn.path)));
+				goals.arrival(end.getPackedPosition(), end.getBankVisitState())), route, AlternativeRoutes.journeys(path)));
 		}
 		return found;
 	}
 
-	@AllArgsConstructor
-	private static final class Drawn
+	private static int targetOf(DrawnRoute route)
 	{
-		final List<PathStep> path;
-		final List<Integer> clickPoints;
-		final List<Integer> keptStepIndices;
-		final int seaTarget;
+		return route.getSeaTarget() != WorldPointUtil.UNDEFINED ? route.getSeaTarget() : last(route.getPath());
 	}
 
 	/**
 	 * A route found with {@code costs}, as shown: each walking leg turned into the clicks along it and the paths the
 	 * game's own walking takes between them, and each stretch at sea drawn.
 	 */
-	private Drawn draw(AStarRoute found, PreparedRoutingAccount costs, SailingQuery sea)
+	private DrawnRoute draw(AStarRoute found, PreparedRoutingAccount costs, SailingQuery sea)
 	{
 		List<PathStep> steps = found.steps();
 		List<Integer> clicks = List.of();
@@ -448,7 +455,7 @@ public final class AStarPathfinder implements ActiveSearch
 		// A route that ends at sea ends on its target
 		int end = last(steps);
 		SailingQuery.Filled withLegs = sea.fill(steps);
-		return new Drawn(withLegs.path, moved(clicks, withLegs.indices), moved(kept, withLegs.indices),
+		return new DrawnRoute(withLegs.path, moved(clicks, withLegs.indices), moved(kept, withLegs.indices),
 			sea.isSeaTarget(end) ? end : WorldPointUtil.UNDEFINED);
 	}
 

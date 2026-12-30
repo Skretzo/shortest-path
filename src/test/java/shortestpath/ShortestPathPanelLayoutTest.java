@@ -390,7 +390,7 @@ public class ShortestPathPanelLayoutTest
 	private static Route route(int cost)
 	{
 		return new Route(new PathfinderResult(0, 1, true, List.of(), 1, cost, 0, 0, 0,
-			PathTerminationReason.TARGET_REACHED, null, null), List.of(), WorldPointUtil.UNDEFINED, List.of());
+			PathTerminationReason.TARGET_REACHED, null, null), null, List.of());
 	}
 
 	private static void collectRouteButtons(Container container, List<JButton> into)

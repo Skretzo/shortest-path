@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
@@ -21,6 +22,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
@@ -36,6 +38,7 @@ import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.PathfinderResult;
 import shortestpath.pathfinder.PathTerminationReason;
+import shortestpath.pathfinder.Route;
 import shortestpath.pathfinder.Targets;
 import shortestpath.sailing.SailingService;
 import shortestpath.sailing.SailingState;
@@ -81,6 +84,11 @@ public class PathSchedulerQueryTest
 			((Runnable) call.getArgument(0)).run();
 			return null;
 		}).when(clientThread).invokeLater(org.mockito.ArgumentMatchers.any(Runnable.class));
+		doAnswer(call ->
+		{
+			((Runnable) call.getArgument(0)).run();
+			return null;
+		}).when(clientThread).invoke(org.mockito.ArgumentMatchers.any(Runnable.class));
 
 		scheduler = new PathScheduler(client, clientThread,
 			TestSettings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class),
@@ -223,5 +231,24 @@ public class PathSchedulerQueryTest
 		when(pathfinderConfig.isShowAlternativeRoutes()).thenReturn(true);
 		scheduler.findAlternatives(search);
 		verify(search).findAlternatives();
+	}
+
+	@Test
+	public void choosingARouteTellsOtherPluginsItsTransports() throws Exception
+	{
+		Route route = new Route(null, null, List.of()), gone = new Route(null, null, null);
+		ActiveSearch search = mock(ActiveSearch.class);
+		when(search.getRoutes()).thenReturn(List.of(route));
+		Field activeSearch = PathScheduler.class.getDeclaredField("pathfinder");
+		activeSearch.setAccessible(true);
+		activeSearch.set(scheduler, search);
+
+		scheduler.showRoute(gone);
+		verify(responder, never()).postPluginMessages();
+
+		scheduler.showRoute(route);
+		InOrder order = inOrder(search, responder);
+		order.verify(search).show(route);
+		order.verify(responder).postPluginMessages();
 	}
 }

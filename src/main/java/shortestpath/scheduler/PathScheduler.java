@@ -210,6 +210,7 @@ public class PathScheduler
 			ActiveSearch search = pathfinder;
 			if (search == null || !search.getRoutes().contains(route)) return;
 			search.show(route);
+			responder.postPluginMessages();
 			routesListener.run();
 		});
 	}

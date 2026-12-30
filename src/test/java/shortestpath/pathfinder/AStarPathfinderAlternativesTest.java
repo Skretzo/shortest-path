@@ -50,6 +50,16 @@ public class AStarPathfinderAlternativesTest
 	}
 
 	@Test
+	public void showingARouteChangesEverythingKnownAboutIt() throws Exception
+	{
+		AStarPathfinder search = search(global(TARGET, 2));
+		search.show(new Route(search.getResult(), new DrawnRoute(search.getPath(), List.of(1), List.of(0), TARGET), List.of()));
+		assertEquals(List.of(1), search.getClickPoints());
+		assertEquals(List.of(0), search.getKeptStepIndices());
+		assertEquals(TARGET, search.getSeaTarget());
+	}
+
+	@Test
 	public void aRouteWithNoAlternativeLeavesNothingToChoose() throws Exception
 	{
 		AStarPathfinder search = search(global(TARGET, 2));

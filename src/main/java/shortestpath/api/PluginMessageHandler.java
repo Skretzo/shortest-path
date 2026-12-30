@@ -35,7 +35,8 @@ import shortestpath.transport.Transport;
  * <p>Thread affinity is load-bearing: the serializers that answer scheduler
  * callbacks hop to the client thread via {@code clientThread.invokeLater},
  * while {@link #postPluginMessages()} posts directly because it already runs
- * on the pathfinder completion path.
+ * on the pathfinder completion path, or on the client thread when the player
+ * chooses another route.
  *
  * <p>This package is a leaf: nothing here may reference the plugin type.
  */
