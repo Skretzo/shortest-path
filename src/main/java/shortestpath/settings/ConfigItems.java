@@ -40,23 +40,16 @@ public final class ConfigItems
 	private static Map<String, Meta> load()
 	{
 		Map<String, Meta> meta = new HashMap<>();
-		try
+		// '#' rows absent in config-items.tsv — skip-set widened to the shared reader's
+		Util.each("/config-items.tsv", (line, cols) ->
 		{
-			// '#' rows absent in config-items.tsv — skip-set widened to the shared reader's
-			Util.each("/config-items.tsv", (line, cols) ->
-			{
-				String key = cols[0];
-				String name = cols.length > 1 ? cols[1] : "";
-				String description = cols.length > 2 ? cols[2] : "";
-				Integer min = cols.length > 3 && !cols[3].isEmpty() ? Integer.valueOf(cols[3]) : null;
-				Integer max = cols.length > 4 && !cols[4].isEmpty() ? Integer.valueOf(cols[4]) : null;
-				meta.put(key, new Meta(key, name, description, min, max));
-			});
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load config-items.tsv", e);
-		}
+			String key = cols[0];
+			String name = cols.length > 1 ? cols[1] : "";
+			String description = cols.length > 2 ? cols[2] : "";
+			Integer min = cols.length > 3 && !cols[3].isEmpty() ? Integer.valueOf(cols[3]) : null;
+			Integer max = cols.length > 4 && !cols[4].isEmpty() ? Integer.valueOf(cols[4]) : null;
+			meta.put(key, new Meta(key, name, description, min, max));
+		});
 		return meta;
 	}
 }

@@ -130,7 +130,7 @@ public class ShortestPathPlugin extends Plugin
 		activeConfigProfileId = configManager.getProfile().getId();
 		respawn.loadFromProfile();
 
-		pathfinderConfig = new PathfinderConfig(client, config, settings);
+		pathfinderConfig = new PathfinderConfig(client, settings);
 		pathfinderConfig.setSpiritTreeService(spiritTrees);
 		pathfinderConfig.setItemStateService(itemState);
 		pathfinderConfig.setSailingService(sailing);
@@ -334,7 +334,7 @@ public class ShortestPathPlugin extends Plugin
 	{
 		pohService.refreshFromDialog();
 		pohService.persistIfDirty();
-		respawn.onGameTick(new ClientPlayerStateSource(client));
+		respawn.onGameTick(new PlayerStateSource(client));
 		sailing.onGameTick();
 
 		coordinator.gameTick(client.getTickCount());

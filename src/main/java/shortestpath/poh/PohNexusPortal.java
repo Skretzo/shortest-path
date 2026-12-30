@@ -128,21 +128,14 @@ public enum PohNexusPortal
 		private static Map<String, String[]> load()
 		{
 			Map<String, String[]> rows = new HashMap<>();
-			try
+			Util.each("/poh-nexus-portals.tsv", (line, cols) ->
 			{
-				Util.each("/poh-nexus-portals.tsv", (line, cols) ->
+				if (cols.length < 4)
 				{
-					if (cols.length < 4)
-					{
-						throw new IllegalStateException("malformed row: " + line);
-					}
-					rows.put(cols[0], cols);
-				});
-			}
-			catch (Exception e)
-			{
-				throw new IllegalStateException("failed to load poh-nexus-portals.tsv", e);
-			}
+					throw new IllegalStateException("malformed row: " + line);
+				}
+				rows.put(cols[0], cols);
+			});
 			return Collections.unmodifiableMap(rows);
 		}
 	}

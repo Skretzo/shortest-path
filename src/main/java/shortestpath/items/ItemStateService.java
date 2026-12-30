@@ -1,6 +1,7 @@
 package shortestpath.items;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import javax.inject.*;
 
@@ -95,8 +96,8 @@ public class ItemStateService
 	public void onVarbitChanged(int varbitId)
 	{
 		if (varbitId == VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE
-			|| containsVarbit(OwnedItems.RUNE_POUCH_RUNE_VARBITS, varbitId)
-			|| containsVarbit(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS, varbitId))
+			|| OwnedItems.RUNE_POUCH_RUNE_VARBITS.contains(varbitId)
+			|| OwnedItems.RUNE_POUCH_AMOUNT_VARBITS.contains(varbitId))
 		{
 			itemStateRevision++;
 			declareChanged();
@@ -110,33 +111,6 @@ public class ItemStateService
 		{
 			coordinator.itemsChanged();
 		}
-	}
-
-	private static boolean containsVarbit(int[] varbits, int varbitId)
-	{
-		for (int id : varbits)
-		{
-			if (id == varbitId)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-
-
-	/**
-	 * Harness/test seeding seam; production writes arrive through
-	 * {@link #onContainerChanged} for the bank container id. Bumps
-	 * {@link #itemStateRevision()} like the event path does, so a re-seeded
-	 * bank is never served by a projection computed against the previous
-	 * container.
-	 */
-	public void noteBankContainer(ItemContainer container)
-	{
-		this.bank = container;
-		itemStateRevision++;
 	}
 
 	/**
@@ -191,20 +165,14 @@ public class ItemStateService
 			for (String rawEntry : stored.split(","))
 			{
 				String entry = rawEntry.trim();
-				int split = entry.indexOf(':');
-				if (split <= 0 || split == entry.length() - 1)
-				{
-					log.warn("ignoring malformed {} entry '{}'", LAST_SEEN_BANK_KEY, entry);
-					continue;
-				}
 				try
 				{
-					int id = Integer.parseInt(entry.substring(0, split));
+					int split = entry.indexOf(':');
+					int id = Integer.parseInt(entry.substring(0, Math.max(split, 0)));
 					int quantity = Integer.parseInt(entry.substring(split + 1));
 					if (id < 0 || quantity <= 0)
 					{
-						log.warn("ignoring malformed {} entry '{}'", LAST_SEEN_BANK_KEY, entry);
-						continue;
+						throw new NumberFormatException();
 					}
 					loaded.merge(id, quantity, Integer::sum);
 				}
@@ -250,17 +218,8 @@ public class ItemStateService
 		{
 			return;
 		}
-		StringBuilder serialized = new StringBuilder();
-		for (Map.Entry<Integer, Integer> entry : new TreeMap<>(lastSeenBank).entrySet())
-		{
-			if (serialized.length() > 0)
-			{
-				serialized.append(',');
-			}
-			serialized.append(entry.getKey().intValue())
-				.append(':').append(entry.getValue().intValue());
-		}
-		String value = serialized.toString();
+		String value = new TreeMap<>(lastSeenBank).entrySet().stream()
+			.map(entry -> entry.getKey() + ":" + entry.getValue()).collect(Collectors.joining(","));
 		if (value.equals(lastSeenBankSaved))
 		{
 			return;
@@ -277,13 +236,6 @@ public class ItemStateService
 				Settings.CONFIG_GROUP, LAST_SEEN_BANK_KEY, value);
 		}
 	}
-
-	/**
-	 * The item-state epoch: bumped by every admitted container/varbit change,
-	 * by {@link #noteBankContainer}, and by {@link #reset}. Readers that cache
-	 * a projection over this state must recompute when it moves.
-	 */
-
 
 	/**
 	 * Clears the session-scoped state — the live bank reference. The service

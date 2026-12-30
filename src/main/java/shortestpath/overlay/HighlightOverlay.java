@@ -39,14 +39,7 @@ public class HighlightOverlay extends Overlay
 
 	static
 	{
-		try
-		{
-			Util.each("/spell-widget-ids.tsv", (line, c) -> WIDGET_IDS.put(c[0], Integer.valueOf(c[1])));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load spell-widget-ids.tsv", e);
-		}
+		Util.each("/spell-widget-ids.tsv", (line, c) -> WIDGET_IDS.put(c[0], Integer.valueOf(c[1])));
 	}
 
 	private final Client client;

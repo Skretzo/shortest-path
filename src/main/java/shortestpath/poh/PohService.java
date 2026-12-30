@@ -71,7 +71,7 @@ public class PohService
 	 * are remapped so chaining with other POH transports is possible.
 	 * Called once at load time since Transport objects in allTransports are shared references.
 	 */
-	public static void remapPohDestinations(Map<Integer, Set<Transport>> transports)
+	public static Map<Integer, Set<Transport>> remapPohDestinations(Map<Integer, Set<Transport>> transports)
 	{
 		for (Set<Transport> transportSet : transports.values())
 		{
@@ -83,6 +83,7 @@ public class PohService
 				}
 			}
 		}
+		return transports;
 	}
 
 	public static boolean isNexusPortalEnabled(Set<PohNexusPortal> enabledPortals, String displayInfo)
@@ -206,14 +207,7 @@ public class PohService
 	private static Map<String, String> nameAliases()
 	{
 		Map<String, String> aliases = new HashMap<>();
-		try
-		{
-			Util.each("/poh-name-aliases.tsv", (line, c) -> aliases.put(c[0], c[1]));
-		}
-		catch (Exception e)
-		{
-			throw new IllegalStateException("failed to load poh-name-aliases.tsv", e);
-		}
+		Util.each("/poh-name-aliases.tsv", (line, c) -> aliases.put(c[0], c[1]));
 		return Map.copyOf(aliases);
 	}
 

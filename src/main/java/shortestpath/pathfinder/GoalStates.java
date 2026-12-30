@@ -34,11 +34,9 @@ public final class GoalStates
 	private final Map<Integer, TargetStatus> statuses;
 	// The layers each target finishes the route in, as UNBANKED/BANKED bits.
 	private final Map<Integer, Integer> layers;
-	// Goal tiles that finish the route in either layer, and those only after banking. Disjoint.
-	private final Set<Integer> eitherLayerTiles;
-	private final Set<Integer> bankedOnlyTiles;
-	private final Set<Integer> allTiles;
-	private final boolean viable;
+	// The layers each goal tile finishes the route in, for whichever target it belongs to.
+	private final Map<Integer, Integer> tileLayers = new HashMap<>();
+	private boolean viable;
 
 	private GoalStates(Targets targets, TargetGoals tiles, HeldItems heldItems, Map<Integer, TargetStatus> statuses,
 		Map<Integer, Integer> layers)
@@ -48,9 +46,7 @@ public final class GoalStates
 		this.heldItems = heldItems;
 		this.statuses = statuses;
 		this.layers = layers;
-		Set<Integer> eitherLayer = new HashSet<>();
-		Set<Integer> bankedOnly = new HashSet<>();
-		boolean anyViable = false;
+
 		for (Map.Entry<Integer, Integer> entry : layers.entrySet())
 		{
 			int target = entry.getKey();
@@ -59,19 +55,13 @@ public final class GoalStates
 			{
 				continue;
 			}
-			anyViable |= tiles.isViable(target);
-			Set<Integer> into = targetLayers == EITHER ? eitherLayer : bankedOnly;
-			into.add(target);
-			into.addAll(tiles.fallbacks(target));
+			viable |= tiles.isViable(target);
+			tileLayers.merge(target, targetLayers, (a, b) -> a | b);
+			for (int fallback : tiles.fallbacks(target))
+			{
+				tileLayers.merge(fallback, targetLayers, (a, b) -> a | b);
+			}
 		}
-		// A tile that finishes the route in either layer for one target needs no bank for another.
-		bankedOnly.removeAll(eitherLayer);
-		Set<Integer> all = new HashSet<>(eitherLayer);
-		all.addAll(bankedOnly);
-		this.eitherLayerTiles = Collections.unmodifiableSet(eitherLayer);
-		this.bankedOnlyTiles = Collections.unmodifiableSet(bankedOnly);
-		this.allTiles = Collections.unmodifiableSet(all);
-		this.viable = anyViable;
 	}
 
 	/** Puts {@code targets}, resolved to {@code tiles}, into the layers {@code heldItems} decide. */
@@ -121,19 +111,24 @@ public final class GoalStates
 	/** Whether reaching {@code tile} in the given bank layer finishes the route. */
 	public boolean accepts(int tile, BankVisitState banked)
 	{
-		return eitherLayerTiles.contains(tile) || banked == BankVisitState.BANKED && bankedOnlyTiles.contains(tile);
+		return includes(tileLayers, tile, banked);
 	}
 
 	/** Effective terminal layers after resolving target associations: 1 carried, 2 banked, 3 either. */
 	public int acceptedLayers(int tile)
 	{
-		return eitherLayerTiles.contains(tile) ? EITHER : bankedOnlyTiles.contains(tile) ? BANKED : 0;
+		return tileLayers.getOrDefault(tile, 0);
 	}
 
 	/** Whether a path in the given bank layer may finish at or near the target at {@code point}. */
 	public boolean acceptsTarget(int point, BankVisitState banked)
 	{
-		return (layers.getOrDefault(point, 0) & (banked == BankVisitState.BANKED ? BANKED : UNBANKED)) != 0;
+		return includes(layers, point, banked);
+	}
+
+	private static boolean includes(Map<Integer, Integer> layers, int tile, BankVisitState banked)
+	{
+		return (layers.getOrDefault(tile, 0) & (banked == BankVisitState.BANKED ? BANKED : UNBANKED)) != 0;
 	}
 
 	/** How the targets' tiles resolved, before the item checks. */
@@ -160,7 +155,7 @@ public final class GoalStates
 	/** Every tile that finishes the route in some layer. */
 	public Set<Integer> tiles()
 	{
-		return allTiles;
+		return Collections.unmodifiableSet(tileLayers.keySet());
 	}
 
 	/**

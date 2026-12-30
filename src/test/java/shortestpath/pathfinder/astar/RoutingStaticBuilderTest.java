@@ -274,12 +274,11 @@ public class RoutingStaticBuilderTest
 		assertEquals(3, result.routingStatic.searchTileCount());
 
 		RoutingStatic mine = result.routingStatic;
-		assertEquals(1, mine.crossingCount());
-		int from = mine.siteTile(mine.crossingFromSite(0));
-		int to = mine.siteTile(mine.crossingToSite(0));
+		assertEquals(1, mine.crossings.length / 2);
+		int from = mine.siteTile(mine.crossings[0]);
+		int to = mine.siteTile(mine.crossings[1]);
 		assertEquals(B, from);
 		assertEquals(C, to);
-		assertEquals(1, mine.crossingCost(0));
 	}
 
 	@Test
@@ -333,8 +332,8 @@ public class RoutingStaticBuilderTest
 		assertEquals(2, result.diagnostics.reachableNaturalComponentCount);
 		assertEquals(2, result.routingStatic.searchTileCount());
 		assertEquals(2, result.routingStatic.siteCount());
-		assertEquals(1, result.routingStatic.reachableBankCount());
-		assertEquals(y1, result.routingStatic.reachableBankTile(0));
+		assertEquals(1, AStarTesting.banks(result.routingStatic).length);
+		assertEquals(y1, result.routingStatic.bankTiles[0]);
 	}
 
 	// ---- Seasonal reachability: A1-A2 holds the seed, B1-B2-B3 is reached only by a seasonal
@@ -398,10 +397,10 @@ public class RoutingStaticBuilderTest
 
 	private static AStarForwardSearch.Result search(RoutingStatic stat, TransportAvailability availability, int target)
 	{
-		PreparedRoutingAccount account = PreparedRoutingAccount.compile(availability, TransportAvailabilityFixture.of(),
-			false, Set.of(), 0, java.util.Set.of(), 0, true, ignored -> 0);
-		TargetOverlay overlay = new TargetOverlay(new SiteGraph(stat, account), seasonalWorld(), target);
-		return AStarForwardSearch.search(overlay, PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay)), A1);
+		PreparedRoutingAccount account = new PreparedRoutingAccount(availability, TransportAvailabilityFixture.of(),
+			false, Set.of(), 0, java.util.Set.of(), 0, ignored -> 0);
+		TargetOverlay overlay = AStarTesting.overlay(new SiteGraph(stat, account), seasonalWorld(), target);
+		return AStarTesting.search(overlay, PreparedHeuristic.prepare(overlay, ReverseLabelsOracle.compute(overlay)), A1);
 	}
 
 	@Test
@@ -410,8 +409,7 @@ public class RoutingStaticBuilderTest
 		RoutingStaticBuilder.Result result =
 			RoutingStaticBuilder.build(chainWorld(), Map.of(), Set.of(), new int[0], A);
 
-		// RoutingStatic.takeOwnership() already ran full validation inside build(); reaching here means it
-		// passed. Cross-check the natural/routing equivalence explicitly too.
+		// Cross-check the natural/routing equivalence explicitly too.
 		assertEquals(result.diagnostics.naturalComponentCount, result.diagnostics.routingComponentCount);
 		assertEquals(0, result.diagnostics.crossingCount);
 	}
@@ -465,27 +463,15 @@ public class RoutingStaticBuilderTest
 		{
 			org.junit.Assert.assertArrayEquals(left.componentSites(c), right.componentSites(c));
 		}
-		assertEquals(left.reachableBankCount(), right.reachableBankCount());
-		for (int i = 0; i < left.reachableBankCount(); i++)
+		assertEquals(AStarTesting.banks(left).length, AStarTesting.banks(right).length);
+		for (int i = 0; i < AStarTesting.banks(left).length; i++)
 		{
-			assertEquals(left.reachableBankTile(i), right.reachableBankTile(i));
+			assertEquals(AStarTesting.banks(left)[i], AStarTesting.banks(right)[i]);
 		}
-		assertEquals(left.crossingCount(), right.crossingCount());
-		for (int i = 0; i < left.crossingCount(); i++)
-		{
-			assertEquals(left.crossingFromSite(i), right.crossingFromSite(i));
-			assertEquals(left.crossingToSite(i), right.crossingToSite(i));
-			assertEquals(left.crossingCost(i), right.crossingCost(i));
-		}
-		assertEquals(left.sparseVertexCount(), right.sparseVertexCount());
-		assertEquals(left.sparseOriginalCount(), right.sparseOriginalCount());
-		assertEquals(left.sparseSteinerCount(), right.sparseSteinerCount());
-		assertEquals(left.sparseAdjacencyCount(), right.sparseAdjacencyCount());
-		for (int i = 0; i < left.sparseAdjacencyCount(); i++)
-		{
-			assertEquals(left.sparseDestination(i), right.sparseDestination(i));
-			assertEquals(left.sparseWeight(i), right.sparseWeight(i));
-		}
+		org.junit.Assert.assertArrayEquals(left.crossings, right.crossings);
+		org.junit.Assert.assertArrayEquals(left.sparse.offsets, right.sparse.offsets);
+		org.junit.Assert.assertArrayEquals(left.sparse.from, right.sparse.from);
+		org.junit.Assert.assertArrayEquals(left.sparse.costs, right.sparse.costs);
 	}
 
 	@Test
@@ -497,7 +483,7 @@ public class RoutingStaticBuilderTest
 		assertEquals(7, result.diagnostics.walkableTileCount);
 		assertEquals(3, result.diagnostics.naturalComponentCount);
 		assertEquals(2, result.routingStatic.searchTileCount());
-		assertEquals(0, result.routingStatic.reachableBankCount());
+		assertEquals(0, AStarTesting.banks(result.routingStatic).length);
 		assertEquals(-1, result.routingStatic.searchIndex(B1));
 		assertEquals(-1, result.routingStatic.searchIndex(C1));
 	}
@@ -518,7 +504,7 @@ public class RoutingStaticBuilderTest
 		assertEquals(7, result.diagnostics.walkableTileCount);
 		assertEquals(3, result.diagnostics.reachableNaturalComponentCount);
 		assertEquals(7, result.routingStatic.searchTileCount());
-		assertEquals(1, result.routingStatic.reachableBankCount());
+		assertEquals(1, AStarTesting.banks(result.routingStatic).length);
 	}
 
 	@Test
@@ -533,7 +519,7 @@ public class RoutingStaticBuilderTest
 					transport(secondPillar, B1, TransportType.SEASONAL_TRANSPORTS)),
 				Set.of(B3), new int[0], A1);
 			assertEquals(5, result.routingStatic.searchTileCount());
-			assertEquals(1, result.routingStatic.reachableBankCount());
+			assertEquals(1, AStarTesting.banks(result.routingStatic).length);
 			assertTrue(result.routingStatic.searchIndex(B1) >= 0);
 			assertEquals(-1, result.routingStatic.searchIndex(C1));
 		}

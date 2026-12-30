@@ -1,13 +1,16 @@
 package shortestpath.pathfinder.sailing;
 
+import shortestpath.WorldPointUtil;
 import shortestpath.sailing.SailingTestServices;
 import shortestpath.items.ItemStateTestServices;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.Skill;
@@ -33,6 +36,7 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.pathfinder.TestPathfinderConfig;
+import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.sailing.SeaArea;
 import shortestpath.items.ItemStateService;
 import shortestpath.settings.TeleportationItem;
@@ -168,6 +172,32 @@ public class OwnedBoatsTest
 		assertFalse(canBoardAt("Port Roberts"));
 	}
 
+	/**
+	 * Each refresh makes the sailing transports, and the fairy rings that need a staff, anew. The account must stay equal
+	 * all the same, or every query would build its graph again.
+	 */
+	@Test
+	public void anUnchangedPlayerKeepsAnEqualAccount()
+	{
+		recoverableSkiff(4125);
+		config.set("boatRecoveryThreshold", 4125);
+		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
+		ItemContainer inventory = mock(ItemContainer.class);
+		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, 4125), new Item(ItemID.DRAMEN_STAFF, 1)});
+		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
+		pathfinderConfig.refresh();
+		PreparedRoutingAccount account = pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED);
+		Set<Transport> before = rebuilt();
+		pathfinderConfig.refresh();
+		Set<Transport> after = rebuilt();
+
+		assertEquals(Set.of(TransportType.SAILING, TransportType.FAIRY_RING),
+			after.stream().map(Transport::getType).collect(Collectors.toSet()));
+		assertTrue(Collections.disjoint(before, after));
+		assertTrue(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
+		assertEquals(account, pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED));
+	}
+
 	@Test
 	public void recoveryRequiresEnoughCoinsAndAKnownFee()
 	{
@@ -198,7 +228,7 @@ public class OwnedBoatsTest
 		items.onContainerChanged(InventoryID.BANK, bank);
 		pathfinderConfig.setItemStateService(items);
 		pathfinderConfig.refresh();
-		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse("a recovery turns no bank visits on", pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 		assertTrue(boardedAt(BankVisitState.CARRIED).contains("Port Roberts"));
 		Transport recovery = sailing(BankVisitState.CARRIED).stream()
 			.filter(t -> t.getDisplayInfo() != null && t.getDisplayInfo().startsWith("Recover")).findFirst().get();
@@ -442,7 +472,7 @@ public class OwnedBoatsTest
 		config.set("boatRecoveryThreshold", 4125);
 		pathfinderConfig.refresh();
 		assertTrue(canBoardAt("Port Roberts"));
-		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 	}
 
 	@Test
@@ -467,7 +497,7 @@ public class OwnedBoatsTest
 	public void noBoatToRecoverNoBankRouting()
 	{
 		pathfinderConfig.refresh();
-		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(true).bankPathEnabled());
+		assertFalse(pathfinderConfig.prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED).bankPathEnabled());
 	}
 
 	private boolean canBoardAt(String name)
@@ -499,6 +529,17 @@ public class OwnedBoatsTest
 		ItemContainer inventory = mock(ItemContainer.class);
 		when(inventory.getItems()).thenReturn(new Item[]{new Item(ItemID.COINS, amount)});
 		when(client.getItemContainer(InventoryID.INV)).thenReturn(inventory);
+	}
+
+	// The account's sailing transports and fairy rings
+	private Set<Transport> rebuilt()
+	{
+		Set<Transport> found = new HashSet<>();
+		PrimitiveIntHashMap<Transport[]> packed = pathfinderConfig.getTransportAvailability(BankVisitState.CARRIED).getTransportsPacked();
+		for (int origin : packed.keys())
+			for (Transport transport : packed.get(origin))
+				if (transport.getType() == TransportType.SAILING || transport.getType() == TransportType.FAIRY_RING) found.add(transport);
+		return found;
 	}
 
 	// The account's sailing transports in bank layer banked

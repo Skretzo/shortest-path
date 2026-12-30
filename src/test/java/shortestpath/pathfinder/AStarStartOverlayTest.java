@@ -22,6 +22,7 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.RoutingStatic;
 import shortestpath.pathfinder.astar.StartOverlay;
 import shortestpath.settings.TeleportationItem;
@@ -107,7 +108,7 @@ public class AStarStartOverlayTest
 
 	private static int pocketSize(int start)
 	{
-		return StartOverlay.of(routingStatic, config.getMap(), start).size();
+		return AStarTesting.pocket(StartOverlay.of(routingStatic, config.getMap(), start)).length;
 	}
 
 	private static void assertSameCostAsLegacy(int start, int target)
@@ -125,7 +126,7 @@ public class AStarStartOverlayTest
 	private static AStarPathfinder search(int start, int target)
 	{
 		AStarPathfinder aStar = new AStarPathfinder(config, () -> routingStatic, null, start,
-			Targets.at(Set.of(target)), null, 1);
+			Targets.at(Set.of(target)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		aStar.run();
 		return aStar;
 	}

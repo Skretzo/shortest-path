@@ -5,6 +5,7 @@ import net.runelite.api.Skill;
 import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
+import shortestpath.transport.ItemRows;
 import shortestpath.transport.Transport;
 import shortestpath.transport.ResourceLoader;
 import shortestpath.transport.TransportType;
@@ -70,8 +71,8 @@ public class ObservatoryGrappleShortcutTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Transport should have item requirements", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have two item requirements (CROSSBOW and MITH_GRAPPLE)", 2, requiredItems.length);
 
@@ -105,8 +106,8 @@ public class ObservatoryGrappleShortcutTest
 		TransportItems items = transport.getItemRequirements();
 		Assert.assertNotNull("Transport should have item requirements", items);
 
-		int[][] requiredItems = items.getItems();
-		int[] quantities = items.getQuantities();
+		int[][] requiredItems = ItemRows.items(items);
+		int[] quantities = ItemRows.quantities(items);
 
 		Assert.assertEquals("Should have two item requirements (CROSSBOW and MITH_GRAPPLE)", 2, requiredItems.length);
 
@@ -139,7 +140,7 @@ public class ObservatoryGrappleShortcutTest
 		Assert.assertNotNull("Transport should have quest requirements", quests);
 		Assert.assertEquals("Should have exactly one quest requirement", 1, quests.size());
 		Assert.assertTrue("Should require Observatory Quest", quests.contains(Quest.OBSERVATORY_QUEST));
-		Assert.assertTrue("Transport should be quest locked", transport.isQuestLocked());
+		Assert.assertTrue("Transport should be quest locked", !transport.getQuests().isEmpty());
 	}
 
 	/**

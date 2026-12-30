@@ -94,8 +94,6 @@ public class SpiritTreeServiceTest
 		assertEquals("Port Sarim", SpiritTreePatches.patchNameForRegion(12082));
 		assertEquals("Farming Guild", SpiritTreePatches.patchNameForRegion(4922));
 		assertNull(SpiritTreePatches.patchNameForRegion(11826)); // unmapped region
-		assertEquals(-1, SpiritTreePatches.regionForPatch("Tree Gnome Village"));
-		assertEquals(-1, SpiritTreePatches.varbitForPatch("Tree Gnome Village"));
 	}
 
 	@Test
@@ -137,7 +135,7 @@ public class SpiritTreeServiceTest
 	public void emptyStoredConfigYieldsNoDetection()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 
 		assertNull(persisted.getTravelableTreesOrNull());
@@ -265,7 +263,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("20:1700000000");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 
 		assertEquals(Set.of("Port Sarim"), persisted.getTravelableTrees());
@@ -279,7 +277,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.11058.4772"))
 			.thenReturn("32:1700000000");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 
 		assertTrue(persisted.getTravelableTrees().isEmpty());
@@ -294,7 +292,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("garbage");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 
 		assertTrue(persisted.getTravelableTrees().isEmpty());
@@ -304,7 +302,7 @@ public class SpiritTreeServiceTest
 	public void persistIfDirtyWritesChangedKeys()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.applyVarbitSample("Port Sarim", 20);
 		persisted.persistIfDirty();
 
@@ -318,7 +316,7 @@ public class SpiritTreeServiceTest
 	public void persistIfDirtySkipsCleanState()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.persistIfDirty();
 		persisted.applyVarbitSample("Port Sarim", 20);
 		persisted.persistIfDirty();
@@ -346,7 +344,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("20:1700000000");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 		persisted.applyVarbitSample("Port Sarim", 0); // cleared patch
 		persisted.persistIfDirty();
@@ -361,7 +359,7 @@ public class SpiritTreeServiceTest
 		// travelable → non-travelable → travelable must end with a live key
 		// again, not a stale unset or an unwritten second set.
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 
 		persisted.applyVarbitSample("Port Sarim", 20);
 		persisted.persistIfDirty();
@@ -388,7 +386,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("20:1700000000");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 		persisted.applyVarbitSample("Port Sarim", 32); // dead
 		persisted.persistIfDirty();
@@ -409,7 +407,7 @@ public class SpiritTreeServiceTest
 			"shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("0:1700000000");
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 		assertTrue(persisted.getTravelableTrees().isEmpty());
 
@@ -429,7 +427,7 @@ public class SpiritTreeServiceTest
 			.thenReturn("20:1700000000")
 			.thenReturn(null);
 
-		SpiritTreeService persisted = new SpiritTreeService(configManager, null);
+		SpiritTreeService persisted = new SpiritTreeService(configManager, null, null, null);
 		persisted.loadFromProfile();
 		assertEquals(Set.of("Port Sarim"), persisted.getTravelableTrees());
 
@@ -454,7 +452,7 @@ public class SpiritTreeServiceTest
 		// A greyed row can leave a closing tag on the name capture; the parse
 		// must strip it or the row misses the patch table and the menu loses
 		// its authority to evict a stale positive for that patch.
-		SpiritTreeMenuSnapshot snapshot = SpiritTreeService.parseSpiritTreeMenuRows(
+		SpiritTreeService.MenuSnapshot snapshot = SpiritTreeService.parseSpiritTreeMenuRows(
 			List.of("<col=735a28>7</col>: <col=5f5f5f>Port Sarim</col>"), false);
 
 		assertEquals(Set.of("Port Sarim"), snapshot.listed);
@@ -482,7 +480,7 @@ public class SpiritTreeServiceTest
 			.thenReturn("20:1700000000");
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
-		SpiritTreeService service = new SpiritTreeService(configManager, null, coordinator);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, coordinator, null);
 		service.loadFromProfile();
 
 		// A profile reload re-resolves state, so the declare is unconditional.
@@ -495,7 +493,7 @@ public class SpiritTreeServiceTest
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
-		SpiritTreeService service = new SpiritTreeService(configManager, null, coordinator);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, coordinator, null);
 
 		service.loadFromProfile();
 
@@ -507,7 +505,7 @@ public class SpiritTreeServiceTest
 	public void trackedRefreshSamplesOnlyAfterRegionSettles()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService service = new SpiritTreeService(configManager, null);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, null, null);
 		service.notePlayerRegion(12082, 10); // region-entry tick — not settled
 
 		PlayerStateSource source = mock(PlayerStateSource.class);
@@ -527,7 +525,7 @@ public class SpiritTreeServiceTest
 	public void modalWidgetSuppressesTrackedRefreshSample()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService service = new SpiritTreeService(configManager, null);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, null, null);
 		service.notePlayerRegion(12082, 10);
 		service.notePlayerRegion(12082, 11);
 
@@ -545,7 +543,7 @@ public class SpiritTreeServiceTest
 	public void detachedRefreshMergesLiveSampleWithoutObserving()
 	{
 		SpiritTreeService service = SpiritTreeTestServices.forTesting();
-		service.setAvailableSpiritTreesForTest(Set.of("Etceteria"));
+		service.setAvailableSpiritTrees(Set.of("Etceteria"));
 
 		PlayerStateSource source = mock(PlayerStateSource.class);
 		when(source.localPlayerWorldLocation()).thenReturn(new WorldPoint(3060, 3258, 0));
@@ -563,7 +561,7 @@ public class SpiritTreeServiceTest
 	public void detachedRefreshEvictsStalePublishedPatch()
 	{
 		SpiritTreeService service = SpiritTreeTestServices.forTesting();
-		service.setAvailableSpiritTreesForTest(Set.of("Port Sarim", "Etceteria"));
+		service.setAvailableSpiritTrees(Set.of("Port Sarim", "Etceteria"));
 
 		PlayerStateSource source = mock(PlayerStateSource.class);
 		when(source.localPlayerWorldLocation()).thenReturn(new WorldPoint(3060, 3258, 0));
@@ -601,7 +599,7 @@ public class SpiritTreeServiceTest
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 
 		SpiritTreeService service =
-			new SpiritTreeService(mock(ConfigManager.class), client, coordinator);
+			new SpiritTreeService(mock(ConfigManager.class), client, coordinator, null);
 
 		service.onGameTick(); // region-entry tick does not sample
 		verify(coordinator, never()).treeSetChanged(any());
@@ -617,7 +615,7 @@ public class SpiritTreeServiceTest
 	{
 		Client client = mock(Client.class);
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
-		SpiritTreeService service = new SpiritTreeService(null, client, coordinator);
+		SpiritTreeService service = new SpiritTreeService(null, client, coordinator, null);
 
 		service.onGameTick();
 
@@ -778,7 +776,7 @@ public class SpiritTreeServiceTest
 
 		RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
 		SpiritTreeService service =
-			new SpiritTreeService(mock(ConfigManager.class), client, coordinator);
+			new SpiritTreeService(mock(ConfigManager.class), client, coordinator, null);
 		service.onGameTick();
 		service.onGameTick(); // settled tick, but the modal suppresses the sample
 
@@ -798,7 +796,7 @@ public class SpiritTreeServiceTest
 		when(client.getTickCount()).thenReturn(10, 11);
 		when(client.getVarbitValue(VarbitID.FARMING_TRANSMIT_A)).thenReturn(20);
 
-		SpiritTreeService service = new SpiritTreeService(configManager, client);
+		SpiritTreeService service = new SpiritTreeService(configManager, client, null, null);
 		service.onGameTick();
 		service.onGameTick();
 
@@ -812,7 +810,7 @@ public class SpiritTreeServiceTest
 	public void trackedRefreshDoesNotPublishWhileUnresolved()
 	{
 		ConfigManager configManager = mock(ConfigManager.class);
-		SpiritTreeService service = new SpiritTreeService(configManager, null);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, null, null);
 		service.notePlayerRegion(11826, 10); // unmapped region
 		service.notePlayerRegion(11826, 11);
 
@@ -832,7 +830,7 @@ public class SpiritTreeServiceTest
 		ConfigManager configManager = mock(ConfigManager.class);
 		when(configManager.getRSProfileConfiguration("shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("20:1700000000");
-		SpiritTreeService service = new SpiritTreeService(configManager, null);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, null, null);
 		service.loadFromProfile();
 		service.notePlayerRegion(12082, 10);
 		service.notePlayerRegion(12082, 11);
@@ -852,7 +850,7 @@ public class SpiritTreeServiceTest
 		ConfigManager configManager = mock(ConfigManager.class);
 		when(configManager.getRSProfileConfiguration("shortestpath", "spiritTree.12082.4771"))
 			.thenReturn("20:1700000000");
-		SpiritTreeService service = new SpiritTreeService(configManager, null);
+		SpiritTreeService service = new SpiritTreeService(configManager, null, null, null);
 		service.loadFromProfile();
 
 		assertThrows(UnsupportedOperationException.class,

@@ -52,18 +52,17 @@ public class QueryTransportsSearchTest
 		for (Transport transport : account) byOrigin.put(transport.getOrigin(), Set.of(transport));
 		RoutingStatic stat = RoutingStaticBuilder.build(collision, byOrigin, Set.of(tile(15), tile(20), tile(35)), Set.of(),
 			new int[0], tile(10)).routingStatic;
-		PreparedRoutingAccount prepared = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(account),
-			TransportAvailabilityFixture.of(account), false, Set.of(), 0, Set.of(), 0, true, ignored -> 0);
+		PreparedRoutingAccount prepared = new PreparedRoutingAccount(TransportAvailabilityFixture.of(account),
+			TransportAvailabilityFixture.of(account), false, Set.of(), 0, Set.of(), 0, ignored -> 0);
 		int[] tiles = new int[2 + hinted.length], layers = new int[tiles.length], seeds = new int[tiles.length];
 		tiles[0] = TARGET;
 		tiles[1] = AT_SEA;
 		System.arraycopy(hinted, 0, tiles, 2, hinted.length);
 		System.arraycopy(hints, 0, seeds, 2, hints.length);
 		Arrays.fill(layers, ANY_LAYER);
-		long[] targets = TargetOverlay.canonicalTargets(tiles, layers);
-		return PreparedTarget.prepare(new SiteGraph(stat, prepared), collision, targets,
-			TargetOverlay.canonicalSeedCosts(targets, tiles, seeds)).search(start, () -> false, 1, SearchRestrictions.none(),
-			AStarForwardSearch.NO_PROGRESS, (tile, banked) -> tile == TARGET || tile == AT_SEA, StartOverlay.none(stat), extra);
+		return AStarTesting.search(new PreparedTarget(new SiteGraph(stat, prepared), collision,
+			new TargetOverlay.Key(tiles, layers, seeds)), start, () -> false, 1, SearchRestrictions.none(),
+			AStarTesting.NO_PROGRESS, (tile, banked) -> tile == TARGET || tile == AT_SEA, StartOverlay.none(stat), extra);
 	}
 
 	@Test
