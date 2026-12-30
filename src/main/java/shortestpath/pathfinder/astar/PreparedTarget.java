@@ -1,6 +1,8 @@
 package shortestpath.pathfinder.astar;
 
+import java.util.function.ToIntFunction;
 import shortestpath.pathfinder.CollisionMap;
+import shortestpath.transport.Transport;
 import lombok.*;
 import lombok.experimental.Accessors;
 
@@ -21,12 +23,23 @@ public final class PreparedTarget
 
 	PreparedTarget(SiteGraph graph, CollisionMap collision, TargetOverlay.Key key)
 	{
-		overlay = new TargetOverlay(graph, collision, key);
+		this(new TargetOverlay(graph, collision, key));
+	}
+
+	private PreparedTarget(TargetOverlay overlay)
+	{
+		this.overlay = overlay;
 		long started = System.nanoTime();
 		ReverseLabels reverse = ReverseLabels.computeSparse(overlay);
 		long labelled = System.nanoTime();
 		heuristic = PreparedHeuristic.prepare(overlay, reverse);
 		reverseSearchNanos = labelled - started;
 		heuristicPrepareNanos = System.nanoTime() - labelled;
+	}
+
+	/** This target for an account whose every transport costs {@code extraCost} more: see {@link AlternativeRoutes}. */
+	PreparedTarget withExtraCosts(ToIntFunction<Transport> extraCost)
+	{
+		return new PreparedTarget(overlay.withAccount(overlay.account().withExtraCosts(extraCost)));
 	}
 }

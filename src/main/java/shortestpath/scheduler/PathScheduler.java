@@ -62,6 +62,10 @@ public class PathScheduler
 	// Volatile because the render thread reads it (through getActiveSearch() and friends)
 	// while restarts write it on the client thread under pathfinderMutex.
 	private volatile ActiveSearch pathfinder;
+	// Told, on any thread, when the routes to choose from or the one shown may have changed
+	@Setter private volatile Runnable routesListener = () ->
+	{
+	};
 	private AStarRoutingStaticProvider aStarRoutingStatic;
 	private final AStarRoutingSession aStarRoutingSession = new AStarRoutingSession();
 	@Getter(AccessLevel.PACKAGE) private boolean startPointSet = false;
@@ -164,6 +168,7 @@ public class PathScheduler
 					pathfinder = AStarPathfinder.failed(start, ends, responder::postPluginMessages, error);
 				}
 				ActiveSearch search = pathfinder;
+				routesListener.run();
 				debugState.searchStarted(search);
 				pathfinderFuture = pathfindingExecutor.submit(() ->
 				{
@@ -176,9 +181,36 @@ public class PathScheduler
 						debugState.searchError(error, client.getTickCount());
 						throw error;
 					}
+					findAlternatives(search);
 				});
 			}
 		}
+	}
+
+	// The route is showing already, so a failure here only means it has no alternatives
+	private void findAlternatives(ActiveSearch search)
+	{
+		try
+		{
+			search.findAlternatives();
+		}
+		catch (RuntimeException error)
+		{
+			log.warn("Failed to find alternative routes", error);
+		}
+		if (search == pathfinder) routesListener.run();
+	}
+
+	/** Shows {@code route} until the next search, if it is still one of the displayed search's routes. */
+	public void showRoute(Route route)
+	{
+		clientThread.invoke(() ->
+		{
+			ActiveSearch search = pathfinder;
+			if (search == null || !search.getRoutes().contains(route)) return;
+			search.show(route);
+			routesListener.run();
+		});
 	}
 
 	/** Called with {@link #pathfinderMutex} held, like {@link #aStarRoutingStatic()}. */
@@ -520,6 +552,7 @@ public class PathScheduler
 				}
 				pathfinder = null;
 			}
+			routesListener.run();
 			startPointSet = false;
 		}
 		else

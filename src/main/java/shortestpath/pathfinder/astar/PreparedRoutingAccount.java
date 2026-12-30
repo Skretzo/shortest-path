@@ -2,6 +2,7 @@ package shortestpath.pathfinder.astar;
 
 import java.util.*;
 import java.util.function.ToIntFunction;
+import java.util.stream.Collectors;
 import shortestpath.PrimitiveIntHashMap;
 import shortestpath.pathfinder.*;
 import shortestpath.transport.*;
@@ -61,6 +62,26 @@ public final class PreparedRoutingAccount
 		}
 	}
 
+	private PreparedRoutingAccount(PreparedRoutingAccount other, ToIntFunction<Transport> extraCost)
+	{
+		bankPathEnabled = other.bankPathEnabled;
+		accessibleBankTiles = other.accessibleBankTiles;
+		bankVisitCost = other.bankVisitCost;
+		preferredBankTiles = other.preferredBankTiles;
+		otherBankCost = other.otherBankCost;
+		for (int layer = 0; layer < 2; layer++)
+		{
+			local[layer] = other.local[layer].withExtraCosts(extraCost);
+			for (int i = 0; i < global.length; i++) global[i][layer] = other.global[i][layer].withExtraCosts(extraCost);
+		}
+	}
+
+	/** This account with every transport costing {@code extraCost} more. */
+	PreparedRoutingAccount withExtraCosts(ToIntFunction<Transport> extraCost)
+	{
+		return new PreparedRoutingAccount(this, extraCost);
+	}
+
 	private static int[] sortedUnsigned(Collection<Integer> tiles)
 	{
 		return IntArrays.sortedUnsigned(tiles.stream().mapToInt(Integer::intValue).toArray());
@@ -108,6 +129,12 @@ public final class PreparedRoutingAccount
 			origins = Arrays.stream(this.rows).mapToInt(row -> row.origin).toArray();
 		}
 
+		View withExtraCosts(ToIntFunction<Transport> extraCost)
+		{
+			return new View(Arrays.stream(rows).map(row -> new Row(row.origin, row.transport,
+				CostArithmetic.add(row.cost, extraCost.applyAsInt(row.transport)))).collect(Collectors.toList()));
+		}
+
 		/** The first row at {@code tile}, or past every row before it if there is none. */
 		int from(int tile)
 		{
@@ -139,6 +166,11 @@ public final class PreparedRoutingAccount
 
 		Row(int origin, Transport transport, ToIntFunction<Transport> additionalCost)
 		{
+			this(origin, transport, CostArithmetic.add(transport.getDuration(), additionalCost.applyAsInt(transport)));
+		}
+
+		private Row(int origin, Transport transport, int cost)
+		{
 			this.origin = origin;
 			this.transport = transport;
 			destination = transport.getDestination();
@@ -147,7 +179,7 @@ public final class PreparedRoutingAccount
 			objectInfo = transport.getObjectInfo();
 			items = transport.getItemRequirements();
 			maxWildernessLevel = transport.getMaxWildernessLevel();
-			cost = CostArithmetic.add(transport.getDuration(), additionalCost.applyAsInt(transport));
+			this.cost = cost;
 		}
 	}
 }

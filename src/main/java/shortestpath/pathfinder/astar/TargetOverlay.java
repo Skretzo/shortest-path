@@ -85,6 +85,12 @@ public final class TargetOverlay
 		}
 	}
 
+	/** The same targets for another account. */
+	TargetOverlay withAccount(PreparedRoutingAccount other)
+	{
+		return new TargetOverlay(new SiteGraph(routingStatic(), other), collision, key);
+	}
+
 	public RoutingStatic routingStatic()
 	{
 		return graph.routingStatic();
