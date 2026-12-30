@@ -105,10 +105,19 @@ public final class PreparedRoutingAccount
 
 		View(List<Row> rows)
 		{
-			this.rows = rows.stream().sorted(Comparator.<Row>comparingInt(row -> row.origin ^ Integer.MIN_VALUE)
-				.thenComparingInt(row -> row.destination ^ Integer.MIN_VALUE).thenComparingInt(row -> row.cost)
-				.thenComparing(row -> row.type).thenComparingInt(row -> row.maxWildernessLevel)).toArray(Row[]::new);
+			this.rows = rows.toArray(new Row[0]);
+			Arrays.sort(this.rows, View::compare);
 			origins = Arrays.stream(this.rows).mapToInt(row -> row.origin).toArray();
+		}
+
+		// Not a chain of comparators: in the client that took over a quarter of the client thread's time during queries
+		private static int compare(Row row, Row other)
+		{
+			int order = Integer.compareUnsigned(row.origin, other.origin);
+			if (order == 0) order = Integer.compareUnsigned(row.destination, other.destination);
+			if (order == 0) order = Integer.compare(row.cost, other.cost);
+			if (order == 0) order = row.type.compareTo(other.type);
+			return order != 0 ? order : Integer.compare(row.maxWildernessLevel, other.maxWildernessLevel);
 		}
 
 		/** The first row at {@code tile}, or past every row before it if there is none. */
