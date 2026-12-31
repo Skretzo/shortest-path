@@ -1,5 +1,6 @@
 package shortestpath.pathfinder.astar;
 
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 
 /**
@@ -19,5 +20,12 @@ final class GameWalkOrder
 
 	private GameWalkOrder()
 	{
+	}
+
+	/** The tile next to {@code tile} in direction {@code index} of the order. */
+	static int step(int tile, int index)
+	{
+		return WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(tile) + ORDER_DX[index],
+			WorldPointUtil.unpackWorldY(tile) + ORDER_DY[index], WorldPointUtil.unpackWorldPlane(tile));
 	}
 }

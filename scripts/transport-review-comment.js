@@ -20,7 +20,7 @@ async function postComment(github, { owner, repo }, { number, base, head }) {
   else if (existing.body !== body) await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
 }
 
-const reviewPath = /^src\/main\/resources\/(transports|destinations)\//;
+const reviewPath = /^src\/main\/resources\/(transports|destinations|sailing)\//;
 
 module.exports = async ({ github, context }) => {
   const { head_repository: source, head_branch: branch } = context.payload.workflow_run;

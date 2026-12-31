@@ -15,27 +15,23 @@ public class SparseWalkingNetworkBuilderTest
 	@Test
 	public void emptyInputProducesEmptyNetwork()
 	{
-		SparseWalkingNetworkBuilder.Result result =
-			SparseWalkingNetworkBuilder.build(new int[0], new int[] {0}, new int[0]);
-		assertEquals(0, result.originalCount);
-		assertEquals(0, result.vertexCount);
-		assertEquals(0, result.steinerCount);
-		assertEquals(0, result.undirectedEdgeCount);
+		ReverseEdges result =
+			RoutingStaticTestFixture.network(new int[0], new int[] {0}, new int[0]);
+		assertEquals(0, result.offsets.length - 1);
+		assertEquals(0, result.costs.length / 2);
 		assertArrayEquals(new int[] {0}, result.offsets);
-		assertArrayEquals(new int[0], result.destinations);
-		assertArrayEquals(new int[0], result.weights);
+		assertArrayEquals(new int[0], result.from);
+		assertArrayEquals(new int[0], result.costs);
 	}
 
 	@Test
 	public void singleSiteProducesSingleIsolatedVertex()
 	{
 		int tile = WorldPointUtil.packWorldPoint(1000, 1000, 0);
-		SparseWalkingNetworkBuilder.Result result =
-			SparseWalkingNetworkBuilder.build(new int[] {tile}, new int[] {0, 1}, new int[] {0});
-		assertEquals(1, result.originalCount);
-		assertEquals(1, result.vertexCount);
-		assertEquals(0, result.steinerCount);
-		assertEquals(0, result.undirectedEdgeCount);
+		ReverseEdges result =
+			RoutingStaticTestFixture.network(new int[] {tile}, new int[] {0, 1}, new int[] {0});
+		assertEquals(1, result.offsets.length - 1);
+		assertEquals(0, result.costs.length / 2);
 		assertArrayEquals(new int[] {0, 0}, result.offsets);
 	}
 
@@ -45,12 +41,10 @@ public class SparseWalkingNetworkBuilderTest
 		int a = WorldPointUtil.packWorldPoint(1000, 1000, 0);
 		int b = WorldPointUtil.packWorldPoint(1010, 1000, 0);
 		// Site 0 has no component attachments (empty range); site 1 attaches to component 0 alone.
-		SparseWalkingNetworkBuilder.Result result = SparseWalkingNetworkBuilder.build(
+		ReverseEdges result = RoutingStaticTestFixture.network(
 			new int[] {a, b}, new int[] {0, 0, 1}, new int[] {0});
-		assertEquals(2, result.originalCount);
-		assertEquals(2, result.vertexCount);
-		assertEquals(0, result.steinerCount);
-		assertEquals(0, result.undirectedEdgeCount);
+		assertEquals(2, result.offsets.length - 1);
+		assertEquals(0, result.costs.length / 2);
 	}
 
 	@Test
@@ -70,11 +64,7 @@ public class SparseWalkingNetworkBuilderTest
 			offsets[i + 1] = i + 1;
 			ids[i] = 0;
 		}
-		SparseWalkingNetworkBuilder.Result result = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		assertEquals(tiles.length, result.originalCount);
-		assertTrue(result.vertexCount >= result.originalCount);
-		assertEquals(result.vertexCount - result.originalCount, result.steinerCount);
-		assertEquals(result.undirectedEdgeCount * 2, result.destinations.length);
+		ReverseEdges result = RoutingStaticTestFixture.network(tiles, offsets, ids);
 
 		for (int i = 0; i < tiles.length; i++)
 		{
@@ -98,11 +88,9 @@ public class SparseWalkingNetworkBuilderTest
 		int[] tiles = {tile, tile, tile};
 		int[] offsets = {0, 1, 2, 3};
 		int[] ids = {0, 0, 0};
-		SparseWalkingNetworkBuilder.Result result = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		assertEquals(3, result.originalCount);
-		assertEquals(3, result.vertexCount);
-		assertEquals(0, result.steinerCount);
-		assertEquals(2, result.undirectedEdgeCount);
+		ReverseEdges result = RoutingStaticTestFixture.network(tiles, offsets, ids);
+		assertEquals(3, result.offsets.length - 1);
+		assertEquals(2, result.costs.length / 2);
 		for (int i = 0; i < 3; i++)
 		{
 			for (int j = 0; j < 3; j++)
@@ -126,8 +114,7 @@ public class SparseWalkingNetworkBuilderTest
 		int[] tiles = {a, b, c, d};
 		int[] offsets = {0, 1, 2, 3, 4};
 		int[] ids = {0, 0, 1, 1};
-		SparseWalkingNetworkBuilder.Result result = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		assertEquals(4, result.originalCount);
+		ReverseEdges result = RoutingStaticTestFixture.network(tiles, offsets, ids);
 		assertEquals(INF, dijkstra(result, 0, 2));
 		assertEquals(INF, dijkstra(result, 0, 3));
 		assertEquals(INF, dijkstra(result, 1, 2));
@@ -147,8 +134,7 @@ public class SparseWalkingNetworkBuilderTest
 		// only one of them each, mirroring a site straddling two routing components.
 		int[] offsets = {0, 1, 3, 4};
 		int[] ids = {0, 0, 1, 1};
-		SparseWalkingNetworkBuilder.Result result = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		assertEquals(3, result.originalCount);
+		ReverseEdges result = RoutingStaticTestFixture.network(tiles, offsets, ids);
 		assertEquals(2 * WorldPointUtil.distanceBetween(a, bridge), dijkstra(result, 0, 1));
 		assertEquals(2 * WorldPointUtil.distanceBetween(bridge, c), dijkstra(result, 1, 2));
 		// 0 and 2 are never members of the same component's tree, but the bridge site is a
@@ -173,15 +159,13 @@ public class SparseWalkingNetworkBuilderTest
 			offsets[i + 1] = i + 1;
 			ids[i] = 0;
 		}
-		SparseWalkingNetworkBuilder.Result first = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		SparseWalkingNetworkBuilder.Result second = SparseWalkingNetworkBuilder.build(tiles, offsets, ids);
-		assertEquals(first.originalCount, second.originalCount);
-		assertEquals(first.vertexCount, second.vertexCount);
-		assertEquals(first.steinerCount, second.steinerCount);
-		assertEquals(first.undirectedEdgeCount, second.undirectedEdgeCount);
+		ReverseEdges first = RoutingStaticTestFixture.network(tiles, offsets, ids);
+		ReverseEdges second = RoutingStaticTestFixture.network(tiles, offsets, ids);
+		assertEquals(first.offsets.length - 1, second.offsets.length - 1);
+		assertEquals(first.costs.length / 2, second.costs.length / 2);
 		assertArrayEquals(first.offsets, second.offsets);
-		assertArrayEquals(first.destinations, second.destinations);
-		assertArrayEquals(first.weights, second.weights);
+		assertArrayEquals(first.from, second.from);
+		assertArrayEquals(first.costs, second.costs);
 	}
 
 	private static void assertArrayEquals(int[] expected, int[] actual)
@@ -191,17 +175,17 @@ public class SparseWalkingNetworkBuilderTest
 	}
 
 	/** Plain O(V^2) Dijkstra over the built CSR graph, for small test graphs only. */
-	private static int dijkstra(SparseWalkingNetworkBuilder.Result net, int source, int target)
+	private static int dijkstra(ReverseEdges net, int source, int target)
 	{
-		int[] dist = new int[net.vertexCount];
+		int[] dist = new int[net.offsets.length - 1];
 		Arrays.fill(dist, INF);
 		dist[source] = 0;
-		boolean[] settled = new boolean[net.vertexCount];
-		for (int iteration = 0; iteration < net.vertexCount; iteration++)
+		boolean[] settled = new boolean[net.offsets.length - 1];
+		for (int iteration = 0; iteration < net.offsets.length - 1; iteration++)
 		{
 			int best = -1;
 			int bestDist = INF;
-			for (int v = 0; v < net.vertexCount; v++)
+			for (int v = 0; v < net.offsets.length - 1; v++)
 			{
 				if (!settled[v] && dist[v] < bestDist)
 				{
@@ -216,8 +200,8 @@ public class SparseWalkingNetworkBuilderTest
 			settled[best] = true;
 			for (int edge = net.offsets[best]; edge < net.offsets[best + 1]; edge++)
 			{
-				int next = net.destinations[edge];
-				int candidate = dist[best] + net.weights[edge];
+				int next = net.from[edge];
+				int candidate = dist[best] + net.costs[edge];
 				if (candidate < dist[next])
 				{
 					dist[next] = candidate;

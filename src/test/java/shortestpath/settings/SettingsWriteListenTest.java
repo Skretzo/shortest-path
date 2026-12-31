@@ -71,7 +71,7 @@ public class SettingsWriteListenTest
 
 	private static Settings service(ConfigManager configManager, TestShortestPathConfig config)
 	{
-		return Settings.wrap(configManager, config);
+		return TestSettings.wrap(configManager, config);
 	}
 
 	@Test
@@ -243,7 +243,7 @@ public class SettingsWriteListenTest
 	public void keyedReadsReturnConfiguredNotEffective()
 	{
 		TestShortestPathConfig config = new TestShortestPathConfig();
-		Settings settings = Settings.wrap(config);
+		Settings settings = TestSettings.wrap(config);
 		assertTrue("configured default", config.avoidWilderness());
 
 		settings.applyOverrides(Map.of("avoidWilderness", false));
@@ -259,7 +259,7 @@ public class SettingsWriteListenTest
 	public void configuredBoolReadsTheConfiguredValue()
 	{
 		TestShortestPathConfig config = new TestShortestPathConfig();
-		Settings settings = Settings.wrap(config);
+		Settings settings = TestSettings.wrap(config);
 		assertEquals(TeleportItemCheck.CARRIED, settings.configured("teleportItemCheck"));
 
 		config.setUseTeleportationItemsValue(TeleportationItem.ALL);
@@ -278,7 +278,7 @@ public class SettingsWriteListenTest
 				return "pohNexusPortals".equals(keyName) ? portals : super.value(keyName);
 			}
 		};
-		Settings settings = Settings.wrap(config);
+		Settings settings = TestSettings.wrap(config);
 
 		assertSame("keyed read returns the stored set untouched",
 			portals, settings.configured("pohNexusPortals"));
@@ -306,7 +306,7 @@ public class SettingsWriteListenTest
 	@Test
 	public void hiddenWritePairKeysResolveToReadMethod()
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 
 		assertEquals("", settings.configured("builtTeleportationBoxes"));
 		assertEquals("", settings.configured("builtTeleportationPortalsPoh"));
@@ -315,7 +315,7 @@ public class SettingsWriteListenTest
 	@Test
 	public void keyedReadOfUnknownKeyThrows()
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		try
 		{
 			settings.configured("notARegistryKey");
@@ -330,7 +330,7 @@ public class SettingsWriteListenTest
 	@Test
 	public void wrapSeamRejectsWrites()
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		try
 		{
 			settings.write("avoidWilderness", false);
@@ -344,7 +344,7 @@ public class SettingsWriteListenTest
 	@Test
 	public void unregisterNeverDropsAConcurrentRegistration() throws Exception
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		int threads = 4;
 		int rounds = 20000;
 		java.util.concurrent.ExecutorService pool =

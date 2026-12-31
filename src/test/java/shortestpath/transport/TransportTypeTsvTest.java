@@ -140,25 +140,25 @@ public class TransportTypeTsvTest
 		assertNull(TransportType.FAIRY_RING.differentialCostKey());
 		assertNull(TransportType.BOAT.differentialCostKey());
 
-		assertFalse(TransportType.GRAPPLE_SHORTCUT.hasResourcePath());
-		assertFalse(TransportType.TRANSPORT.hasEnabledKey());
-		assertFalse(TransportType.TRANSPORT.hasCostKey());
-		assertFalse(TransportType.TELEPORTATION_BOX.hasEnabledKey());
-		assertFalse(TransportType.TELEPORTATION_ITEM.hasEnabledKey());
-		assertFalse(TransportType.TELEPORTATION_PORTAL_POH.hasEnabledKey());
+		assertFalse(TransportType.GRAPPLE_SHORTCUT.getResourcePath() != null);
+		assertFalse(TransportType.TRANSPORT.getEnabledKey() != null);
+		assertFalse(TransportType.TRANSPORT.getCostKey() != null);
+		assertFalse(TransportType.TELEPORTATION_BOX.getEnabledKey() != null);
+		assertFalse(TransportType.TELEPORTATION_ITEM.getEnabledKey() != null);
+		assertFalse(TransportType.TELEPORTATION_PORTAL_POH.getEnabledKey() != null);
 		assertEquals("costTeleportationPortals",
 			TransportType.TELEPORTATION_PORTAL_POH.getCostKey());
 		assertNull(TransportType.GRAPPLE_SHORTCUT.getResourcePath());
 		assertNull(TransportType.TRANSPORT.getEnabledKey());
 
-		assertTrue(TransportType.FAIRY_RING.hasRadiusThreshold());
+		assertTrue(TransportType.FAIRY_RING.getRadiusThreshold() != null);
 		assertEquals(Integer.valueOf(6), TransportType.FAIRY_RING.getRadiusThreshold());
 		assertEquals(Integer.valueOf(6), TransportType.GNOME_GLIDER.getRadiusThreshold());
 		assertEquals(Integer.valueOf(7), TransportType.HOT_AIR_BALLOON.getRadiusThreshold());
 		assertEquals(Integer.valueOf(5), TransportType.MAGIC_MUSHTREE.getRadiusThreshold());
 		assertEquals(Integer.valueOf(5), TransportType.QUETZAL.getRadiusThreshold());
 		assertEquals(Integer.valueOf(5), TransportType.SPIRIT_TREE.getRadiusThreshold());
-		assertFalse(TransportType.BOAT.hasRadiusThreshold());
+		assertFalse(TransportType.BOAT.getRadiusThreshold() != null);
 		assertNull(TransportType.BOAT.getRadiusThreshold());
 	}
 

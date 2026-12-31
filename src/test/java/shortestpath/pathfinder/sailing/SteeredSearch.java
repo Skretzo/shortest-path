@@ -82,7 +82,7 @@ final class SteeredSearch
 		this.vessel = vessel;
 		this.moves = vessel.moves().withSlow();
 		this.fullMoves = vessel.moves().size();
-		this.hull = BoatHull.of(vessel);
+		this.hull = new BoatHull(vessel);
 		this.gate = gate;
 		this.estimateScale = Math.round(TURNING_PER_TICK * weight * 256);
 	}
@@ -183,7 +183,6 @@ final class SteeredSearch
 	/** Releases what the hull cached. */
 	void release()
 	{
-		hull.release();
 		index = null;
 	}
 

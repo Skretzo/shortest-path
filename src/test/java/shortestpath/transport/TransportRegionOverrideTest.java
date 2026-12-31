@@ -13,7 +13,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import shortestpath.LogCapture;
 import shortestpath.ShortestPathPlugin;
-import shortestpath.Util;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueRegion;
 
@@ -54,7 +53,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("ASGARNIA")
+			.regionOverride(Transport.parseRegion("ASGARNIA"))
 			.build();
 		Assert.assertEquals(LeagueRegion.ASGARNIA, t.getRegionOverride());
 	}
@@ -66,7 +65,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("  kandarin  ")
+			.regionOverride(Transport.parseRegion("  kandarin  "))
 			.build();
 		Assert.assertEquals(LeagueRegion.KANDARIN, t.getRegionOverride());
 	}
@@ -78,7 +77,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride((String) null)
+			.regionOverride(Transport.parseRegion((String) null))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}
@@ -90,7 +89,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("")
+			.regionOverride(Transport.parseRegion(""))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}
@@ -104,7 +103,7 @@ public class TransportRegionOverrideTest
 			.origin(WorldPointUtil.packWorldPoint(3200, 3200, 0))
 			.destination(WorldPointUtil.packWorldPoint(3300, 3300, 0))
 			.type(TransportType.TRANSPORT)
-			.regionOverride("NOT_A_REGION")
+			.regionOverride(Transport.parseRegion("NOT_A_REGION"))
 			.build();
 		Assert.assertNull(t.getRegionOverride());
 	}
@@ -237,7 +236,7 @@ public class TransportRegionOverrideTest
 			"/transports/seasonal_transports.tsv"))
 		{
 			String contents = new String(
-				Util.readAllBytes(Objects.requireNonNull(in)),
+				Objects.requireNonNull(in).readAllBytes(),
 				StandardCharsets.UTF_8);
 			ResourceLoader.addTransportsFromContents(
 				loaded, contents, TransportType.SEASONAL_TRANSPORTS, 0);

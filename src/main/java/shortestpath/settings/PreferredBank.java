@@ -15,6 +15,7 @@ public enum PreferredBank
 	CASTLE_WARS("Castle Wars"),
 	CRAFTING_GUILD("Crafting Guild"),
 	DEEPFIN_POINT("Deepfin Point"),
+	FARMING_GUILD("Farming Guild"),
 	HALLOWED_SEPULCHRE("Hallowed Sepulchre"),
 	SEERS_VILLAGE("Seers' Village"),
 	SHANTAY_PASS("Shantay Pass"),

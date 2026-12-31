@@ -131,7 +131,7 @@ final class PluginApiHarness implements AutoCloseable
 		}).when(eventBus).post(any());
 
 		pathfinderConfig = new TestPathfinderConfig(client, settings);
-		shortestpath.settings.Settings settingsService = shortestpath.settings.Settings.wrap(settings);
+		shortestpath.settings.Settings settingsService = shortestpath.settings.TestSettings.wrap(settings);
 		set("client", client);
 		set("clientThread", clientThread);
 		set("config", settings);
@@ -142,8 +142,8 @@ final class PluginApiHarness implements AutoCloseable
 		// The harness builds the plugin without DI, so the scheduler, the refresh
 		// coordinator and the attach-time bindings are seeded the same way the
 		// shell's startUp wires them. The world map point manager moved into the
-		// scheduler with the marker machinery, and the item-state service declares
-		// its change facts straight to the coordinator.
+		// scheduler with the marker machinery, and the item-state service tells the
+		// coordinator about changes itself.
 		scheduler = new shortestpath.scheduler.PathScheduler(client, clientThread, settingsService,
 			mock(WorldMapPointManager.class), new shortestpath.scheduler.DebugState());
 		shortestpath.scheduler.RefreshCoordinator coordinator =
@@ -157,7 +157,7 @@ final class PluginApiHarness implements AutoCloseable
 		set("sailing", sailing);
 		annotator =
 			shortestpath.presentation.PathAnnotatorTestServices.forTesting(client, pohService, itemState);
-		annotator.attach(pathfinderConfig);
+		annotator.setPathfinderConfig(pathfinderConfig);
 		set("annotator", annotator);
 		shortestpath.api.PluginMessageHandler apiHandler =
 			new shortestpath.api.PluginMessageHandler(client, clientThread, eventBus, scheduler,
@@ -218,14 +218,14 @@ final class PluginApiHarness implements AutoCloseable
 	{
 		ItemContainer bank = mock(ItemContainer.class);
 		doReturn(items(idsAndQuantities)).when(bank).getItems();
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		return this;
 	}
 
 	/** Forgets the bank, as before it is first opened in a session. */
 	PluginApiHarness bankNotSeen()
 	{
-		itemState.noteBankContainer(null);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, null);
 		return this;
 	}
 
@@ -241,7 +241,7 @@ final class PluginApiHarness implements AutoCloseable
 
 	void send(String name, Map<String, Object> data)
 	{
-		plugin.onPluginMessage(new PluginMessage(ShortestPathPlugin.CONFIG_GROUP, name, data));
+		plugin.onPluginMessage(new PluginMessage(shortestpath.settings.Settings.CONFIG_GROUP, name, data));
 	}
 
 	/** Sends a {@code path} message and waits for the displayed search it starts to finish. */
@@ -374,11 +374,11 @@ final class PluginApiHarness implements AutoCloseable
 	}
 
 	/** The bank-pickup projection for the shown path, as the annotator reports it. */
-	shortestpath.presentation.BankPickupRequirements.BankPickupResult bankPickup(
+	shortestpath.presentation.RoutePlan.BankStop bankPickup(
 		List<shortestpath.pathfinder.PathStep> path, int index, ActiveSearch search)
 	{
 		return ((shortestpath.presentation.PathAnnotator) get("annotator"))
-			.getBankPickup(path, index, search);
+			.getBankStop(path, index, search);
 	}
 
 	@Override

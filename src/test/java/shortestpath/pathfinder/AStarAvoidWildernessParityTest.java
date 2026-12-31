@@ -162,7 +162,7 @@ public class AStarAvoidWildernessParityTest
 	private static AStarPathfinder aStar(PathfinderConfig config, int start, int target)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, null, start,
-			Targets.at(Set.of(target)), null, 1);
+			Targets.at(Set.of(target)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}

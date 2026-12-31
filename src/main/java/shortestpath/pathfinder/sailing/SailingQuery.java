@@ -34,7 +34,6 @@ public final class SailingQuery
 		int[] tiles, layers, seedCosts;
 	}
 
-	private final CollisionMap map;
 	// The account's boats and moorings; NONE if the query doesn't sail
 	private final PreparedSailingCapability sailing;
 	// The map's sea and stored legs; null if the query doesn't sail
@@ -48,34 +47,26 @@ public final class SailingQuery
 	private final QueryTransports transports;
 	private long nanos;
 
-	private SailingQuery(CollisionMap map, PreparedSailingCapability sailing, int start, Set<Integer> targets)
+	/** The sailing for a query from {@code start} to {@code targets} with {@code capability}. */
+	public SailingQuery(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets)
 	{
-		boolean sails = sailing != PreparedSailingCapability.NONE;
-		this.map = map;
-		this.sailing = sailing;
+		long started = System.nanoTime();
+		boolean sails = capability.active() && SeaFlags.of(map).present() && SeaFlags.of(map).legs().present();
+		this.sailing = sails ? capability : PreparedSailingCapability.NONE;
 		this.flags = sails ? SeaFlags.of(map) : null;
 		this.stored = sails ? flags.legs() : null;
 		this.start = start;
 		this.landTargets = new HashSet<>(targets);
 		this.atSea = sails ? targets.stream().filter(flags::contains).mapToInt(Integer::intValue).toArray() : new int[0];
 		this.transports = new QueryTransports(sailing.fleet().aboard() != null);
-	}
-
-	/** The sailing for a query from {@code start} to {@code targets} with {@code capability}. */
-	public static SailingQuery prepare(CollisionMap map, PreparedSailingCapability capability, int start, Set<Integer> targets)
-	{
-		long started = System.nanoTime();
-		boolean sails = capability.active() && SeaFlags.of(map).present() && SeaFlags.of(map).legs().present();
-		SailingQuery query = new SailingQuery(map, sails ? capability : PreparedSailingCapability.NONE, start, targets);
 		if (sails)
 		{
-			capability.transports().boardings().forEach(query::toTargets);
-			SailingFleet.Aboard aboard = capability.fleet().aboard();
-			if (aboard != null) query.fromAboard(aboard);
-			query.landTargets.removeAll(query.seaTargets);
+			sailing.transports().boardings().forEach(this::toTargets);
+			SailingFleet.Aboard aboard = sailing.fleet().aboard();
+			if (aboard != null) fromAboard(aboard);
+			landTargets.removeAll(seaTargets);
 		}
-		query.nanos = System.nanoTime() - started;
-		return query;
+		nanos = System.nanoTime() - started;
 	}
 
 	/** This query's own transports, for the search. */
@@ -108,22 +99,17 @@ public final class SailingQuery
 	 */
 	public HeuristicTargets heuristicTargets(int[] tiles, int[] layers)
 	{
-		Map<Integer, Integer> boardingBounds = transports.leastOnto(seaTargets::contains);
+		Map<Integer, Integer> atSeas = transports.leastOnto(seaTargets::contains);
 		// The boat a route starts aboard is left by its own trips and never walked to
-		if (transports.startsAboard()) boardingBounds.remove(start);
-		int total = tiles.length + seaTargets.size() + boardingBounds.size();
+		if (transports.startsAboard()) atSeas.remove(start);
+		for (int target : seaTargets) atSeas.put(target, 0);
+		int i = tiles.length, total = i + atSeas.size();
 		int[] allTiles = Arrays.copyOf(tiles, total), allLayers = Arrays.copyOf(layers, total), seeds = new int[total];
-		int i = tiles.length;
-		for (int target : seaTargets)
+		for (Map.Entry<Integer, Integer> seeded : atSeas.entrySet())
 		{
-			allTiles[i] = target;
-			allLayers[i++] = ANY_BANK_STATE;
-		}
-		for (Map.Entry<Integer, Integer> boarding : boardingBounds.entrySet())
-		{
-			allTiles[i] = boarding.getKey();
+			allTiles[i] = seeded.getKey();
 			allLayers[i] = ANY_BANK_STATE;
-			seeds[i++] = boarding.getValue();
+			seeds[i++] = seeded.getValue();
 		}
 		return new HeuristicTargets(allTiles, allLayers, seeds);
 	}
@@ -170,18 +156,10 @@ public final class SailingQuery
 			boolean ashore = !seaTargets.contains(step.getPackedPosition());
 			for (int k = 0; k < tiles.length; k++)
 			{
-				Transport shown = k == 0 && !ashore && !fromBoat ? transport : null;
-				out.add(PathStep.sailing(tiles[k], banked, shown));
+				out.add(PathStep.sailing(tiles[k], banked, k == 0 && !ashore && !fromBoat ? transport : null));
 			}
-			if (ashore)
-			{
-				indices[i] = out.size();
-				out.add(step);
-			}
-			else
-			{
-				indices[i] = out.size() - 1;
-			}
+			if (ashore) out.add(step);
+			indices[i] = out.size() - 1;
 		}
 		nanos += System.nanoTime() - started;
 		return new Filled(out, indices);
@@ -196,15 +174,18 @@ public final class SailingQuery
 		{
 			int[] over = over(vessel, target);
 			if (over.length == 0) continue;
+			SeaSearch search = new SeaSearch(flags, vessel, over);
 			for (SailingMooring mooring : boardings.keySet())
 			{
 				int[] castOff = flags.castOff(mooring, vessel);
-				if (!mooring.fits(vessel) || castOff.length == 0) continue;
-				int least = SeaSearch.leastTicks(flags, vessel, castOff, over);
+				if (!mooring.fits(vessel)) continue;
+				int least = search.leastTicks(castOff);
 				if (least == Integer.MAX_VALUE) continue;
 				for (Transport way : boardings.get(mooring))
 				{
-					offer(SailingMooring.BOARD_TICKS, least, most -> SeaSearch.sail(map, flags, vessel, castOff, over, most),
+					// Not the search above: an offer lasts as long as the query, and would keep that search's distances,
+					// about a megabyte, for every target
+					offer(SailingMooring.BOARD_TICKS, least, most -> new SeaSearch(flags, vessel, over).sail(castOff, most),
 						path -> boarding(vessel, mooring, target, path, way));
 				}
 				seaTargets.add(target);
@@ -229,15 +210,16 @@ public final class SailingQuery
 			fromMoored(vessel, start);
 			return;
 		}
+		SeaSearch back = new SeaSearch(flags, vessel, boat);
 		for (SailingMooring mooring : sailing.moorings())
 		{
 			int[] castOff = flags.castOff(mooring, vessel);
-			if (!mooring.fits(vessel) || castOff.length == 0) continue;
+			if (!mooring.fits(vessel)) continue;
 			// Priced back to the boat, the same either way, so the cells' distances are worked out once for all
-			int least = SeaSearch.leastTicks(flags, vessel, castOff, boat);
+			int least = back.leastTicks(castOff);
 			if (least == Integer.MAX_VALUE) continue;
 			offer(SailingMooring.DISEMBARK_TICKS, least,
-				most -> SeaSearch.sail(map, flags, vessel, boat, castOff, most), path -> dock(vessel, mooring, path));
+				most -> new SeaSearch(flags, vessel, castOff).sail(boat, most), path -> dock(vessel, mooring, path));
 		}
 		toTargetsFrom(vessel, start, boat);
 	}
@@ -271,7 +253,7 @@ public final class SailingQuery
 	{
 		for (int target : atSea)
 		{
-			SeaSearch.Path path = SeaSearch.sail(map, flags, vessel, from, over(vessel, target));
+			SeaSearch.Path path = new SeaSearch(flags, vessel, over(vessel, target)).sail(from, Integer.MAX_VALUE);
 			if (path == null) continue;
 			// No label, as for docking: the player is already aboard
 			add(SailingTransports.transport(boat, target, path.ticks, null, vessel, () -> path.tiles, SailingTransports.MOORED));

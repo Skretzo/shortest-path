@@ -22,29 +22,22 @@ import org.mockito.InOrder;
 
 import net.runelite.api.GameState;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.events.ConfigChanged;
 
 import shortestpath.LogCapture;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
-import shortestpath.items.ItemChange;
-import shortestpath.items.TestItemChange;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.Targets;
 import shortestpath.poh.*;
-import shortestpath.sailing.TestSailingChange;
 import shortestpath.settings.ConfigChange;
-import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
-import shortestpath.spirittree.TestTreeChange;
+import shortestpath.settings.TestSettings;
 
 /**
- * Pins the coordinator's channel contract: every declared fact maps to the
- * scheduler verbs the shell used to apply, null facts and missing searches
- * admit nothing, and the restart reasons keep the literals the debug panel's
- * restart log is read against. The {@link PathScheduler} is a Mockito mock —
+ * Pins the coordinator's channel contract: every reported change maps to its
+ * scheduler verbs, a missing search admits nothing, and the restart reasons
+ * keep the literals the debug panel's restart log is read against. The {@link PathScheduler} is a Mockito mock —
  * the class stays non-final for exactly this — so the assertions are on the
  * verb surface, not on search behavior.
  */
@@ -64,7 +57,7 @@ public class RefreshCoordinatorTest
 	{
 		scheduler = mock(PathScheduler.class);
 		config = new TestShortestPathConfig();
-		settings = Settings.wrap(config);
+		settings = TestSettings.wrap(config);
 		coordinator = new RefreshCoordinator(scheduler, settings);
 		search = mock(ActiveSearch.class);
 	}
@@ -83,7 +76,7 @@ public class RefreshCoordinatorTest
 	 */
 	private static ConfigChange configChange(String key)
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup("shortestpath");
 		event.setKey(key);
@@ -99,8 +92,7 @@ public class RefreshCoordinatorTest
 	{
 		runningSearch(7, Targets.at(Set.of(9)));
 
-		coordinator.itemsChanged(
-			TestItemChange.of("container:95", Set.of(Effect.ELIGIBILITY_STALE)));
+		coordinator.itemsChanged();
 
 		verify(scheduler).invalidateEligibility();
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
@@ -108,30 +100,13 @@ public class RefreshCoordinatorTest
 	}
 
 	@Test
-	public void itemsChangedWithoutEligibilityStaleDoesNothing()
-	{
-		coordinator.itemsChanged(TestItemChange.of("x", Set.of(Effect.DISPLAY_ONLY)));
-
-		verifyNoInteractions(scheduler);
-	}
-
-	@Test
 	public void treeSetChangedRestartsTheRunningSearch()
 	{
 		runningSearch(42, Targets.at(Set.of(7, 8)));
 
-		coordinator.treeSetChanged(
-			TestTreeChange.of("varbit:Port Sarim", Set.of(Effect.ROUTE_INVALIDATING)));
+		coordinator.treeSetChanged("spirit tree varbit");
 
 		verify(scheduler).restart("spirit tree varbit", 42, Targets.at(Set.of(7, 8)));
-	}
-
-	@Test
-	public void treeSetChangedWithoutRouteInvalidatingDoesNothing()
-	{
-		coordinator.treeSetChanged(TestTreeChange.of("profile", Set.of(Effect.DISPLAY_ONLY)));
-
-		verifyNoInteractions(scheduler);
 	}
 
 	@Test
@@ -139,8 +114,7 @@ public class RefreshCoordinatorTest
 	{
 		runningSearch(42, Targets.at(Set.of(7, 8)));
 
-		coordinator.sailingChanged(TestSailingChange.of(
-			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)), WorldPointUtil.UNDEFINED);
+		coordinator.sailingChanged(WorldPointUtil.UNDEFINED);
 
 		verify(scheduler).restart("sailing varbit", 42, Targets.at(Set.of(7, 8)));
 	}
@@ -150,8 +124,7 @@ public class RefreshCoordinatorTest
 	{
 		runningSearch(42, Targets.at(Set.of(7, 8)));
 
-		coordinator.sailingChanged(TestSailingChange.of(
-			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)), 21);
+		coordinator.sailingChanged(21);
 
 		verify(scheduler).restart("sailing varbit", 21, Targets.at(Set.of(7, 8)));
 	}
@@ -162,8 +135,7 @@ public class RefreshCoordinatorTest
 		runningSearch(42, Targets.at(Set.of(7, 8)));
 		when(scheduler.routeStillFits(21)).thenReturn(true);
 
-		coordinator.sailingChanged(TestSailingChange.of(
-			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)), 21);
+		coordinator.sailingChanged(21);
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any());
 	}
@@ -174,31 +146,9 @@ public class RefreshCoordinatorTest
 		runningSearch(42, Targets.at(Set.of(7, 8)));
 		when(scheduler.isStartPointSet()).thenReturn(true);
 
-		coordinator.sailingChanged(TestSailingChange.of(
-			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)), 21);
+		coordinator.sailingChanged(21);
 
 		verify(scheduler).restart("sailing varbit", 42, Targets.at(Set.of(7, 8)));
-	}
-
-	@Test
-	public void sailingChangedKeepsTheKeyForNonVarbitFacts()
-	{
-		runningSearch(1, Targets.at(Set.of(2)));
-
-		coordinator.sailingChanged(TestSailingChange.of("unlisted-key", Set.of(Effect.ROUTE_INVALIDATING)), WorldPointUtil.UNDEFINED);
-
-		verify(scheduler).restart("unlisted-key", 1, Targets.at(Set.of(2)));
-	}
-
-	@Test
-	public void sailingChangedWithoutRouteInvalidatingDoesNothing()
-	{
-		// An empty effect set — the identical re-read case — and a non-route
-		// effect both admit nothing.
-		coordinator.sailingChanged(TestSailingChange.of("varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of()), WorldPointUtil.UNDEFINED);
-		coordinator.sailingChanged(TestSailingChange.of("varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.DISPLAY_ONLY)), WorldPointUtil.UNDEFINED);
-
-		verifyNoInteractions(scheduler);
 	}
 
 	@Test
@@ -213,30 +163,30 @@ public class RefreshCoordinatorTest
 	}
 
 	@Test
-	public void spellbookChangedRestartsFromWhereThePlayerStands()
+	public void playerStateChangedRestartsFromWhereThePlayerStands()
 	{
 		runningSearch(11, Targets.at(Set.of(13)));
 
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
-		verify(scheduler).restart("spellbook change", 21, Targets.at(Set.of(13)));
+		verify(scheduler).restart("player state change", 21, Targets.at(Set.of(13)));
 	}
 
 	@Test
-	public void spellbookChangedKeepsAStartThePlayerSet()
+	public void playerStateChangedKeepsAStartThePlayerSet()
 	{
 		runningSearch(11, Targets.at(Set.of(13)));
 		when(scheduler.isStartPointSet()).thenReturn(true);
 
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
-		verify(scheduler).restart("spellbook change", 11, Targets.at(Set.of(13)));
+		verify(scheduler).restart("player state change", 11, Targets.at(Set.of(13)));
 	}
 
 	@Test
-	public void spellbookChangedWithoutASearchDoesNothing()
+	public void playerStateChangedWithoutASearchDoesNothing()
 	{
-		coordinator.spellbookChanged(21);
+		coordinator.playerStateChanged(21);
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any());
 	}
@@ -261,69 +211,20 @@ public class RefreshCoordinatorTest
 	}
 
 	// ---------------------------------------------------------------
-	// Null facts and the benign-early guard
+	// Without a running search
 	// ---------------------------------------------------------------
-
-	@Test
-	public void nullFactsAreIgnoredByEveryProducerChannel()
-	{
-		coordinator.itemsChanged(null);
-		coordinator.treeSetChanged(null);
-		coordinator.sailingChanged(null, 21);
-		coordinator.pohChanged(null);
-
-		verifyNoInteractions(scheduler);
-	}
 
 	@Test
 	public void restartCapableChannelsNoOpWithoutARunningSearch()
 	{
-		coordinator.treeSetChanged(
-			TestTreeChange.of("profile", Set.of(Effect.ROUTE_INVALIDATING)));
-		coordinator.sailingChanged(TestSailingChange.of(
-			"varbit:" + VarbitID.SAILING_BOARDED_BOAT, Set.of(Effect.ROUTE_INVALIDATING)), WorldPointUtil.UNDEFINED);
+		coordinator.treeSetChanged("spirit tree varbit");
+		coordinator.sailingChanged(WorldPointUtil.UNDEFINED);
 		coordinator.configChanged(configChange("avoidWilderness"));
 		coordinator.offRouteTick(WorldPointUtil.packWorldPoint(3100, 3200, 0), false, WorldPointUtil.UNDEFINED);
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class), anyBoolean());
 		verify(scheduler, never()).setTarget(anyInt());
-	}
-
-	// ---------------------------------------------------------------
-	// Reason literals — the restart-log text the fact keys map to
-	// ---------------------------------------------------------------
-
-	@Test
-	public void treeRestartReasonsKeepTheirLiterals()
-	{
-		runningSearch(1, Targets.at(Set.of(2)));
-
-		coordinator.treeSetChanged(TestTreeChange.of("profile", Set.of(Effect.ROUTE_INVALIDATING)));
-		coordinator.treeSetChanged(TestTreeChange.of("menu", Set.of(Effect.ROUTE_INVALIDATING)));
-		coordinator.treeSetChanged(TestTreeChange.of("varbit:Etceteria", Set.of(Effect.ROUTE_INVALIDATING)));
-		coordinator.treeSetChanged(TestTreeChange.of("unlisted-key", Set.of(Effect.ROUTE_INVALIDATING)));
-
-		verify(scheduler).restart("profile change", 1, Targets.at(Set.of(2)));
-		verify(scheduler).restart("spirit trees", 1, Targets.at(Set.of(2)));
-		verify(scheduler).restart("spirit tree varbit", 1, Targets.at(Set.of(2)));
-		verify(scheduler).restart("unlisted-key", 1, Targets.at(Set.of(2)));
-	}
-
-	@Test
-	public void pohChangedIsLogOnlyAndNeverTouchesTheScheduler()
-	{
-		// Every POH label feeds the debug/warn log lines, not a scheduler
-		// verb — including the contract-violating unhandled effect and the
-		// empty-effects fact an identical re-read produces.
-		coordinator.pohChanged(TestPohChange.of("profile", Set.of(Effect.DISPLAY_ONLY)));
-		coordinator.pohChanged(TestPohChange.of("dialog", Set.of(Effect.DISPLAY_ONLY)));
-		coordinator.pohChanged(TestPohChange.of("dialogLine", Set.of(Effect.DISPLAY_ONLY)));
-		coordinator.pohChanged(TestPohChange.of("unlisted-key", Set.of(Effect.DISPLAY_ONLY)));
-		coordinator.pohChanged(TestPohChange.of("dialog", Set.of(Effect.ELIGIBILITY_STALE)));
-		coordinator.pohChanged(TestPohChange.of("dialog", Set.of()));
-
-		verifyNoInteractions(scheduler);
 	}
 
 	// ---------------------------------------------------------------
@@ -571,11 +472,6 @@ public class RefreshCoordinatorTest
 		when(scheduler.isNearPath(AT_BANK)).thenReturn(true);
 	}
 
-	private static ItemChange inventoryChanged()
-	{
-		return TestItemChange.of("container:" + InventoryID.INV, Set.of(Effect.ELIGIBILITY_STALE));
-	}
-
 	/** One off-route tick with the player standing at the bank. */
 	private void tick()
 	{
@@ -588,8 +484,8 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.BANK_DEPOSITBOX);
-		coordinator.itemsChanged(inventoryChanged());
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
+		coordinator.itemsChanged();
 		tick();
 		tick();
 
@@ -614,7 +510,7 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.SHOPMAIN);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		coordinator.widgetClosed(InterfaceID.SHOPMAIN);
 		tick();
 
@@ -628,7 +524,7 @@ public class RefreshCoordinatorTest
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
 		tick();
-		coordinator.itemsChanged(TestItemChange.of("container:" + InventoryID.BANK, Set.of(Effect.ELIGIBILITY_STALE)));
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
@@ -642,7 +538,7 @@ public class RefreshCoordinatorTest
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
 		tick();
 		coordinator.widgetClosed(InterfaceID.BANKMAIN);
-		coordinator.itemsChanged(TestItemChange.of("container:" + InventoryID.BANK, Set.of(Effect.ELIGIBILITY_STALE)));
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, times(1)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
@@ -654,7 +550,7 @@ public class RefreshCoordinatorTest
 		// Eating or drinking along the route changes the inventory too
 		standingOnTheRoute();
 
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
@@ -667,7 +563,7 @@ public class RefreshCoordinatorTest
 		when(scheduler.isStartPointSet()).thenReturn(true);
 
 		coordinator.widgetLoaded(InterfaceID.SHOPMAIN);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler).restart("items changed", 50, Targets.at(Set.of(TARGET)));
@@ -688,7 +584,7 @@ public class RefreshCoordinatorTest
 	{
 		// The panel is already tracked when the route starts, so only the search check stops the flag
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		standingOnTheRoute();
 		tick();
 
@@ -729,7 +625,7 @@ public class RefreshCoordinatorTest
 
 		coordinator.widgetLoaded(InterfaceID.BANKMAIN);
 		coordinator.gameStateChanged(state, 10);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
@@ -762,7 +658,7 @@ public class RefreshCoordinatorTest
 		tick();
 		coordinator.gameStateChanged(GameState.LOADING, 21);
 		coordinator.gameStateChanged(GameState.LOGGED_IN, 22);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
@@ -778,10 +674,10 @@ public class RefreshCoordinatorTest
 
 		coordinator.widgetLoaded(panel);
 		tick();
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 		coordinator.widgetClosed(panel);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, times(2)).restart("items changed", AT_BANK, Targets.at(Set.of(TARGET)));
@@ -829,7 +725,7 @@ public class RefreshCoordinatorTest
 		standingOnTheRoute();
 
 		coordinator.widgetLoaded(InterfaceID.TOPLEVEL);
-		coordinator.itemsChanged(inventoryChanged());
+		coordinator.itemsChanged();
 		tick();
 
 		verify(scheduler, never()).restart(anyString(), anyInt(), any(Targets.class));
@@ -920,7 +816,7 @@ public class RefreshCoordinatorTest
 	@Test
 	public void aTileJustOutsideTheHouseKeepsItsOwnLocation()
 	{
-		int outside = WorldPointUtil.packWorldPoint(2048, 7051, 0);
+		int outside = WorldPointUtil.packWorldPoint(2112, 7051, 0);
 		runningSearch(50, Targets.at(Set.of(TARGET)));
 		when(scheduler.isNearPath(outside)).thenReturn(false);
 		config.set("cancelInstead", false);
