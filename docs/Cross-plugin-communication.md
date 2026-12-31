@@ -319,6 +319,9 @@ the route), ignore keys you don't know rather than the whole message.
 - **1.23.7:**
   - A new shown path now also stops a `query` that is already running, and every query gets exactly
     one `result`. The answer to a running query comes when its search stops instead of immediately.
+  - `inventoryTeleportItems`, `bankTeleportItems` and `teleportItemCheck` replace
+    `useTeleportationItems` in `config`. The old key still works, except that `All` and `All (perm)`
+    now also skip skill, quest and game unlock checks. `includeBankPath` is accepted and ignored.
 - **1.21.3:** added item requirements through target maps in `target`. This came before the rules
   above: `target` could now hold maps as well as points, so plugins that read `target` themselves
   need to handle target maps.
