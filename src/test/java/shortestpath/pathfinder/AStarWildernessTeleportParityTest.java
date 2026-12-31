@@ -52,7 +52,7 @@ public class AStarWildernessTeleportParityTest
 		Pathfinder legacy = new Pathfinder(config, START, Set.of(FISHING_TRAWLER));
 		legacy.run();
 		AStarPathfinder aStar = new AStarPathfinder(config, () -> routingStatic, null, START,
-			Targets.at(Set.of(FISHING_TRAWLER)), null, 1);
+			Targets.at(Set.of(FISHING_TRAWLER)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		aStar.run();
 
 		assertTrue(legacy.getResult().isReached());

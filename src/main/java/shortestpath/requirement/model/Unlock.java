@@ -51,27 +51,4 @@ public enum Unlock
 	BALLOON_LOG_BASKET,
 	;
 
-	private static final String TOKEN_PREFIX = "UNLOCK_";
-
-	/**
-	 * Resolves an {@code UNLOCK_<NAME>} token to its unlock, or {@code null}
-	 * when the token does not name a known unlock. Callers that accept the
-	 * token class must fail loudly on {@code null} so that a typo'd unlock
-	 * name can never silently drop a requirement.
-	 */
-	public static Unlock fromName(String name)
-	{
-		if (name == null || !name.startsWith(TOKEN_PREFIX))
-		{
-			return null;
-		}
-		try
-		{
-			return Unlock.valueOf(name.substring(TOKEN_PREFIX.length()));
-		}
-		catch (IllegalArgumentException e)
-		{
-			return null;
-		}
-	}
 }

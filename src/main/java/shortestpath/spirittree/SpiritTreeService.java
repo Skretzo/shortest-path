@@ -11,7 +11,7 @@ import net.runelite.client.util.Text;
 import net.runelite.client.config.ConfigManager;
 import shortestpath.requirement.*;
 import shortestpath.scheduler.RefreshCoordinator;
-import shortestpath.settings.Effect;
+import shortestpath.settings.*;
 import shortestpath.widgets.GameWidgets;
 
 /**
@@ -37,18 +37,12 @@ import shortestpath.widgets.GameWidgets;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class SpiritTreeService
 {
-	/**
-	 * The persisted config group — mirrors the {@code @ConfigGroup} value on
-	 * {@link shortestpath.ShortestPathConfig}. Kept as a literal so this leaf
-	 * package neither reads annotations reflectively nor references the plugin
-	 * class; a divergence would surface as every persisted read/write missing
-	 * its namespace.
-	 */
-	private static final String CONFIG_GROUP = "shortestpath";
 	private static final String CONFIG_KEY_PREFIX = "spiritTree.";
 
-	private static final Pattern SPIRIT_TREE_LABEL_PATTERN_MENU = Pattern.compile("<col=735a28>(.+)</col>: (<col=5f5f5f>)?(.+)");
-	private static final Pattern SPIRIT_TREE_LABEL_PATTERN_MENU_NEW = Pattern.compile("<col=ffffff>(.+)</col>: (<col=5f5f5f>)?(.+)");
+	private static final String KEY_COLOUR = "<col=735a28>";
+	private static final String KEY_COLOUR_NEW = "<col=ffffff>";
+	/** A menu row after its key colour: the key, the grey a tree that cannot be used is drawn in, and its name. */
+	private static final Pattern ROW = Pattern.compile("(.+)</col>: (<col=5f5f5f>)?(.+)");
 
 	// Patch metadata (region-scoped varbit + tile bounds) lives on the
 	// requirement side in SpiritTreePatches — this service reads it through
@@ -79,27 +73,7 @@ public class SpiritTreeService
 	 * write; the engine's capture step reads it through
 	 * {@code getAvailableSpiritTrees()}.
 	 */
-	@Getter private volatile Set<String> availableSpiritTrees;
-
-	/**
-	 * Detached-widgets seam for tests that exercise the service without the
-	 * menu scrape — the menu read no-ops on the missing service.
-	 */
-	SpiritTreeService(ConfigManager configManager, Client client,
-		RefreshCoordinator coordinator)
-	{
-		this(configManager, client, coordinator, null);
-	}
-
-	/**
-	 * Detached-coordinator seam for tests that exercise the service's state
-	 * and persistence without asserting declares — the declare no-ops on the
-	 * missing coordinator.
-	 */
-	SpiritTreeService(ConfigManager configManager, Client client)
-	{
-		this(configManager, client, null, null);
-	}
+	@Getter @Setter(AccessLevel.PACKAGE) private volatile Set<String> availableSpiritTrees;
 
 	static boolean spiritTreeTravelable(int varbitValue)
 	{
@@ -164,26 +138,15 @@ public class SpiritTreeService
 	 */
 	static Integer parseStoredValue(String stored)
 	{
-		if (stored == null || stored.isEmpty())
-		{
-			return null;
-		}
-		int split = stored.indexOf(':');
-		if (split <= 0 || split == stored.length() - 1)
-		{
-			return null;
-		}
-		String valueText = stored.substring(0, split);
-		String timeText = stored.substring(split + 1);
-		if (timeText.indexOf(':') >= 0)
+		String[] parts = stored == null ? new String[0] : stored.split(":", -1);
+		if (parts.length != 2)
 		{
 			return null;
 		}
 		try
 		{
-			int value = Integer.parseInt(valueText);
-			Long.parseLong(timeText);
-			return value;
+			Long.parseLong(parts[1]);
+			return Integer.parseInt(parts[0]);
 		}
 		catch (NumberFormatException e)
 		{
@@ -195,14 +158,13 @@ public class SpiritTreeService
 	 * Applies an in-region varbit sample for one patch. The caller must only
 	 * call this while the player is inside the patch's mapped region — the
 	 * varbits are region-scoped and mean different patches elsewhere.
-	 * Returns a route-invalidating fact when the resolved set of travelable
-	 * trees changed, null otherwise.
+	 * Returns whether the resolved set of travelable trees changed.
 	 */
-	TreeChange applyVarbitSample(String patchName, int varbitValue)
+	boolean applyVarbitSample(String patchName, int varbitValue)
 	{
 		if (!SpiritTreePatches.isPatch(patchName))
 		{
-			return null;
+			return false;
 		}
 		boolean before = isTravelable(patchName);
 		Integer previous = observedValues.get(patchName);
@@ -213,23 +175,20 @@ public class SpiritTreeService
 			observedValues = Collections.unmodifiableMap(next);
 			dirty = true;
 		}
-		return isTravelable(patchName) != before
-			? new TreeChange("varbit:" + patchName, Set.of(Effect.ROUTE_INVALIDATING))
-			: null;
+		return isTravelable(patchName) != before;
 	}
 
 	/**
 	 * Applies a travel-menu parse. The menu is authoritative for the patches it
 	 * lists (greyed or not); patches it does not list keep their existing
 	 * state — a partial snapshot never shrinks unvisited entries.
-	 * Returns a route-invalidating fact when the resolved set of travelable
-	 * trees changed, null otherwise.
+	 * Returns whether the resolved set of travelable trees changed.
 	 */
-	TreeChange applyMenuSnapshot(Set<String> listedTreeNames, Set<String> availableTreeNames)
+	boolean applyMenuSnapshot(Set<String> listedTreeNames, Set<String> availableTreeNames)
 	{
 		if (listedTreeNames == null || availableTreeNames == null)
 		{
-			return null;
+			return false;
 		}
 		boolean changed = false;
 		for (String name : listedTreeNames)
@@ -238,11 +197,9 @@ public class SpiritTreeService
 			{
 				continue;
 			}
-			changed |= applyVarbitSample(name, availableTreeNames.contains(name) ? 20 : 0) != null;
+			changed |= applyVarbitSample(name, availableTreeNames.contains(name) ? 20 : 0);
 		}
-		return changed
-			? new TreeChange("menu", Set.of(Effect.ROUTE_INVALIDATING))
-			: null;
+		return changed;
 	}
 
 	/**
@@ -251,14 +208,8 @@ public class SpiritTreeService
 	 */
 	public Set<String> getTravelableTrees()
 	{
-		Set<String> trees = new HashSet<>();
-		for (Map.Entry<String, Integer> entry : observedValues.entrySet())
-		{
-			if (spiritTreeTravelable(entry.getValue()))
-			{
-				trees.add(entry.getKey());
-			}
-		}
+		Set<String> trees = new HashSet<>(observedValues.keySet());
+		trees.removeIf(tree -> !isTravelable(tree));
 		return trees;
 	}
 
@@ -270,17 +221,6 @@ public class SpiritTreeService
 	public Set<String> getTravelableTreesOrNull()
 	{
 		return observedValues.isEmpty() ? null : getTravelableTrees();
-	}
-
-	/**
-	 * Seeds the published set for harnesses and tests — the detached refresh
-	 * arm merges live samples into it. Never called in production. The set
-	 * is defensively copied like {@link #publish} does, so a caller mutating
-	 * its argument later cannot silently change published state.
-	 */
-	public void setAvailableSpiritTreesForTest(Set<String> trees)
-	{
-		this.availableSpiritTrees = trees == null ? null : Set.copyOf(trees);
 	}
 
 	/**
@@ -347,8 +287,7 @@ public class SpiritTreeService
 	/**
 	 * Per-tick driver: notes the player's region, samples the in-region
 	 * patch varbit once the region has settled, flushes persistence, and
-	 * declares a route-invalidating fact to the coordinator when the
-	 * resolved set changed.
+	 * tells the coordinator when the resolved set changed.
 	 */
 	public void onGameTick()
 	{
@@ -361,11 +300,11 @@ public class SpiritTreeService
 		WorldPoint worldLocation = localPlayer == null ? null : localPlayer.getWorldLocation();
 		int playerRegion = worldLocation == null ? -1 : worldLocation.getRegionID();
 		notePlayerRegion(playerRegion, client.getTickCount());
-		TreeChange change = null;
+		boolean changed = false;
 		if (localPlayer != null
 			// Varbits are not transmitted while a modal widget is open; a stale
 			// read of the shared slot could carry another patch's value.
-			&& !ClientPlayerStateSource.modalWidgetOpen(client)
+			&& !PlayerStateSource.modalWidgetOpen(client)
 			// On the region-entry tick the slot can still carry the previous
 			// region's values; only sample once the region has settled.
 			&& isRegionSettled(playerRegion))
@@ -376,9 +315,9 @@ public class SpiritTreeService
 			String spiritTreePatch = SpiritTreePatches.patchNameForRegion(playerRegion);
 			if (spiritTreePatch != null)
 			{
-				change = applyVarbitSample(spiritTreePatch,
+				changed = applyVarbitSample(spiritTreePatch,
 					client.getVarbitValue(SpiritTreePatches.varbitForPatch(spiritTreePatch)));
-				if (change != null)
+				if (changed)
 				{
 					publish(getTravelableTrees());
 				}
@@ -389,14 +328,16 @@ public class SpiritTreeService
 		// on this tick rather than waiting for the next one.
 		persistIfDirty();
 
-		declare(change);
+		if (changed)
+		{
+			declareChanged("spirit tree varbit");
+		}
 	}
 
 	/**
 	 * Scrapes a freshly opened spirit tree travel menu and applies the
-	 * listed/available snapshot. Declares a route-invalidating fact to the
-	 * coordinator when the resolved set changed; unrelated menus and
-	 * unchanged parses declare nothing.
+	 * listed/available snapshot. Tells the coordinator when the resolved set
+	 * changed; unrelated menus and unchanged parses declare nothing.
 	 */
 	public void onMenuOpened(boolean useNewMenu)
 	{
@@ -408,9 +349,7 @@ public class SpiritTreeService
 			return;
 		}
 
-		List<String> texts = useNewMenu
-			? gameWidgets.childTexts(InterfaceID.MENU_NEW, 9)
-			: gameWidgets.childTexts(InterfaceID.MENU, 3);
+		List<String> texts = gameWidgets.childTexts(useNewMenu ? InterfaceID.MenuNew.TEXT : InterfaceID.Menu.LJ_LAYER1);
 		if (texts.isEmpty())
 		{
 			return;
@@ -421,59 +360,47 @@ public class SpiritTreeService
 		// MENU is a shared container (other MISCB_IF users load on the same
 		// group), and this parse now runs on every load, so a loose check could
 		// persist a false observation from an unrelated interface.
-		String expectedFirstRow =
-			(useNewMenu ? "<col=ffffff>1</col>: " : "<col=735a28>1</col>: ") + "Tree Gnome Village";
-		if (!expectedFirstRow.equals(texts.get(0)))
+		if (!((useNewMenu ? KEY_COLOUR_NEW : KEY_COLOUR) + "1</col>: Tree Gnome Village").equals(texts.get(0)))
 		{
 			return;
 		}
 
-		SpiritTreeMenuSnapshot snapshot = parseSpiritTreeMenuRows(texts, useNewMenu);
+		MenuSnapshot snapshot = parseSpiritTreeMenuRows(texts, useNewMenu);
 
 		// The menu is authoritative for the patches it lists; persisted and
 		// in-region-varbit observations fill the patches the menu never covered.
-		TreeChange change = applyMenuSnapshot(snapshot.listed, snapshot.available);
-		if (change != null)
+		if (applyMenuSnapshot(snapshot.listed, snapshot.available))
 		{
 			publish(getTravelableTrees());
+			declareChanged("spirit trees");
 		}
-		declare(change);
 	}
 
 	/**
 	 * Parses the ordered row texts of a spirit tree menu container into the
 	 * listed/available patch-name sets. Package-private for tests.
 	 */
-	static SpiritTreeMenuSnapshot parseSpiritTreeMenuRows(List<String> texts, boolean useNewMenu)
+	static MenuSnapshot parseSpiritTreeMenuRows(List<String> texts, boolean useNewMenu)
 	{
-		Pattern pattern = useNewMenu ? SPIRIT_TREE_LABEL_PATTERN_MENU_NEW : SPIRIT_TREE_LABEL_PATTERN_MENU;
-		SpiritTreeMenuSnapshot snapshot = new SpiritTreeMenuSnapshot();
+		String colour = useNewMenu ? KEY_COLOUR_NEW : KEY_COLOUR;
+		MenuSnapshot snapshot = new MenuSnapshot();
 
 		for (String text : texts)
 		{
-			if (text == null)
+			if (text == null || !text.startsWith(colour))
 			{
 				continue;
 			}
-			Matcher matcher = pattern.matcher(text);
-			if (!matcher.matches())
+			Matcher matcher = ROW.matcher(text.substring(colour.length()));
+			if (matcher.matches())
 			{
-				continue;
+				String name = Text.removeTags(matcher.group(3)).trim();
+				snapshot.listed.add(name);
+				if (matcher.group(2) == null)
+				{
+					snapshot.available.add(name);
+				}
 			}
-
-			// Group 3 is spirit tree name; a greyed row can leave markup on it
-			// (e.g. "Port Sarim</col>"), which would miss the patch table and
-			// silently drop the row's eviction signal — strip tags before use.
-			String name = Text.removeTags(matcher.group(3)).trim();
-			snapshot.listed.add(name);
-
-			// Group 2 is the disabled color tag; if present, the tree is unavailable
-			if (matcher.group(2) != null)
-			{
-				continue;
-			}
-
-			snapshot.available.add(name);
 		}
 
 		return snapshot;
@@ -481,9 +408,8 @@ public class SpiritTreeService
 
 	/**
 	 * Reloads the persisted observations for the active profile. A profile
-	 * reload always re-resolves state, so the declared fact is
-	 * unconditional, matching the unconditional restart the shell used to
-	 * apply.
+	 * reload always re-resolves state, so the coordinator is told
+	 * unconditionally.
 	 */
 	public void loadFromProfile()
 	{
@@ -492,27 +418,22 @@ public class SpiritTreeService
 		// assignment each — a concurrent reader sees the old or the new
 		// snapshot, never a cleared or half-repopulated map.
 		Map<String, Integer> observed = new HashMap<>();
-		Map<String, Integer> persisted = new HashMap<>();
 		if (configManager != null)
 		{
 			for (String patchName : SpiritTreePatches.patchNames())
 			{
-				String stored = configManager.getRSProfileConfiguration(
-					CONFIG_GROUP, configKey(patchName));
-				Integer value = parseStoredValue(stored);
+				Integer value = parseStoredValue(configManager.getRSProfileConfiguration(
+					Settings.CONFIG_GROUP, configKey(patchName)));
 				if (value != null)
 				{
 					observed.put(patchName, value);
-					persisted.put(patchName, value);
 				}
 			}
 		}
 		observedValues = Map.copyOf(observed);
-		lastPersistedValues = Map.copyOf(persisted);
-		// A profile reload always re-resolves state — the declared fact is
-		// unconditional, matching the shell's unconditional restart today.
+		lastPersistedValues = observedValues;
 		publish(getTravelableTreesOrNull());
-		declare(new TreeChange("profile", Set.of(Effect.ROUTE_INVALIDATING)));
+		declareChanged("profile change");
 	}
 
 	public void persistIfDirty()
@@ -537,7 +458,7 @@ public class SpiritTreeService
 				{
 					continue;
 				}
-				configManager.setRSProfileConfiguration(CONFIG_GROUP,
+				configManager.setRSProfileConfiguration(Settings.CONFIG_GROUP,
 					configKey(entry.getKey()), serializeObserved(entry.getValue(), now));
 				persisted.put(entry.getKey(), entry.getValue());
 			}
@@ -548,7 +469,7 @@ public class SpiritTreeService
 				// residue — rather than leaving a dead value on the profile.
 				// lastPersistedValues holds no marker for an absent key, so a
 				// repeat non-travelable flush does not unset twice.
-				configManager.unsetRSProfileConfiguration(CONFIG_GROUP,
+				configManager.unsetRSProfileConfiguration(Settings.CONFIG_GROUP,
 					configKey(entry.getKey()));
 				persisted.remove(entry.getKey());
 			}
@@ -556,17 +477,12 @@ public class SpiritTreeService
 		lastPersistedValues = Map.copyOf(persisted);
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(TreeChange change)
+	/** Tells the refresh coordinator the tree set changed and why; detached instances have none. */
+	private void declareChanged(String reason)
 	{
-		if (change != null && coordinator != null)
+		if (coordinator != null)
 		{
-			coordinator.treeSetChanged(change);
+			coordinator.treeSetChanged(reason);
 		}
 	}
 
@@ -584,5 +500,11 @@ public class SpiritTreeService
 	{
 		Integer value = observedValues.get(patchName);
 		return value != null && spiritTreeTravelable(value);
+	}
+
+	static final class MenuSnapshot
+	{
+		final Set<String> listed = new HashSet<>();
+		final Set<String> available = new HashSet<>();
 	}
 }

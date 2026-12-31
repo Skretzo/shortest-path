@@ -1,15 +1,17 @@
 package shortestpath.sailing;
 
 import java.util.*;
-import lombok.Getter;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 import shortestpath.WorldPointUtil;
 
 /**
- * One immutable snapshot of the plugin's sailing state, captured on the client
+ * One snapshot of the plugin's sailing state, captured on the client
  * thread and published as a single volatile reference so readers on other
- * threads never observe a torn mix of fields from different refreshes. The
+ * threads never observe a torn mix of fields from different refreshes. It
+ * never changes once published, but its area set and boat list are not
+ * wrapped against changes: callers must not modify them. The
  * varbit side carries the boarded-boat flag, the raw side-panel speed
  * values (in the game's own units) and the restricted sea areas the boarded
  * boat's parts let it enter; the entity side carries the boarded
@@ -17,8 +19,14 @@ import shortestpath.WorldPointUtil;
  * Deliberately plain values only — no {@code Client},
  * {@code WorldEntity}, {@code LocalPoint}, or hull-type references — so the
  * sailing package never couples to the entity graph or the search engine.
+ *
+ * <p>Equality covers what a route depends on. The boat's position is left out
+ * on purpose: ordinary boat movement never changes a route's sailing inputs,
+ * and an unequal snapshot plans the route again.
  */
 @Getter
+@AllArgsConstructor(access = AccessLevel.PACKAGE)
+@EqualsAndHashCode
 public final class SailingState
 {
 	/**
@@ -27,7 +35,7 @@ public final class SailingState
 	 * {@link WorldPointUtil#UNDEFINED}, the rest 0).
 	 */
 	public static final SailingState EMPTY = new SailingState(
-		false, 0, SeaArea.NONE, List.of(), 0, false, false, 0, 0, 0, 0, WorldPointUtil.UNDEFINED, 0, 0);
+		false, 0, SeaArea.NONE, List.of(), 0, false, List.of(), WorldPointUtil.UNDEFINED, 0, 0);
 
 	/** Whether the boarded-boat varbit reported the player on a boat. */
 	private final boolean aboard;
@@ -45,64 +53,12 @@ public final class SailingState
 	/** Whether the entity-graph boat lookup resolved (the boat is in the scene). */
 	@Getter @Accessors(fluent = true)
 	private final boolean hasBoat;
-	/** Whether the boat's entity config (hull bounds) resolved. */
-	@Getter @Accessors(fluent = true)
-	private final boolean hasBounds;
-	private final int boundsX;
-	private final int boundsY;
-	private final int boundsWidth;
-	private final int boundsHeight;
+	/** The boat's hull bounds in its entity config: across, along, width and length; empty when it didn't resolve. */
+	private final List<Integer> bounds;
 	/** Packed world point of the boat's location, or {@link WorldPointUtil#UNDEFINED} when there is none. */
+	@EqualsAndHashCode.Exclude
 	private final int boatPoint;
 	/** The boat's position within its tile in local units, signed from the tile centre; 0 when there is no boat point. */
-	private final int pivotX;
-	private final int pivotY;
-
-	SailingState(boolean aboard, int baseSpeed, Set<SeaArea> seaAreas,
-		List<SailingBoat> boats, int boardedSlot, boolean hasBoat, boolean hasBounds,
-		int boundsX, int boundsY, int boundsWidth, int boundsHeight,
-		int boatPoint, int pivotX, int pivotY)
-	{
-		this.aboard = aboard;
-		this.baseSpeed = baseSpeed;
-		this.seaAreas = seaAreas.isEmpty() ? SeaArea.NONE : Collections.unmodifiableSet(EnumSet.copyOf(seaAreas));
-		this.boats = List.copyOf(boats);
-		this.boardedSlot = boardedSlot;
-		this.hasBoat = hasBoat;
-		this.hasBounds = hasBounds;
-		this.boundsX = boundsX;
-		this.boundsY = boundsY;
-		this.boundsWidth = boundsWidth;
-		this.boundsHeight = boundsHeight;
-		this.boatPoint = boatPoint;
-		this.pivotX = pivotX;
-		this.pivotY = pivotY;
-	}
-
-	/**
-	 * Whether two snapshots differ on a field the route actually consumes:
-	 * {@code aboard} gates the sailing dispatch, the boat/bounds presence
-	 * flags and the bounds feed the hull every move must fit,
-	 * {@code baseSpeed} prices the sailing moves, {@code seaAreas} says
-	 * which water the boat may enter, and {@code boats} and
-	 * {@code boardedSlot} say which boats wait at which moorings. Positional fields
-	 * ({@code boatPoint}, {@code pivotX}, {@code pivotY})
-	 * are deliberately excluded: ordinary boat movement never changes a
-	 * route's sailing inputs.
-	 */
-	boolean materiallyEquals(SailingState other)
-	{
-		return other != null
-			&& aboard == other.aboard
-			&& hasBoat == other.hasBoat
-			&& hasBounds == other.hasBounds
-			&& boundsX == other.boundsX
-			&& boundsY == other.boundsY
-			&& boundsWidth == other.boundsWidth
-			&& boundsHeight == other.boundsHeight
-			&& baseSpeed == other.baseSpeed
-			&& seaAreas.equals(other.seaAreas)
-			&& boats.equals(other.boats)
-			&& boardedSlot == other.boardedSlot;
-	}
+	@EqualsAndHashCode.Exclude
+	private final int pivotX, pivotY;
 }

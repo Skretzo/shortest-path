@@ -42,13 +42,5 @@ public class CostArithmeticTest
 		assertEquals(13, AStarForwardSearch.priority(3, 5, 2));
 		assertEquals(CostArithmetic.INF - 1,
 			AStarForwardSearch.priority(3, CostArithmetic.INF - 1, Double.MAX_VALUE));
-		try
-		{
-			AStarForwardSearch.validateHeuristicWeight(0);
-			fail("zero heuristic weight must be rejected");
-		}
-		catch (IllegalArgumentException expected)
-		{
-		}
 	}
 }

@@ -36,7 +36,7 @@ public class TransportsForEdgeTest
 	public void before()
 	{
 		annotator = PathAnnotatorTestServices.forTesting();
-		annotator.attach(pathfinderConfig);
+		annotator.setPathfinderConfig(pathfinderConfig);
 		for (Transport transport : TRANSPORTS.get(Transport.UNDEFINED_ORIGIN))
 		{
 			if (transport.getDestination() == LUMBRIDGE_LANDING)

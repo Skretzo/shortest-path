@@ -48,7 +48,7 @@ import shortestpath.pathfinder.sailing.SailingVessel;
 import shortestpath.pathfinder.sailing.SailingFleet;
 import shortestpath.pathfinder.sailing.PreparedSailingCapability;
 import shortestpath.pathfinder.sailing.SailingTransports;
-import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 
 /**
  * Pins the engine that serves plugin-message {@code query} requests and the
@@ -88,7 +88,7 @@ public class PathSchedulerQueryTest
 		}).when(clientThread).invokeLater(org.mockito.ArgumentMatchers.any(Runnable.class));
 
 		scheduler = new PathScheduler(client, clientThread,
-			Settings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class),
+			TestSettings.wrap(new TestShortestPathConfig()), mock(WorldMapPointManager.class),
 			new DebugState());
 		responder = mock(QueryResponder.class);
 		pathfinderConfig = mock(PathfinderConfig.class);
@@ -206,7 +206,7 @@ public class PathSchedulerQueryTest
 		// already happened: the real engine resolved goals against the map and
 		// compiled the routing account — calls the failed() stub never makes.
 		verify(pathfinderConfig, atLeastOnce()).getMap();
-		verify(pathfinderConfig).prepareAStarRoutingAccount(eq(true), eq(false), anyInt());
+		verify(pathfinderConfig).prepareAStarRoutingAccount(eq(false), anyInt());
 
 		// A real engine's run() reached the statics provider and folded the
 		// marker into the result's "A* backend failed:" message — the failed()

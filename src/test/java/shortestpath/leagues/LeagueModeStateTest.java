@@ -19,9 +19,9 @@ public class LeagueModeStateTest
 		LeagueModeState state = new LeagueModeState();
 		state.setForTest(false, EnumSet.noneOf(LeagueRegion.class));
 
-		assertTrue(state.isUnlocked(LeagueRegion.MISTHALIN));
-		assertTrue(state.isUnlocked(LeagueRegion.KOUREND));
-		assertFalse(state.isInBlockedRegion(VARROCK_WEST));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.MISTHALIN));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.KOUREND));
+		assertFalse(state.snapshot().isInBlockedRegion(VARROCK_WEST));
 	}
 
 	@Test
@@ -30,15 +30,15 @@ public class LeagueModeStateTest
 		LeagueModeState state = new LeagueModeState();
 		state.setForTest(true, EnumSet.of(LeagueRegion.KANDARIN, LeagueRegion.KARAMJA));
 
-		assertTrue(state.isUnlocked(LeagueRegion.VARLAMORE));
-		assertTrue(state.isUnlocked(LeagueRegion.KARAMJA));
-		assertTrue(state.isUnlocked(LeagueRegion.NEUTRAL));
-		assertTrue(state.isUnlocked(LeagueRegion.KANDARIN));
-		assertFalse(state.isUnlocked(LeagueRegion.MISTHALIN));
-		assertFalse(state.isUnlocked(LeagueRegion.MORYTANIA));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.VARLAMORE));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.KARAMJA));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.NEUTRAL));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.KANDARIN));
+		assertFalse(state.snapshot().isUnlocked(LeagueRegion.MISTHALIN));
+		assertFalse(state.snapshot().isUnlocked(LeagueRegion.MORYTANIA));
 
-		assertTrue(state.isInBlockedRegion(VARROCK_WEST));
-		assertFalse(state.isInBlockedRegion(CIVITAS));
+		assertTrue(state.snapshot().isInBlockedRegion(VARROCK_WEST));
+		assertFalse(state.snapshot().isInBlockedRegion(CIVITAS));
 	}
 
 	@Test
@@ -49,9 +49,9 @@ public class LeagueModeStateTest
 		LeagueModeState state = new LeagueModeState();
 		state.setForTest(true, EnumSet.noneOf(LeagueRegion.class));
 
-		assertTrue(state.isUnlocked(LeagueRegion.VARLAMORE));
-		assertFalse(state.isUnlocked(LeagueRegion.KARAMJA));
-		assertFalse(state.isUnlocked(LeagueRegion.WILDERNESS));
+		assertTrue(state.snapshot().isUnlocked(LeagueRegion.VARLAMORE));
+		assertFalse(state.snapshot().isUnlocked(LeagueRegion.KARAMJA));
+		assertFalse(state.snapshot().isUnlocked(LeagueRegion.WILDERNESS));
 	}
 
 	@Test
