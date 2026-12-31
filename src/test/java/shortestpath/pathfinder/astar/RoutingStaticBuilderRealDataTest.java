@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.SplitFlagMap;
 import shortestpath.transport.ResourceLoader;
@@ -38,10 +39,9 @@ public class RoutingStaticBuilderRealDataTest
 	public void buildsSuccessfullyWithPlausibleCounts()
 	{
 		RoutingStatic mine = result.routingStatic;
-		// RoutingStatic.takeOwnership() already validated every structural invariant inside build().
 		assertTrue("search tile count should be substantial", mine.searchTileCount() > 1_000_000);
 		assertTrue("site count should be substantial", mine.siteCount() > 1_000);
-		assertTrue("at least one reachable bank", mine.reachableBankCount() > 0);
+		assertTrue("at least one reachable bank", AStarTesting.banks(mine).length > 0);
 		assertTrue("routing component count should exceed 1", mine.routingComponentCount() > 1);
 	}
 
@@ -50,13 +50,12 @@ public class RoutingStaticBuilderRealDataTest
 	{
 		// The Ice Queen's Lair tunnel: its two ends are 30 tiles apart but about 185 on foot.
 		RoutingStatic mine = result.routingStatic;
-		int west = mine.siteIndex(shortestpath.WorldPointUtil.packWorldPoint(2827, 9909, 0));
-		int east = mine.siteIndex(shortestpath.WorldPointUtil.packWorldPoint(2857, 9918, 0));
+		int west = mine.siteIndex(WorldPointUtil.packWorldPoint(2827, 9909, 0));
+		int east = mine.siteIndex(WorldPointUtil.packWorldPoint(2857, 9918, 0));
 		assertTrue(west >= 0 && east >= 0);
 		int component = mine.siteComponents(west)[0];
-		assertTrue(mine.exactWalks().isExact(component));
 		int[] sites = mine.componentSites(component);
-		int[][] table = ExactWalks.pairDistances(mine, component);
+		int[][] table = new ExactWalks(mine).pairDistances(component);
 		int walk = table[Arrays.binarySearch(sites, west)][Arrays.binarySearch(sites, east)];
 		assertTrue("walk " + walk, walk > 3 * 30 && walk < CostArithmetic.INF);
 		assertTrue(result.diagnostics.exactComponentCount > 500);
@@ -76,10 +75,10 @@ public class RoutingStaticBuilderRealDataTest
 	{
 		RoutingStatic mine = result.routingStatic;
 		int expectedNodes = 0;
-		for (int i = 0; i < mine.reachableBankCount(); i++)
+		for (int i = 0; i < AStarTesting.banks(mine).length; i++)
 		{
-			int tile = mine.reachableBankTile(i);
-			assertTrue(mine.isBankSite(mine.siteIndex(tile)));
+			int tile = AStarTesting.banks(mine)[i];
+			assertTrue(mine.siteIndex(tile) >= 0);
 			int node = mine.searchIndex(tile);
 			if (node >= 0)
 			{
@@ -95,16 +94,41 @@ public class RoutingStaticBuilderRealDataTest
 				actualNodes++;
 			}
 		}
-		int actualSites = 0;
-		for (int site = 0; site < mine.siteCount(); site++)
+		assertEquals(expectedNodes, actualNodes);
+	}
+
+	@Test
+	public void everyWalkingStepLandsOnTheAdjacentTile()
+	{
+		RoutingStatic mine = result.routingStatic;
+		int[] dx = {0, 1, 1, 1, 0, -1, -1, -1};
+		int[] dy = {1, 1, 0, -1, -1, -1, 0, 1};
+		int mismatches = 0;
+		StringBuilder examples = new StringBuilder();
+		for (int node = 0; node < mine.searchTileCount(); node++)
 		{
-			if (mine.isBankSite(site))
+			int tile = mine.searchTile(node);
+			for (int bit = 0; bit < 8; bit++)
 			{
-				actualSites++;
+				if ((mine.walkingMask(node) & (1 << bit)) == 0) continue;
+				int next = mine.walkSuccessor(node, bit);
+				// The search skips a step without a tile.
+				if (next < 0 || next >= mine.searchTileCount()) continue;
+				int expected = WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(tile) + dx[bit],
+					WorldPointUtil.unpackWorldY(tile) + dy[bit], WorldPointUtil.unpackWorldPlane(tile));
+				if (mine.searchTile(next) != expected && mismatches++ < 3)
+				{
+					examples.append(' ').append(describe(tile)).append(" -> ").append(describe(mine.searchTile(next)));
+				}
 			}
 		}
-		assertEquals(expectedNodes, actualNodes);
-		assertEquals(mine.reachableBankCount(), actualSites);
+		assertEquals("steps onto another tile:" + examples, 0, mismatches);
+	}
+
+	private static String describe(int tile)
+	{
+		return WorldPointUtil.unpackWorldX(tile) + "/" + WorldPointUtil.unpackWorldY(tile) + "/"
+			+ WorldPointUtil.unpackWorldPlane(tile);
 	}
 
 	@Test
@@ -117,8 +141,6 @@ public class RoutingStaticBuilderRealDataTest
 		{
 			int[] expected = mine.siteComponents(site);
 			int[] actual = mine.attachments(mine.siteTile(site), collision);
-			Arrays.sort(expected);
-			Arrays.sort(actual);
 			if (!Arrays.equals(expected, actual) && mismatches++ < 3)
 			{
 				examples.append(" site ").append(site).append(" expected=").append(Arrays.toString(expected))

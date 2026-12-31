@@ -10,12 +10,12 @@ import shortestpath.requirement.PlayerStateSource;
  * any config-driven recompute).
  *
  * <p>
- * The Pathfinder asks two questions of this object on the hot path:
+ * The pathfinder asks two questions of its {@link #snapshot()} on the hot path:
  * </p>
  * <ul>
- *   <li>{@link #isSeasonal()} — is the player currently on a Leagues world?
+ *   <li>{@link LeagueModeSnapshot#isSeasonal()} — is the player currently on a Leagues world?
  *       When false, all league-specific filtering is bypassed.</li>
- *   <li>{@link #isUnlocked(LeagueRegion)} — has the player unlocked the
+ *   <li>{@link LeagueModeSnapshot#isUnlocked(LeagueRegion)} — has the player unlocked the
  *       supplied region? Always-unlocked regions
  *       ({@link LeagueRegion#isAlwaysUnlocked()}) return {@code true}
  *       regardless of seasonal status; always-blocked regions
@@ -26,8 +26,7 @@ import shortestpath.requirement.PlayerStateSource;
  * <p>
  * The unlock set is rebuilt from the {@code LEAGUE_AREA_SELECTION_*} varbit
  * slots ({@link #AREA_SELECTION_VARBITS}). Each slot stores a numeric area
- * id matching the wiki's enumeration (mapping defined in
- * {@link #AREA_VARBIT_TO_REGION}):
+ * id matching the wiki's enumeration, held by {@link LeagueRegion}:
  * </p>
  * <ul>
  *   <li>Slot 0 ({@code 10662}) — pre-set to Varlamore on a seasonal world.</li>
@@ -58,30 +57,6 @@ public class LeagueModeState
 	};
 
 	/**
-	 * Maps the numeric area id stored in a {@code LEAGUE_AREA_SELECTION_*}
-	 * varbit to its {@link LeagueRegion}. Numbering was found through trial
-	 * and error (id 1 = Misthalin is included for completeness even though
-	 * it is never selectable).
-	 */
-	private static final Map<Integer, LeagueRegion> AREA_VARBIT_TO_REGION;
-
-	static
-	{
-		AREA_VARBIT_TO_REGION = Map.ofEntries(
-			Map.entry(1, LeagueRegion.MISTHALIN),
-			Map.entry(2, LeagueRegion.KARAMJA),
-			Map.entry(3, LeagueRegion.ASGARNIA),
-			Map.entry(4, LeagueRegion.KANDARIN),
-			Map.entry(5, LeagueRegion.MORYTANIA),
-			Map.entry(6, LeagueRegion.DESERT),
-			Map.entry(7, LeagueRegion.TIRANNWN),
-			Map.entry(8, LeagueRegion.FREMENNIK),
-			Map.entry(11, LeagueRegion.WILDERNESS),
-			Map.entry(20, LeagueRegion.KOUREND),
-			Map.entry(21, LeagueRegion.VARLAMORE));
-	}
-
-	/**
 	 * The current facts, replaced wholesale by every {@link #refresh} /
 	 * {@link #setForTest}. Held as one immutable object so a search thread
 	 * reading through this live state always sees a consistent snapshot —
@@ -95,20 +70,9 @@ public class LeagueModeState
 	 * Re-reads the world type and the area-unlock varbits through the player
 	 * state source. Called from {@code PathfinderConfig.refresh()} which
 	 * already runs on world change, login, and config edits.
-	 *
-	 * <p>
-	 * On a {@code null} source this resets to a non-seasonal state with no
-	 * extra unlocks; this is the safe default because non-seasonal logic
-	 * mirrors normal pathfinding.
-	 * </p>
 	 */
 	public void refresh(PlayerStateSource source)
 	{
-		if (source == null)
-		{
-			current = LeagueModeSnapshot.NON_SEASONAL;
-			return;
-		}
 		EnumSet<WorldType> worldTypes = source.worldType();
 		boolean seasonal = worldTypes != null && worldTypes.contains(WorldType.SEASONAL);
 		boolean deadman = worldTypes != null && worldTypes.contains(WorldType.DEADMAN);
@@ -118,7 +82,14 @@ public class LeagueModeState
 		{
 			for (int varbitId : AREA_SELECTION_VARBITS)
 			{
-				addRegionFromSlot(source, varbitId, next);
+				int area = source.varbit(varbitId);
+				for (LeagueRegion region : LeagueRegion.values())
+				{
+					if (area > 0 && region.areaValue == area)
+					{
+						next.add(region);
+					}
+				}
 			}
 		}
 		current = new LeagueModeSnapshot(seasonal, deadman, next);
@@ -134,40 +105,6 @@ public class LeagueModeState
 		return current;
 	}
 
-	public boolean isSeasonal()
-	{
-		return current.isSeasonal();
-	}
-
-	/**
-	 * Whether the player is on a Deadman Mode world ({@link WorldType#DEADMAN};
-	 * tournament worlds are flagged DEADMAN too). Tracked here because this
-	 * object already owns world-type detection.
-	 */
-	public boolean isDeadman()
-	{
-		return current.isDeadman();
-	}
-
-	/**
-	 * Whether the supplied region is currently traversable. Outside of
-	 * seasonal mode every region is considered unlocked.
-	 */
-	public boolean isUnlocked(LeagueRegion region)
-	{
-		return current.isUnlocked(region);
-	}
-
-	/**
-	 * Whether the supplied tile is in the always-blocked region while the
-	 * player is on a seasonal world. Returns {@code false} on non-seasonal
-	 * worlds so normal pathfinding is unaffected.
-	 */
-	public boolean isInBlockedRegion(int packedPoint)
-	{
-		return current.isInBlockedRegion(packedPoint);
-	}
-
 	/**
 	 * Test hook: forces the seasonal flag and unlock set without touching
 	 * the client. The Deadman flag keeps its current value, matching the
@@ -176,19 +113,5 @@ public class LeagueModeState
 	public void setForTest(boolean seasonal, Set<LeagueRegion> unlocked)
 	{
 		current = new LeagueModeSnapshot(seasonal, current.isDeadman(), unlocked);
-	}
-
-	private static void addRegionFromSlot(PlayerStateSource source, int varbitId, Set<LeagueRegion> out)
-	{
-		int value = source.varbit(varbitId);
-		if (value <= 0)
-		{
-			return;
-		}
-		LeagueRegion region = AREA_VARBIT_TO_REGION.get(value);
-		if (region != null)
-		{
-			out.add(region);
-		}
 	}
 }

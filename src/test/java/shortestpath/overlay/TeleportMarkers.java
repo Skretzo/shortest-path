@@ -8,6 +8,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import shortestpath.pathfinder.BankVisitState;
 import shortestpath.presentation.PathAnnotator;
 import shortestpath.transport.Transport;
 
@@ -64,9 +65,9 @@ final class TeleportMarkers
 
 	List<Marker> markers()
 	{
-		Transport[] all = annotator.getAllTeleports();
-		Transport[] usable = annotator.getUsableTeleports(false);
-		Transport[] usableAfterBank = annotator.getUsableTeleports(true);
+		Transport[] all = annotator.getPathfinderConfig().getAllTeleports();
+		Transport[] usable = annotator.getPathfinderConfig().getUsableTeleports(BankVisitState.CARRIED);
+		Transport[] usableAfterBank = annotator.getPathfinderConfig().getUsableTeleports(BankVisitState.BANKED);
 		// The arrays are rebuilt whenever availability is refreshed, so identity marks a change.
 		if (all != builtFrom || usable != builtUsable || usableAfterBank != builtUsableAfterBank)
 		{

@@ -19,11 +19,9 @@ import shortestpath.widgets.WidgetGeometry;
 /**
  * Owns the plugin's menu-verb surface: the colour-tagged {@code Set Target}/
  * {@code Set Start}/{@code Clear Path}/{@code Find closest} entries offered on
- * shift-right-click and on the world map, and the click handler that turns a
- * chosen verb into scheduler target/start updates. The verb constants live on
- * this one type so the builder and the click matcher compare the same
- * instances. Selected-tile and minimap reads flow through the widget-geometry
- * seam; destination lookups flow through the annotator's config facade.
+ * shift-right-click and on the world map, and the click actions that turn a
+ * chosen verb into scheduler target/start updates. Selected-tile and minimap reads flow through the
+ * widget-geometry seam; destination lookups flow through the annotator's pathfinder config.
  *
  * <p>This package is a leaf: nothing here may reference the plugin type.
  */
@@ -31,13 +29,10 @@ import shortestpath.widgets.WidgetGeometry;
 @RequiredArgsConstructor(onConstructor_ = @Inject)
 public class MenuVerbs
 {
-	private static final String CLEAR = "Clear";
-	private static final String PATH = ColorUtil.wrapWithColorTag("Path", JagexColors.MENU_TARGET);
 	private static final String SET = "Set";
-	private static final String FIND_CLOSEST = "Find closest";
-	private static final String FLASH_ICONS = "Flash icons";
-	private static final String START = ColorUtil.wrapWithColorTag("Start", JagexColors.MENU_TARGET);
-	private static final String TARGET = ColorUtil.wrapWithColorTag("Target", JagexColors.MENU_TARGET);
+	private static final String PATH = tag("Path");
+	private static final String START = tag("Start");
+	private static final String TARGET = tag("Target");
 
 	private final Client client;
 	private final PathScheduler scheduler;
@@ -46,149 +41,93 @@ public class MenuVerbs
 
 	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
-		if (client.isKeyPressed(KeyCode.KC_SHIFT)
-			&& event.getType() == MenuAction.WALK.getId())
+		if (client.isKeyPressed(KeyCode.KC_SHIFT) && event.getType() == MenuAction.WALK.getId())
 		{
 			addSurfaceEntries(event, 1, true);
 		}
 
-		final Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
-
+		Point mouse = client.getMouseCanvasPosition();
+		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
 		if (map != null)
 		{
-			if (map.getBounds().contains(
-				client.getMouseCanvasPosition().getX(),
-				client.getMouseCanvasPosition().getY()))
+			if (map.getBounds().contains(mouse.getX(), mouse.getY()))
 			{
 				addSurfaceEntries(event, 0, false);
 			}
-			if (event.getOption().equals(FLASH_ICONS) && annotator.hasDestination(simplify(event.getTarget())))
+			if (event.getOption().equals("Flash icons"))
 			{
-				addMenuEntry(event, FIND_CLOSEST, event.getTarget(), 1);
-			}
-		}
-
-		final Shape minimap = geometry.getMinimapClipArea();
-
-		if (minimap != null && scheduler.getActiveSearch() != null
-			&& minimap.contains(
-			client.getMouseCanvasPosition().getX(),
-			client.getMouseCanvasPosition().getY()))
-		{
-			addMenuEntry(event, CLEAR, PATH, 0);
-		}
-
-		if (minimap != null && scheduler.getActiveSearch() != null
-			&& ("Floating World Map".equals(Text.removeTags(event.getOption()))
-			|| "Close Floating panel".equals(Text.removeTags(event.getOption()))))
-		{
-			addMenuEntry(event, CLEAR, PATH, 1);
-		}
-	}
-
-	private String simplify(String text)
-	{
-		return Text.removeTags(text).toLowerCase()
-			.replaceAll("[^a-zA-Z ]", "")
-			.replace(" ", "_")
-			.replace("__", "_");
-	}
-
-	private void onMenuOptionClicked(MenuEntry entry)
-	{
-		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (entry.getOption().equals(SET) && entry.getTarget().equals(TARGET))
-		{
-			scheduler.setTarget(geometry.getSelectedWorldPoint());
-		}
-		else if (entry.getOption().equals(SET) && pathfinder != null && entry.getTarget().equals(TARGET +
-			ColorUtil.wrapWithColorTag(" " + (pathfinder.getTargets().size() + 1), JagexColors.MENU_TARGET)))
-		{
-			scheduler.setTarget(geometry.getSelectedWorldPoint(), true);
-		}
-		else if (entry.getOption().equals(SET) && entry.getTarget().equals(START))
-		{
-			scheduler.setStart(geometry.getSelectedWorldPoint());
-		}
-		else if (entry.getOption().equals(CLEAR) && entry.getTarget().equals(PATH))
-		{
-			scheduler.setTarget(WorldPointUtil.UNDEFINED);
-		}
-		else if (entry.getOption().equals(FIND_CLOSEST))
-		{
-			scheduler.setTargets(annotator.getDestinations(simplify(entry.getTarget())), true);
-		}
-	}
-
-	/**
-	 * The shared emission path for both verb surfaces: the two Set-target
-	 * entries, then SET/START on the first defined target (shift-right-click)
-	 * or SET/START + CLEAR/PATH on every defined target (world map —
-	 * addMenuEntry dedup makes the repeats idempotent). When
-	 * {@code clearOnSelectedTile} is set, CLEAR/PATH is instead offered only
-	 * when the selected tile sits on the displayed path.
-	 */
-	private void addSurfaceEntries(MenuEntryAdded event, int position, boolean clearOnSelectedTile)
-	{
-		ActiveSearch pathfinder = addSetTargetEntries(event, position);
-		if (pathfinder == null)
-		{
-			return;
-		}
-		for (int target : pathfinder.getTargets().points())
-		{
-			if (target == WorldPointUtil.UNDEFINED)
-			{
-				continue;
-			}
-			addMenuEntry(event, SET, START, position);
-			if (clearOnSelectedTile)
-			{
-				break;
-			}
-			addMenuEntry(event, CLEAR, PATH, position);
-		}
-		if (!clearOnSelectedTile)
-		{
-			return;
-		}
-		int selectedTile = geometry.getSelectedWorldPoint();
-		List<PathStep> path;
-		if ((path = pathfinder.getPath()) != null)
-		{
-			for (PathStep pathStep : path)
-			{
-				if (pathStep.getPackedPosition() == selectedTile)
+				String destination = Text.removeTags(event.getTarget()).toLowerCase()
+					.replaceAll("[^a-zA-Z ]", "").replace(" ", "_").replace("__", "_");
+				if (annotator.getPathfinderConfig().hasDestination(destination))
 				{
-					addMenuEntry(event, CLEAR, PATH, position);
-					break;
+					addMenuEntry(event, "Find closest", event.getTarget(), 1,
+						() -> scheduler.setTargets(annotator.getPathfinderConfig().getDestinations(destination), true));
 				}
 			}
 		}
+
+		Shape minimap = geometry.getMinimapClipArea();
+		if (minimap != null && scheduler.getActiveSearch() != null)
+		{
+			if (minimap.contains(mouse.getX(), mouse.getY()))
+			{
+				addClearEntry(event, 0);
+			}
+			String option = Text.removeTags(event.getOption());
+			if ("Floating World Map".equals(option) || "Close Floating panel".equals(option))
+			{
+				addClearEntry(event, 1);
+			}
+		}
+	}
+
+	private static String tag(String text)
+	{
+		return ColorUtil.wrapWithColorTag(text, JagexColors.MENU_TARGET);
 	}
 
 	/**
-	 * Offers the two Set-target entries every verb surface shares and hands
-	 * back the active search (or null) so the caller can emit its own
-	 * Start/Clear verbs.
+	 * The shared emission path for both verb surfaces: the two Set-target entries, then Start and
+	 * Clear while the route has a target. When {@code clearOnSelectedTile} is set, Clear is offered
+	 * only when the selected tile sits on the displayed path.
 	 */
-	private ActiveSearch addSetTargetEntries(MenuEntryAdded event, int position)
+	private void addSurfaceEntries(MenuEntryAdded event, int position, boolean clearOnSelectedTile)
 	{
-		addMenuEntry(event, SET, TARGET, position);
+		addMenuEntry(event, SET, TARGET, position, () -> scheduler.setTarget(geometry.getSelectedWorldPoint()));
 		ActiveSearch pathfinder = scheduler.getActiveSearch();
-		if (pathfinder != null && !pathfinder.getTargets().isEmpty())
+		if (pathfinder == null || pathfinder.getTargets().isEmpty())
 		{
-			addMenuEntry(event, SET, TARGET + ColorUtil.wrapWithColorTag(" " +
-				(pathfinder.getTargets().size() + 1), JagexColors.MENU_TARGET), position);
+			return;
 		}
-		return pathfinder;
+		int targets = pathfinder.getTargets().size();
+		addMenuEntry(event, SET, TARGET + tag(" " + (targets + 1)), position, () ->
+		{
+			// The route can be cleared or changed while the menu is open
+			ActiveSearch current = scheduler.getActiveSearch();
+			if (current != null && current.getTargets().size() == targets)
+			{
+				scheduler.setTarget(geometry.getSelectedWorldPoint(), true);
+			}
+		});
+		addMenuEntry(event, SET, START, position, () -> scheduler.setStart(geometry.getSelectedWorldPoint()));
+		List<PathStep> path = pathfinder.getPath();
+		int selectedTile = clearOnSelectedTile ? geometry.getSelectedWorldPoint() : WorldPointUtil.UNDEFINED;
+		if (!clearOnSelectedTile
+			|| path != null && path.stream().anyMatch(step -> step.getPackedPosition() == selectedTile))
+		{
+			addClearEntry(event, position);
+		}
 	}
 
-	private void addMenuEntry(MenuEntryAdded event, String option, String target, int position)
+	private void addClearEntry(MenuEntryAdded event, int position)
 	{
-		List<MenuEntry> entries = new LinkedList<>(Arrays.asList(client.getMenu().getMenuEntries()));
+		addMenuEntry(event, "Clear", PATH, position, () -> scheduler.setTarget(WorldPointUtil.UNDEFINED));
+	}
 
-		if (entries.stream().anyMatch(e -> e.getOption().equals(option) && e.getTarget().equals(target)))
+	private void addMenuEntry(MenuEntryAdded event, String option, String target, int position, Runnable action)
+	{
+		if (Arrays.stream(client.getMenu().getMenuEntries())
+			.anyMatch(e -> e.getOption().equals(option) && e.getTarget().equals(target)))
 		{
 			return;
 		}
@@ -200,6 +139,6 @@ public class MenuVerbs
 			.setParam1(event.getActionParam1())
 			.setIdentifier(event.getIdentifier())
 			.setType(MenuAction.RUNELITE)
-			.onClick(this::onMenuOptionClicked);
+			.onClick(entry -> action.run());
 	}
 }

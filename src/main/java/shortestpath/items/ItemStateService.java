@@ -1,6 +1,7 @@
 package shortestpath.items;
 
 import java.util.*;
+import java.util.stream.Collectors;
 
 import javax.inject.*;
 
@@ -17,12 +18,10 @@ import shortestpath.settings.*;
 /**
  * Owns the plugin's player item state observed from game events — the live
  * open-bank container and the container/varbit inputs that feed the
- * eligibility snapshot — and declares each admitted change to the
- * {@link RefreshCoordinator} as an {@link ItemChange} fact. The service
- * never writes back to the engine; the coordinator maps the fact's declared
- * effects to its follow-up actions, and downstream projections key their
- * caches on {@link #itemStateRevision()} rather than pulling path types in
- * here.
+ * eligibility snapshot — and tells the {@link RefreshCoordinator} about each
+ * change. The service never writes back to the engine; the coordinator decides
+ * what follows, and downstream projections key their caches on
+ * {@link #itemStateRevision()} rather than pulling path types in here.
  * <p>
  * Two bank concepts live here and must never cross. {@link #getBank()} is
  * the session-scoped LIVE eligibility reference: a handle on the last-opened
@@ -71,8 +70,7 @@ public class ItemStateService
 	/**
 	 * Consumes an item-container event. The bank container id additionally
 	 * updates the live bank reference; the tracked containers (bank,
-	 * inventory, worn equipment) declare a fact carrying
-	 * {@link Effect#ELIGIBILITY_STALE} to the coordinator. Any other
+	 * inventory, worn equipment) tell the coordinator so. Any other
 	 * container is not item state and declares nothing.
 	 */
 	public void onContainerChanged(int containerId, ItemContainer container)
@@ -85,67 +83,34 @@ public class ItemStateService
 			|| containerId == InventoryID.WORN)
 		{
 			itemStateRevision++;
-			declare(new ItemChange("container:" + containerId, Set.of(Effect.ELIGIBILITY_STALE)));
+			declareChanged();
 		}
 	}
 
 	/**
 	 * Consumes a varbit event. Rune pouch contents and the Lumbridge Elite
 	 * diary feed the eligibility snapshot but change without firing a
-	 * container event, so their varbits declare a fact carrying
-	 * {@link Effect#ELIGIBILITY_STALE} to the coordinator. Any other varbit
+	 * container event, so their varbits tell the coordinator so. Any other varbit
 	 * declares nothing.
 	 */
 	public void onVarbitChanged(int varbitId)
 	{
 		if (varbitId == VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE
-			|| containsVarbit(OwnedItems.RUNE_POUCH_RUNE_VARBITS, varbitId)
-			|| containsVarbit(OwnedItems.RUNE_POUCH_AMOUNT_VARBITS, varbitId))
+			|| OwnedItems.RUNE_POUCH_RUNE_VARBITS.contains(varbitId)
+			|| OwnedItems.RUNE_POUCH_AMOUNT_VARBITS.contains(varbitId))
 		{
 			itemStateRevision++;
-			declare(new ItemChange("varbit:" + varbitId, Set.of(Effect.ELIGIBILITY_STALE)));
+			declareChanged();
 		}
 	}
 
-	/**
-	 * Hands an admitted fact to the refresh coordinator. Detached
-	 * instances (built with a null coordinator) carry none, so the declare
-	 * no-ops there; a null fact declares nothing, mirroring the return-null
-	 * convention the shell's mapper used to guard.
-	 */
-	private void declare(ItemChange change)
+	/** Tells the refresh coordinator the items changed; detached instances have none. */
+	private void declareChanged()
 	{
-		if (change != null && coordinator != null)
+		if (coordinator != null)
 		{
-			coordinator.itemsChanged(change);
+			coordinator.itemsChanged();
 		}
-	}
-
-	private static boolean containsVarbit(int[] varbits, int varbitId)
-	{
-		for (int id : varbits)
-		{
-			if (id == varbitId)
-			{
-				return true;
-			}
-		}
-		return false;
-	}
-
-
-
-	/**
-	 * Harness/test seeding seam; production writes arrive through
-	 * {@link #onContainerChanged} for the bank container id. Bumps
-	 * {@link #itemStateRevision()} like the event path does, so a re-seeded
-	 * bank is never served by a projection computed against the previous
-	 * container.
-	 */
-	public void noteBankContainer(ItemContainer container)
-	{
-		this.bank = container;
-		itemStateRevision++;
 	}
 
 	/**
@@ -200,20 +165,14 @@ public class ItemStateService
 			for (String rawEntry : stored.split(","))
 			{
 				String entry = rawEntry.trim();
-				int split = entry.indexOf(':');
-				if (split <= 0 || split == entry.length() - 1)
-				{
-					log.warn("ignoring malformed {} entry '{}'", LAST_SEEN_BANK_KEY, entry);
-					continue;
-				}
 				try
 				{
-					int id = Integer.parseInt(entry.substring(0, split));
+					int split = entry.indexOf(':');
+					int id = Integer.parseInt(entry.substring(0, Math.max(split, 0)));
 					int quantity = Integer.parseInt(entry.substring(split + 1));
 					if (id < 0 || quantity <= 0)
 					{
-						log.warn("ignoring malformed {} entry '{}'", LAST_SEEN_BANK_KEY, entry);
-						continue;
+						throw new NumberFormatException();
 					}
 					loaded.merge(id, quantity, Integer::sum);
 				}
@@ -259,17 +218,8 @@ public class ItemStateService
 		{
 			return;
 		}
-		StringBuilder serialized = new StringBuilder();
-		for (Map.Entry<Integer, Integer> entry : new TreeMap<>(lastSeenBank).entrySet())
-		{
-			if (serialized.length() > 0)
-			{
-				serialized.append(',');
-			}
-			serialized.append(entry.getKey().intValue())
-				.append(':').append(entry.getValue().intValue());
-		}
-		String value = serialized.toString();
+		String value = new TreeMap<>(lastSeenBank).entrySet().stream()
+			.map(entry -> entry.getKey() + ":" + entry.getValue()).collect(Collectors.joining(","));
 		if (value.equals(lastSeenBankSaved))
 		{
 			return;
@@ -286,13 +236,6 @@ public class ItemStateService
 				Settings.CONFIG_GROUP, LAST_SEEN_BANK_KEY, value);
 		}
 	}
-
-	/**
-	 * The item-state epoch: bumped by every admitted container/varbit change,
-	 * by {@link #noteBankContainer}, and by {@link #reset}. Readers that cache
-	 * a projection over this state must recompute when it moves.
-	 */
-
 
 	/**
 	 * Clears the session-scoped state — the live bank reference. The service
