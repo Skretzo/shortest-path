@@ -52,14 +52,16 @@ import shortestpath.TestShortestPathConfig;
 import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
 import shortestpath.poh.PohService;
-import shortestpath.requirement.ClientPlayerStateSource;
+import shortestpath.requirement.PlayerStateSource;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TestSettings;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.TransportEligibility;
+import shortestpath.transport.ItemRows;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 import shortestpath.poh.PohMountedItem;
@@ -405,7 +407,7 @@ public class PathfinderTest
 	public void unlockOptionKeysInvalidateTheRoute()
 	{
 		// An unlock* config key must retrigger pathfinding like other transport options.
-		Settings settings = Settings.wrap(config);
+		Settings settings = TestSettings.wrap(config);
 		for (String key : new String[]{"unlockCanoeAxe", "unlockXericsHonour", "unlockDragontoothPassage"})
 		{
 			ConfigChanged event = new ConfigChanged();
@@ -998,7 +1000,7 @@ public class PathfinderTest
 			for (int[] route : new int[][]{{north, south}, {south, north}})
 			{
 				AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
-					Targets.at(Set.of(route[1])), null, 1);
+					Targets.at(Set.of(route[1])), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 				search.run();
 				assertTrue(WorldPointUtil.unpackWorldPoint(route[0]) + " -> " + WorldPointUtil.unpackWorldPoint(route[1]),
 					search.getResult().isReached());
@@ -1028,7 +1030,7 @@ public class PathfinderTest
 			t.getOrigin() == outside && t.getDestination() == entrance
 				|| t.getOrigin() == entrance && t.getDestination() == outside));
 		AStarPathfinder locked = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, outside,
-			Targets.at(Set.of(inside)), null, 1);
+			Targets.at(Set.of(inside)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		locked.run();
 		assertFalse("The guard must not be bypassed before MM2", locked.getResult().isReached());
 
@@ -1039,7 +1041,7 @@ public class PathfinderTest
 		for (int[] route : new int[][]{{outside, inside}, {inside, outside}})
 		{
 			AStarPathfinder search = new AStarPathfinder(pathfinderConfig, TestWorldData::routingStatic, null, route[0],
-				Targets.at(Set.of(route[1])), null, 1);
+				Targets.at(Set.of(route[1])), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 			search.run();
 			assertTrue(search.getResult().getTerminationReason().toString(), search.getResult().isReached());
 		}
@@ -1773,7 +1775,6 @@ public class PathfinderTest
 		setupEquipment();
 
 		setupConfigWithBank(new Item(ItemID.DRAMEN_STAFF, 1));
-
 
 		// Test pathfinding: from Al Kharid mine to AKQ fairy ring
 		// The path should NOT use fairy rings directly without going through a bank
@@ -2643,7 +2644,7 @@ public class PathfinderTest
 		// includeBankPath alone exercises bank visits.
 		when(bank.getItems()).thenReturn(new Item[0]);
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 
 		int evilDavesBasement = WorldPointUtil.packWorldPoint(3080, 9892, 0);
@@ -2759,7 +2760,7 @@ public class PathfinderTest
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
 		assertFalse(hasUsableTeleport("Music cape: Falo the Bard"));
 
-		verify(client, atLeastOnce()).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 7);
+		verify(client, atLeastOnce()).runScript(PlayerStateSource.GET_MUSIC_VARP, 7);
 	}
 
 	@Test
@@ -2779,7 +2780,7 @@ public class PathfinderTest
 			new Item(ItemID.MUSIC_CAPE_TRIMMED, 1));
 		assertTrue(hasUsableTeleport("Music cape: Falo the Bard", BankVisitState.BANKED));
 
-		verify(client, atLeastOnce()).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 7);
+		verify(client, atLeastOnce()).runScript(PlayerStateSource.GET_MUSIC_VARP, 7);
 	}
 
 	@Test
@@ -2796,7 +2797,7 @@ public class PathfinderTest
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY);
 		assertFalse(hasUsableTeleport("Music cape: Falo the Bard"));
 
-		verify(client, never()).runScript(ClientPlayerStateSource.GET_MUSIC_VARP, 0);
+		verify(client, never()).runScript(PlayerStateSource.GET_MUSIC_VARP, 0);
 	}
 
 	private void setupMusicDatabase()
@@ -3351,7 +3352,7 @@ public class PathfinderTest
 		TransportItems expected;
 		if (actual != null)
 		{
-			expected = new TransportItems(
+			expected = ItemRows.of(
 				new int[][]{
 					ItemVariations.fromName("AIR_RUNE").getIds(),
 					ItemVariations.fromName("FIRE_RUNE").getIds(),
@@ -3376,7 +3377,7 @@ public class PathfinderTest
 		}
 		if (actual != null)
 		{
-			expected = new TransportItems(
+			expected = ItemRows.of(
 				new int[][]{
 					ItemVariations.fromName("FIRE_RUNE").getIds(),
 					ItemVariations.fromName("LAW_RUNE").getIds()},
@@ -3730,7 +3731,7 @@ public class PathfinderTest
 				{
 					continue;
 				}
-				int[][] reqs = items.getItems();
+				int[][] reqs = ItemRows.items(items);
 				for (int[] inner : reqs)
 				{
 					if (inner == null)
@@ -3790,7 +3791,7 @@ public class PathfinderTest
 		config.set("usePoh", false);
 		doReturn(bankItems).when(bank).getItems();
 		pathfinderConfig.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		pathfinderConfig.refresh();
 	}
 
@@ -4026,7 +4027,7 @@ public class PathfinderTest
 	public void combatLevelMinStats()
 	{
 		// base = 0.25 * (1 + 10 + 1/2) = 2.75, melee = 13*2/40 = 0.65 → floor(3.4) = 3
-		assertEquals(3, PathfinderConfig.computeCombatLevel(1, 1, 1, 10, 1, 1, 1));
+		assertEquals(3, shortestpath.requirement.PlayerStateSource.computeCombatLevel(1, 1, 1, 10, 1, 1, 1));
 	}
 
 	/**
@@ -4036,7 +4037,7 @@ public class PathfinderTest
 	public void combatLevelMaxMelee()
 	{
 		// base = 0.25*(99+99+49) = 61.75, melee = 13*198/40 = 64.35 → floor(126.1) = 126
-		assertEquals(126, PathfinderConfig.computeCombatLevel(99, 99, 99, 99, 1, 1, 99));
+		assertEquals(126, shortestpath.requirement.PlayerStateSource.computeCombatLevel(99, 99, 99, 99, 1, 1, 99));
 	}
 
 	/**
@@ -4046,7 +4047,7 @@ public class PathfinderTest
 	public void combatLevelMageDominant()
 	{
 		// mage = 13*(3*99/2)/40 = 48.1 → floor(2.75 + 48.1) = 50
-		assertEquals(50, PathfinderConfig.computeCombatLevel(1, 1, 1, 10, 99, 1, 1));
+		assertEquals(50, shortestpath.requirement.PlayerStateSource.computeCombatLevel(1, 1, 1, 10, 99, 1, 1));
 	}
 
 	/**
@@ -4055,7 +4056,7 @@ public class PathfinderTest
 	@Test
 	public void combatLevelRangeDominant()
 	{
-		assertEquals(50, PathfinderConfig.computeCombatLevel(1, 1, 1, 10, 1, 99, 1));
+		assertEquals(50, shortestpath.requirement.PlayerStateSource.computeCombatLevel(1, 1, 1, 10, 1, 99, 1));
 	}
 
 	/**
@@ -4077,7 +4078,7 @@ public class PathfinderTest
 	public void combatLevelTypicalMeleeAccount()
 	{
 		// base = 0.25*(70+70+21) = 40.25, melee = 13*140/40 = 45.5 → floor(85.75) = 85
-		assertEquals(85, PathfinderConfig.computeCombatLevel(70, 70, 70, 70, 1, 1, 43));
+		assertEquals(85, shortestpath.requirement.PlayerStateSource.computeCombatLevel(70, 70, 70, 70, 1, 1, 43));
 	}
 
 	/**
@@ -4086,8 +4087,8 @@ public class PathfinderTest
 	@Test
 	public void combatLevelHigherPrayerRaisesLevel()
 	{
-		int withLowPrayer = PathfinderConfig.computeCombatLevel(60, 60, 60, 60, 1, 1, 1);
-		int withHighPrayer = PathfinderConfig.computeCombatLevel(60, 60, 60, 60, 1, 1, 99);
+		int withLowPrayer = shortestpath.requirement.PlayerStateSource.computeCombatLevel(60, 60, 60, 60, 1, 1, 1);
+		int withHighPrayer = shortestpath.requirement.PlayerStateSource.computeCombatLevel(60, 60, 60, 60, 1, 1, 99);
 		assertTrue("Higher prayer should yield a higher or equal combat level",
 			withHighPrayer >= withLowPrayer);
 	}

@@ -48,8 +48,8 @@ public class BankedGoalPerformanceTest
 		{
 			boolean bankedOnly = scenario.startsWith("bank-");
 			boolean accessible = scenario.equals("bank-reachable");
-			PreparedRoutingAccount account = PreparedRoutingAccount.compile(TransportAvailabilityFixture.of(),
-				TransportAvailabilityFixture.of(), true, accessible ? Set.of(bank) : Set.of(), 5, java.util.Set.of(), 0, true, ignored -> 0);
+			PreparedRoutingAccount account = new PreparedRoutingAccount(TransportAvailabilityFixture.of(),
+				TransportAvailabilityFixture.of(), true, accessible ? Set.of(bank) : Set.of(), 5, java.util.Set.of(), 0, ignored -> 0);
 			AStarRoutingSession cached = new AStarRoutingSession();
 			long[][] measurements = new long[6][measured];
 			AStarForwardSearch.Result result = null;
@@ -58,13 +58,13 @@ public class BankedGoalPerformanceTest
 				long started = System.nanoTime();
 				AStarRoutingSession session = scenario.equals("cached-carried") ? cached : new AStarRoutingSession();
 				SiteGraph graph = session.graph(stat, account).value();
-				AStarRoutingSession.Lookup<PreparedTarget> lookup = session.target(graph, collision,
+				AStarRoutingSession.Lookup<PreparedTarget> lookup = AStarTesting.target(session, graph, collision,
 					new int[] {destination}, new int[] {bankedOnly ? 2 : 3});
 				PreparedTarget target = lookup.value();
 				long forwardStarted = System.nanoTime();
-				result = target.search(start, () -> false, 1, SearchRestrictions.none(), AStarForwardSearch.NO_PROGRESS,
+				result = AStarTesting.search(target, start, () -> false, 1, SearchRestrictions.none(), AStarTesting.NO_PROGRESS,
 					(tile, banked) -> !bankedOnly || banked == BankVisitState.BANKED,
-					StartOverlay.none(target.overlay().routingStatic()));
+					StartOverlay.none(target.overlay().routingStatic()), QueryTransports.NONE);
 				long finished = System.nanoTime();
 				assertEquals(!scenario.equals("bank-unreachable"), result.reached());
 				if (bankedOnly && !accessible) assertEquals(0, result.counters().get(STATES_POPPED));

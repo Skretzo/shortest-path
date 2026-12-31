@@ -7,13 +7,11 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import net.runelite.api.Client;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.components.shadowlabel.JShadowedLabel;
-import shortestpath.items.*;
+import org.apache.commons.text.WordUtils;
+import shortestpath.items.OwnedItems;
 import shortestpath.requirement.TeleportRestriction;
 import shortestpath.settings.*;
 
@@ -30,28 +28,19 @@ import shortestpath.settings.*;
  * {@link ShortestPathPanel} treats it as one searchable row and delegates the
  * per-family matching here so a member-label hit can force its row open.
  * Container reads for the Owned filter run on the client thread via
- * {@link ClientThread#invokeLater}, at most once per tick and only while the
+ * {@code ClientThread.invokeLater}, at most once per tick and only while the
  * Owned list is showing; the Swing rebuild hops back to the EDT only when the
  * set of owned families changes.
  * </p>
  */
 class RestrictionListPanel extends JPanel
 {
-	private static final int ICON_LABEL_GAP = 4;
-	private static final int DETAIL_INDENT = ShortestPathPanel.CARD_ICON_SIZE + ICON_LABEL_GAP;
-	private static final int EXPANDER_WIDTH = 18;
-
 	private final ShortestPathPanel panel;
-	private final Settings settings;
-	private final Client client;
-	private final ClientThread clientThread;
-	private final ItemStateService itemState;
 	// The owning category's match text (lowercased name + aliases) — the
 	// items-disabled hint treats a query that hits it as a name match, so
 	// a category rename cannot silently drop the hint's search surface.
 	private final String categoryMatchText;
 
-	private final List<TeleportRestriction.Family> families = TeleportRestriction.checklistFamilies();
 	private final List<RestrictionRow> rows = new ArrayList<>();
 	private final Set<Integer> blocked = new HashSet<>();
 	private final Map<Integer, Integer> thresholds = new HashMap<>();
@@ -64,25 +53,18 @@ class RestrictionListPanel extends JPanel
 	private final JComponent ownedEmpty;
 	private final JPanel footer;
 
-	private boolean itemsDisabled;
+	/** Whether teleport items are off: both panel switches (items, tablets) are off, or the mode is None. */
+	boolean itemsDisabled;
 	private boolean ownedOnly;
 	private volatile boolean ownedRefreshEnabled;
 	// Set while an ownership read is queued, so a burst of container events
 	// in one tick (a bank open changes BANK, INV and WORN) reads them once.
 	private final AtomicBoolean ownedReadQueued = new AtomicBoolean();
 	private String lastQuery = "";
-	// Set while a config sync mirrors the blocked/threshold model into the
-	// controls, so the programmatic selection changes do not write back.
-	private boolean syncing;
 
-	RestrictionListPanel(ShortestPathPanel panel, Settings settings, Client client,
-		ClientThread clientThread, ItemStateService itemState, String categoryMatchText)
+	RestrictionListPanel(ShortestPathPanel panel, String categoryMatchText)
 	{
 		this.panel = panel;
-		this.settings = settings;
-		this.client = client;
-		this.clientThread = clientThread;
-		this.itemState = itemState;
 		this.categoryMatchText = categoryMatchText;
 
 		setLayout(new DynamicGridLayout(0, 1, 0, 3));
@@ -93,7 +75,7 @@ class RestrictionListPanel extends JPanel
 		// checklistFamilies adds the code-defined fairy-staff family to the
 		// generated map — the injected ring requirement is restrictable like
 		// an item family's ids but no TSV row owns it.
-		for (TeleportRestriction.Family family : families)
+		for (TeleportRestriction.Family family : TeleportRestriction.checklistFamilies())
 		{
 			rows.add(new RestrictionRow(family));
 		}
@@ -102,21 +84,17 @@ class RestrictionListPanel extends JPanel
 		// text renders as a single clipped line.
 		disabledHint = hintLabel(ShortestPathPanel.html(
 			ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
-		ownedEmpty = hintLabel(ShortestPathPanel.html(
-			ShortestPathPanel.OWNED_EMPTY_LINE_1 + "<br>" + ShortestPathPanel.OWNED_EMPTY_LINE_2));
+		ownedEmpty = hintLabel(ShortestPathPanel.html("No teleport items detected in inventory, equipment or bank.<br>"
+			+ "Bank items are remembered from the last time you opened it on this account."));
 
-		footer = new JPanel(new BorderLayout());
-		footer.setOpaque(false);
-		footer.setBorder(new EmptyBorder(8, 0, 4, 0));
 		JButton reset = new JButton("Reset Restrictions");
 		reset.addActionListener(e -> confirmReset());
-		footer.add(reset, BorderLayout.CENTER);
+		footer = ShortestPathPanel.row(reset, null);
+		footer.setBorder(new EmptyBorder(8, 0, 4, 0));
 
-		// External edits to either key rebuild the checklist state in place.
-		panel.registerConfigListener("blockedTeleportItems", this::syncFromConfig);
-		panel.registerConfigListener("useTeleportationItems", this::syncFromConfig);
-		panel.registerConfigListener("teleportationItemsEnabled", this::syncFromConfig);
-		panel.registerConfigListener("useTeleportationTablets", this::syncFromConfig);
+		// External edits to a key rebuild the checklist state in place.
+		panel.bind(this::syncFromConfig, "blockedTeleportItems", "useTeleportationItems",
+			"teleportationItemsEnabled", "useTeleportationTablets");
 
 		addHierarchyListener(event ->
 		{
@@ -125,7 +103,6 @@ class RestrictionListPanel extends JPanel
 				updateOwnedRefresh();
 			}
 		});
-		applyFilter("");
 	}
 
 	/**
@@ -138,127 +115,63 @@ class RestrictionListPanel extends JPanel
 	{
 		lastQuery = query;
 		removeAll();
-		boolean showing = true;
 
 		if (itemsDisabled)
 		{
 			// The hint still honours the search filter: a non-matching query
 			// drops the section like every other, while a category-name hit
 			// keeps it.
-			showing = query.isEmpty() || categoryMatchText.contains(query);
-			if (showing)
+			if (categoryMatchText.contains(query))
 			{
 				add(disabledHint);
 			}
 		}
 		else
 		{
-			boolean anyShown = false;
 			for (RestrictionRow row : rows)
 			{
-				if (query.isEmpty())
-				{
-					row.clearSearchExpanded();
-				}
-				if (shows(row, query))
+				boolean shown = row.searchText.contains(query)
+					&& (!ownedOnly || ownedFamilies.contains(row.family.displayItemId()));
+				if (shown)
 				{
 					add(row);
-					anyShown = true;
-					// A hit on a member label rather than the family name
-					// opens the row detail so the matched item is visible.
-					if (!query.isEmpty() && !row.nameLower.contains(query))
-					{
-						row.setSearchExpanded();
-					}
 				}
+				// A hit on a member label rather than the family name
+				// opens the row detail so the matched item is visible.
+				row.applyQuery(query, shown && !row.nameLower.contains(query));
 			}
 
-			if (anyShown)
+			if (getComponentCount() > 0)
 			{
 				add(footer);
 			}
-			else
+			else if (query.isEmpty() && ownedOnly)
 			{
-				showing = false;
-				if (query.isEmpty() && ownedOnly)
-				{
-					add(ownedEmpty);
-					showing = true;
-				}
+				add(ownedEmpty);
 			}
 		}
 
 		revalidate();
 		repaint();
-		return showing;
+		return getComponentCount() > 0;
 	}
 
 	/**
-	 * The destination group {@code canonicalDest}'s option covers for the
-	 * family headed by {@code rep}, or {@code null} when it resolves to no
-	 * option group.
+	 * Every destination the option of {@code canonicalDest} covers for the family headed by
+	 * {@code rep}. The engine expands any member destination to the full option
+	 * ({@link TeleportRestriction#expandOptionDests}), so a record naming a non-canonical member —
+	 * a hand edit, or a TSV reorder that changed which destination is first-seen — blocks the
+	 * option, and the checkbox renders and clears it the same way.
 	 */
-	/** A row the list shows for {@code query}: it matches, and it is owned when the Owned filter is on. */
-	private boolean shows(RestrictionRow row, String query)
-	{
-		return (query.isEmpty() || row.searchText.contains(query)) && (!ownedOnly || row.isOwned());
-	}
-
 	private static Set<Integer> optionGroup(int rep, int canonicalDest)
 	{
-		Map<Integer, Set<Integer>> repIndex =
-			TeleportRestriction.optionExpansionIndex().get(rep);
-		return repIndex == null ? null : repIndex.get(canonicalDest);
+		return TeleportRestriction.optionExpansionIndex().getOrDefault(rep, Map.of())
+			.getOrDefault(canonicalDest, Set.of(canonicalDest));
 	}
 
-	/**
-	 * Whether {@code canonicalDest}'s option is blocked for the family
-	 * headed by {@code rep}: the recorded set blocks the option when it
-	 * intersects the option's whole destination group — not only when it
-	 * names the canonical key. The engine expands any member destination
-	 * to the full option ({@link TeleportRestriction#expandOptionDests}),
-	 * so a record naming a non-canonical member — a hand edit, or a TSV
-	 * reorder that changed which destination is first-seen — blocks the
-	 * option, and the checkbox must render the same way. Falls back to the
-	 * literal canonical key when the destination resolves to no group.
-	 */
 	private boolean isOptionBlocked(int rep, int canonicalDest)
 	{
-		Set<Integer> recorded = optionBlocks.getOrDefault(rep, Set.of());
-		Set<Integer> group = optionGroup(rep, canonicalDest);
-		return group == null
-			? recorded.contains(canonicalDest)
-			: !Collections.disjoint(group, recorded);
-	}
-
-	/**
-	 * Removes every recorded destination of {@code canonicalDest}'s option
-	 * group — canonical and non-canonical member records alike — so
-	 * re-checking the option box genuinely unblocks an option whose stored
-	 * record named a non-canonical member tile.
-	 */
-	private void clearOptionBlock(int rep, int canonicalDest)
-	{
-		Set<Integer> recorded = optionBlocks.get(rep);
-		if (recorded == null)
-		{
-			return;
-		}
-		Set<Integer> group = optionGroup(rep, canonicalDest);
-		if (group == null)
-		{
-			recorded.remove(canonicalDest);
-		}
-		else
-		{
-			recorded.removeAll(group);
-		}
-		if (recorded.isEmpty())
-		{
-			// No rep key with an empty set — empty
-			// records must never serialize.
-			optionBlocks.remove(rep);
-		}
+		return !Collections.disjoint(optionGroup(rep, canonicalDest), optionBlocks.getOrDefault(rep, Set.of()));
 	}
 
 	/**
@@ -270,12 +183,7 @@ class RestrictionListPanel extends JPanel
 	 */
 	int restrictionCount()
 	{
-		int count = blocked.size() + thresholds.size();
-		for (Set<Integer> dests : optionBlocks.values())
-		{
-			count += dests.size();
-		}
-		return count;
+		return blocked.size() + thresholds.size() + optionBlocks.values().stream().mapToInt(Set::size).sum();
 	}
 
 	/**
@@ -314,7 +222,7 @@ class RestrictionListPanel extends JPanel
 		{
 			return;
 		}
-		clientThread.invokeLater(() ->
+		panel.clientThread.invokeLater(() ->
 		{
 			ownedReadQueued.set(false);
 			if (!ownedRefreshEnabled)
@@ -322,19 +230,19 @@ class RestrictionListPanel extends JPanel
 				return;
 			}
 			Map<Integer, Integer> owned = OwnedItems.collect(
-				client.getItemContainer(InventoryID.INV),
-				client.getItemContainer(InventoryID.WORN),
-				client.getItemContainer(InventoryID.BANK));
+				panel.client.getItemContainer(InventoryID.INV),
+				panel.client.getItemContainer(InventoryID.WORN),
+				panel.client.getItemContainer(InventoryID.BANK));
 			// The last-seen snapshot may only add ids the live containers
 			// lack — a stale extra id keeps its family listed, which is
 			// exactly the wanted behavior.
-			owned.putAll(itemState.lastSeenBank());
+			owned.putAll(panel.itemState.lastSeenBank());
 			Set<Integer> nextOwnedFamilies = new HashSet<>();
-			for (TeleportRestriction.Family family : families)
+			for (RestrictionRow row : rows)
 			{
-				if (!Collections.disjoint(family.memberItemIds(), owned.keySet()))
+				if (!Collections.disjoint(row.family.memberItemIds(), owned.keySet()))
 				{
-					nextOwnedFamilies.add(family.displayItemId());
+					nextOwnedFamilies.add(row.family.displayItemId());
 				}
 			}
 			SwingUtilities.invokeLater(() ->
@@ -352,35 +260,14 @@ class RestrictionListPanel extends JPanel
 
 	/**
 	 * Re-reads the hidden CSV key + the teleportation-items mode and mirrors
-	 * them into every row. Runs under the {@link #syncing} guard, so the
-	 * setValue / setSelected calls this triggers never write back to config.
+	 * them into every row.
 	 */
 	private void syncFromConfig()
 	{
-		clearModel();
 		loadModel();
-		syncing = true;
-		try
-		{
-			for (RestrictionRow row : rows)
-			{
-				row.syncFromModel();
-			}
-		}
-		finally
-		{
-			syncing = false;
-		}
+		rows.forEach(RestrictionRow::syncFromModel);
 		applyFilter(lastQuery);
 		updateOwnedRefresh();
-	}
-
-	/** Whether teleport items are off: both panel switches (items, tablets) are off, or the mode is None. */
-	static boolean teleportItemsOff(Settings settings)
-	{
-		return !Boolean.TRUE.equals(settings.configured("teleportationItemsEnabled"))
-			&& !Boolean.TRUE.equals(settings.configured("useTeleportationTablets"))
-			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 
 	private void writeCsv()
@@ -388,15 +275,9 @@ class RestrictionListPanel extends JPanel
 		// A family the master row has fully blocked (rep id in blocked)
 		// never emits rep@dest records — stale records would resurface the
 		// option blocks on unblock. Empty sets never serialize either.
-		Map<Integer, Set<Integer>> serializableBlocks = new HashMap<>();
-		for (Map.Entry<Integer, Set<Integer>> entry : optionBlocks.entrySet())
-		{
-			if (!blocked.contains(entry.getKey()) && !entry.getValue().isEmpty())
-			{
-				serializableBlocks.put(entry.getKey(), entry.getValue());
-			}
-		}
-		settings.write("blockedTeleportItems",
+		Map<Integer, Set<Integer>> serializableBlocks = new HashMap<>(optionBlocks);
+		serializableBlocks.keySet().removeAll(blocked);
+		panel.write("blockedTeleportItems",
 			TeleportRestriction.toCsv(blocked, thresholds, serializableBlocks));
 	}
 
@@ -412,23 +293,20 @@ class RestrictionListPanel extends JPanel
 			"No");
 		if (result == JOptionPane.YES_OPTION)
 		{
-			clearModel();
-			writeCsv();
+			panel.write("blockedTeleportItems", "");
 		}
-	}
-
-	private void clearModel()
-	{
-		blocked.clear();
-		thresholds.clear();
-		optionBlocks.clear();
 	}
 
 	private void loadModel()
 	{
-		Object csv = settings.configured("blockedTeleportItems");
-		TeleportRestriction.parseBlocked(csv instanceof String ? (String) csv : "", blocked, thresholds, optionBlocks);
-		itemsDisabled = teleportItemsOff(settings);
+		blocked.clear();
+		thresholds.clear();
+		optionBlocks.clear();
+		Settings settings = panel.settings;
+		TeleportRestriction.parseBlocked(settings.configured("blockedTeleportItems"), blocked, thresholds, optionBlocks);
+		itemsDisabled = !settings.<Boolean>configured("teleportationItemsEnabled")
+			&& !settings.<Boolean>configured("useTeleportationTablets")
+			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
 	}
 
 	private static JComponent hintLabel(String text)
@@ -438,10 +316,7 @@ class RestrictionListPanel extends JPanel
 		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		label.setHorizontalAlignment(SwingConstants.CENTER);
 		label.setBorder(new EmptyBorder(8, 8, 8, 8));
-		JPanel wrapper = new JPanel(new BorderLayout());
-		wrapper.setOpaque(false);
-		wrapper.add(label, BorderLayout.CENTER);
-		return wrapper;
+		return ShortestPathPanel.row(label, null);
 	}
 
 	/**
@@ -455,8 +330,7 @@ class RestrictionListPanel extends JPanel
 		final String searchText;
 
 		private final JLabel iconLabel;
-		private final JLabel nameLabel;
-		private final JCheckBox allow;
+		private final JCheckBox allow = new JCheckBox();
 		private JSpinner thresholdSpinner;
 		// canonical packedDest -> option checkbox, in the options map's
 		// first-seen order — kept so syncFromModel can mirror external edits.
@@ -464,30 +338,16 @@ class RestrictionListPanel extends JPanel
 
 		RestrictionRow(TeleportRestriction.Family family)
 		{
-			super(new EmptyBorder(4, DETAIL_INDENT, 4, 0));
+			super(ShortestPathPanel.DETAIL_BORDER);
 			this.family = family;
-			this.nameLower = family.name().toLowerCase(Locale.ROOT);
-			StringBuilder sb = new StringBuilder(nameLower);
-			for (String label : family.memberLabels().values())
-			{
-				sb.append(' ').append(label.toLowerCase(Locale.ROOT));
-			}
-			for (String optionLabel : family.options().values())
-			{
-				sb.append(' ').append(optionLabel.toLowerCase(Locale.ROOT));
-			}
-			this.searchText = sb.toString();
+			this.nameLower = ShortestPathPanel.searchable(family.name());
+			this.searchText = ShortestPathPanel.searchable(family.name(),
+				String.join(" ", family.memberLabels().values()), String.join(" ", family.options().values()));
 
 			setOpaque(false);
 			setBorder(new EmptyBorder(4, 0, 4, 0));
 
-			JPanel header = new JPanel(new BorderLayout(ICON_LABEL_GAP, 0));
-
-			iconLabel = new JLabel();
-			iconLabel.setPreferredSize(new Dimension(
-				ShortestPathPanel.CARD_ICON_SIZE, ShortestPathPanel.CARD_ICON_SIZE));
-			iconLabel.setHorizontalAlignment(SwingConstants.CENTER);
-			panel.loadItemIcon(family.displayItemId(), iconLabel);
+			iconLabel = panel.iconLabel(family.displayItemId());
 			header.add(iconLabel, BorderLayout.WEST);
 
 			// The wrap makes long family names break onto a second line at
@@ -495,63 +355,33 @@ class RestrictionListPanel extends JPanel
 			// names (the raw name stays the search identity below).
 			// The colour goes on before the text: an HTML label renders its text again on
 			// every foreground change, so colouring it afterwards would render it twice.
-			nameLabel = new JLabel();
-			nameLabel.setForeground(nameColor(!isBlocked()));
-			nameLabel.setText(ShortestPathPanel.html(ShortestPathPanel.titleCase(family.name())));
+			nameLabel.setForeground(isBlocked() ? ColorScheme.LIGHT_GRAY_COLOR : Color.WHITE);
+			nameLabel.setText(ShortestPathPanel.html(WordUtils.capitalize(family.name(), ' ', '(', '-')));
 			// Clicking the label expands the row; the uncheck tooltip belongs
 			// on the checkbox alone. The label tooltip carries the full family
 			// name for names that clip at row width.
 			nameLabel.setToolTipText(ShortestPathPanel.html(family.name()));
-			header.add(nameLabel, BorderLayout.CENTER);
+			nameLabel.setBorder(new EmptyBorder(0, 0, 0, 4));
 
-			JPanel controls = new JPanel();
-			controls.setOpaque(false);
-			controls.setLayout(new BoxLayout(controls, BoxLayout.X_AXIS));
-
-			expander = newExpander();
-			expander.setPreferredSize(new Dimension(EXPANDER_WIDTH, 0));
-			controls.add(expander);
-
-			allow = new JCheckBox();
-			// Selected state is set before the listener is attached so
-			// construction never fires a spurious config write.
-			allow.setSelected(!isBlocked());
+			Box controls = Box.createHorizontalBox();
+			controls.add(newExpander(iconLabel));
 			allow.setToolTipText(ShortestPathPanel.html("Uncheck to never route via " + family.name()));
 			allow.addActionListener(e ->
 			{
-				boolean allowed = allow.isSelected();
-				applyAllowedState(allowed);
-				if (!syncing)
+				if (allow.isSelected())
 				{
-					if (allowed)
-					{
-						family.memberItemIds().forEach(blocked::remove);
-					}
-					else
-					{
-						blocked.addAll(family.memberItemIds());
-						// Blocking supersedes any per-item threshold override.
-						family.memberItemIds().forEach(thresholds::remove);
-					}
-					writeCsv();
+					blocked.removeAll(family.memberItemIds());
 				}
+				else
+				{
+					blocked.addAll(family.memberItemIds());
+					// Blocking supersedes any per-item threshold override.
+					thresholds.keySet().removeAll(family.memberItemIds());
+				}
+				writeCsv();
 			});
 			controls.add(allow);
 			header.add(controls, BorderLayout.EAST);
-
-			// Clicking anywhere on the header (icon/name area) also toggles the
-			// detail well, mirroring the transport cards.
-			add(header);
-			installExpandListener(header, iconLabel, nameLabel);
-
-			// The shared expandable chrome: the header paints as an
-			// opaque dark bar while the detail well keeps the category
-			// background behind a thin orange border, like the cards.
-			ShortestPathPanel.styleExpandable(header, detail);
-
-			add(detail);
-
-			syncFromModel();
 		}
 
 		/**
@@ -562,42 +392,26 @@ class RestrictionListPanel extends JPanel
 		@Override
 		void buildDetail()
 		{
-			JPanel thresholdRow = new JPanel(new BorderLayout());
-			thresholdRow.setOpaque(false);
-			JLabel thresholdLabel = new JLabel(ShortestPathPanel.html("Min. Tiles Saved"));
-			thresholdLabel.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			thresholdLabel.setFont(FontManager.getRunescapeSmallFont());
-			String thresholdTooltip = "Tiles this teleport must save to be used. 0 uses the family threshold.";
-			thresholdLabel.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
-			thresholdRow.add(thresholdLabel, BorderLayout.CENTER);
-
-			thresholdSpinner = new JSpinner(new SpinnerNumberModel(
-				Integer.valueOf(currentThreshold()), Integer.valueOf(0), null, Integer.valueOf(1)));
-			((JSpinner.DefaultEditor) thresholdSpinner.getEditor()).getTextField()
-				.setColumns(ShortestPathPanel.SPINNER_FIELD_WIDTH);
-			thresholdSpinner.setToolTipText(ShortestPathPanel.html(thresholdTooltip));
+			String tooltip = ShortestPathPanel.html("Tiles this teleport must save to be used. 0 uses the family threshold.");
+			JLabel thresholdLabel = ShortestPathPanel.smallLabel(ShortestPathPanel.html("Min. Tiles Saved"));
+			thresholdLabel.setToolTipText(tooltip);
+			thresholdSpinner = ShortestPathPanel.numberSpinner(currentThreshold(), null);
+			thresholdSpinner.setToolTipText(tooltip);
 			thresholdSpinner.addChangeListener(e ->
 			{
-				if (syncing)
+				if (panel.mirroring)
 				{
 					return;
 				}
-				int value = ((Number) thresholdSpinner.getValue()).intValue();
+				int value = (Integer) thresholdSpinner.getValue();
+				thresholds.keySet().removeAll(family.memberItemIds());
 				if (value > 0)
 				{
-					for (int id : family.memberItemIds())
-					{
-						thresholds.put(id, value);
-					}
-				}
-				else
-				{
-					family.memberItemIds().forEach(thresholds::remove);
+					family.memberItemIds().forEach(id -> thresholds.put(id, value));
 				}
 				writeCsv();
 			});
-			thresholdRow.add(thresholdSpinner, BorderLayout.EAST);
-			detail.add(thresholdRow);
+			detail.add(ShortestPathPanel.row(thresholdLabel, thresholdSpinner));
 
 			if (family.options().size() > 1)
 			{
@@ -617,49 +431,30 @@ class RestrictionListPanel extends JPanel
 		 */
 		private void buildOptionsBlock()
 		{
-			JLabel optionsHeader = new JLabel("Options:");
-			optionsHeader.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-			optionsHeader.setFont(FontManager.getRunescapeSmallFont());
-			detail.add(optionsHeader);
+			detail.add(ShortestPathPanel.smallLabel("Options:"));
 
 			int rep = family.displayItemId();
-			for (Map.Entry<Integer, String> option : family.options().entrySet())
+			family.options().forEach((dest, label) ->
 			{
-				int dest = option.getKey();
-				String label = option.getValue();
-				if (label == null || label.isBlank())
-				{
-					// Labels arrive pre-derived and are never blank in
-					// practice — fall back to the unpacked coordinates so a
-					// checkbox never renders unlabeled.
-					WorldPoint point = WorldPointUtil.unpackWorldPoint(dest);
-					label = point.getX() + ", " + point.getY() + ", " + point.getPlane();
-				}
 				JCheckBox optionBox = new JCheckBox(ShortestPathPanel.html(label));
 				optionBox.setFont(FontManager.getRunescapeSmallFont());
-				// Selected state is set before the listener attaches, so
-				// construction never fires a spurious config write — the
-				// same discipline the master allow checkbox uses.
 				optionBox.setSelected(!isOptionBlocked(rep, dest));
 				optionBox.addActionListener(e ->
 				{
-					if (syncing)
-					{
-						return;
-					}
+					Set<Integer> recorded = optionBlocks.computeIfAbsent(rep, k -> new HashSet<>());
 					if (optionBox.isSelected())
 					{
-						clearOptionBlock(rep, dest);
+						recorded.removeAll(optionGroup(rep, dest));
 					}
 					else
 					{
-						optionBlocks.computeIfAbsent(rep, k -> new HashSet<>()).add(dest);
+						recorded.add(dest);
 					}
 					writeCsv();
 				});
 				optionBoxes.put(dest, optionBox);
 				detail.add(optionBox);
-			}
+			});
 		}
 
 		/**
@@ -672,25 +467,14 @@ class RestrictionListPanel extends JPanel
 			return !Collections.disjoint(family.memberItemIds(), blocked);
 		}
 
-		boolean isOwned()
-		{
-			return ownedFamilies.contains(family.displayItemId());
-		}
-
 		private int currentThreshold()
 		{
-			int current = 0;
-			for (int id : family.memberItemIds())
-			{
-				current = Math.max(current, thresholds.getOrDefault(id, 0));
-			}
-			return current;
+			return family.memberItemIds().stream().mapToInt(id -> thresholds.getOrDefault(id, 0)).max().orElse(0);
 		}
 
 		/**
 		 * Mirrors the blocked/threshold/option-block model into the
-		 * controls. Safe under the syncing guard: suppressed listeners skip
-		 * the config write.
+		 * controls.
 		 */
 		void syncFromModel()
 		{
@@ -700,33 +484,14 @@ class RestrictionListPanel extends JPanel
 			{
 				thresholdSpinner.setValue(currentThreshold());
 			}
-			for (Map.Entry<Integer, JCheckBox> entry : optionBoxes.entrySet())
-			{
-				entry.getValue().setSelected(
-					!isOptionBlocked(family.displayItemId(), entry.getKey()));
-			}
+			optionBoxes.forEach((dest, box) -> box.setSelected(!isOptionBlocked(family.displayItemId(), dest)));
 			applyAllowedState(!blockedNow);
-		}
-
-		private Color nameColor(boolean allowed)
-		{
-			return allowed ? Color.WHITE : ColorScheme.LIGHT_GRAY_COLOR;
 		}
 
 		private void applyAllowedState(boolean allowed)
 		{
-			nameLabel.setForeground(nameColor(allowed));
-			iconLabel.setEnabled(allowed);
+			applyEnabled(iconLabel, allowed);
 			expander.setEnabled(allowed);
-			ShortestPathPanel.applyRowDisabledState(detail, allowed);
-		}
-
-		/** The header name — {@link SearchExpandable} reads it to tell
-		 * name-label matches from detail-label matches. */
-		@Override
-		public JLabel getNameLabel()
-		{
-			return nameLabel;
 		}
 	}
 }

@@ -9,7 +9,7 @@ import org.junit.Test;
 import shortestpath.WorldPointUtil;
 import shortestpath.pathfinder.AbstractNodeKind;
 import shortestpath.pathfinder.TestWorldData;
-import shortestpath.pathfinder.WildernessChecker;
+import shortestpath.pathfinder.WildernessAreas;
 import shortestpath.poh.PohService;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -19,9 +19,9 @@ public class TeleportCapabilityTest
 	/** Legacy's global-teleport band for a tile, as {@code Pathfinder.updateWildernessLevel} narrows it. */
 	private static AbstractNodeKind legacyKind(int tile)
 	{
-		return WildernessChecker.isInLevel30Wilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_30
-			: WildernessChecker.isInLevel20Wilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_20
-			: WildernessChecker.isInWilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_0
+		return WildernessAreas.isInLevel30Wilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_30
+			: WildernessAreas.isInLevel20Wilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_20
+			: WildernessAreas.isInWilderness(tile) ? AbstractNodeKind.GLOBAL_TELEPORTS_OVER_0
 			: AbstractNodeKind.GLOBAL_TELEPORTS_NORMAL;
 	}
 
@@ -36,6 +36,8 @@ public class TeleportCapabilityTest
 						int tile = WorldPointUtil.packWorldPoint(x, y, plane);
 						AbstractNodeKind legacy = legacyKind(tile);
 						TeleportCapability capability = TeleportCapability.at(tile);
+						assertEquals(x + "," + y + "," + plane, WildernessAreas.isInWilderness(tile),
+							shortestpath.pathfinder.WildernessChecker.isInWilderness(tile));
 						assertEquals(x + "," + y + "," + plane, legacy.maxWildernessLevel(), capability.castLevel());
 					}
 	}

@@ -1,5 +1,6 @@
 package shortestpath.pathfinder;
 
+import shortestpath.settings.TestSettings;
 import net.runelite.api.Client;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
@@ -15,8 +16,7 @@ import shortestpath.requirement.model.VarRequirement;
 //
 // In particular, at the moment you can provide default values for:
 //  * getQuestState: Whether all quests are completed or not started.
-//  * varbitChecks: Ignore any varbitChecks.
-//  * varPlayerChecks: Ignore any varPlayerChecks.
+//  * varChecks: Ignore any varbit checks, or any varplayer checks.
 // Other methods are delegated to a normal PathfinderConfig.
 public class TestPathfinderConfig extends PathfinderConfig
 {
@@ -39,11 +39,10 @@ public class TestPathfinderConfig extends PathfinderConfig
 	private TestPathfinderConfig(RefreshScopedClient reads, ShortestPathConfig config, QuestState questState,
 		boolean bypassVarbitChecks, boolean bypassVarPlayerChecks)
 	{
-		super(reads.client(), config,
+		super(reads.client(), TestSettings.wrap(config),
 			TestWorldData.map(),
 			TestWorldData.transports(),
 			TestWorldData.destinations(),
-			TestWorldData.filteredDestinations(),
 			TestWorldData.bankRequirements());
 		this.reads = reads;
 		this.questState = questState;
@@ -69,29 +68,11 @@ public class TestPathfinderConfig extends PathfinderConfig
 	}
 
 	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
+	public boolean varChecks(Collection<VarRequirement> requirements,
+		Map<Integer, Integer> values, long evaluationTimeMinutes, VarRequirement.VarType kind)
 	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varbitChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarbitChecks && super.varbitChecks(requirements, values, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, evaluationTimeMinutes);
-	}
-
-	@Override
-	public boolean varPlayerChecks(Collection<VarRequirement> requirements,
-		Map<Integer, Integer> values, long evaluationTimeMinutes)
-	{
-		return !bypassVarPlayerChecks && super.varPlayerChecks(requirements, values, evaluationTimeMinutes);
+		return !(kind == VarRequirement.VarType.VARBIT ? bypassVarbitChecks : bypassVarPlayerChecks)
+			&& super.varChecks(requirements, values, evaluationTimeMinutes, kind);
 	}
 
 	/**
