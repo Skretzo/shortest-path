@@ -22,6 +22,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Test;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.sailing.PreparedSailingCapability;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -61,7 +62,7 @@ public class AStarQuetzalWhistleThresholdTest
 	private static List<TransportType> transportsUsed(int whistle, int threshold)
 	{
 		AStarPathfinder search = new AStarPathfinder(config(whistle, threshold), TestWorldData::routingStatic, null,
-			BESIDE_ALDARIN_LANDING_SITE, Targets.at(Set.of(HUNTER_GUILD)), null, 1);
+			BESIDE_ALDARIN_LANDING_SITE, Targets.at(Set.of(HUNTER_GUILD)), null, 1, PreparedSailingCapability.NONE);
 		search.run();
 		assertTrue(search.getResult().isReached());
 		return search.getPath().stream().map(PathStep::getTransport).filter(Objects::nonNull)
