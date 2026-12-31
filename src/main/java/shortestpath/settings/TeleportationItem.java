@@ -1,6 +1,5 @@
 package shortestpath.settings;
 
-import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
 import shortestpath.Util;
@@ -30,14 +29,7 @@ public enum TeleportationItem
 
 	static
 	{
-		try
-		{
-			Util.each("/teleport-item-modes.tsv", (line, cols) -> ROWS.put(cols[0], cols));
-		}
-		catch (IOException e)
-		{
-			throw new IllegalStateException("failed to load teleport-item-modes.tsv", e);
-		}
+		Util.each("/teleport-item-modes.tsv", (line, cols) -> ROWS.put(cols[0], cols));
 	}
 
 	/** The values of the settings that replaced this mode, by key name. */
