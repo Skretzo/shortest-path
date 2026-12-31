@@ -4067,8 +4067,8 @@ public class PathfinderTest
 	public void combatLevelCountsOddRangedAndMagicLevels()
 	{
 		// base = 0.25 * (1 + 45 + 0) = 11.5, 0.325 * 91 = 29.575 → floor(41.075) = 41
-		assertEquals(41, PathfinderConfig.computeCombatLevel(1, 1, 1, 45, 1, 61, 1));
-		assertEquals(41, PathfinderConfig.computeCombatLevel(1, 1, 1, 45, 61, 1, 1));
+		assertEquals(41, shortestpath.requirement.PlayerStateSource.computeCombatLevel(1, 1, 1, 45, 1, 61, 1));
+		assertEquals(41, shortestpath.requirement.PlayerStateSource.computeCombatLevel(1, 1, 1, 45, 61, 1, 1));
 	}
 
 	/**
