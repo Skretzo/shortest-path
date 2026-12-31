@@ -194,7 +194,8 @@ data.put("config", configOverride);
 
 `query` finds a path without showing it, and answers with a `result` message carrying the same
 `id`. Queries run on the plugin's A* pathfinder — its only engine, and the same session-cached
-engine that computes shown paths. A new shown path cancels queries still waiting.
+engine that computes shown paths. A new shown path cancels queries still
+waiting or running. Every query gets exactly one `result`.
 
 A* matches the legacy engine that previously answered queries on reachability and legality, but
 two cost-level divergences are deliberate: transports recorded with a zero duration are taken at
@@ -294,6 +295,9 @@ the route), ignore keys you don't know rather than the whole message.
 
 ## Changelog
 
+- **1.23.7:**
+  - A new shown path now also stops a `query` that is already running, and every query gets exactly
+    one `result`. The answer to a running query comes when its search stops instead of immediately.
 - **1.21.3:** added item requirements through target maps in `target`. This came before the rules
   above: `target` could now hold maps as well as points, so plugins that read `target` themselves
   need to handle target maps.
