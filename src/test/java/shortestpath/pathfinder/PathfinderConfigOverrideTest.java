@@ -11,6 +11,7 @@ import org.mockito.junit.MockitoJUnitRunner;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.requirement.model.Unlock;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.TestSettings;
 
 import static org.junit.Assert.assertEquals;
@@ -37,6 +38,8 @@ public class PathfinderConfigOverrideTest
 	public void setup()
 	{
 		when(client.getClientThread()).thenReturn(Thread.currentThread());
+		// A configured mode without bank items, so only an override can turn the bank path on
+		config.setUseTeleportationItemsValue(TeleportationItem.INVENTORY_NON_CONSUMABLE);
 		settings = TestSettings.wrap(config);
 		pathfinderConfig = new PathfinderConfig(client, settings);
 	}
@@ -48,7 +51,7 @@ public class PathfinderConfigOverrideTest
 			"unreachableTargetDistanceThreshold", 250,
 			"aStarHeuristicWeight", 250,
 			"costBankVisit", 9,
-			"includeBankPath", true,
+			"bankTeleportItems", "All",
 			"unlockCanoeAxe", true));
 
 		pathfinderConfig.refresh();
@@ -58,6 +61,16 @@ public class PathfinderConfigOverrideTest
 		assertEquals(9, pathfinderConfig.getBankVisitCost());
 		assertTrue(pathfinderConfig.isBankPathEnabled());
 		assertTrue(pathfinderConfig.getUnlocks().contains(Unlock.CANOE_AXE));
+	}
+
+	@Test
+	public void theRemovedBankPathOverrideIsIgnored()
+	{
+		settings.applyOverrides(Map.of("includeBankPath", true));
+
+		pathfinderConfig.refresh();
+
+		assertFalse(pathfinderConfig.isBankPathEnabled());
 	}
 
 	@Test

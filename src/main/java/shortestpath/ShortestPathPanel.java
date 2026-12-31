@@ -65,7 +65,7 @@ public class ShortestPathPanel extends PluginPanel
 	private static final String OWNED_FILTER_KEY = "restrictionsOwnedOnly";
 	static final String RESTRICTIONS_DISABLED_HINT =
 		"Teleportation items are disabled. Turn on Teleportation Items or Teleportation Tablets under Transports, "
-			+ "with a mode other than None in the plugin configuration, to restrict individual items.";
+			+ "with Inventory Items not None in the plugin configuration, to restrict individual items.";
 
 	static final BufferedImage CHEVRON = ImageUtil.luminanceOffset(
 		ImageUtil.loadImageResource(ShortestPathPanel.class, "/shortestpath/expand.png"), -121);

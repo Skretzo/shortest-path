@@ -53,7 +53,9 @@ import shortestpath.items.ItemStateService;
 import shortestpath.items.ItemStateTestServices;
 import shortestpath.poh.PohService;
 import shortestpath.requirement.PlayerStateSource;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.settings.RespawnPoint;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.settings.ConfigChange;
 import shortestpath.settings.Effect;
@@ -125,7 +127,7 @@ public class PathfinderTest
 							Transport entry = Arrays.stream(pathfinderConfig.getTransportsPacked(BankVisitState.CARRIED).get(outside))
 								.filter(t -> t.getDestination() == inside).findFirst().orElseThrow();
 							TransportEligibility eligibility = new TransportEligibility(Map.of(), Map.of(), Map.of(), -1,
-								Map.of(), false, TeleportationItem.NONE, Integer.MAX_VALUE, pathfinderConfig.getUnlocks(), true, Set.of());
+								Map.of(), false, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, pathfinderConfig.getUnlocks(), true, Set.of());
 							assertTrue(eligibility.satisfiedByPlayer(entry));
 							Pathfinder route = runPathfinder(outside, inside);
 							assertTrue(route.getResult().isReached());
@@ -185,7 +187,6 @@ public class PathfinderTest
 		// This should expose any branch leakage where one explored bank path makes the
 		// grapple shortcut appear usable on a different branch that never banked.
 		config.set("useGrappleShortcuts", true);
-		config.set("includeBankPath", true);
 		config.set("useAgilityShortcuts", true);
 		setupInventory(new Item(ItemID.XBOWS_CROSSBOW_ADAMANTITE, 1));
 		setupEquipment();
@@ -429,7 +430,7 @@ public class PathfinderTest
 	}
 
 	@Test
-	public void slepeRequiresTheTabletUnlockInEveryItemMode()
+	public void slepeRequiresTheTabletUnlockUnlessEverythingCounts()
 	{
 		for (TeleportationItem mode : TeleportationItem.values())
 		{
@@ -439,7 +440,8 @@ public class PathfinderTest
 				setupConfig(QuestState.FINISHED, 99, mode,
 					Map.of(VarbitID.SLEPE_TELEPORT_UNLOCKED, unlocked));
 				assertEquals("Slepe under " + mode + " with unlock " + unlocked,
-					unlocked == 1 && mode != TeleportationItem.NONE,
+					mode != TeleportationItem.NONE && (unlocked == 1
+						|| mode == TeleportationItem.ALL || mode == TeleportationItem.ALL_NON_CONSUMABLE),
 					hasUsableTeleport("Drakan's medallion: Slepe"));
 				assertEquals("Ver Sinhaza remains independent of the Slepe unlock under " + mode,
 					mode != TeleportationItem.NONE,
@@ -587,7 +589,8 @@ public class PathfinderTest
 						VarbitID.CA_TELEPORT_COUNT_MORULREK, uses,
 						VarbitID.INFERNO_SACRIFICED_FIRECAPE, access));
 					assertTrue("Trollheim under " + context, hasUsableTeleport(GHOMMALS_TROLLHEIM));
-					assertEquals("Mor Ul Rek under " + context, access > 0, hasUsableTeleport(GHOMMALS_MOR_UL_REK));
+					assertEquals("Mor Ul Rek under " + context, mode == TeleportationItem.ALL || access > 0,
+						hasUsableTeleport(GHOMMALS_MOR_UL_REK));
 				}
 			}
 		}
@@ -758,7 +761,6 @@ public class PathfinderTest
 		int musaPointCharter = WorldPointUtil.packWorldPoint(2954, 3158, 0);
 
 		config.set("useCharterShips", true);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(new Item(ItemID.COINS, 10000));
@@ -777,7 +779,6 @@ public class PathfinderTest
 		// the bank, while another heads straight to the charter ship. Banked coins must not leak
 		// from the bank branch into the non-bank charter branch.
 		config.set("useCharterShips", true);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(new Item(ItemID.COINS, 10000));
@@ -792,7 +793,7 @@ public class PathfinderTest
 	@Test
 	public void testInventoryAndBankModeImpliesBankPath()
 	{
-		// A banked camulet with INVENTORY_AND_BANK item mode but includeBankPath off.
+		// A banked camulet with the INVENTORY_AND_BANK item mode.
 		// Bank contents only become usable in the bankVisited path state, so the
 		// items mode must imply bank-path traversal: the route visits a bank, then
 		// uses the banked camulet instead of the long foot detour into the temple.
@@ -813,6 +814,26 @@ public class PathfinderTest
 		assertTrue(
 			"banked camulet should be used after banking",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Camulet: Enakhra's Temple"));
+	}
+
+	@Test
+	public void testBankItemsWithoutInventoryItemsDoNotRouteThroughABank()
+	{
+		// Banked coins would pay the charter from Catherby to Musa Point, if the route banked
+		config.set("useCharterShips", true);
+		setupInventory();
+		setupEquipment();
+		config.set("inventoryTeleportItems", TeleportItemFilter.NONE);
+		config.set("bankTeleportItems", TeleportItemFilter.ALL);
+		setupConfigWithBank(new Item(ItemID.COINS, 10000));
+
+		Pathfinder pathfinder = runPathfinder(
+			WorldPointUtil.packWorldPoint(2792, 3414, 0),
+			WorldPointUtil.packWorldPoint(2954, 3158, 0));
+
+		assertFalse(
+			"the bank may supply nothing while Inventory Items is None",
+			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
 	}
 
 	@Test
@@ -841,11 +862,9 @@ public class PathfinderTest
 	}
 
 	@Test
-	public void testIncludeBankPathTrueKeepsModeSemantics()
+	public void testBankModeUsesABankedCamuletAndInventoryModeDoesNot()
 	{
-		// With includeBankPath explicitly on, INVENTORY_AND_BANK already banked for
-		// the camulet — the imply is a logical OR and must not change that path.
-		config.set("includeBankPath", true);
+		// INVENTORY_AND_BANK banks for the camulet.
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK, new Item(ItemID.CAMULET, 1));
@@ -858,14 +877,13 @@ public class PathfinderTest
 			"expected path to reach Enakhra's Temple",
 			pathfinder.getResult() != null && pathfinder.getResult().isReached());
 		assertTrue(
-			"includeBankPath=true should still bank for the camulet",
+			"the route should bank for the camulet",
 			pathfinder.getPath().stream().anyMatch(step -> step.getBankVisitState() == BankVisitState.BANKED));
 		assertTrue(
 			"banked camulet should be used after banking",
 			usedTransportWithDisplayInfo(pathfinder, TransportType.TELEPORTATION_ITEM, "Camulet: Enakhra's Temple"));
 
-		// INVENTORY mode with includeBankPath on still cannot use banked items:
-		// the bankVisited state exists but bank contents are never collected.
+		// INVENTORY mode cannot use banked items.
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(TeleportationItem.INVENTORY, new Item(ItemID.CAMULET, 1));
@@ -875,7 +893,7 @@ public class PathfinderTest
 			WorldPointUtil.packWorldPoint(3105, 9315, 0));
 
 		assertFalse(
-			"INVENTORY mode must not use a banked camulet even with includeBankPath=true",
+			"INVENTORY mode must not use a banked camulet",
 			usedTransportWithDisplayInfo(inventoryPathfinder, TransportType.TELEPORTATION_ITEM, "Camulet: Enakhra's Temple"));
 	}
 
@@ -1527,7 +1545,6 @@ public class PathfinderTest
 		// Test scenario: Both Dramen staff AND Ardougne cloak are in the bank
 		// After visiting a bank, both fairy rings AND teleport items should be available
 		config.set("useFairyRings", true);
-		config.set("includeBankPath", true);
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
 		setupInventory();
 		setupEquipment();
@@ -1591,7 +1608,6 @@ public class PathfinderTest
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
 		config.set("costConsumableTeleportationItems", 50);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(
@@ -1603,7 +1619,7 @@ public class PathfinderTest
 		Pathfinder pathfinderWithBankStaff = runScenario(
 			castleWars, akqFairyRing);
 
-		assertTrue("Fairy ring should be used when staff is in bank with includeBankPath",
+		assertTrue("Fairy ring should be used when staff is in bank and bank items are in use",
 			usedTransportType(pathfinderWithBankStaff, TransportType.FAIRY_RING));
 	}
 
@@ -1621,7 +1637,6 @@ public class PathfinderTest
 
 		config.set("useFairyRings", true);
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
-		config.set("includeBankPath", true);
 		config.set("costConsumableTeleportationItems", 50);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
 		setupInventory();
@@ -1665,7 +1680,6 @@ public class PathfinderTest
 
 		config.set("useFairyRings", true);
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
-		config.set("includeBankPath", true);
 		config.set("costConsumableTeleportationItems", 50);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
 		when(client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE)).thenReturn(0);
@@ -1700,7 +1714,6 @@ public class PathfinderTest
 		// Enable fairy rings and teleport items
 		config.set("useFairyRings", true);
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
-		config.set("includeBankPath", true);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
 		when(client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE)).thenReturn(0); // No diary
 
@@ -1739,7 +1752,6 @@ public class PathfinderTest
 
 		config.set("useFairyRings", true);
 		config.set("useTeleportationItems", TeleportationItem.INVENTORY_AND_BANK);
-		config.set("includeBankPath", true);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
 		when(client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE)).thenReturn(0);
 
@@ -1766,7 +1778,6 @@ public class PathfinderTest
 	{
 		// Enable fairy rings
 		config.set("useFairyRings", true);
-		config.set("includeBankPath", true);
 		when(client.getVarbitValue(VarbitID.FAIRY2_QUEENCURE_QUEST)).thenReturn(100);
 		when(client.getVarbitValue(VarbitID.LUMBRIDGE_DIARY_ELITE_COMPLETE)).thenReturn(0); // No diary
 
@@ -1800,7 +1811,6 @@ public class PathfinderTest
 	{
 		// Baseline bank-enabled Great Conch route: fairy rings and a combat bracelet are only
 		// available from the bank, so the chosen path should reflect those post-bank unlocks.
-		config.set("includeBankPath", true);
 		config.set("useAgilityShortcuts", true);
 		config.set("useFairyRings", true);
 		setupInventory();
@@ -1821,7 +1831,6 @@ public class PathfinderTest
 	{
 		// Target the tile-reuse case directly: the path re-enters the same corridor after banking,
 		// and only the post-bank revisit has access to the banked Dramen staff route options.
-		config.set("includeBankPath", true);
 		config.set("useAgilityShortcuts", true);
 		config.set("useFairyRings", true);
 		setupInventory();
@@ -1861,7 +1870,6 @@ public class PathfinderTest
 		// Start near a bank branch and a fairy-ring branch. The Dramen staff is only in the bank,
 		// so a branch that has not banked must not gain fairy-ring access just because another
 		// explored branch touched a bank.
-		config.set("includeBankPath", true);
 		config.set("useFairyRings", true);
 		setupInventory();
 		setupEquipment();
@@ -1881,7 +1889,6 @@ public class PathfinderTest
 	{
 		// A teleport item that exists only in the bank should become usable after the route banks.
 		// This checks the positive side of the bank-state transition for teleport items.
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK,
@@ -1906,7 +1913,6 @@ public class PathfinderTest
 		// free bank transition the pathfinder detours to a bank for a games necklace.
 		// A nonzero bank visit cost must make the direct teleport win again.
 		config.set("useTeleportationMinigames", true);
-		config.set("includeBankPath", true);
 		config.set("costBankVisit", 20);
 		setupInventory();
 		setupEquipment();
@@ -1932,7 +1938,6 @@ public class PathfinderTest
 		// costBankVisit = 0 must preserve the legacy free bank transition: the banked
 		// games necklace detour still wins over the ready minigame teleport.
 		config.set("useTeleportationMinigames", true);
-		config.set("includeBankPath", true);
 		config.set("costBankVisit", 0);
 		setupInventory();
 		setupEquipment();
@@ -1976,7 +1981,6 @@ public class PathfinderTest
 		// When the minigame teleport is unavailable (e.g. on cooldown) the route must
 		// still bank to fetch the games necklace even when banking carries a cost.
 		config.set("useTeleportationMinigames", false);
-		config.set("includeBankPath", true);
 		config.set("costBankVisit", 20);
 		setupInventory();
 		setupEquipment();
@@ -2011,7 +2015,6 @@ public class PathfinderTest
 		when(client.getVarbitValue(10663)).thenReturn(2);
 		when(client.getVarbitValue(10664)).thenReturn(4);
 		config.set("useSeasonalTransports", true);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(TeleportationItem.INVENTORY_AND_BANK,
@@ -2112,7 +2115,6 @@ public class PathfinderTest
 		when(client.getVarbitValue(10663)).thenReturn(2);
 		when(client.getVarbitValue(10664)).thenReturn(4);
 		config.set("useSeasonalTransports", true);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		when(client.getWorldType()).thenReturn(EnumSet.of(WorldType.SEASONAL));
@@ -2637,11 +2639,10 @@ public class PathfinderTest
 		config.set("pohJewelleryBoxTier", JewelleryBoxTier.NONE);
 		config.set("pohMountedItems", Set.of());
 		config.set("useTeleportationSpellsHome", true);
-		config.set("includeBankPath", true);
 		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1));
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY_AND_BANK);
 		// Attach an empty bank after setupConfig; setupConfigWithBank would force usePoh off.
-		// includeBankPath alone exercises bank visits.
+		// Bank items are in use, so the search visits banks although this one is empty.
 		when(bank.getItems()).thenReturn(new Item[0]);
 		pathfinderConfig.setItemStateService(itemState);
 		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
@@ -2757,8 +2758,10 @@ public class PathfinderTest
 		assertTrue(hasUsableTeleport("Music cape: Falo the Bard"));
 
 		when(client.getIntStack()).thenReturn(new int[]{0});
-		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.UNLOCKED);
 		assertFalse(hasUsableTeleport("Music cape: Falo the Bard"));
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.ALL);
+		assertTrue(hasUsableTeleport("Music cape: Falo the Bard"));
 
 		verify(client, atLeastOnce()).runScript(PlayerStateSource.GET_MUSIC_VARP, 7);
 	}
@@ -2767,7 +2770,6 @@ public class PathfinderTest
 	public void testBankedMusicCapeRequiresAllNonHolidayTracks()
 	{
 		setupMusicDatabase();
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		when(client.getIntStack()).thenReturn(new int[]{0});
@@ -2840,7 +2842,6 @@ public class PathfinderTest
 	public void testQuestCapeInBankRequiresCompletedQuests()
 	{
 		setupQuestPointDatabase(343);
-		config.set("includeBankPath", true);
 		setupInventory();
 		setupEquipment();
 		setupConfigWithBank(QuestState.FINISHED, TeleportationItem.INVENTORY_AND_BANK,
@@ -3985,7 +3986,6 @@ public class PathfinderTest
 	public void auburnvaleToFeroxBanksAtAuburnvaleWhenColosseumGloryNotMet()
 	{
 		config.set("calculationCutoff", 500);
-		config.set("includeBankPath", true);
 		// Bank chest at Fortis Colosseum requires COLOSSEUM_GLORY &gt; 1999
 		when(client.getVarpValue(eq(VarPlayerID.COLOSSEUM_GLORY))).thenReturn(0);
 		setupConfigWithBank(new Item(ItemID.RING_OF_DUELING_8, 1));

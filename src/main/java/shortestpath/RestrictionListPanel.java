@@ -93,7 +93,7 @@ class RestrictionListPanel extends JPanel
 		footer.setBorder(new EmptyBorder(8, 0, 4, 0));
 
 		// External edits to a key rebuild the checklist state in place.
-		panel.bind(this::syncFromConfig, "blockedTeleportItems", "useTeleportationItems",
+		panel.bind(this::syncFromConfig, "blockedTeleportItems", "inventoryTeleportItems",
 			"teleportationItemsEnabled", "useTeleportationTablets");
 
 		addHierarchyListener(event ->
@@ -259,7 +259,7 @@ class RestrictionListPanel extends JPanel
 	}
 
 	/**
-	 * Re-reads the hidden CSV key + the teleportation-items mode and mirrors
+	 * Re-reads the hidden CSV key + the inventory item filter and mirrors
 	 * them into every row.
 	 */
 	private void syncFromConfig()
@@ -306,7 +306,7 @@ class RestrictionListPanel extends JPanel
 		TeleportRestriction.parseBlocked(settings.configured("blockedTeleportItems"), blocked, thresholds, optionBlocks);
 		itemsDisabled = !settings.<Boolean>configured("teleportationItemsEnabled")
 			&& !settings.<Boolean>configured("useTeleportationTablets")
-			|| TeleportationItem.NONE.equals(settings.configured("useTeleportationItems"));
+			|| settings.configured("inventoryTeleportItems") == TeleportItemFilter.NONE;
 	}
 
 	private static JComponent hintLabel(String text)

@@ -65,6 +65,7 @@ KNOWN_COLUMNS = {
 # columns are not transport columns.
 SKIP_FILES = {
     "config-keys.tsv",
+    "teleport-item-modes.tsv",
     "item-variations.tsv",
     "moorings.tsv",
     "panel-cards.tsv",

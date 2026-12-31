@@ -60,7 +60,7 @@ public class PathfinderConfig implements RequirementHooks
 	private final Set<TransportType> enabledTypes = EnumSet.noneOf(TransportType.class);
 	/** Each transport type's cost setting by ordinal, read each refresh. */
 	private final int[] typeCosts = new int[TransportType.values().length];
-	private TeleportationItem teleportationItemSetting = TeleportationItem.NONE;
+	private volatile TeleportationItemPolicy teleportItems = TeleportationItemPolicy.NONE;
 
 	/**
 	 * The single reader of client player state for the capture path. Every
@@ -150,9 +150,6 @@ public class PathfinderConfig implements RequirementHooks
 	private volatile double aStarHeuristicWeight = 1;
 	@Getter
 	private volatile boolean avoidWilderness;
-	// POH-specific settings (not tied to a single TransportType)
-	private volatile boolean includeBankPath;
-
 	@Getter
 	private volatile Set<Unlock> unlocks = Set.of();
 	/**
@@ -257,7 +254,7 @@ public class PathfinderConfig implements RequirementHooks
 	 */
 	public PrimitiveIntHashMap<Transport[]> getTransports()
 	{
-		return getTransportAvailability(includeBankPath ? BankVisitState.BANKED : BankVisitState.CARRIED)
+		return getTransportAvailability(isBankPathEnabled() ? BankVisitState.BANKED : BankVisitState.CARRIED)
 			.getDisplayTransports();
 	}
 
@@ -278,12 +275,12 @@ public class PathfinderConfig implements RequirementHooks
 
 	public boolean isBankPathEnabled()
 	{
-		return includeBankPath;
+		return teleportItems.usesBank();
 	}
 
 	/**
 	 * This query's account, as A* routes it. {@code targetsNeedBank} lets the route visit
-	 * a bank even when {@code includeBankPath} is off, for a target whose items are in the bank.
+	 * a bank even when Bank Items is None, for a target whose items are in the bank.
 	 * The banked layer's transports still follow the settings, so that alone unlocks no teleports.
 	 * A bank within the Other Bank Threshold of {@code start} counts as preferred, so a route that
 	 * starts beside a bank never leaves it for a preferred one further away.
@@ -296,7 +293,7 @@ public class PathfinderConfig implements RequirementHooks
 			preferred = new HashSet<>(preferred);
 			preferred.addAll(PreferredBanks.near(start, otherBankCost));
 		}
-		boolean bankPath = includeBankPath || targetsNeedBank;
+		boolean bankPath = isBankPathEnabled() || targetsNeedBank;
 		List<Object> preparing = List.of(bankPath, preferred);
 		if (!preparing.equals(preparedFor))
 		{
@@ -378,20 +375,22 @@ public class PathfinderConfig implements RequirementHooks
 
 	private void refreshTransportTypes()
 	{
-		// Teleport items and teleport tablets each have a panel switch and both follow the one item mode,
-		// which reads as None once both switches are off, so neither type nor the bank path it implies applies
+		// Teleport items and teleport tablets each have a panel switch and both follow the same filters,
+		// which read as None once both switches are off, so neither type nor the bank path applies
 		boolean itemsOn = settings.bool(ConfigKey.TELEPORTATION_ITEMS_ENABLED);
 		boolean tabletsOn = settings.bool(ConfigKey.USE_TELEPORTATION_TABLETS);
-		teleportationItemSetting = itemsOn || tabletsOn
-			? settings.get(ConfigKey.USE_TELEPORTATION_ITEMS) : TeleportationItem.NONE;
+		teleportItems = itemsOn || tabletsOn
+			? new TeleportationItemPolicy(settings.get(ConfigKey.INVENTORY_TELEPORT_ITEMS),
+				settings.get(ConfigKey.BANK_TELEPORT_ITEMS), settings.get(ConfigKey.TELEPORT_ITEM_CHECK))
+			: TeleportationItemPolicy.NONE;
 		enabledTypes.clear();
 		for (TransportType type : TransportType.values())
 		{
 			boolean enabled;
 			if (type.isItemTeleport() || type == TransportType.TELEPORTATION_BOX)
 			{
-				// Controlled by the teleportation item mode and the family's own switch
-				enabled = teleportationItemSetting != TeleportationItem.NONE
+				// Controlled by the teleportation item filters and the family's own switch
+				enabled = teleportItems.allows(false)
 					&& (type == TransportType.TELEPORTATION_TABLET ? tabletsOn : itemsOn);
 			}
 			else if (type == TransportType.TELEPORTATION_PORTAL_POH)
@@ -440,11 +439,6 @@ public class PathfinderConfig implements RequirementHooks
 		refreshTransportTypes();
 		currencyThreshold = settings.num(ConfigKey.CURRENCY_THRESHOLD);
 		boatRecoveryThreshold = Math.max(0, settings.num(ConfigKey.BOAT_RECOVERY_THRESHOLD));
-		// Banked teleport items are only usable from the bankVisited path state, so a
-		// mode that collects bank contents must also enable bank-path traversal —
-		// otherwise the banked items are gathered but can never be offered.
-		includeBankPath = settings.bool(ConfigKey.INCLUDE_BANK_PATH)
-			|| TeleportationItemPolicy.includesBank(teleportationItemSetting);
 
 		// Unlocks come from detected account state or config declarations.
 		Set<Unlock> declaredUnlocks = EnumSet.noneOf(Unlock.class);
@@ -651,11 +645,11 @@ public class PathfinderConfig implements RequirementHooks
 		// The policy snapshot is taken only now — after the disableUnless
 		// derivations above — so the chain freezes the effective transport-type
 		// enablement, not the raw config view.
-		RoutingPolicy policy = new RoutingPolicy(enabledTypes, teleportationItemSetting,
+		RoutingPolicy policy = new RoutingPolicy(enabledTypes, teleportItems,
 			settings.bool(ConfigKey.USE_POH), settings.bool(ConfigKey.USE_POH_FAIRY_RING),
 			settings.bool(ConfigKey.USE_POH_SPIRIT_TREE), settings.bool(ConfigKey.USE_POH_OBELISK),
 			settings.get(ConfigKey.POH_NEXUS_PORTALS), settings.get(ConfigKey.POH_MOUNTED_ITEMS),
-			settings.get(ConfigKey.POH_JEWELLERY_BOX_TIER), currencyThreshold, includeBankPath, blockedItems,
+			settings.get(ConfigKey.POH_JEWELLERY_BOX_TIER), currencyThreshold, blockedItems,
 			blockedOptionDests);
 
 		// All player state the checks below read is captured once per refresh in
@@ -772,8 +766,8 @@ public class PathfinderConfig implements RequirementHooks
 			&& playerStateSource.isOnClientThread())
 		{
 			eligibility = TransportEligibility.collect(playerStateSource, itemStateService.bankItems(),
-				teleportationItemSetting, currencyThreshold,
-				includeBankPath, unlocks, balloonLogBasketDestinations);
+				teleportItems, currencyThreshold,
+				unlocks, balloonLogBasketDestinations);
 			eligibilityStale = false;
 			heldItems = eligibility.heldItems();
 		}

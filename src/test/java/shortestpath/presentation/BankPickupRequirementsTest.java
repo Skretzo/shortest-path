@@ -24,7 +24,7 @@ import shortestpath.pathfinder.TestPathfinderConfig;
 import shortestpath.requirement.TransportEligibility;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
-import shortestpath.settings.TeleportationItem;
+import shortestpath.requirement.TeleportationItemPolicy;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -255,7 +255,7 @@ public class BankPickupRequirementsTest
 		Map<Integer, Integer> bankPathItems = new HashMap<>(playerHas);
 		bankHas.forEach((itemId, quantity) -> bankPathItems.merge(itemId, quantity, Integer::sum));
 		return new TransportEligibility(playerHas, bankPathItems, bankHas, NO_POUCH, Map.of(),
-			fairyRingStaffRequired, TeleportationItem.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
+			fairyRingStaffRequired, TeleportationItemPolicy.NONE, Integer.MAX_VALUE, Set.of(), true, Set.of());
 	}
 
 	private static ItemRequirement rune(ItemVariations rune, int quantity)

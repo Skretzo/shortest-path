@@ -22,7 +22,7 @@ import shortestpath.transport.Transport;
  *
  * <p>User routing policy stays out of the snapshot and is applied by the
  * settings filter instead: transport-type enablement, POH toggles, the
- * teleportation-item mode and the currency threshold. The blocked-item
+ * teleportation-item settings and the currency threshold. The blocked-item
  * restrictions are policy too — they say which items the user refuses to
  * route through, not what the player owns — so they never enter the snapshot.
  *
@@ -139,8 +139,8 @@ public final class RequirementContext
 		}
 		return new RequirementContext(evaluationTimeMinutes, SkillLevels.of(levels), source.maximumQuestPoints(),
 			music.getRequired(), Map.copyOf(questStates), Map.copyOf(varbits), Map.copyOf(varPlayers),
-			TransportEligibility.collect(source, bank, policy.teleportationItemSetting(), policy.currencyThreshold(),
-				policy.includeBankPath(), unlocks, balloonLogBasketDestinations),
+			TransportEligibility.collect(source, bank, policy.teleportItems(), policy.currencyThreshold(),
+				unlocks, balloonLogBasketDestinations),
 			Set.copyOf(unlocks), respawnPoint, source.varbit(VarbitID.SAILING_BOARDED_BOAT) != 0,
 			leagueModeState.snapshot(), availableSpiritTrees == null ? null : Set.copyOf(availableSpiritTrees));
 	}

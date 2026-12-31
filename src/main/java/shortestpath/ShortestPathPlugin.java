@@ -116,6 +116,7 @@ public class ShortestPathPlugin extends Plugin
 	protected void startUp()
 	{
 		activeConfigProfileId = configManager.getProfile().getId();
+		settings.loadFromProfile();
 		respawn.loadFromProfile();
 
 		pathfinderConfig = new PathfinderConfig(client, settings);
@@ -244,6 +245,8 @@ public class ShortestPathPlugin extends Plugin
 			return;
 		}
 
+		// Moving old settings writes to the profile; onConfigChanged ignores that until the id below is set
+		settings.loadFromProfile();
 		activeConfigProfileId = profileId;
 		respawn.loadFromProfile();
 		// The new profile may carry a different sidebar-visibility value —

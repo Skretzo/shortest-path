@@ -78,6 +78,7 @@ import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohNexusPortal;
 import shortestpath.requirement.TeleportRestriction;
 import shortestpath.settings.Settings;
+import shortestpath.settings.TeleportItemFilter;
 import shortestpath.settings.TestSettings;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.BalloonRoute;
@@ -650,8 +651,8 @@ public class ShortestPathPanelLayoutTest
 		flushEdt();
 		assertEquals("unchecking writes the switch off", Boolean.FALSE,
 			settings.configured("teleportationItemsEnabled"));
-		assertEquals("the mode in the plugin settings is untouched", TeleportationItem.ALL,
-			settings.configured("useTeleportationItems"));
+		assertEquals("the filter in the plugin settings is untouched", TeleportItemFilter.ALL,
+			settings.configured("inventoryTeleportItems"));
 		assertFalse("tablets still on keep the restriction list",
 			containsLabelText(panel.restrictionListPanel, ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 
@@ -817,7 +818,7 @@ public class ShortestPathPanelLayoutTest
 		// label in the panel — sized to row width it must grow past one
 		// line (wrapped) rather than clip.
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
-		settings.onConfigChanged(event("useTeleportationItems"));
+		settings.onConfigChanged(event("inventoryTeleportItems"));
 		flushEdt();
 		CategoryPanel restrictions = panel.categories.get(1);
 		restrictions.applyQuery("");
@@ -969,7 +970,7 @@ public class ShortestPathPanelLayoutTest
 		CategoryPanel restrictions = panel.categories.get(1);
 
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
-		settings.onConfigChanged(event("useTeleportationItems"));
+		settings.onConfigChanged(event("inventoryTeleportItems"));
 		flushEdt();
 
 		restrictions.applyQuery("");
@@ -979,6 +980,20 @@ public class ShortestPathPanelLayoutTest
 		assertTrue("items-disabled hint replaces the rows",
 			containsLabelText(content,
 				ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
+	}
+
+	@Test
+	public void itemsDisabledHintFollowsTheInventoryFilter() throws Exception
+	{
+		newPanel();
+		flushEdt();
+
+		config.set("inventoryTeleportItems", TeleportItemFilter.NONE);
+		config.set("bankTeleportItems", TeleportItemFilter.ALL);
+		settings.onConfigChanged(event("inventoryTeleportItems"));
+		flushEdt();
+		assertTrue("bank items alone allow nothing",
+			containsLabelText(panel.restrictionListPanel, ShortestPathPanel.RESTRICTIONS_DISABLED_HINT));
 	}
 
 	private static ItemContainer containerWith(Item... items)
@@ -1120,7 +1135,7 @@ public class ShortestPathPanelLayoutTest
 		verifyNoInteractions(client);
 
 		config.setUseTeleportationItemsValue(TeleportationItem.NONE);
-		settings.onConfigChanged(event("useTeleportationItems"));
+		settings.onConfigChanged(event("inventoryTeleportItems"));
 		flushEdt();
 		clearInvocations(client, clientThread);
 		SwingUtilities.invokeAndWait(() -> setRestrictionsShowing(restrictions, showing, true));

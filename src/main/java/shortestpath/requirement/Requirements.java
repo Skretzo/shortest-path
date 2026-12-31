@@ -6,7 +6,9 @@ import java.util.*;
 import lombok.RequiredArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.gameval.ItemID;
+import net.runelite.api.gameval.VarbitID;
 
+import shortestpath.settings.TeleportItemCheck;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.*;
 import shortestpath.pathfinder.BankVisitState;
@@ -42,7 +44,7 @@ public final class Requirements
 	/**
 	 * Item ids that only exist on Deadman Mode worlds ({@code WorldType.DEADMAN}).
 	 * Transports requiring them are filtered out on every other world type,
-	 * regardless of the teleportation-item setting.
+	 * regardless of the teleportation-item settings.
 	 */
 	private static final Set<Integer> DEADMAN_ONLY_ITEM_IDS = Set.of(
 		ItemID.MAGIC_ROCK_OF_FAIRIES);
@@ -142,8 +144,11 @@ public final class Requirements
 		{
 			return RejectionReason.JEWELLERY_BOX_TIER;
 		}
-		RejectionReason access = access(transport.getSkillLevels(), transport.getQuests(),
-			transport.getVarRequirements());
+		// Declared unlocks, world and configuration gates hold even when Everything counts
+		RejectionReason access = policy.teleportItems().getCheck() == TeleportItemCheck.EVERYTHING
+			&& TeleportRestriction.isItemTeleportType(type)
+			? houseLocation(transport.getVarRequirements())
+			: access(transport.getSkillLevels(), transport.getQuests(), transport.getVarRequirements());
 		if (access != RejectionReason.NONE)
 		{
 			return access;
@@ -195,14 +200,26 @@ public final class Requirements
 				return RejectionReason.QUEST;
 			}
 		}
-		if (hooks.varChecks(vars, context.getVarbitValues(),
-			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT))
+		if (varbitsMissing(vars))
 		{
 			return RejectionReason.VARBIT;
 		}
 		return hooks.varChecks(vars, context.getVarPlayerValues(),
 			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARPLAYER)
 			? RejectionReason.VARPLAYER : RejectionReason.NONE;
+	}
+
+	private boolean varbitsMissing(Set<VarRequirement> vars)
+	{
+		return hooks.varChecks(vars, context.getVarbitValues(),
+			context.getEvaluationTimeMinutes(), VarRequirement.VarType.VARBIT);
+	}
+
+	// The house location is where a house teleport lands, not something to unlock
+	private RejectionReason houseLocation(Set<VarRequirement> vars)
+	{
+		return vars.stream().anyMatch(v -> v.getId() == VarbitID.POH_HOUSE_LOCATION) && varbitsMissing(vars)
+			? RejectionReason.VARBIT : RejectionReason.NONE;
 	}
 
 	/**
@@ -277,11 +294,9 @@ public final class Requirements
 
 		// Bypass and item evaluation pass this gate; the eligibility snapshot
 		// selects the item pool at the end of check.
-		return TeleportationItemPolicy.verdict(
-			policy.teleportationItemSetting(), transport.isConsumable())
-				== TeleportationItemPolicy.Verdict.REJECT
-			? RejectionReason.TELEPORT_MODE
-			: RejectionReason.NONE;
+		return policy.teleportItems().allows(transport.isConsumable())
+			? RejectionReason.NONE
+			: RejectionReason.TELEPORT_MODE;
 	}
 
 	/**

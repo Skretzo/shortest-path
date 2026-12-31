@@ -41,7 +41,9 @@ public enum ConfigKey
 	USE_MINECARTS,
 	USE_QUETZALS,
 	USE_SPIRIT_TREES,
-	USE_TELEPORTATION_ITEMS,
+	INVENTORY_TELEPORT_ITEMS,
+	BANK_TELEPORT_ITEMS,
+	TELEPORT_ITEM_CHECK,
 	TELEPORTATION_ITEMS_ENABLED,
 	USE_TELEPORTATION_TABLETS,
 	USE_TELEPORTATION_LEVERS,
@@ -56,7 +58,6 @@ public enum ConfigKey
 	UNLOCK_CANOE_AXE,
 	UNLOCK_XERICS_HONOUR,
 	UNLOCK_DRAGONTOOTH_PASSAGE,
-	INCLUDE_BANK_PATH,
 	CURRENCY_THRESHOLD,
 	CANCEL_INSTEAD,
 	RECALCULATE_DISTANCE,
@@ -223,8 +224,8 @@ public enum ConfigKey
 		private static final Map<String, String[]> BY_NAME = new HashMap<>();
 		private static final Map<String, ConfigKey> BY_KEY = new HashMap<>();
 		private static final Map<String, Class<?>> TYPES = Stream.<Class<?>>of(
-			Boolean.class, Integer.class, String.class, Color.class, Set.class, TeleportationItem.class,
-			PreferredBank.class, RespawnPoint.class, TileCounter.class, TileStyle.class, JewelleryBoxTier.class,
+			Boolean.class, Integer.class, String.class, Color.class, Set.class,
+			TeleportItemFilter.class, TeleportItemCheck.class, PreferredBank.class, RespawnPoint.class, TileCounter.class, TileStyle.class, JewelleryBoxTier.class,
 			PohNexusPortal.class, PohMountedItem.class, BalloonRoute.class)
 			.collect(Collectors.toMap(Class::getSimpleName, type -> type));
 

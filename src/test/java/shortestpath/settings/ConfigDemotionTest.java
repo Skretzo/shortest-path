@@ -121,7 +121,7 @@ public class ConfigDemotionTest
 	 * the stock config panel can reach them — their sidebar read/write path is
 	 * unchanged (raw {@code ConfigManager} keyed reads), and their
 	 * {@code config-keys.tsv} rows carry the label and tooltip the sidebar
-	 * shows. 24 names.
+	 * shows. 25 names.
 	 */
 	private static final Set<String> DECLARED_KEYED_KEYS = new TreeSet<>(Arrays.asList(
 		"aStarHeuristicWeight",
@@ -135,7 +135,7 @@ public class ConfigDemotionTest
 		"highlightBankPickupItems",
 		"highlightInventoryItems",
 		"highlightSpellbookSpells",
-		"includeBankPath",
+		"inventoryTeleportItems",
 		"recalculateDistance",
 		"respawnPoint",
 		"showBankPickupInfo",
@@ -147,7 +147,8 @@ public class ConfigDemotionTest
 		"unlockDragontoothPassage",
 		"unlockXericsHonour",
 		"unreachableTargetDistanceThreshold",
-		"useTeleportationItems"
+		"bankTeleportItems",
+		"teleportItemCheck"
 	));
 
 	/**
@@ -247,7 +248,7 @@ public class ConfigDemotionTest
 	@Test
 	public void declaredKeyedRowsStayKeyedAnnotatedAndMetadataComplete()
 	{
-		assertEquals("the declared keyed set is 24 keyNames", 24, DECLARED_KEYED_KEYS.size());
+		assertEquals("the declared keyed set is 25 keyNames", 25, DECLARED_KEYED_KEYS.size());
 
 		Set<String> annotated = new TreeSet<>();
 		for (Method method : ShortestPathConfig.class.getMethods())
