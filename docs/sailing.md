@@ -100,7 +100,8 @@ different steps; on some legs it made a raft look 8% quicker than it sails.
 
 ### 2. A target at sea (query transports)
 
-If a target is a sea tile (`SeaFlags.contains`), `SailingQuery` adds
+If a target is a sea tile (`SeaFlags.contains`), or a blocked tile no route
+ashore can end on or beside, such as a rock offshore, `SailingQuery` adds
 transports for that one route request (`QueryTransports`):
 
 1. It finds the water tiles near the target where the boat fits and its hull

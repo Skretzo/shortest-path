@@ -269,6 +269,42 @@ public class AStarSailingRoutesTest
 	}
 
 	@Test
+	public void aBlockedTargetInTheSeaIsSailedAlongside()
+	{
+		// A rock in the Bay of Sarim, as sea charting asks for: blocked, not sea itself, no land beside it
+		int rock = point(3079, 3231);
+		assertFalse("walking alone cannot reach it", search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, rock)
+			.getResult().isReached());
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, rock);
+		PathfinderResult result = sailing.getResult();
+		assertTrue(result.getMessage(), result.isReached());
+		assertEquals("the requested target, not the boat's tile", rock, result.getTarget());
+		assertEquals(rock, sailing.getSeaTarget());
+		List<PathStep> path = sailing.getPath();
+		PathStep last = path.get(path.size() - 1);
+		assertTrue(last.isSailing());
+		assertEquals("the boat stops beside the rock", 1, WorldPointUtil.distanceBetween(rock, last.getPackedPosition()));
+	}
+
+	@Test
+	public void aboardToABlockedTargetInTheSeaSailsAlongside()
+	{
+		// The Crunch Poster, a sea-charting spot, from a raft close by (#1119)
+		int boat = point(2934, 3130), poster = point(2944, 3138);
+		AStarPathfinder search = search(aboard(boat, SailingVessel.Kind.RAFT), 99, boat, poster);
+		PathfinderResult result = search.getResult();
+		assertTrue(result.getMessage(), result.isReached());
+		assertEquals(poster, result.getTarget());
+		assertEquals(poster, search.getSeaTarget());
+		assertEquals(7, result.getPathCost());
+		List<PathStep> path = search.getPath();
+		for (PathStep step : path) assertTrue(step.isSailing());
+		int end = path.get(path.size() - 1).getPackedPosition();
+		assertEquals(point(2943, 3137), end);
+		assertEquals("the boat has arrived there", poster, search.sailingArrivedTarget(end));
+	}
+
+	@Test
 	public void aboardToATargetAtSeaSailsStraightThere()
 	{
 		AStarPathfinder search = search(ABOARD_IN_THE_BAY, 99, PORT_SARIM_BAY, MUDSKIPPER_DIVE);
