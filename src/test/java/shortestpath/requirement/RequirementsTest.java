@@ -1289,10 +1289,13 @@ public class RequirementsTest
 		for (TransportType type : List.of(
 			TransportType.TELEPORTATION_ITEM, TransportType.QUETZAL_WHISTLE, TransportType.SEASONAL_TRANSPORTS))
 		{
-			itemTeleports.add(transport(type).origin(POH).destination(POH).skillLevels("99 Cooking").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH)
+				.skillLevels(TransportCells.skills("99 Cooking")).build());
 			itemTeleports.add(transport(type).origin(POH).destination(POH).quests(Set.of(Quest.THE_GRAND_TREE)).build());
-			itemTeleports.add(transport(type).origin(POH).destination(POH).varbits("4481=1").build());
-			itemTeleports.add(transport(type).origin(POH).destination(POH).varPlayers("4130>1999").build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH)
+				.varRequirements(TransportCells.vars("4481=1", null)).build());
+			itemTeleports.add(transport(type).origin(POH).destination(POH)
+				.varRequirements(TransportCells.vars(null, "4130>1999")).build());
 		}
 		// The fixture player is maxed unless told otherwise. Seasonal transports exist only on
 		// seasonal worlds, and the house is in no league region.
@@ -1340,7 +1343,8 @@ public class RequirementsTest
 
 		assertEquals(List.of(pack(2953, 3224, 0)), towns);
 		assertEquals("the level is still not checked", RejectionReason.NONE, everything.gates(
-			transport(TransportType.TELEPORTATION_ITEM).skillLevels("99 Construction").varbits("2187=1").build()));
+			transport(TransportType.TELEPORTATION_ITEM).skillLevels(TransportCells.skills("99 Construction"))
+				.varRequirements(TransportCells.vars("2187=1", null)).build()));
 	}
 
 	@Test
