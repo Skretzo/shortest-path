@@ -405,8 +405,13 @@ public class PathfinderConfig implements RequirementHooks
 			{
 				enabledTypes.add(type);
 			}
-			typeCosts[type.ordinal()] = type.getCostKey() != null ? settings.num(ConfigKey.forKey(type.getCostKey())) : 0;
+			typeCosts[type.ordinal()] = cost(type.getCostKey()) + cost(type.differentialCostKey());
 		}
+	}
+
+	private int cost(String key)
+	{
+		return key == null ? 0 : settings.num(ConfigKey.forKey(key));
 	}
 
 	private void disableUnless(TransportType type, boolean condition)
@@ -596,20 +601,6 @@ public class PathfinderConfig implements RequirementHooks
 		int typeCost = typeCosts[type.ordinal()];
 		return transport.isConsumable() && type == TransportType.QUETZAL_WHISTLE
 			? typeCost + costConsumableTeleportationItems : typeCost;
-	}
-
-	/**
-	 * Returns the differential cost for a transport type that shares destinations with another type.
-	 * This cost is only applied when the transport is in delayed-visit competition with its partner,
-	 * not globally against all other transport types.
-	 */
-	public int getDifferentialCost(Transport transport)
-	{
-		if (transport.getType().differentialCostKey() != null)
-		{
-			return settings.num(ConfigKey.forKey(transport.getType().differentialCostKey()));
-		}
-		return 0;
 	}
 
 	/**
