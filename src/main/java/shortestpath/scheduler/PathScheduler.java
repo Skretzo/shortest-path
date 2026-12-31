@@ -557,11 +557,13 @@ public class PathScheduler
 			int start = startPointSet && pathfinder != null ? pathfinder.getStart() : lastLocation;
 			// Targets the player picks need no items; adding one keeps the items of those already set.
 			Targets destinations = Targets.at(targets);
-			if (pathfinder != null && append)
+			// Without a path there is nothing to add to, so these start a new one
+			boolean adds = append && pathfinder != null;
+			if (adds)
 			{
 				destinations = pathfinder.getTargets().plus(destinations);
 			}
-			restart(append ? "add target" : "set target", start, destinations, append);
+			restart(adds ? "add target" : "set target", start, destinations, adds);
 		}
 	}
 

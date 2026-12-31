@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
@@ -28,6 +29,9 @@ import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
 import net.runelite.api.Client;
+import net.runelite.api.Player;
+import net.runelite.api.WorldView;
+import net.runelite.api.coords.LocalPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
 
@@ -66,6 +70,7 @@ import shortestpath.settings.TestSettings;
  */
 public class PathSchedulerQueryTest
 {
+	private Client client;
 	private PathScheduler scheduler;
 	private QueryResponder responder;
 	private PathfinderConfig pathfinderConfig;
@@ -78,7 +83,7 @@ public class PathSchedulerQueryTest
 	@Before
 	public void setUp()
 	{
-		Client client = mock(Client.class);
+		client = mock(Client.class);
 		ClientThread clientThread = mock(ClientThread.class);
 		// The scheduler defers query submission onto the client thread; run it inline.
 		doAnswer(call ->
@@ -250,5 +255,27 @@ public class PathSchedulerQueryTest
 		verify(responder, timeout(5000)).postPluginMessages();
 		verify(responder, times(1)).postQueryResult(any(), any());
 		verify(responder, times(1)).postQueryFailure(any(), any());
+	}
+
+	/** "Find closest" always asks to add its places, also when no path is shown. */
+	@Test
+	public void addingTargetsWithoutAPathStartsANewOne()
+	{
+		WorldView world = mock(WorldView.class);
+		when(world.getId()).thenReturn(WorldView.TOPLEVEL);
+		when(client.getWorldView(WorldView.TOPLEVEL)).thenReturn(world);
+		Player player = mock(Player.class);
+		when(player.getWorldView()).thenReturn(world);
+		when(player.getLocalLocation()).thenReturn(new LocalPoint(0, 0, WorldView.TOPLEVEL));
+		when(client.getLocalPlayer()).thenReturn(player);
+		when(pathfinderConfig.filterLocations(any(), anyBoolean())).thenAnswer(call -> call.getArgument(0));
+		int bank = packed(3185, 3436);
+		int altar = packed(3240, 3225);
+
+		scheduler.setTargets(Set.of(bank), true);
+		verify(pathfinderConfig).filterLocations(Targets.at(Set.of(bank)), false);
+
+		scheduler.setTargets(Set.of(altar), true);
+		verify(pathfinderConfig).filterLocations(Targets.at(Set.of(bank, altar)), true);
 	}
 }

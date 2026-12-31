@@ -204,6 +204,26 @@ public class GoalStatesTest
 		assertEquals(Set.of(WALKABLE), filtering.filterLocations(targets, true).points());
 	}
 
+	@Test
+	public void aNewTargetForgetsThePlacesSetAsideForTheOldOne()
+	{
+		WildernessSettings settings = new WildernessSettings();
+		Client filteringClient = mock(Client.class);
+		when(filteringClient.getClientThread()).thenReturn(Thread.currentThread());
+		PathfinderConfig filtering = new TestPathfinderConfig(filteringClient, settings);
+		int wilderness = WorldPointUtil.packWorldPoint(2981, 3756, 0);
+		Targets first = Targets.of(List.of(Target.at(wilderness), Target.at(WALKABLE)));
+		Targets second = Targets.of(List.of(Target.at(WorldPointUtil.packWorldPoint(2288, 4702, 0))));
+
+		filtering.refresh();
+		filtering.filterLocations(first, false);
+		settings.avoidWilderness = false;
+		filtering.refresh();
+		assertEquals(second, filtering.filterLocations(second, false));
+		// The same targets again, as after leaving the route
+		assertEquals(second, filtering.filterLocations(second, true));
+	}
+
 	private static final class WildernessSettings extends TestShortestPathConfig
 	{
 		boolean avoidWilderness = true;
