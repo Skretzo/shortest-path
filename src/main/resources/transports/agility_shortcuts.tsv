@@ -349,6 +349,9 @@
 1590 3257 0	1586 3262 0	Climb Rock 56983	45 Agility				8	
 1587 3262 0	1591 3257 0	Climb Rock 56983	45 Agility				8	
 1586 3261 0	1591 3257 0	Climb Rock 56983	45 Agility				8	
+# Poison Waste river, from The Path of Glouphrie on. The levels are the quest's own. Going south needs no grapple								
+2334 3076 0	2334 3086 0	Grapple Tree 49908	45 Agility;47 Ranged;60 Strength	CROSSBOW=1&MITH_GRAPPLE=1	15288>25		6	
+2334 3086 0	2334 3076 0	Grapple Tree 49908	45 Agility;47 Ranged;60 Strength		15288>25		6	
 2400 4402 0	2400 4404 0	Squeeze-past Jutting wall 17002	46 Agility				2	
 2400 4404 0	2400 4402 0	Squeeze-past Jutting wall 17002	46 Agility				2	
 3046 10326 0	3048 10336 0	Use Crevice 17030	46 Agility		4467=1		6	
