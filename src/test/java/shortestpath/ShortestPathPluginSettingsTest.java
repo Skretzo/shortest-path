@@ -13,24 +13,30 @@ import static org.mockito.Mockito.when;
 import com.google.inject.Binder;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.stream.Stream;
+import javax.swing.JPanel;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.config.ConfigProfile;
+import net.runelite.client.config.Keybind;
 import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.ProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.SpriteManager;
+import net.runelite.client.input.KeyListener;
 import net.runelite.client.input.KeyManager;
 import net.runelite.client.ui.ClientToolbar;
 import net.runelite.client.ui.overlay.OverlayManager;
 import net.runelite.client.util.AsyncBufferedImage;
 import org.junit.Before;
 import org.junit.Test;
+import org.mockito.ArgumentCaptor;
 import shortestpath.api.MenuVerbs;
 import shortestpath.api.PluginMessageHandler;
 import shortestpath.items.ItemStateService;
@@ -53,13 +59,19 @@ import shortestpath.spirittree.SpiritTreeService;
 import shortestpath.widgets.GameWidgets;
 import shortestpath.widgets.WidgetGeometry;
 
-/** The plugin moves a stored old teleport item mode when it starts and when the config profile changes. */
+/**
+ * The plugin moves a stored old teleport item mode when it starts and when the config profile changes, and listens to the
+ * hotkey that clears the path.
+ */
 public class ShortestPathPluginSettingsTest
 {
 	private final Map<String, Object> profile = new HashMap<>();
 	private final ConfigManager configManager = SettingsTest.profileConfigManager(profile);
 	private final Settings settings = new Settings(configManager);
 	private final RefreshCoordinator coordinator = mock(RefreshCoordinator.class);
+	private final PathScheduler scheduler = mock(PathScheduler.class);
+	private final ShortestPathConfig config = mock(ShortestPathConfig.class);
+	private final KeyManager keyManager = mock(KeyManager.class);
 	private final InjectedPlugin plugin = new InjectedPlugin();
 
 	/** RuneLite gives a plugin its injector, which the plugin makes its sidebar panel with. */
@@ -90,10 +102,13 @@ public class ShortestPathPluginSettingsTest
 			bind(binder, ConfigManager.class, configManager);
 			bind(binder, Settings.class, settings);
 			bind(binder, RefreshCoordinator.class, coordinator);
+			bind(binder, PathScheduler.class, scheduler);
+			bind(binder, ShortestPathConfig.class, config);
+			bind(binder, KeyManager.class, keyManager);
 			bind(binder, ItemManager.class, itemManager);
-			Stream.of(Client.class, ClientThread.class, ShortestPathConfig.class, OverlayManager.class, KeyManager.class,
+			Stream.of(Client.class, ClientThread.class, OverlayManager.class,
 					ClientToolbar.class, SpriteManager.class, EventBus.class, PohService.class, SpiritTreeService.class,
-					ItemStateService.class, SailingService.class, RespawnService.class, PathScheduler.class,
+					ItemStateService.class, SailingService.class, RespawnService.class,
 					WidgetGeometry.class, GameWidgets.class, PathAnnotator.class, PluginMessageHandler.class, MenuVerbs.class,
 					PathTileOverlay.class, PathMinimapOverlay.class, PathMapOverlay.class, PathMapTooltipOverlay.class,
 					HighlightOverlay.class)
@@ -146,6 +161,34 @@ public class ShortestPathPluginSettingsTest
 
 		configManager.setConfiguration(Settings.CONFIG_GROUP, "costBankVisit", (Object) 5);
 		verify(coordinator).configChanged(any());
+	}
+
+	@Test
+	public void theHotkeyClearsThePath()
+	{
+		when(config.clearPathHotkey()).thenReturn(Keybind.CTRL);
+		plugin.startUp();
+		try
+		{
+			ArgumentCaptor<KeyListener> listener = ArgumentCaptor.forClass(KeyListener.class);
+			verify(keyManager).registerKeyListener(listener.capture());
+
+			listener.getValue().keyPressed(modifierPressed(InputEvent.SHIFT_DOWN_MASK));
+			verify(scheduler, never()).clear();
+
+			listener.getValue().keyPressed(modifierPressed(InputEvent.CTRL_DOWN_MASK));
+			verify(scheduler).clear();
+		}
+		finally
+		{
+			plugin.shutDown();
+		}
+	}
+
+	/** Other keys can't be made up here: Java only sets the key code that RuneLite compares for real key presses. */
+	private static KeyEvent modifierPressed(int modifier)
+	{
+		return new KeyEvent(new JPanel(), KeyEvent.KEY_PRESSED, 0, modifier, KeyEvent.VK_UNDEFINED, KeyEvent.CHAR_UNDEFINED);
 	}
 
 	/** RuneLite posts a change event on the calling thread for every stored or removed value. */
