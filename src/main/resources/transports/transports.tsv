@@ -2429,10 +2429,10 @@
 3626 3291 1	3626 3293 0	Climb-down Ladder 17975						2	
 3621 3317 0	3619 3317 1	Climb-up Ladder 17974						2	
 3619 3317 1	3621 3317 0	Climb-down Ladder 17975						2	
-## Meiyerditch mine (landing tiles and durations are estimates until walked in game)									
-3647 3209 0	2389 4627 2	Talk-to Vyrewatch 8251						8	Could you send me to the mines?
+## Meiyerditch mine (tiles seen in game; durations are estimates)									
+3647 3209 0	2391 4620 2	Talk-to Vyrewatch 8251						8	1: Go to the mines.
 # Before the quest the guards want 15 daeyalt ore or worn vyre noble clothing, neither of which is modelled									
-2391 4623 2	3622 3320 0	Talk-to Vampyre Juvinate 3690			The Blood Moon Rises			8	
+2388 4620 2	3621 3322 0	Talk-to Vampyre Juvinate 3690			The Blood Moon Rises			8	
 ## Old Man Ral's basement (A Taste of Hope stage 110)									
 3606 3215 0	3603 9611 0	Climb-down Trapdoor 32578				6396>109		3	
 3603 9611 0	3606 3215 0	Climb-up Ladder 32579						3	
