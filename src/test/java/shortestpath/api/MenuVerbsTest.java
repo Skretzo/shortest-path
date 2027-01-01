@@ -353,7 +353,7 @@ public class MenuVerbsTest
 		click("Set|Start");
 		verify(scheduler).setStart(packed(3210, 3210));
 		click("Clear|Path");
-		verify(scheduler).setTarget(WorldPointUtil.UNDEFINED);
+		verify(scheduler).clear();
 	}
 
 	@Test

@@ -81,7 +81,13 @@ public class PathScheduler
 		this.responder = responder;
 	}
 
-	void restart(String reason, int start, Targets ends, boolean canReviveFiltered)
+	/**
+	 * Starts a search for {@code ends} once the client thread is free, which is after every plugin has handled the tick.
+	 *
+	 * @param keepsTargets whether this plans the shown path again or adds to it, instead of replacing it. Such a restart is
+	 *     dropped when a newer path or a clear gets in first, as the path it was for is gone
+	 */
+	void restart(String reason, int start, Targets ends, boolean keepsTargets)
 	{
 		debugState.restartRequested(reason, client.getTickCount());
 		List<PathStep> previousPath;
@@ -89,7 +95,7 @@ public class PathScheduler
 		synchronized (pathfinderMutex)
 		{
 			previousPath = pathfinder == null ? null : pathfinder.getPath();
-			previousTargets = pathfinder == null ? null : pathfinder.getTargets();
+			previousTargets = shownTargets();
 			if (pathfinder != null)
 			{
 				pathfinder.cancel();
@@ -113,7 +119,7 @@ public class PathScheduler
 		{
 			try
 			{
-				startPathfinding(start, ends, canReviveFiltered, previousPath, previousTargets);
+				startPathfinding(start, ends, keepsTargets, previousPath, previousTargets);
 			}
 			catch (RuntimeException error)
 			{
@@ -124,13 +130,18 @@ public class PathScheduler
 		});
 	}
 
-	private void startPathfinding(int start, Targets requestedEnds, boolean canReviveFiltered,
+	private void startPathfinding(int start, Targets requestedEnds, boolean keepsTargets,
 		List<PathStep> previousPath, Targets previousTargets)
 	{
-		pathfinderConfig.refresh();
-		Targets ends = pathfinderConfig.filterLocations(requestedEnds, canReviveFiltered);
 		synchronized (pathfinderMutex)
 		{
+			if (keepsTargets && !Objects.equals(shownTargets(), previousTargets))
+			{
+				debugState.restartOutcome("dropped for a newer path or clear");
+				return;
+			}
+			pathfinderConfig.refresh();
+			Targets ends = pathfinderConfig.filterLocations(requestedEnds, keepsTargets);
 			if (ends.isEmpty())
 			{
 				debugState.restartOutcome("no targets left after filtering");
@@ -179,6 +190,12 @@ public class PathScheduler
 				});
 			}
 		}
+	}
+
+	/** Where the shown path leads and the items needed there, or null when there is none. */
+	private Targets shownTargets()
+	{
+		return pathfinder == null ? null : pathfinder.getTargets();
 	}
 
 	/** Called with {@link #pathfinderMutex} held, like {@link #aStarRoutingStatic()}. */
@@ -497,6 +514,31 @@ public class PathScheduler
 		pathfinderConfig.invalidateEligibility();
 	}
 
+	/**
+	 * Removes the shown path and any path asked for before this, for a player or plugin that wants none. Arriving at the
+	 * target or leaving the route only ends the shown path, with {@link #setTarget(int)}: a new one asked for in that
+	 * tick still starts.
+	 */
+	public void clear()
+	{
+		setTarget(WorldPointUtil.UNDEFINED);
+		// A path asked for in this tick is still queued, so remove its search once it has started. Not the marker, which
+		// can already be that of a newer target
+		clientThread.invokeLater(this::removeSearch);
+	}
+
+	private void removeSearch()
+	{
+		synchronized (pathfinderMutex)
+		{
+			if (pathfinder != null)
+			{
+				pathfinder.cancel();
+			}
+			pathfinder = null;
+		}
+	}
+
 	public void setTarget(int target)
 	{
 		setTarget(target, false);
@@ -519,14 +561,7 @@ public class PathScheduler
 		marker = null;
 		if (clear)
 		{
-			synchronized (pathfinderMutex)
-			{
-				if (pathfinder != null)
-				{
-					pathfinder.cancel();
-				}
-				pathfinder = null;
-			}
+			removeSearch();
 			startPointSet = false;
 		}
 		else

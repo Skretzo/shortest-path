@@ -121,7 +121,7 @@ public class MenuVerbs
 
 	private void addClearEntry(MenuEntryAdded event, int position)
 	{
-		addMenuEntry(event, "Clear", PATH, position, () -> scheduler.setTarget(WorldPointUtil.UNDEFINED));
+		addMenuEntry(event, "Clear", PATH, position, () -> scheduler.clear());
 	}
 
 	private void addMenuEntry(MenuEntryAdded event, String option, String target, int position, Runnable action)

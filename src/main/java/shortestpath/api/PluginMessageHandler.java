@@ -79,7 +79,7 @@ public class PluginMessageHandler implements QueryResponder
 				break;
 			case "clear":
 				scheduler.withSchedulerLock(settings::clearOverrides);
-				scheduler.setTarget(WorldPointUtil.UNDEFINED);
+				scheduler.clear();
 				break;
 		}
 	}

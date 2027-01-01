@@ -96,7 +96,7 @@ public class ShortestPathPlugin extends Plugin
 		{
 			if (config.clearPathHotkey().matches(e))
 			{
-				scheduler.setTarget(WorldPointUtil.UNDEFINED);
+				scheduler.clear();
 			}
 		}
 
