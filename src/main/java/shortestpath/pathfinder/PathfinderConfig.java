@@ -536,6 +536,11 @@ public class PathfinderConfig implements RequirementHooks
 	 */
 	public Targets filterLocations(Targets targets, boolean canReviveFiltered)
 	{
+		if (!canReviveFiltered)
+		{
+			// A new path, so forget the targets set aside for the old one
+			filteredTargets.clear();
+		}
 		if (avoidWilderness)
 		{
 			List<Integer> valid = new ArrayList<>(targets.size());
