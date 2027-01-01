@@ -496,7 +496,7 @@ public class PluginApiTargetRequirementsTest
 	}
 
 	// The Soul Wars lobby bank tile routes through in bankedItemsRouteThroughABankFirst use.
-	private static final WorldPoint SOUL_WARS_BANK = new WorldPoint(2020, 5931, 0);
+	private static final WorldPoint SOUL_WARS_BANK = new WorldPoint(2212, 2859, 0);
 
 	@Test
 	public void bankTileTargetReportsTheBankVisit()

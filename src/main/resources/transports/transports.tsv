@@ -902,8 +902,13 @@
 2125 4566 1	2129 4566 1	Cross Bridge 3255						5	
 2145 4648 1	2014 4712 1	Open Door 3333						1	
 2145 4647 1	2014 4711 1	Open Door 3334						1	
-2010 4711 1	2343 9622 0	Climb-down Well 4004						5	
-2010 4712 1	2343 9622 0	Climb-down Well 4004						5	
+# Well of Voyage and the cave to Isafdar: usable once Regicide is started									
+2010 4711 1	2343 9622 0	Climb-down Well 4004					328>1	5	
+2010 4712 1	2343 9622 0	Climb-down Well 4004					328>1	5	
+2340 9622 0	2010 4712 1	Climb-down Well 4005					328>1	5	
+2340 9623 0	2010 4712 1	Climb-down Well 4005					328>1	5	
+2314 9624 0	2312 3216 0	Leave Cave exit 4007					328>1	2	
+2312 3216 0	2314 9624 0	Enter Cave entrance 4006					328>1	2	
 2150 4546 1	2336 9794 0	Ascend Cave 3223						5	
 
 # Underground Pass (Dwarf Area)									
