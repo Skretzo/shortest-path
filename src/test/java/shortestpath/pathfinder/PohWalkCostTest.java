@@ -29,7 +29,7 @@ public class PohWalkCostTest
 		PathfinderConfig config = config(settings ->
 		{
 		});
-		assertEquals(5, config.getAdditionalTransportCost(fromHouse(TransportType.SPIRIT_TREE)));
+		assertEquals(8, config.getAdditionalTransportCost(fromHouse(TransportType.SPIRIT_TREE)));
 		assertEquals(0, config.getAdditionalTransportCost(fromHouse(TransportType.TELEPORTATION_PORTAL)));
 	}
 

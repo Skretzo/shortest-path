@@ -1,5 +1,6 @@
 package shortestpath.spirittree;
 
+import java.util.Set;
 import shortestpath.scheduler.RefreshCoordinator;
 
 /**
@@ -21,6 +22,14 @@ public final class SpiritTreeTestServices
 	public static SpiritTreeService forTesting()
 	{
 		return new SpiritTreeService(null, null, null, null);
+	}
+
+	/** A detached service that reports exactly these planted trees as usable. */
+	public static SpiritTreeService withAvailable(Set<String> trees)
+	{
+		SpiritTreeService service = forTesting();
+		service.setAvailableSpiritTrees(trees);
+		return service;
 	}
 
 	/**
