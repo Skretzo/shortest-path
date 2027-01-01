@@ -63,6 +63,7 @@ import shortestpath.settings.Settings;
 import shortestpath.settings.TestSettings;
 import shortestpath.WorldPointUtil;
 import shortestpath.requirement.TransportEligibility;
+import shortestpath.spirittree.SpiritTreeTestServices;
 import shortestpath.transport.ItemRows;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
@@ -2592,6 +2593,38 @@ public class PathfinderTest
 		assertTrue(usedTransportWithDisplayInfo(withoutGlory, TransportType.TELEPORTATION_BOX, "Digsite"));
 	}
 
+	// The house is one tile on the map, so without a walk cost the tablet + house spirit tree
+	// route (19) would beat the Farming cape (21), although it is slower in the game.
+	@Test
+	public void testDirectTeleportBeatsHouseRouteOnceTheWalkThroughTheHouseIsCounted()
+	{
+		int start = WorldPointUtil.packWorldPoint(3222, 3218, 0);
+		int farmingGuildBank = WorldPointUtil.packWorldPoint(1253, 3741, 0);
+		config.set("useSpiritTrees", true);
+		config.set("usePoh", true);
+		config.set("usePohSpiritTree", true);
+		config.set("pohNexusPortals", Set.of());
+		config.set("pohMountedItems", Set.of());
+		config.set("pohJewelleryBoxTier", JewelleryBoxTier.NONE);
+		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1));
+		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY);
+		pathfinderConfig.setSpiritTreeService(SpiritTreeTestServices.withAvailable(Set.of("Farming Guild")));
+		pathfinderConfig.refresh();
+
+		Pathfinder throughHouse = runScenario(start, farmingGuildBank);
+		assertTrue(throughHouse.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(throughHouse, TransportType.SPIRIT_TREE, "Farming Guild"));
+		assertEquals(27, throughHouse.getResult().getPathCost());
+
+		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1), new Item(ItemID.SKILLCAPE_FARMING, 1));
+		pathfinderConfig.refresh();
+
+		Pathfinder withCape = runScenario(start, farmingGuildBank);
+		assertTrue(withCape.getResult().isReached());
+		assertTrue(usedTransportWithDisplayInfo(withCape, TransportType.TELEPORTATION_ITEM, "Farming cape"));
+		assertEquals(21, withCape.getResult().getPathCost());
+	}
+
 	// Issue #668: a transport's destination tile was marked visited the moment the
 	// transport node was queued into the cost-ordered pending heap, so a cheaper
 	// multi-hop route reaching the same tile later via another transport was pruned
@@ -2606,6 +2639,8 @@ public class PathfinderTest
 		config.set("pohNexusPortals", Set.of(PohNexusPortal.LUMBRIDGE));
 		config.set("pohJewelleryBoxTier", JewelleryBoxTier.NONE);
 		config.set("pohMountedItems", Set.of());
+		// The race is the point here, not the walk inside the house.
+		config.set("costPohWalk", 0);
 		// The expensive competing teleport must exist or the bug cannot reproduce.
 		config.set("useTeleportationSpellsHome", true);
 		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1));
@@ -2638,6 +2673,7 @@ public class PathfinderTest
 		config.set("pohNexusPortals", Set.of(PohNexusPortal.LUMBRIDGE));
 		config.set("pohJewelleryBoxTier", JewelleryBoxTier.NONE);
 		config.set("pohMountedItems", Set.of());
+		config.set("costPohWalk", 0);
 		config.set("useTeleportationSpellsHome", true);
 		setupInventory(new Item(ItemID.POH_TABLET_TELEPORTTOHOUSE, 1));
 		setupConfig(QuestState.FINISHED, 99, TeleportationItem.INVENTORY_AND_BANK);
