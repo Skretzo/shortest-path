@@ -31,7 +31,7 @@ public class ConfigChangeTest
 
 	private static ConfigChange change(String key)
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup("shortestpath");
 		event.setKey(key);
@@ -63,7 +63,7 @@ public class ConfigChangeTest
 	public void formerRestartArmsAreRouteInvalidating()
 	{
 		assertRouteInvalidating("avoidWilderness");
-		assertRouteInvalidating("includeBankPath");
+		assertRouteInvalidating("bankTeleportItems");
 		assertRouteInvalidating("currencyThreshold");
 		assertRouteInvalidating("aStarHeuristicWeight");
 		assertRouteInvalidating("usePoh");
@@ -89,7 +89,8 @@ public class ConfigChangeTest
 		assertRouteInvalidating("useQuetzals");
 		assertRouteInvalidating("useSeasonalTransports");
 		assertRouteInvalidating("useSpiritTrees");
-		assertRouteInvalidating("useTeleportationItems");
+		assertRouteInvalidating("inventoryTeleportItems");
+		assertRouteInvalidating("teleportItemCheck");
 		assertRouteInvalidating("useTeleportationLevers");
 		assertRouteInvalidating("useTeleportationMinigames");
 		assertRouteInvalidating("useTeleportationPortals");
@@ -216,7 +217,7 @@ public class ConfigChangeTest
 	@Test
 	public void foreignGroupEventProducesNoFact()
 	{
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		ConfigChanged event = new ConfigChanged();
 		event.setGroup("someOtherPlugin");
 		event.setKey("avoidWilderness");

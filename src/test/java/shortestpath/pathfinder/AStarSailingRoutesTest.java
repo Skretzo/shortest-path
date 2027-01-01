@@ -240,6 +240,12 @@ public class AStarSailingRoutesTest
 		assertEquals("Recover raft (4,125 gp), then sail to the target", transport.getDisplayInfo());
 		assertEquals(4125, transport.getItemRequirements().getRequirements().get(0).getBranches().get(0).getQuantity());
 		PathAnnotator annotator = PathAnnotatorTestServices.forTesting();
+		PathfinderConfig empty = org.mockito.Mockito.mock(PathfinderConfig.class);
+		org.mockito.Mockito.when(empty.getTransportsPacked(org.mockito.ArgumentMatchers.any()))
+			.thenReturn(new shortestpath.PrimitiveIntHashMap<>(1));
+		org.mockito.Mockito.when(empty.getUsableTeleports(org.mockito.ArgumentMatchers.any()))
+			.thenReturn(new Transport[0]);
+		annotator.setPathfinderConfig(empty);
 		assertEquals(Set.of(transport), annotator.transportsForEdge(path.get(boarding - 1),
 			annotator.nextPathStep(path, boarding - 1)));
 		assertTrue(annotator.transportsForEdge(path.get(path.size() - 2),
@@ -260,6 +266,42 @@ public class AStarSailingRoutesTest
 		assertEquals(PORT_SARIM_DOCK, path.get(0).getPackedPosition());
 		assertTrue(path.get(path.size() - 1).isSailing());
 		assertNotNull(sailing.debugStats().get("Sea"));
+	}
+
+	@Test
+	public void aBlockedTargetInTheSeaIsSailedAlongside()
+	{
+		// A rock in the Bay of Sarim, as sea charting asks for: blocked, not sea itself, no land beside it
+		int rock = point(3079, 3231);
+		assertFalse("walking alone cannot reach it", search(SailingFleet.NONE, 99, PORT_SARIM_DOCK, rock)
+			.getResult().isReached());
+		AStarPathfinder sailing = search(RAFT_AT_EVERY_DOCK, 99, PORT_SARIM_DOCK, rock);
+		PathfinderResult result = sailing.getResult();
+		assertTrue(result.getMessage(), result.isReached());
+		assertEquals("the requested target, not the boat's tile", rock, result.getTarget());
+		assertEquals(rock, sailing.getSeaTarget());
+		List<PathStep> path = sailing.getPath();
+		PathStep last = path.get(path.size() - 1);
+		assertTrue(last.isSailing());
+		assertEquals("the boat stops beside the rock", 1, WorldPointUtil.distanceBetween(rock, last.getPackedPosition()));
+	}
+
+	@Test
+	public void aboardToABlockedTargetInTheSeaSailsAlongside()
+	{
+		// The Crunch Poster, a sea-charting spot, from a raft close by (#1119)
+		int boat = point(2934, 3130), poster = point(2944, 3138);
+		AStarPathfinder search = search(aboard(boat, SailingVessel.Kind.RAFT), 99, boat, poster);
+		PathfinderResult result = search.getResult();
+		assertTrue(result.getMessage(), result.isReached());
+		assertEquals(poster, result.getTarget());
+		assertEquals(poster, search.getSeaTarget());
+		assertEquals(7, result.getPathCost());
+		List<PathStep> path = search.getPath();
+		for (PathStep step : path) assertTrue(step.isSailing());
+		int end = path.get(path.size() - 1).getPackedPosition();
+		assertEquals(point(2943, 3137), end);
+		assertEquals("the boat has arrived there", poster, search.sailingArrivedTarget(end));
 	}
 
 	@Test
@@ -640,7 +682,6 @@ public class AStarSailingRoutesTest
 		// Bank visits pay with what the bank has only in a mode that counts it, as for any transport's items
 		settings.setUseTeleportationItemsValue(bankPath ? TeleportationItem.INVENTORY_AND_BANK : TeleportationItem.NONE);
 		settings.setCalculationCutoffValue(100);
-		settings.setIncludeBankPathValue(bankPath);
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, quests, true, true)
 		{
 			@Override

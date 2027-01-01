@@ -31,9 +31,8 @@ import shortestpath.pathfinder.Targets;
 import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.sailing.SailingService;
-import shortestpath.settings.Effect;
 import shortestpath.settings.Settings;
-import shortestpath.spirittree.TestTreeChange;
+import shortestpath.settings.TestSettings;
 
 /**
  * Restarts asked for in one game tick. They wait in the client thread's queue, which RuneLite only runs once every
@@ -58,7 +57,7 @@ public class PathSchedulerRestartTest
 	{
 		ClientThread clientThread = mock(ClientThread.class);
 		doAnswer(call -> clientThreadQueue.add(call.getArgument(0))).when(clientThread).invokeLater(any(Runnable.class));
-		Settings settings = Settings.wrap(new TestShortestPathConfig());
+		Settings settings = TestSettings.wrap(new TestShortestPathConfig());
 		scheduler = new PathScheduler(mock(Client.class), clientThread, settings, mock(WorldMapPointManager.class), debugState);
 		when(pathfinderConfig.filterLocations(any(), anyBoolean())).thenAnswer(call -> Targets.NONE.plus(call.getArgument(0)));
 		scheduler.attach(pathfinderConfig, mock(SailingService.class), mock(QueryResponder.class));
@@ -169,7 +168,7 @@ public class PathSchedulerRestartTest
 	@Test
 	public void theLaterOfTwoReplansPicksTheStart()
 	{
-		coordinator.treeSetChanged(TestTreeChange.of("menu", Set.of(Effect.ROUTE_INVALIDATING)));
+		coordinator.treeSetChanged("menu");
 		openBank();
 		endTick();
 

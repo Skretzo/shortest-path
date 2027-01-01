@@ -2,6 +2,7 @@ package shortestpath.pathfinder;
 
 import shortestpath.PrimitiveIntList;
 import shortestpath.WorldPointUtil;
+import shortestpath.leagues.LeagueModeSnapshot;
 import shortestpath.transport.Transport;
 
 /**
@@ -18,12 +19,36 @@ public class LegacyNeighborGen
 	private final CollisionMap map;
 	// This is only safe if pathfinding is single-threaded. Holds the ids of the neighbour nodes
 	// appended to the NodeGraph during the most recent getNeighbors call.
-	private final PrimitiveIntList neighbors = new PrimitiveIntList(16);
+	private PrimitiveIntList neighbors = new PrimitiveIntList(16);
 	private final boolean[] traversable = new boolean[8];
 
 	public LegacyNeighborGen(CollisionMap map)
 	{
 		this.map = map;
+	}
+
+	/** Whether a step enters the wilderness that the settings avoid, unless a target lies in it. */
+	static boolean avoidWilderness(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInWilderness)
+	{
+		return config.isAvoidWilderness()
+			&& !targetInWilderness
+			&& !WildernessChecker.isInWilderness(packedPosition)
+			&& WildernessChecker.isInWilderness(packedNeighborPosition);
+	}
+
+	/**
+	 * Whether a step enters the always-blocked league region (Misthalin), unless a target lies in it.
+	 * Always {@code false} on non-seasonal worlds, so vanilla pathfinding is unaffected.
+	 */
+	static boolean avoidBlockedRegion(PathfinderConfig config, int packedPosition, int packedNeighborPosition,
+		boolean targetInBlockedRegion)
+	{
+		LeagueModeSnapshot league = config.getLeagueModeState().snapshot();
+		return league.isSeasonal()
+			&& !targetInBlockedRegion
+			&& !league.isInBlockedRegion(packedPosition)
+			&& league.isInBlockedRegion(packedNeighborPosition);
 	}
 
 	private static int packedPointFromOrdinal(int startPacked, OrdinalDirection direction)
@@ -63,7 +88,7 @@ public class LegacyNeighborGen
 		final int y = WorldPointUtil.unpackWorldY(packedPosition);
 		final int z = WorldPointUtil.unpackWorldPlane(packedPosition);
 
-		neighbors.clear();
+		neighbors = new PrimitiveIntList(16);
 
 		// The banked state is only entered through an explicit, costed transition: standing on a
 		// bank-accessible tile emits a bank-visit edge carrying the configured penalty, so the
@@ -79,13 +104,6 @@ public class LegacyNeighborGen
 
 		// Firstly check if there are any transports or teleports which are applicable from the current tile.
 		Transport[] transports = config.getTransportsPacked(pathBankVisited).getOrDefault(packedPosition, TransportAvailability.EMPTY_TRANSPORTS);
-		// If this tile was itself reached via a delayed-visit teleport (e.g. QUETZAL_WHISTLE), propagate its
-		// differential cost to any competing delayed-visit transports emitted from here. This prevents the
-		// pathfinder from choosing a chain (e.g. whistle → landing site A → fly to B) over a direct teleport
-		// to B, because the chain inherits the teleport's penalty and is therefore always more expensive.
-		int inheritedDifferential = (graph.isTransport(node) && graph.isDelayedVisit(node))
-			? graph.differentialCost(node)
-			: 0;
 		for (Transport transport : transports)
 		{
 			boolean delayedVisit = transport.getType().sharesDestinationsWith() != null;
@@ -97,19 +115,15 @@ public class LegacyNeighborGen
 			{
 				continue;
 			}
-			// Inherit the parent teleport's differential as a real cost on chained shared-destination transports,
-			// so that chaining (e.g. fly to landing site A then use station to B) is always more expensive than
-			// a direct teleport to B.
-			int chainPenalty = (delayedVisit && inheritedDifferential > 0) ? inheritedDifferential : 0;
 			// NB: Do not need to check for wilderness level for transports, since transports have specific origin tile.
 			neighbors.add(graph.createTransport(
 				transport.getDestination(),
 				node,
 				transport.getDuration(),
-				config.getAdditionalTransportCost(transport) + chainPenalty,
+				config.getAdditionalTransportCost(transport),
 				pathBankVisited,
 				delayedVisit,
-				delayedVisit ? config.getDifferentialCost(transport) : 0,
+				0,
 				transport));
 		}
 
@@ -194,7 +208,7 @@ public class LegacyNeighborGen
 	private PrimitiveIntList getAbstractNodeNeighbors(int node, VisitedTiles visited, PathfinderConfig config,
 		boolean targetInWilderness, NodeGraph graph)
 	{
-		neighbors.clear();
+		neighbors = new PrimitiveIntList(16);
 		int sourceTile = graph.getClosestTilePosition(node);
 		BankVisitState bankVisited = graph.bankVisited(node);
 		int maxWildernessLevel = graph.abstractKind(node).maxWildernessLevel();
@@ -209,15 +223,10 @@ public class LegacyNeighborGen
 			{
 				continue;
 			}
-			if (config.avoidWilderness(sourceTile, transport.getDestination(), targetInWilderness))
+			if (avoidWilderness(config, sourceTile, transport.getDestination(), targetInWilderness))
 			{
 				continue;
 			}
-			// The differential cost is only used for priority-queue ordering (compareCost), not
-			// propagated as real cost, so applying it unconditionally is safe: a nearby partner
-			// station can still win the dequeue race, and a far-away whistle still resolves as the
-			// cheapest path because no competitor has a lower real cost to the same destination.
-			int differentialCost = delayedVisit ? config.getDifferentialCost(transport) : 0;
 			neighbors.add(graph.createTransport(
 				transport.getDestination(),
 				node,
@@ -225,7 +234,7 @@ public class LegacyNeighborGen
 				config.getAdditionalTransportCost(transport),
 				bankVisited,
 				delayedVisit,
-				differentialCost,
+				0,
 				transport));
 		}
 		return neighbors;

@@ -1,6 +1,5 @@
 package shortestpath.pathfinder.sailing;
 
-import java.util.*;
 import static net.runelite.api.Constants.REGION_SIZE;
 import net.runelite.api.Perspective;
 import shortestpath.WorldPointUtil;
@@ -17,7 +16,7 @@ import shortestpath.pathfinder.*;
  * spare: the hull must fit widened by {@link #MARGIN} to one side or the other, so a gap only as wide as the boat,
  * which the game lets through only when the boat is lined up exactly, is never sailed.
  * <p>
- * An instance belongs to one search: it caches the shapes it sweeps and the blocked tiles it has looked at.
+ * An instance belongs to one search: it caches the blocked tiles it has looked at. The shapes it sweeps are its kind's.
  */
 public final class BoatHull
 {
@@ -36,51 +35,22 @@ public final class BoatHull
 	 * up the delta, as it sails in game. Only for the skiff, as a raft fits there anyway and would cut across the
 	 * sandbar. Remove once the moves can follow such bends.
 	 */
-	private static final Set<Integer> SKIFF_OPEN = Set.of(WorldPointUtil.packWorldPoint(3273, 2706, 0));
+	private static final int SKIFF_OPEN = WorldPointUtil.packWorldPoint(3273, 2706, 0);
 
-	// The rectangle in the boat's own frame, in local units (128 per tile): its centre across and along the boat
-	// (the bow is toward negative along) and its size
-	private final int boundsX;
-	private final int boundsY;
-	private final int boundsWidth;
-	private final int boundsHeight;
-	private final Set<Integer> open;
+	// The boat's kind, whose bounds are the rectangle in the boat's own frame
+	private final SailingVessel.Kind kind;
 
-	// Tiles the hull covers, relative to the tile it starts on: {first row, then each row's first and last column}
-	private final Map<Long, int[]> shapes = new HashMap<>();
 	// Tiles that block a boat, as one bit per tile and one long per row of each region and plane, filled in as the
 	// search reaches them
 	private final SplitFlagMap.RegionExtent extent;
 	private final long[][] blockedRows;
 
-	private BoatHull(int boundsX, int boundsY, int boundsWidth, int boundsHeight, Set<Integer> open)
+	/** A new hull for {@code vessel}'s kind. Hulls cache the blocked tiles they look at, so each search gets its own. */
+	public BoatHull(SailingVessel vessel)
 	{
-		this.open = open;
-		this.boundsX = boundsX;
-		this.boundsY = boundsY;
-		this.boundsWidth = boundsWidth;
-		this.boundsHeight = boundsHeight;
+		kind = vessel.kind();
 		extent = SplitFlagMap.getRegionExtents();
 		blockedRows = new long[extent.count() * PLANES][];
-	}
-
-	/** A new hull for {@code vessel}'s kind. Hulls cache what they sweep, so each search gets its own. */
-	public static BoatHull of(SailingVessel vessel)
-	{
-		int[] bounds = vessel.kind().bounds();
-		return new BoatHull(bounds[0], bounds[1], bounds[2], bounds[3],
-			vessel.kind() == SailingVessel.Kind.SKIFF ? SKIFF_OPEN : Set.of());
-	}
-
-	/**
-	 * Whether the hull, on a tile facing {@code heading}, covers the tile (dx, dy) tiles from it: overlaps it by more
-	 * than touching its edge.
-	 */
-	boolean covers(int heading, int dx, int dy)
-	{
-		int[] shape = shape(heading, 0, 0, 0);
-		int row = dy - shape[0];
-		return row >= 0 && row < rows(shape) && dx >= shape[1 + 2 * row] && dx <= shape[2 + 2 * row];
 	}
 
 	/**
@@ -104,26 +74,7 @@ public final class BoatHull
 		return false;
 	}
 
-	/** Whether the boat can be on tile (x, y, z) facing some heading: its hull then overlaps no tile that blocks it. */
-	public boolean fits(CollisionMap map, int x, int y, int z)
-	{
-		for (int heading = 0; heading < HEADINGS; heading++)
-		{
-			if (canMove(map, x, y, z, heading, 0, 0)) return true;
-		}
-		return false;
-	}
-
-	/**
-	 * Lets go of the shapes and blocked tiles cached during a search, once it's done; they're worked out again if needed.
-	 */
-	void release()
-	{
-		shapes.clear();
-		Arrays.fill(blockedRows, null);
-	}
-
-	private static int rows(int[] shape)
+	static int rows(int[] shape)
 	{
 		return (shape.length - 1) / 2;
 	}
@@ -160,52 +111,33 @@ public final class BoatHull
 		if (rows == null)
 		{
 			rows = new long[REGION_SIZE];
-			final int baseX = regionX << REGION_SHIFT;
-			final int baseY = regionY << REGION_SHIFT;
-			// Which tiles are blocked, including a border one tile wide around the region
-			final int size = REGION_SIZE + 2;
-			boolean[] blocked = new boolean[size * size];
-			for (int row = 0; row < size; row++)
-			{
-				for (int column = 0; column < size; column++)
-				{
-					blocked[row * size + column] = map.isBlocked(baseX + column - 1, baseY + row - 1, z);
-				}
-			}
 			for (int row = 0; row < REGION_SIZE; row++)
 			{
-				long bits = 0;
 				for (int column = 0; column < REGION_SIZE; column++)
 				{
-					final int x = baseX + column;
-					final int y = baseY + row;
-					final int i = (row + 1) * size + column + 1;
+					final int x = (regionX << REGION_SHIFT) + column;
+					final int y = (regionY << REGION_SHIFT) + row;
 					// A side that can't be crossed into an open tile has a wall on it
-					boolean wall = (!map.n(x, y, z) && !blocked[i + size]) || (!map.s(x, y, z) && !blocked[i - size])
-						|| (!map.e(x, y, z) && !blocked[i + 1]) || (!map.w(x, y, z) && !blocked[i - 1]);
-					if ((blocked[i] || wall) && !open.contains(WorldPointUtil.packWorldPoint(x, y, z)))
+					if ((map.isBlocked(x, y, z) || !map.n(x, y, z) && !map.isBlocked(x, y + 1, z)
+						|| !map.s(x, y, z) && !map.isBlocked(x, y - 1, z) || !map.e(x, y, z) && !map.isBlocked(x + 1, y, z)
+						|| !map.w(x, y, z) && !map.isBlocked(x - 1, y, z))
+						&& (kind != SailingVessel.Kind.SKIFF || WorldPointUtil.packWorldPoint(x, y, z) != SKIFF_OPEN))
 					{
-						bits |= 1L << column;
+						rows[row] |= 1L << column;
 					}
 				}
-				rows[row] = bits;
 			}
 			blockedRows[index] = rows;
 		}
 		return rows;
 	}
 
-	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on
-	private int[] shape(int heading, int dx, int dy, int shift)
+	// The tiles the hull overlaps while sailing (dx, dy) tiles facing heading, relative to the tile it starts on:
+	// {first row, then each row's first and last column}
+	int[] shape(int heading, int dx, int dy, int shift)
 	{
 		long key = ((long) (shift + 512) << 50) | ((long) heading << 40) | ((long) (dx & 0xFFFFF) << 20) | (dy & 0xFFFFF);
-		int[] shape = shapes.get(key);
-		if (shape == null)
-		{
-			shape = rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy, shift));
-			shapes.put(key, shape);
-		}
-		return shape;
+		return kind.shapes.computeIfAbsent(key, k -> rasterize(corners(heading * ANGLES_PER_HEADING, dx, dy, shift)));
 	}
 
 	// The hull's corners where it starts and where it ends, in tiles around the start tile's centre:
@@ -223,8 +155,8 @@ public final class BoatHull
 			{
 				for (int along = -1; along <= 1; along += 2)
 				{
-					int modelX = boundsX + across * boundsWidth / 2 + (across == Integer.signum(shift) ? shift : 0);
-					int modelY = boundsY + along * boundsHeight / 2;
+					int modelX = kind.bounds.get(0) + across * kind.bounds.get(2) / 2 + (across == Integer.signum(shift) ? shift : 0);
+					int modelY = kind.bounds.get(1) + along * kind.bounds.get(3) / 2;
 					int x = end * dx * Perspective.LOCAL_TILE_SIZE + ((modelX * cos + modelY * sin) >> 16);
 					int y = end * dy * Perspective.LOCAL_TILE_SIZE + ((modelY * cos - modelX * sin) >> 16);
 					points[i++] = (double) x / Perspective.LOCAL_TILE_SIZE;
@@ -235,120 +167,58 @@ public final class BoatHull
 		return points;
 	}
 
-	// The tiles a convex shape (the hull of the given points) overlaps by more than touching, as rows
+	// The tiles the convex hull of the given points overlaps by more than touching, as rows. An end row the shape barely
+	// reaches is empty: its first column is after its last
 	private static int[] rasterize(double[] points)
 	{
-		double[] hull = convexHull(points);
-		int n = hull.length / 2;
 		double minY = Double.MAX_VALUE;
 		double maxY = -Double.MAX_VALUE;
-		for (int i = 0; i < n; i++)
+		for (int i = 1; i < points.length; i += 2)
 		{
-			minY = Math.min(minY, hull[2 * i + 1]);
-			maxY = Math.max(maxY, hull[2 * i + 1]);
+			minY = Math.min(minY, points[i]);
+			maxY = Math.max(maxY, points[i]);
 		}
 		// Tile row r covers y from r - 0.5 to r + 0.5, and column c covers x from c - 0.5 to c + 0.5
 		int firstRow = (int) Math.floor(minY - 0.5 + EPSILON) + 1;
-		int lastRow = (int) Math.ceil(maxY + 0.5 - EPSILON) - 1;
-		int[] columns = new int[2 * Math.max(0, lastRow - firstRow + 1)];
-		int rows = 0;
-		int shapeFirstRow = firstRow;
-		for (int row = firstRow; row <= lastRow; row++)
+		int[] shape = new int[2 * ((int) Math.ceil(maxY + 0.5 - EPSILON) - firstRow) + 1];
+		shape[0] = firstRow;
+		for (int row = 0; row < rows(shape); row++)
 		{
-			double[] range = xRange(hull, n, row - 0.5 + EPSILON, row + 0.5 - EPSILON);
-			int first = (int) Math.floor(range[0] - 0.5 + EPSILON) + 1;
-			int last = (int) Math.ceil(range[1] + 0.5 - EPSILON) - 1;
-			if (first > last)
-			{
-				// Only the rows at either end can be empty, where the shape barely reaches them
-				if (rows == 0)
-				{
-					shapeFirstRow = row + 1;
-				}
-				continue;
-			}
-			columns[2 * rows] = first;
-			columns[2 * rows + 1] = last;
-			rows++;
+			double[] range = xRange(points, firstRow + row - 0.5 + EPSILON, firstRow + row + 0.5 - EPSILON);
+			shape[1 + 2 * row] = (int) Math.floor(range[0] - 0.5 + EPSILON) + 1;
+			shape[2 + 2 * row] = (int) Math.ceil(range[1] + 0.5 - EPSILON) - 1;
 		}
-		int[] shape = new int[1 + 2 * rows];
-		shape[0] = shapeFirstRow;
-		System.arraycopy(columns, 0, shape, 1, 2 * rows);
 		return shape;
 	}
 
-	// The smallest and largest x of a convex polygon between two heights
-	private static double[] xRange(double[] polygon, int n, double low, double high)
+	// The smallest and largest x between two heights of the points' convex hull: of a point there, or where a line
+	// between any two points crosses either height, as every such line is inside the hull and its edges are among them
+	private static double[] xRange(double[] points, double low, double high)
 	{
 		double min = Double.MAX_VALUE;
 		double max = -Double.MAX_VALUE;
-		for (int i = 0; i < n; i++)
+		for (int i = 0; i < points.length; i += 2)
 		{
-			double x1 = polygon[2 * i];
-			double y1 = polygon[2 * i + 1];
-			double x2 = polygon[2 * ((i + 1) % n)];
-			double y2 = polygon[2 * ((i + 1) % n) + 1];
+			double x1 = points[i];
+			double y1 = points[i + 1];
 			if (y1 >= low && y1 <= high)
 			{
 				min = Math.min(min, x1);
 				max = Math.max(max, x1);
 			}
-			for (double level : new double[]{low, high})
+			for (int j = 0; j < i; j += 2)
 			{
-				if ((y1 - level) * (y2 - level) < 0)
+				for (double level : new double[]{low, high})
 				{
-					double x = x1 + (level - y1) * (x2 - x1) / (y2 - y1);
-					min = Math.min(min, x);
-					max = Math.max(max, x);
+					if ((y1 - level) * (points[j + 1] - level) < 0)
+					{
+						double x = x1 + (level - y1) * (points[j] - x1) / (points[j + 1] - y1);
+						min = Math.min(min, x);
+						max = Math.max(max, x);
+					}
 				}
 			}
 		}
 		return new double[]{min, max};
-	}
-
-	// Andrew's monotone chain; returns the hull's corners in order as {x0, y0, x1, y1, ...}
-	static double[] convexHull(double[] points)
-	{
-		int n = points.length / 2;
-		Integer[] order = new Integer[n];
-		for (int i = 0; i < n; i++)
-		{
-			order[i] = i;
-		}
-		Arrays.sort(order, (a, b) -> points[2 * a] != points[2 * b]
-			? Double.compare(points[2 * a], points[2 * b]) : Double.compare(points[2 * a + 1], points[2 * b + 1]));
-		int[] hull = new int[2 * n + 1];
-		int k = 0;
-		for (int j = 0; j < n; j++)
-		{
-			while (k >= 2 && cross(points, hull[k - 2], hull[k - 1], order[j]) <= 0)
-			{
-				k--;
-			}
-			hull[k++] = order[j];
-		}
-		int lower = k + 1;
-		for (int j = n - 2; j >= 0; j--)
-		{
-			while (k >= lower && cross(points, hull[k - 2], hull[k - 1], order[j]) <= 0)
-			{
-				k--;
-			}
-			hull[k++] = order[j];
-		}
-		// The last corner is the first one again
-		k--;
-		double[] result = new double[2 * k];
-		for (int i = 0; i < k; i++)
-		{
-			result[2 * i] = points[2 * hull[i]];
-			result[2 * i + 1] = points[2 * hull[i] + 1];
-		}
-		return result;
-	}
-
-	private static double cross(double[] p, int o, int a, int b)
-	{
-		return (p[2 * a] - p[2 * o]) * (p[2 * b + 1] - p[2 * o + 1]) - (p[2 * a + 1] - p[2 * o + 1]) * (p[2 * b] - p[2 * o]);
 	}
 }

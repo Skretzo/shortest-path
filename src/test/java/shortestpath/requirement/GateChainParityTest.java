@@ -11,6 +11,7 @@ import net.runelite.api.gameval.ItemID;
 import org.junit.Assert;
 import org.junit.Test;
 
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.leagues.LeagueModeState;
 import shortestpath.leagues.LeagueRegion;
@@ -24,6 +25,7 @@ import shortestpath.requirement.model.VarRequirement;
 import shortestpath.settings.RespawnPoint;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -141,15 +143,13 @@ public class GateChainParityTest
 		int currencyThreshold, Set<Unlock> unlocks, Set<Integer> basketDestinations)
 	{
 		return new TransportEligibility(carried, bankPath, Map.of(), -1, Map.of(),
-			staffRequired, mode, currencyThreshold, unlocks, true, basketDestinations);
+			staffRequired, TestShortestPathConfig.policy(mode), currencyThreshold, unlocks, true, basketDestinations);
 	}
 
 	private static LeagueModeState seasonal(LeagueRegion... unlocked)
 	{
 		LeagueModeState state = new LeagueModeState();
-		// setForTest translates null to an empty EnumSet; Set.of() is empty
-		// here, which EnumSet.copyOf rejects.
-		state.setForTest(true, unlocked.length == 0 ? null : Set.of(unlocked));
+		state.setForTest(true, Set.of(unlocked));
 		return state;
 	}
 
@@ -394,7 +394,7 @@ public class GateChainParityTest
 	{
 		List<String> lines = new ArrayList<>();
 
-		Transport varbit = transport(TransportType.TRANSPORT).varbits("4481=1").build();
+		Transport varbit = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars("4481=1", null)).build();
 		TransportEligibility pool = RequirementTestFixtures.eligibility(MODE, Map.of());
 		RequirementContext passing = RequirementTestFixtures.context()
 			.eligibility(pool).varbitValues(Map.of(4481, 1)).build();
@@ -406,7 +406,7 @@ public class GateChainParityTest
 				new TestRequirementHooks().failVarbits(true)),
 			pool, varbit));
 
-		Transport varplayer = transport(TransportType.TRANSPORT).varPlayers("4130>1999").build();
+		Transport varplayer = transport(TransportType.TRANSPORT).varRequirements(TransportCells.vars(null, "4130>1999")).build();
 		RequirementContext passingVarp = RequirementTestFixtures.context()
 			.eligibility(pool).varPlayerValues(Map.of(4130, 2000)).build();
 		lines.add(verdict("varplayer/pass",
@@ -422,7 +422,7 @@ public class GateChainParityTest
 		// world the transport reaches it.
 		Transport seasonalVarbit = transport(TransportType.SEASONAL_TRANSPORTS)
 			.origin(POH).destination(POH)
-			.varbits("4481=1")
+			.varRequirements(TransportCells.vars("4481=1", null))
 			.build();
 		RequirementContext seasonalContext = RequirementTestFixtures.context()
 			.eligibility(pool)

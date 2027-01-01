@@ -43,8 +43,8 @@ public class PathfinderConfigSeasonalTest
 
 		// Walking from Civitas towards Varrock would normally cross from Varlamore into Misthalin.
 		// Off-seasonal we expect zero league filtering.
-		assertFalse(pathfinderConfig.avoidBlockedRegion(CIVITAS, VARROCK_WEST, false));
-		assertFalse(pathfinderConfig.avoidBlockedRegion(VARROCK_WEST, LUMBRIDGE, false));
+		assertFalse(LegacyNeighborGen.avoidBlockedRegion(pathfinderConfig, CIVITAS, VARROCK_WEST, false));
+		assertFalse(LegacyNeighborGen.avoidBlockedRegion(pathfinderConfig, VARROCK_WEST, LUMBRIDGE, false));
 	}
 
 	@Test
@@ -54,7 +54,7 @@ public class PathfinderConfigSeasonalTest
 		state.setForTest(true, EnumSet.of(LeagueRegion.KANDARIN));
 
 		// Crossing FROM neutral/varlamore INTO Misthalin must be blocked.
-		assertTrue(pathfinderConfig.avoidBlockedRegion(CIVITAS, VARROCK_WEST, false));
+		assertTrue(LegacyNeighborGen.avoidBlockedRegion(pathfinderConfig, CIVITAS, VARROCK_WEST, false));
 	}
 
 	@Test
@@ -65,7 +65,7 @@ public class PathfinderConfigSeasonalTest
 
 		// Both endpoints inside Misthalin must NOT be blocked, otherwise a player who
 		// somehow lands inside the blocked region could not walk out.
-		assertFalse(pathfinderConfig.avoidBlockedRegion(VARROCK_WEST, LUMBRIDGE, true));
+		assertFalse(LegacyNeighborGen.avoidBlockedRegion(pathfinderConfig, VARROCK_WEST, LUMBRIDGE, true));
 	}
 
 	@Test
@@ -74,6 +74,6 @@ public class PathfinderConfigSeasonalTest
 		LeagueModeState state = pathfinderConfig.getLeagueModeState();
 		state.setForTest(true, EnumSet.noneOf(LeagueRegion.class));
 
-		assertFalse(pathfinderConfig.avoidBlockedRegion(CIVITAS, FORTIS_CIVITAS_WEST, false));
+		assertFalse(LegacyNeighborGen.avoidBlockedRegion(pathfinderConfig, CIVITAS, FORTIS_CIVITAS_WEST, false));
 	}
 }

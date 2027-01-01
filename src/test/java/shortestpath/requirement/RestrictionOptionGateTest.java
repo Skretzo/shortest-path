@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.Assert;
 import org.junit.Test;
+import shortestpath.TestShortestPathConfig;
 import shortestpath.WorldPointUtil;
 import shortestpath.poh.JewelleryBoxTier;
 import shortestpath.poh.PohMountedItem;
@@ -16,6 +17,7 @@ import shortestpath.requirement.model.ItemRequirement;
 import shortestpath.requirement.model.TransportItems;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.Transport;
+import shortestpath.transport.TransportCells;
 import shortestpath.transport.TransportType;
 
 /**
@@ -52,17 +54,17 @@ public class RestrictionOptionGateTest
 		return new Transport.TransportBuilder()
 			.type(TransportType.TELEPORTATION_ITEM)
 			.destination(packedDest)
-			.itemRequirements(items)
+			.itemRequirements(TransportCells.items(items))
 			.build();
 	}
 
 	private static RoutingPolicy policy(TeleportationItem mode,
 		Map<Integer, Set<Integer>> optionBlocks)
 	{
-		return new RoutingPolicy(EnumSet.allOf(TransportType.class), mode,
+		return new RoutingPolicy(EnumSet.allOf(TransportType.class), TestShortestPathConfig.policy(mode),
 			true, true, true, true, EnumSet.allOf(PohNexusPortal.class),
 			EnumSet.allOf(PohMountedItem.class), JewelleryBoxTier.ORNATE,
-			Integer.MAX_VALUE, true, Set.of(), optionBlocks);
+			Integer.MAX_VALUE, Set.of(), optionBlocks);
 	}
 
 	private static RejectionReason check(TeleportationItem mode,

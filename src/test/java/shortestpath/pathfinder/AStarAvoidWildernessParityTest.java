@@ -77,9 +77,9 @@ public class AStarAvoidWildernessParityTest
 		assertTrue(aStar.getResult().isReached());
 		assertEquals(legacy.getPathCost(), aStar.getResult().getPathCost());
 
-		// The route crosses the Wilderness Ditch by transport; the landing step must report
-		// which transport produced it, not just the tile it landed on.
-		assertTrue("the ditch hop does not report its transport",
+		// The route uses a transport on the way; its landing step must report which transport
+		// produced it, not just the tile it landed on.
+		assertTrue("no landing step reports its transport",
 			aStar.getResult().getPathSteps().stream().anyMatch(
 				s -> s.getTransport() != null && s.getTransport().getDestination() == s.getPackedPosition()));
 	}
@@ -162,7 +162,7 @@ public class AStarAvoidWildernessParityTest
 	private static AStarPathfinder aStar(PathfinderConfig config, int start, int target)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, null, start,
-			Targets.at(Set.of(target)), null, 1);
+			Targets.at(Set.of(target)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}

@@ -24,9 +24,9 @@ import lombok.experimental.Accessors;
  * inside the house (https://oldschool.runescape.wiki/w/Grouping), and none is usable in the
  * wilderness, so each capability can still cast everything the one before it can.
  *
- * <p>The bands are {@code WildernessChecker}'s level-30, level-20 and wilderness areas (checked by
- * {@code TeleportCapabilityTest}), on every plane, inlined here because the forward search asks
- * for every state it pops.
+ * <p>The bands are the level-30, level-20 and wilderness areas ({@code TeleportCapabilityTest} checks
+ * them against the listed areas), on every plane. {@code WildernessChecker} takes the wilderness from
+ * them too.
  */
 public enum TeleportCapability
 {

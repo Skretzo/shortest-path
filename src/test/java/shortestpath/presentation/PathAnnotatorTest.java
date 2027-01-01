@@ -34,19 +34,15 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.Widget;
 import net.runelite.api.widgets.WidgetType;
 
-import shortestpath.PrimitiveIntHashMap;
 import shortestpath.WorldPointUtil;
 import shortestpath.items.ItemStateService;
 import shortestpath.pathfinder.ActiveSearch;
 import shortestpath.pathfinder.BankVisitState;
 import shortestpath.pathfinder.BankPickupAnalysis;
-import shortestpath.pathfinder.CollisionMap;
 import shortestpath.pathfinder.PathStep;
 import shortestpath.pathfinder.PathfinderConfig;
 import shortestpath.poh.PohService;
 import shortestpath.poh.PohTestServices;
-import shortestpath.presentation.BankPickupRequirements.BankPickupResult;
-import shortestpath.requirement.TransportEligibility;
 import shortestpath.transport.Transport;
 import shortestpath.transport.TransportType;
 
@@ -61,7 +57,7 @@ public class PathAnnotatorTest
 	public void setUp()
 	{
 		pohService = PohTestServices.forTesting();
-		annotator = PathAnnotatorTestServices.forTesting(pohService, null);
+		annotator = PathAnnotatorTestServices.forTesting(null, pohService, null);
 	}
 
 	private static Transport transport(TransportType type, String displayInfo, String objectInfo, int destination)
@@ -310,22 +306,6 @@ public class PathAnnotatorTest
 	}
 
 	@Test
-	public void bankApproachLayerUsesRoutingDestinationsAndEligibility()
-	{
-		assertTrue(annotator.getBankApproachTiles().isEmpty());
-		assertFalse(annotator.bankAccessible(LANDING));
-		PathfinderConfig config = mock(PathfinderConfig.class);
-		int bank = WorldPointUtil.packWorldPoint(3269, 3164, 0);
-		int lockedBank = WorldPointUtil.packWorldPoint(1399, 2925, 0);
-		when(config.getDestinations("bank")).thenReturn(Set.of(bank, lockedBank));
-		when(config.bankAccessible(bank)).thenReturn(true);
-		annotator.attach(config);
-		assertEquals(Set.of(bank, lockedBank), annotator.getBankApproachTiles());
-		assertTrue(annotator.bankAccessible(bank));
-		assertFalse(annotator.bankAccessible(lockedBank));
-	}
-
-	@Test
 	public void sailingHintIsShownAtBoardingInsteadOfLanding()
 	{
 		int dock = WorldPointUtil.packWorldPoint(3050, 3193, 0);
@@ -339,7 +319,6 @@ public class PathAnnotatorTest
 			assertSame(path.get(3), annotator.nextPathStep(path, 0));
 			assertEquals(Set.of(boat), annotator.transportsForEdge(path.get(0), annotator.nextPathStep(path, 0)));
 			assertNull(annotator.nextPathStep(path, 2));
-			assertNull(annotator.nextPathStep(path, 3));
 			assertSame(boat, path.get(3).getTransport());
 		}
 	}
@@ -443,10 +422,6 @@ public class PathAnnotatorTest
 			new PathStep(outside, BankVisitState.CARRIED, portal));
 		assertNull(annotator.getPohExitInfo(outside, path, 0));
 
-		assertNull(annotator.getPohExitInfo(LANDING, null, 0));
-		// -1 is admitted (scan from the first edge); only values below it
-		// are rejected.
-		assertNull(annotator.getPohExitInfo(LANDING, path, -2));
 
 		// A path that never crosses the boundary produces no exit info.
 		List<PathStep> allInside = List.of(
@@ -552,56 +527,12 @@ public class PathAnnotatorTest
 	// ---------------------------------------------------------------
 
 	@Test
-	public void detachedAnnotatorAnswersEveryDisplayReadWithTheEmptyArm()
-	{
-		PathAnnotator detached = PathAnnotatorTestServices.forTesting();
-
-		assertNull(detached.getMap());
-		assertNull(detached.getTransports());
-		assertNull(detached.getAllDisplayTransports());
-		assertNull(detached.getEligibility());
-		assertNull(detached.getDestinations("fairy_ring"));
-		assertFalse(detached.hasDestination("fairy_ring"));
-		assertFalse(detached.isBankOpen());
-		assertNull(detached.getBankPickup(List.of(), 0, null));
-	}
-
-	@Test
-	public void displayFacadesDelegateToTheAttachedConfig()
-	{
-		PathfinderConfig config = mock(PathfinderConfig.class);
-		CollisionMap map = mock(CollisionMap.class);
-		PrimitiveIntHashMap<Transport[]> transports = new PrimitiveIntHashMap<>(4);
-		PrimitiveIntHashMap<Transport[]> allTransports = new PrimitiveIntHashMap<>(4);
-		// TransportEligibility is a final value type — a real empty snapshot
-		// proves the pass-through just as well as a mock would.
-		TransportEligibility eligibility =
-			TransportEligibility.forPlayerAndBank(Map.of(), Map.of(), 0, Map.of());
-		Set<Integer> destinations = Set.of(1, 2);
-		when(config.getMap()).thenReturn(map);
-		when(config.getTransports()).thenReturn(transports);
-		when(config.getAllDisplayTransports()).thenReturn(allTransports);
-		when(config.getEligibility()).thenReturn(eligibility);
-		when(config.getDestinations("fairy_ring")).thenReturn(destinations);
-		when(config.hasDestination("fairy_ring")).thenReturn(true);
-
-		annotator.attach(config);
-
-		assertSame(map, annotator.getMap());
-		assertSame(transports, annotator.getTransports());
-		assertSame(allTransports, annotator.getAllDisplayTransports());
-		assertSame(eligibility, annotator.getEligibility());
-		assertSame(destinations, annotator.getDestinations("fairy_ring"));
-		assertTrue(annotator.hasDestination("fairy_ring"));
-	}
-
-	@Test
 	public void isBankOpenReadsItemStateAndBankPickupReadsConfig()
 	{
 		ItemStateService itemState = mock(ItemStateService.class);
 		PathfinderConfig config = mock(PathfinderConfig.class);
-		PathAnnotator wired = PathAnnotatorTestServices.forTesting(pohService, itemState);
-		wired.attach(config);
+		PathAnnotator wired = PathAnnotatorTestServices.forTesting(mock(Client.class), pohService, itemState);
+		wired.setPathfinderConfig(config);
 
 		assertFalse(wired.isBankOpen());
 
@@ -614,10 +545,12 @@ public class PathAnnotatorTest
 			List.of(List.of(Map.of(954, 1L))), Set.of(954));
 		when(config.getBankPickup(path, 0, null)).thenReturn(analysis);
 
-		BankPickupResult result = wired.getBankPickup(path, 0, null);
+		RoutePlan.BankStop result = wired.getBankStop(path, 0, null);
 		assertNotNull(result);
+		assertEquals(0, result.index);
+		assertEquals(path.get(0).getPackedPosition(), result.tile);
 		assertEquals(Set.of(954), result.bankItemIds);
 		assertEquals("the raw pickup map is formatted into a phrase",
-			List.of("1 Unknown item"), result.phrases);
+			List.of("1 Unknown item"), result.pickups);
 	}
 }

@@ -43,7 +43,7 @@ final class ReachableGoalRule implements GoalRule
 	@Override
 	public boolean endsOnItself(int target)
 	{
-		return !TargetGoals.isBlocked(map, target) && reachable.test(target);
+		return !map.isBlocked(target) && reachable.test(target);
 	}
 
 	// Rules 2 and 4; an empty set is rule 3.
@@ -57,8 +57,7 @@ final class ReachableGoalRule implements GoalRule
 			final int[] offsets = TargetGoals.ringOffsets(ring);
 			for (int i = 0; i < offsets.length; i += 2)
 			{
-				final int tile = WorldPointUtil.packWorldPoint(WorldPointUtil.unpackWorldX(target) + offsets[i],
-					WorldPointUtil.unpackWorldY(target) + offsets[i + 1], WorldPointUtil.unpackWorldPlane(target));
+				final int tile = WorldPointUtil.dxdy(target, offsets[i], offsets[i + 1]);
 				if (tile == start)
 				{
 					continue;

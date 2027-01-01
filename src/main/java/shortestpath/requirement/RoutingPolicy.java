@@ -1,10 +1,10 @@
 package shortestpath.requirement;
 
 import java.util.*;
+import java.util.stream.Collectors;
 import shortestpath.poh.*;
-import shortestpath.settings.TeleportationItem;
 import shortestpath.transport.TransportType;
-import lombok.Getter;
+import lombok.*;
 import lombok.experimental.Accessors;
 
 /**
@@ -14,7 +14,7 @@ import lombok.experimental.Accessors;
  * {@code disableUnless} overrides, so the snapshot is taken only after those
  * derivations ran), the POH master and variant toggles, the enabled nexus
  * portals and mounted items, the jewellery-box tier, the teleportation-item
- * mode, the currency threshold, whether bank paths are included, and the
+ * settings, the currency threshold, and the
  * player-declared blocked teleport items with their destination-scoped
  * restriction blocks. Facts the
  * game or config asserts about the player — skill levels, quest states, var
@@ -26,25 +26,27 @@ import lombok.experimental.Accessors;
  * config after the snapshot is built cannot change the verdicts of a gate
  * chain already holding it.
  */
+@Getter
+@Accessors(fluent = true)
 public final class RoutingPolicy
 {
-	private final EnumSet<TransportType> enabledTypes;
-	@Getter @Accessors(fluent = true) private final TeleportationItem teleportationItemSetting;
-	@Getter @Accessors(fluent = true) private final boolean usePoh;
-	@Getter @Accessors(fluent = true) private final boolean usePohFairyRing;
-	@Getter @Accessors(fluent = true) private final boolean usePohSpiritTree;
-	@Getter @Accessors(fluent = true) private final boolean usePohObelisk;
-	@Getter @Accessors(fluent = true) private final Set<PohNexusPortal> enabledPohNexusPortals;
-	@Getter @Accessors(fluent = true) private final Set<PohMountedItem> enabledPohMountedItems;
-	@Getter @Accessors(fluent = true) private final JewelleryBoxTier pohJewelleryBoxTier;
-	@Getter @Accessors(fluent = true) private final int currencyThreshold;
-	@Getter @Accessors(fluent = true) private final boolean includeBankPath;
+	@Getter(AccessLevel.NONE)
+	private final Set<TransportType> enabledTypes;
+	private final TeleportationItemPolicy teleportItems;
+	private final boolean usePoh;
+	private final boolean usePohFairyRing;
+	private final boolean usePohSpiritTree;
+	private final boolean usePohObelisk;
+	private final Set<PohNexusPortal> enabledPohNexusPortals;
+	private final Set<PohMountedItem> enabledPohMountedItems;
+	private final JewelleryBoxTier pohJewelleryBoxTier;
+	private final int currencyThreshold;
 	/**
 	 * Item ids the player excluded from routing via the hidden
 	 * {@code blockedTeleportItems} CSV — a candidate-set filter, not a fact
 	 * about what the player owns, so it lives on the policy side.
 	 */
-	@Getter @Accessors(fluent = true) private final Set<Integer> blockedItemIds;
+	private final Set<Integer> blockedItemIds;
 	/**
 	 * Destination-scoped restriction blocks parsed from the {@code rep@dest}
 	 * records of {@code blockedTeleportItems}: a family's representative
@@ -52,11 +54,11 @@ public final class RoutingPolicy
 	 * it. Inner destination sets are frozen at construction, matching the
 	 * snapshot rule every other collection follows.
 	 */
-	@Getter @Accessors(fluent = true) private final Map<Integer, Set<Integer>> blockedOptionDests;
+	private final Map<Integer, Set<Integer>> blockedOptionDests;
 
 	public RoutingPolicy(
 		Set<TransportType> enabledTypes,
-		TeleportationItem teleportationItemSetting,
+		TeleportationItemPolicy teleportItems,
 		boolean usePoh,
 		boolean usePohFairyRing,
 		boolean usePohSpiritTree,
@@ -65,14 +67,11 @@ public final class RoutingPolicy
 		Set<PohMountedItem> enabledPohMountedItems,
 		JewelleryBoxTier pohJewelleryBoxTier,
 		int currencyThreshold,
-		boolean includeBankPath,
 		Set<Integer> blockedItemIds,
 		Map<Integer, Set<Integer>> blockedOptionDests)
 	{
-		this.enabledTypes = enabledTypes.isEmpty()
-			? EnumSet.noneOf(TransportType.class)
-			: EnumSet.copyOf(enabledTypes);
-		this.teleportationItemSetting = teleportationItemSetting;
+		this.enabledTypes = new HashSet<>(enabledTypes);
+		this.teleportItems = teleportItems;
 		this.usePoh = usePoh;
 		this.usePohFairyRing = usePohFairyRing;
 		this.usePohSpiritTree = usePohSpiritTree;
@@ -81,16 +80,11 @@ public final class RoutingPolicy
 		this.enabledPohMountedItems = Set.copyOf(enabledPohMountedItems);
 		this.pohJewelleryBoxTier = pohJewelleryBoxTier;
 		this.currencyThreshold = currencyThreshold;
-		this.includeBankPath = includeBankPath;
 		this.blockedItemIds = Set.copyOf(blockedItemIds);
 		// Inner sets are copied too — a mutable set handed out through the
 		// outer map would defeat the freeze every other collection gets.
-		Map<Integer, Set<Integer>> optionDests = new HashMap<>();
-		for (Map.Entry<Integer, Set<Integer>> entry : blockedOptionDests.entrySet())
-		{
-			optionDests.put(entry.getKey(), Set.copyOf(entry.getValue()));
-		}
-		this.blockedOptionDests = Map.copyOf(optionDests);
+		this.blockedOptionDests = blockedOptionDests.entrySet().stream()
+			.collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> Set.copyOf(entry.getValue())));
 	}
 
 	/**

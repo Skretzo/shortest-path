@@ -1,12 +1,10 @@
 package shortestpath.scheduler;
 
 import shortestpath.settings.*;
-import com.google.common.util.concurrent.ThreadFactoryBuilder;
 import java.awt.image.BufferedImage;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.function.IntUnaryOperator;
-import java.util.function.Supplier;
 import javax.inject.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
@@ -200,26 +198,22 @@ public class PathScheduler
 		return pathfinder == null ? null : pathfinder.getTargets();
 	}
 
+	/** Called with {@link #pathfinderMutex} held, like {@link #aStarRoutingStatic()}. */
 	private void ensurePathfindingExecutor()
 	{
-		synchronized (pathfinderMutex)
+		if (pathfindingExecutor == null)
 		{
-			if (pathfindingExecutor == null)
-			{
-				ThreadFactory shortestPathNaming = new ThreadFactoryBuilder().setNameFormat("shortest-path-%d").build();
-				pathfindingExecutor = Executors.newSingleThreadExecutor(shortestPathNaming);
-			}
+			pathfindingExecutor = Executors.newSingleThreadExecutor();
 		}
 	}
 
 	private AStarRoutingStaticProvider aStarRoutingStatic()
 	{
-		synchronized (pathfinderMutex)
+		if (aStarRoutingStatic == null)
 		{
-			if (aStarRoutingStatic == null)
-				aStarRoutingStatic = new AStarRoutingStaticProvider(pathfinderConfig::getMap);
-			return aStarRoutingStatic;
+			aStarRoutingStatic = new AStarRoutingStaticProvider(pathfinderConfig::getMap);
 		}
+		return aStarRoutingStatic;
 	}
 
 	/**
@@ -230,14 +224,10 @@ public class PathScheduler
 	 */
 	public void prepareBackend()
 	{
-		if (pathfinderConfig == null)
-		{
-			return;
-		}
-		AStarRoutingStaticProvider provider = aStarRoutingStatic();
-		ensurePathfindingExecutor();
 		synchronized (pathfinderMutex)
 		{
+			AStarRoutingStaticProvider provider = aStarRoutingStatic();
+			ensurePathfindingExecutor();
 			pathfindingExecutor.submit(() ->
 			{
 				try
@@ -295,48 +285,52 @@ public class PathScheduler
 
 	boolean isNearPath(int location)
 	{
-		List<PathStep> path;
 		// The previous route is only on screen until its recalculation finishes; the player is
 		// expected to be off it, so it must not trigger yet another recalculation.
-		if (pathfinder.isShowingProvisionalPath())
+		// Read once, as the player can clear the route from another thread.
+		ActiveSearch search = pathfinder;
+		if (search == null || search.isShowingProvisionalPath())
 		{
 			return true;
 		}
 		boolean sameLocation = lastLocation == location;
 		lastLocation = location;
-		if (pathfinder == null || (path = pathfinder.getPath()) == null || path.isEmpty() ||
-			settings.num(ConfigKey.RECALCULATE_DISTANCE) < 0 || sameLocation)
+		List<PathStep> path = search.getPath();
+		int maxDistance = settings.num(ConfigKey.RECALCULATE_DISTANCE);
+		if (path == null || path.isEmpty() || maxDistance < 0 || sameLocation)
 		{
 			return true;
 		}
 		path = beforeBankVisit(path);
 
-		for (PathStep pathStep : path)
+		for (int i = 0; i < path.size(); i++)
 		{
-			if (WorldPointUtil.distanceBetween(location, pathStep.getPackedPosition()) < settings.num(ConfigKey.RECALCULATE_DISTANCE))
+			PathStep step = path.get(i);
+			if (WorldPointUtil.distanceBetween(location, step.getPackedPosition()) < maxDistance)
 			{
 				return true;
 			}
-		}
-
-		// A sailing leg has a point at the end of each move, up to a dozen tiles apart, so the boat can be between them.
-		// Casting off and coming in, the boat goes where it can round the mooring the route boards or lands at.
-		for (int i = 1; i < path.size(); i++)
-		{
-			if (path.get(i - 1).isSailing() != path.get(i).isSailing())
+			if (i == 0)
 			{
-				PathStep land = path.get(i - 1).isSailing() ? path.get(i) : path.get(i - 1);
-				SailingMooring mooring = SailingMoorings.atLand(land.getPackedPosition());
-				if (mooring != null && mooring.inDockingRange(location)) return true;
+				continue;
+			}
+			PathStep previous = path.get(i - 1);
+			// A sailing leg has a point at the end of each move, up to a dozen tiles apart, so the boat can be between them.
+			// Casting off and coming in, the boat goes where it can round the mooring the route boards or lands at.
+			if (previous.isSailing() != step.isSailing())
+			{
+				SailingMooring mooring = SailingMoorings.atLand((previous.isSailing() ? step : previous).getPackedPosition());
+				if (mooring != null && mooring.inDockingRange(location))
+				{
+					return true;
+				}
 			}
 			if (PathStep.sailedInto(path, i)
-				&& distanceToLine(location, path.get(i - 1).getPackedPosition(), path.get(i).getPackedPosition())
-				< settings.num(ConfigKey.RECALCULATE_DISTANCE))
+				&& distanceToLine(location, previous.getPackedPosition(), step.getPackedPosition()) < maxDistance)
 			{
 				return true;
 			}
 		}
-
 		return false;
 	}
 
@@ -404,7 +398,7 @@ public class PathScheduler
 				ActiveSearch query = querySearch(start, targets);
 				QueryTask task = new QueryTask(id);
 				queries.put(query, task);
-				task.future = pathfindingExecutor.submit(() -> runQuery(query, task));
+				pathfindingExecutor.submit(() -> runQuery(query, task));
 			}
 		});
 	}
@@ -429,6 +423,14 @@ public class PathScheduler
 
 	private void runQuery(ActiveSearch query, QueryTask task)
 	{
+		synchronized (pathfinderMutex)
+		{
+			if (!queries.containsKey(query))
+			{
+				return; // Cancelled and answered while it waited
+			}
+			task.running = true;
+		}
 		try
 		{
 			query.run();
@@ -449,26 +451,22 @@ public class PathScheduler
 	}
 
 	/**
-	 * Cancels every pending query while holding {@link #pathfinderMutex}. Queries still in the
-	 * executor queue are dequeued and answered here since their runnable will never execute;
-	 * queries already running are signalled and answer for themselves once they stop.
+	 * Cancels every pending query while holding {@link #pathfinderMutex}. Queries that have not
+	 * started are forgotten and answered here, so {@link #runQuery} skips them; running queries
+	 * are told to stop and answer for themselves once they do.
 	 */
 	private void cancelQueries(String reason)
 	{
-		for (Iterator<Map.Entry<ActiveSearch, QueryTask>> it = queries.entrySet().iterator(); it.hasNext();)
+		queries.entrySet().removeIf(entry ->
 		{
-			Map.Entry<ActiveSearch, QueryTask> entry = it.next();
-			QueryTask task = entry.getValue();
-			if (task.future != null && task.future.cancel(false))
-			{
-				it.remove();
-				responder.postQueryFailure(task.id, reason);
-			}
-			else
+			if (entry.getValue().running)
 			{
 				entry.getKey().cancel();
+				return false;
 			}
-		}
+			responder.postQueryFailure(entry.getValue().id, reason);
+			return true;
+		});
 	}
 
 	/**
@@ -490,30 +488,21 @@ public class PathScheduler
 
 	/**
 	 * Queues a config refresh to run on a later client tick, after the triggering state change
-	 * has fully settled. No-ops before {@code startUp} attaches the config — the pre-init
-	 * guard lives here so callers may declare events unconditionally.
+	 * has fully settled.
 	 */
 	void deferRefresh(int tick)
 	{
-		if (pathfinderConfig == null)
-		{
-			return;
-		}
 		pendingTasks.add(tick);
 	}
 
 	/**
-	 * Runs each pending task whose tick has arrived, in submission order.
+	 * Refreshes the config once if any pending task's tick has arrived.
 	 */
 	void drainDueTasks(int tick)
 	{
-		for (int i = 0; i < pendingTasks.size(); i++)
+		if (pendingTasks.removeIf(due -> tick >= due))
 		{
-			if (tick >= pendingTasks.get(i))
-			{
-				pendingTasks.remove(i--);
-				pathfinderConfig.refresh();
-			}
+			pathfinderConfig.refresh();
 		}
 	}
 
@@ -557,31 +546,26 @@ public class PathScheduler
 
 	public void setTarget(int target, boolean append)
 	{
-		Set<Integer> targets = new HashSet<>();
-		if (target != WorldPointUtil.UNDEFINED)
-		{
-			targets.add(target);
-		}
-		setTargets(targets, append);
+		setTargets(target == WorldPointUtil.UNDEFINED ? Set.of() : Set.of(target), append);
 	}
 
 	public void setTargets(Set<Integer> targets, boolean append)
 	{
-		if (targets == null || targets.isEmpty())
+		boolean clear = targets == null || targets.isEmpty();
+		Player localPlayer = clear ? null : client.getLocalPlayer();
+		if (!clear && !startPointSet && localPlayer == null)
+		{
+			return;
+		}
+		worldMapPointManager.removeIf(x -> x == marker);
+		marker = null;
+		if (clear)
 		{
 			removeSearch();
-			worldMapPointManager.removeIf(x -> x == marker);
-			marker = null;
 			startPointSet = false;
 		}
 		else
 		{
-			Player localPlayer = client.getLocalPlayer();
-			if (!startPointSet && localPlayer == null)
-			{
-				return;
-			}
-			worldMapPointManager.removeIf(x -> x == marker);
 			if (targets.size() == 1)
 			{
 				int target = targets.iterator().next();
@@ -600,27 +584,12 @@ public class PathScheduler
 				worldMapPointManager.add(marker);
 			}
 
-			// fromLocalInstance needs a live player; during a world hop it is
-			// null, so fall back to the running search's start and bail when
-			// there is nothing to anchor to.
-			int start;
+			// During a world hop there is no player to start from, only a start the player set.
 			if (localPlayer != null)
 			{
-				start = WorldPointUtil.fromLocalInstance(client, localPlayer);
-				lastLocation = start;
+				lastLocation = WorldPointUtil.fromLocalInstance(client, localPlayer);
 			}
-			else if (startPointSet && pathfinder != null)
-			{
-				start = pathfinder.getStart();
-			}
-			else
-			{
-				return;
-			}
-			if (startPointSet && pathfinder != null)
-			{
-				start = pathfinder.getStart();
-			}
+			int start = startPointSet && pathfinder != null ? pathfinder.getStart() : lastLocation;
 			// Targets the player picks need no items; adding one keeps the items of those already set.
 			Targets destinations = Targets.at(targets);
 			if (pathfinder != null && append)
@@ -650,24 +619,19 @@ public class PathScheduler
 	 * Runs {@code action} while holding the scheduler mutex, for shell callers that must pair
 	 * their own state writes with the search snapshot.
 	 */
-	public <T> T withSchedulerLock(Supplier<T> action)
+	public void withSchedulerLock(Runnable action)
 	{
 		synchronized (pathfinderMutex)
 		{
-			return action.get();
+			action.run();
 		}
 	}
 
-	/**
-	 * {@link #withSchedulerLock(Supplier)} for bodies that have nothing to return; the same
-	 * monitor guards both overloads.
-	 */
-	public void withSchedulerLock(Runnable action)
+	/** A submitted query: the caller's id, and whether its search has started, which decides who answers when it is cancelled. */
+	@RequiredArgsConstructor
+	private static final class QueryTask
 	{
-		withSchedulerLock(() ->
-		{
-			action.run();
-			return null;
-		});
+		private final Object id;
+		private boolean running;
 	}
 }

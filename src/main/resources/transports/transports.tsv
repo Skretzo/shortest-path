@@ -2977,6 +2977,31 @@
 3106 3957 0	3106 3959 0	Slash Web 733		SLASH=1				4	
 3105 3956 0	3105 3951 0	Pull Lever 9706					267>0	5	
 3105 3951 0	3105 3956 0	Pull Lever 9707					267>0	5	
+## Mage Arena sparkling pools									
+2540 4719 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2540 4720 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2540 4721 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2541 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2541 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2542 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2542 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2543 4718 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2543 4722 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4719 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4720 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2544 4721 0	2509 4689 0	Step-into Sparkling pool 2878			Mage Arena I			1	
+2507 4686 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2507 4687 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2507 4688 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2508 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2508 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2509 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2509 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2510 4685 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2510 4689 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4686 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4687 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
+2511 4688 0	2542 4718 0	Step-into Sparkling pool 2879			Mage Arena I			1	
 3018 3958 0	3018 3958 1	Climb-up Ship's ladder 272						2	
 3018 3958 1	3018 3958 0	Climb-down Ship's ladder 273						2	
 3019 3958 1	3019 3960 2	Climb-up Ship's ladder 245						2	
@@ -3004,674 +3029,6 @@
 3044 10323 0	3044 3927 0	Climb-up Staircase 16665						1	
 3045 3927 0	3044 10322 0	Climb-down Staircase 16664						1	
 3045 10323 0	3044 3927 0	Climb-up Staircase 16665						1	
-2995 3530 0	2998 3530 0	Cross Wilderness Ditch 23271						4	
-2998 3530 0	2995 3530 0	Cross Wilderness Ditch 23271						4	
-2995 3531 0	2998 3531 0	Cross Wilderness Ditch 23271						4	
-2998 3531 0	2995 3531 0	Cross Wilderness Ditch 23271						4	
-2995 3532 0	2998 3532 0	Cross Wilderness Ditch 23271						4	
-2998 3532 0	2995 3532 0	Cross Wilderness Ditch 23271						4	
-2995 3533 0	2998 3533 0	Cross Wilderness Ditch 23271						4	
-2998 3533 0	2995 3533 0	Cross Wilderness Ditch 23271						4	
-2946 3520 0	2946 3523 0	Cross Wilderness Ditch 23271						4	
-2946 3523 0	2946 3520 0	Cross Wilderness Ditch 23271						4	
-2947 3520 0	2947 3523 0	Cross Wilderness Ditch 23271						4	
-2947 3523 0	2947 3520 0	Cross Wilderness Ditch 23271						4	
-2948 3520 0	2948 3523 0	Cross Wilderness Ditch 23271						4	
-2948 3523 0	2948 3520 0	Cross Wilderness Ditch 23271						4	
-2949 3520 0	2949 3523 0	Cross Wilderness Ditch 23271						4	
-2949 3523 0	2949 3520 0	Cross Wilderness Ditch 23271						4	
-2950 3520 0	2950 3523 0	Cross Wilderness Ditch 23271						4	
-2950 3523 0	2950 3520 0	Cross Wilderness Ditch 23271						4	
-2951 3520 0	2951 3523 0	Cross Wilderness Ditch 23271						4	
-2951 3523 0	2951 3520 0	Cross Wilderness Ditch 23271						4	
-2952 3520 0	2952 3523 0	Cross Wilderness Ditch 23271						4	
-2952 3523 0	2952 3520 0	Cross Wilderness Ditch 23271						4	
-2953 3520 0	2953 3523 0	Cross Wilderness Ditch 23271						4	
-2953 3523 0	2953 3520 0	Cross Wilderness Ditch 23271						4	
-2954 3520 0	2954 3523 0	Cross Wilderness Ditch 23271						4	
-2954 3523 0	2954 3520 0	Cross Wilderness Ditch 23271						4	
-2955 3520 0	2955 3523 0	Cross Wilderness Ditch 23271						4	
-2955 3523 0	2955 3520 0	Cross Wilderness Ditch 23271						4	
-2956 3520 0	2956 3523 0	Cross Wilderness Ditch 23271						4	
-2956 3523 0	2956 3520 0	Cross Wilderness Ditch 23271						4	
-2957 3520 0	2957 3523 0	Cross Wilderness Ditch 23271						4	
-2957 3523 0	2957 3520 0	Cross Wilderness Ditch 23271						4	
-2958 3520 0	2958 3523 0	Cross Wilderness Ditch 23271						4	
-2958 3523 0	2958 3520 0	Cross Wilderness Ditch 23271						4	
-2959 3520 0	2959 3523 0	Cross Wilderness Ditch 23271						4	
-2959 3523 0	2959 3520 0	Cross Wilderness Ditch 23271						4	
-2960 3520 0	2960 3523 0	Cross Wilderness Ditch 23271						4	
-2960 3523 0	2960 3520 0	Cross Wilderness Ditch 23271						4	
-2961 3520 0	2961 3523 0	Cross Wilderness Ditch 23271						4	
-2961 3523 0	2961 3520 0	Cross Wilderness Ditch 23271						4	
-2962 3520 0	2962 3523 0	Cross Wilderness Ditch 23271						4	
-2962 3523 0	2962 3520 0	Cross Wilderness Ditch 23271						4	
-2963 3520 0	2963 3523 0	Cross Wilderness Ditch 23271						4	
-2963 3523 0	2963 3520 0	Cross Wilderness Ditch 23271						4	
-2964 3520 0	2964 3523 0	Cross Wilderness Ditch 23271						4	
-2964 3523 0	2964 3520 0	Cross Wilderness Ditch 23271						4	
-2965 3520 0	2965 3523 0	Cross Wilderness Ditch 23271						4	
-2965 3523 0	2965 3520 0	Cross Wilderness Ditch 23271						4	
-2966 3520 0	2966 3523 0	Cross Wilderness Ditch 23271						4	
-2966 3523 0	2966 3520 0	Cross Wilderness Ditch 23271						4	
-2967 3520 0	2967 3523 0	Cross Wilderness Ditch 23271						4	
-2967 3523 0	2967 3520 0	Cross Wilderness Ditch 23271						4	
-2968 3520 0	2968 3523 0	Cross Wilderness Ditch 23271						4	
-2968 3523 0	2968 3520 0	Cross Wilderness Ditch 23271						4	
-2969 3520 0	2969 3523 0	Cross Wilderness Ditch 23271						4	
-2969 3523 0	2969 3520 0	Cross Wilderness Ditch 23271						4	
-2970 3520 0	2970 3523 0	Cross Wilderness Ditch 23271						4	
-2970 3523 0	2970 3520 0	Cross Wilderness Ditch 23271						4	
-2971 3520 0	2971 3523 0	Cross Wilderness Ditch 23271						4	
-2971 3523 0	2971 3520 0	Cross Wilderness Ditch 23271						4	
-2972 3520 0	2972 3523 0	Cross Wilderness Ditch 23271						4	
-2972 3523 0	2972 3520 0	Cross Wilderness Ditch 23271						4	
-2973 3520 0	2973 3523 0	Cross Wilderness Ditch 23271						4	
-2973 3523 0	2973 3520 0	Cross Wilderness Ditch 23271						4	
-2974 3520 0	2974 3523 0	Cross Wilderness Ditch 23271						4	
-2974 3523 0	2974 3520 0	Cross Wilderness Ditch 23271						4	
-2975 3520 0	2975 3523 0	Cross Wilderness Ditch 23271						4	
-2975 3523 0	2975 3520 0	Cross Wilderness Ditch 23271						4	
-2976 3520 0	2976 3523 0	Cross Wilderness Ditch 23271						4	
-2976 3523 0	2976 3520 0	Cross Wilderness Ditch 23271						4	
-2977 3520 0	2977 3523 0	Cross Wilderness Ditch 23271						4	
-2977 3523 0	2977 3520 0	Cross Wilderness Ditch 23271						4	
-2978 3520 0	2978 3523 0	Cross Wilderness Ditch 23271						4	
-2978 3523 0	2978 3520 0	Cross Wilderness Ditch 23271						4	
-2979 3520 0	2979 3523 0	Cross Wilderness Ditch 23271						4	
-2979 3523 0	2979 3520 0	Cross Wilderness Ditch 23271						4	
-2980 3520 0	2980 3523 0	Cross Wilderness Ditch 23271						4	
-2980 3523 0	2980 3520 0	Cross Wilderness Ditch 23271						4	
-2981 3520 0	2981 3523 0	Cross Wilderness Ditch 23271						4	
-2981 3523 0	2981 3520 0	Cross Wilderness Ditch 23271						4	
-2982 3520 0	2982 3523 0	Cross Wilderness Ditch 23271						4	
-2982 3523 0	2982 3520 0	Cross Wilderness Ditch 23271						4	
-2983 3520 0	2983 3523 0	Cross Wilderness Ditch 23271						4	
-2983 3523 0	2983 3520 0	Cross Wilderness Ditch 23271						4	
-2984 3520 0	2984 3523 0	Cross Wilderness Ditch 23271						4	
-2984 3523 0	2984 3520 0	Cross Wilderness Ditch 23271						4	
-2985 3520 0	2985 3523 0	Cross Wilderness Ditch 23271						4	
-2985 3523 0	2985 3520 0	Cross Wilderness Ditch 23271						4	
-2986 3520 0	2986 3523 0	Cross Wilderness Ditch 23271						4	
-2986 3523 0	2986 3520 0	Cross Wilderness Ditch 23271						4	
-2987 3520 0	2987 3523 0	Cross Wilderness Ditch 23271						4	
-2987 3523 0	2987 3520 0	Cross Wilderness Ditch 23271						4	
-2988 3520 0	2988 3523 0	Cross Wilderness Ditch 23271						4	
-2988 3523 0	2988 3520 0	Cross Wilderness Ditch 23271						4	
-2989 3520 0	2989 3523 0	Cross Wilderness Ditch 23271						4	
-2989 3523 0	2989 3520 0	Cross Wilderness Ditch 23271						4	
-2990 3520 0	2990 3523 0	Cross Wilderness Ditch 23271						4	
-2990 3523 0	2990 3520 0	Cross Wilderness Ditch 23271						4	
-2991 3520 0	2991 3523 0	Cross Wilderness Ditch 23271						4	
-2991 3523 0	2991 3520 0	Cross Wilderness Ditch 23271						4	
-3042 3520 0	3042 3523 0	Cross Wilderness Ditch 23271						4	
-3042 3523 0	3042 3520 0	Cross Wilderness Ditch 23271						4	
-3043 3520 0	3043 3523 0	Cross Wilderness Ditch 23271						4	
-3043 3523 0	3043 3520 0	Cross Wilderness Ditch 23271						4	
-3044 3520 0	3044 3523 0	Cross Wilderness Ditch 23271						4	
-3044 3523 0	3044 3520 0	Cross Wilderness Ditch 23271						4	
-3045 3520 0	3045 3523 0	Cross Wilderness Ditch 23271						4	
-3045 3523 0	3045 3520 0	Cross Wilderness Ditch 23271						4	
-3046 3520 0	3046 3523 0	Cross Wilderness Ditch 23271						4	
-3046 3523 0	3046 3520 0	Cross Wilderness Ditch 23271						4	
-3047 3520 0	3047 3523 0	Cross Wilderness Ditch 23271						4	
-3047 3523 0	3047 3520 0	Cross Wilderness Ditch 23271						4	
-3048 3520 0	3048 3523 0	Cross Wilderness Ditch 23271						4	
-3048 3523 0	3048 3520 0	Cross Wilderness Ditch 23271						4	
-3049 3520 0	3049 3523 0	Cross Wilderness Ditch 23271						4	
-3049 3523 0	3049 3520 0	Cross Wilderness Ditch 23271						4	
-3050 3520 0	3050 3523 0	Cross Wilderness Ditch 23271						4	
-3050 3523 0	3050 3520 0	Cross Wilderness Ditch 23271						4	
-3051 3520 0	3051 3523 0	Cross Wilderness Ditch 23271						4	
-3051 3523 0	3051 3520 0	Cross Wilderness Ditch 23271						4	
-3052 3520 0	3052 3523 0	Cross Wilderness Ditch 23271						4	
-3052 3523 0	3052 3520 0	Cross Wilderness Ditch 23271						4	
-3053 3520 0	3053 3523 0	Cross Wilderness Ditch 23271						4	
-3053 3523 0	3053 3520 0	Cross Wilderness Ditch 23271						4	
-3054 3520 0	3054 3523 0	Cross Wilderness Ditch 23271						4	
-3054 3523 0	3054 3520 0	Cross Wilderness Ditch 23271						4	
-3055 3520 0	3055 3523 0	Cross Wilderness Ditch 23271						4	
-3055 3523 0	3055 3520 0	Cross Wilderness Ditch 23271						4	
-3056 3520 0	3056 3523 0	Cross Wilderness Ditch 23271						4	
-3056 3523 0	3056 3520 0	Cross Wilderness Ditch 23271						4	
-3057 3520 0	3057 3523 0	Cross Wilderness Ditch 23271						4	
-3057 3523 0	3057 3520 0	Cross Wilderness Ditch 23271						4	
-3058 3520 0	3058 3523 0	Cross Wilderness Ditch 23271						4	
-3058 3523 0	3058 3520 0	Cross Wilderness Ditch 23271						4	
-3059 3520 0	3059 3523 0	Cross Wilderness Ditch 23271						4	
-3059 3523 0	3059 3520 0	Cross Wilderness Ditch 23271						4	
-3060 3520 0	3060 3523 0	Cross Wilderness Ditch 23271						4	
-3060 3523 0	3060 3520 0	Cross Wilderness Ditch 23271						4	
-3061 3520 0	3061 3523 0	Cross Wilderness Ditch 23271						4	
-3061 3523 0	3061 3520 0	Cross Wilderness Ditch 23271						4	
-3062 3520 0	3062 3523 0	Cross Wilderness Ditch 23271						4	
-3062 3523 0	3062 3520 0	Cross Wilderness Ditch 23271						4	
-3063 3520 0	3063 3523 0	Cross Wilderness Ditch 23271						4	
-3063 3523 0	3063 3520 0	Cross Wilderness Ditch 23271						4	
-3064 3520 0	3064 3523 0	Cross Wilderness Ditch 23271						4	
-3064 3523 0	3064 3520 0	Cross Wilderness Ditch 23271						4	
-3065 3520 0	3065 3523 0	Cross Wilderness Ditch 23271						4	
-3065 3523 0	3065 3520 0	Cross Wilderness Ditch 23271						4	
-3066 3520 0	3066 3523 0	Cross Wilderness Ditch 23271						4	
-3066 3523 0	3066 3520 0	Cross Wilderness Ditch 23271						4	
-3067 3520 0	3067 3523 0	Cross Wilderness Ditch 23271						4	
-3067 3523 0	3067 3520 0	Cross Wilderness Ditch 23271						4	
-3068 3520 0	3068 3523 0	Cross Wilderness Ditch 23271						4	
-3068 3523 0	3068 3520 0	Cross Wilderness Ditch 23271						4	
-3069 3520 0	3069 3523 0	Cross Wilderness Ditch 23271						4	
-3069 3523 0	3069 3520 0	Cross Wilderness Ditch 23271						4	
-3070 3520 0	3070 3523 0	Cross Wilderness Ditch 23271						4	
-3070 3523 0	3070 3520 0	Cross Wilderness Ditch 23271						4	
-3071 3520 0	3071 3523 0	Cross Wilderness Ditch 23271						4	
-3071 3523 0	3071 3520 0	Cross Wilderness Ditch 23271						4	
-3072 3520 0	3072 3523 0	Cross Wilderness Ditch 23271						4	
-3072 3523 0	3072 3520 0	Cross Wilderness Ditch 23271						4	
-3073 3520 0	3073 3523 0	Cross Wilderness Ditch 23271						4	
-3073 3523 0	3073 3520 0	Cross Wilderness Ditch 23271						4	
-3074 3520 0	3074 3523 0	Cross Wilderness Ditch 23271						4	
-3074 3523 0	3074 3520 0	Cross Wilderness Ditch 23271						4	
-3075 3520 0	3075 3523 0	Cross Wilderness Ditch 23271						4	
-3075 3523 0	3075 3520 0	Cross Wilderness Ditch 23271						4	
-3076 3520 0	3076 3523 0	Cross Wilderness Ditch 23271						4	
-3076 3523 0	3076 3520 0	Cross Wilderness Ditch 23271						4	
-3077 3520 0	3077 3523 0	Cross Wilderness Ditch 23271						4	
-3077 3523 0	3077 3520 0	Cross Wilderness Ditch 23271						4	
-3078 3520 0	3078 3523 0	Cross Wilderness Ditch 23271						4	
-3078 3523 0	3078 3520 0	Cross Wilderness Ditch 23271						4	
-3079 3520 0	3079 3523 0	Cross Wilderness Ditch 23271						4	
-3079 3523 0	3079 3520 0	Cross Wilderness Ditch 23271						4	
-3080 3520 0	3080 3523 0	Cross Wilderness Ditch 23271						4	
-3080 3523 0	3080 3520 0	Cross Wilderness Ditch 23271						4	
-3081 3520 0	3081 3523 0	Cross Wilderness Ditch 23271						4	
-3081 3523 0	3081 3520 0	Cross Wilderness Ditch 23271						4	
-3082 3520 0	3082 3523 0	Cross Wilderness Ditch 23271						4	
-3082 3523 0	3082 3520 0	Cross Wilderness Ditch 23271						4	
-3083 3520 0	3083 3523 0	Cross Wilderness Ditch 23271						4	
-3083 3523 0	3083 3520 0	Cross Wilderness Ditch 23271						4	
-3084 3520 0	3084 3523 0	Cross Wilderness Ditch 23271						4	
-3084 3523 0	3084 3520 0	Cross Wilderness Ditch 23271						4	
-3085 3520 0	3085 3523 0	Cross Wilderness Ditch 23271						4	
-3085 3523 0	3085 3520 0	Cross Wilderness Ditch 23271						4	
-3086 3520 0	3086 3523 0	Cross Wilderness Ditch 23271						4	
-3086 3523 0	3086 3520 0	Cross Wilderness Ditch 23271						4	
-3087 3520 0	3087 3523 0	Cross Wilderness Ditch 23271						4	
-3087 3523 0	3087 3520 0	Cross Wilderness Ditch 23271						4	
-3088 3520 0	3088 3523 0	Cross Wilderness Ditch 23271						4	
-3088 3523 0	3088 3520 0	Cross Wilderness Ditch 23271						4	
-3089 3520 0	3089 3523 0	Cross Wilderness Ditch 23271						4	
-3089 3523 0	3089 3520 0	Cross Wilderness Ditch 23271						4	
-3090 3520 0	3090 3523 0	Cross Wilderness Ditch 23271						4	
-3090 3523 0	3090 3520 0	Cross Wilderness Ditch 23271						4	
-3091 3520 0	3091 3523 0	Cross Wilderness Ditch 23271						4	
-3091 3523 0	3091 3520 0	Cross Wilderness Ditch 23271						4	
-3092 3520 0	3092 3523 0	Cross Wilderness Ditch 23271						4	
-3092 3523 0	3092 3520 0	Cross Wilderness Ditch 23271						4	
-3093 3520 0	3093 3523 0	Cross Wilderness Ditch 23271						4	
-3093 3523 0	3093 3520 0	Cross Wilderness Ditch 23271						4	
-3094 3520 0	3094 3523 0	Cross Wilderness Ditch 23271						4	
-3094 3523 0	3094 3520 0	Cross Wilderness Ditch 23271						4	
-3095 3520 0	3095 3523 0	Cross Wilderness Ditch 23271						4	
-3095 3523 0	3095 3520 0	Cross Wilderness Ditch 23271						4	
-3096 3520 0	3096 3523 0	Cross Wilderness Ditch 23271						4	
-3096 3523 0	3096 3520 0	Cross Wilderness Ditch 23271						4	
-3097 3520 0	3097 3523 0	Cross Wilderness Ditch 23271						4	
-3097 3523 0	3097 3520 0	Cross Wilderness Ditch 23271						4	
-3098 3520 0	3098 3523 0	Cross Wilderness Ditch 23271						4	
-3098 3523 0	3098 3520 0	Cross Wilderness Ditch 23271						4	
-3099 3520 0	3099 3523 0	Cross Wilderness Ditch 23271						4	
-3099 3523 0	3099 3520 0	Cross Wilderness Ditch 23271						4	
-3100 3520 0	3100 3523 0	Cross Wilderness Ditch 23271						4	
-3100 3523 0	3100 3520 0	Cross Wilderness Ditch 23271						4	
-3101 3520 0	3101 3523 0	Cross Wilderness Ditch 23271						4	
-3101 3523 0	3101 3520 0	Cross Wilderness Ditch 23271						4	
-3102 3520 0	3102 3523 0	Cross Wilderness Ditch 23271						4	
-3102 3523 0	3102 3520 0	Cross Wilderness Ditch 23271						4	
-3103 3520 0	3103 3523 0	Cross Wilderness Ditch 23271						4	
-3103 3523 0	3103 3520 0	Cross Wilderness Ditch 23271						4	
-3104 3520 0	3104 3523 0	Cross Wilderness Ditch 23271						4	
-3104 3523 0	3104 3520 0	Cross Wilderness Ditch 23271						4	
-3105 3520 0	3105 3523 0	Cross Wilderness Ditch 23271						4	
-3105 3523 0	3105 3520 0	Cross Wilderness Ditch 23271						4	
-3106 3520 0	3106 3523 0	Cross Wilderness Ditch 23271						4	
-3106 3523 0	3106 3520 0	Cross Wilderness Ditch 23271						4	
-3107 3520 0	3107 3523 0	Cross Wilderness Ditch 23271						4	
-3107 3523 0	3107 3520 0	Cross Wilderness Ditch 23271						4	
-3108 3520 0	3108 3523 0	Cross Wilderness Ditch 23271						4	
-3108 3523 0	3108 3520 0	Cross Wilderness Ditch 23271						4	
-3109 3520 0	3109 3523 0	Cross Wilderness Ditch 23271						4	
-3109 3523 0	3109 3520 0	Cross Wilderness Ditch 23271						4	
-3110 3520 0	3110 3523 0	Cross Wilderness Ditch 23271						4	
-3110 3523 0	3110 3520 0	Cross Wilderness Ditch 23271						4	
-3111 3520 0	3111 3523 0	Cross Wilderness Ditch 23271						4	
-3111 3523 0	3111 3520 0	Cross Wilderness Ditch 23271						4	
-3112 3520 0	3112 3523 0	Cross Wilderness Ditch 23271						4	
-3112 3523 0	3112 3520 0	Cross Wilderness Ditch 23271						4	
-3113 3520 0	3113 3523 0	Cross Wilderness Ditch 23271						4	
-3113 3523 0	3113 3520 0	Cross Wilderness Ditch 23271						4	
-3114 3520 0	3114 3523 0	Cross Wilderness Ditch 23271						4	
-3114 3523 0	3114 3520 0	Cross Wilderness Ditch 23271						4	
-3115 3520 0	3115 3523 0	Cross Wilderness Ditch 23271						4	
-3115 3523 0	3115 3520 0	Cross Wilderness Ditch 23271						4	
-3116 3520 0	3116 3523 0	Cross Wilderness Ditch 23271						4	
-3116 3523 0	3116 3520 0	Cross Wilderness Ditch 23271						4	
-3117 3520 0	3117 3523 0	Cross Wilderness Ditch 23271						4	
-3117 3523 0	3117 3520 0	Cross Wilderness Ditch 23271						4	
-3118 3520 0	3118 3523 0	Cross Wilderness Ditch 23271						4	
-3118 3523 0	3118 3520 0	Cross Wilderness Ditch 23271						4	
-3119 3520 0	3119 3523 0	Cross Wilderness Ditch 23271						4	
-3119 3523 0	3119 3520 0	Cross Wilderness Ditch 23271						4	
-3120 3520 0	3120 3523 0	Cross Wilderness Ditch 23271						4	
-3120 3523 0	3120 3520 0	Cross Wilderness Ditch 23271						4	
-3121 3520 0	3121 3523 0	Cross Wilderness Ditch 23271						4	
-3121 3523 0	3121 3520 0	Cross Wilderness Ditch 23271						4	
-3122 3520 0	3122 3523 0	Cross Wilderness Ditch 23271						4	
-3122 3523 0	3122 3520 0	Cross Wilderness Ditch 23271						4	
-3136 3520 0	3136 3523 0	Cross Wilderness Ditch 23271						4	
-3136 3523 0	3136 3520 0	Cross Wilderness Ditch 23271						4	
-3137 3520 0	3137 3523 0	Cross Wilderness Ditch 23271						4	
-3137 3523 0	3137 3520 0	Cross Wilderness Ditch 23271						4	
-3138 3520 0	3138 3523 0	Cross Wilderness Ditch 23271						4	
-3138 3523 0	3138 3520 0	Cross Wilderness Ditch 23271						4	
-3139 3520 0	3139 3523 0	Cross Wilderness Ditch 23271						4	
-3139 3523 0	3139 3520 0	Cross Wilderness Ditch 23271						4	
-3140 3520 0	3140 3523 0	Cross Wilderness Ditch 23271						4	
-3140 3523 0	3140 3520 0	Cross Wilderness Ditch 23271						4	
-3141 3520 0	3141 3523 0	Cross Wilderness Ditch 23271						4	
-3141 3523 0	3141 3520 0	Cross Wilderness Ditch 23271						4	
-3142 3520 0	3142 3523 0	Cross Wilderness Ditch 23271						4	
-3142 3523 0	3142 3520 0	Cross Wilderness Ditch 23271						4	
-3143 3520 0	3143 3523 0	Cross Wilderness Ditch 23271						4	
-3143 3523 0	3143 3520 0	Cross Wilderness Ditch 23271						4	
-3144 3520 0	3144 3523 0	Cross Wilderness Ditch 23271						4	
-3144 3523 0	3144 3520 0	Cross Wilderness Ditch 23271						4	
-3145 3520 0	3145 3523 0	Cross Wilderness Ditch 23271						4	
-3145 3523 0	3145 3520 0	Cross Wilderness Ditch 23271						4	
-3146 3520 0	3146 3523 0	Cross Wilderness Ditch 23271						4	
-3146 3523 0	3146 3520 0	Cross Wilderness Ditch 23271						4	
-3147 3520 0	3147 3523 0	Cross Wilderness Ditch 23271						4	
-3147 3523 0	3147 3520 0	Cross Wilderness Ditch 23271						4	
-3148 3520 0	3148 3523 0	Cross Wilderness Ditch 23271						4	
-3148 3523 0	3148 3520 0	Cross Wilderness Ditch 23271						4	
-3149 3520 0	3149 3523 0	Cross Wilderness Ditch 23271						4	
-3149 3523 0	3149 3520 0	Cross Wilderness Ditch 23271						4	
-3150 3520 0	3150 3523 0	Cross Wilderness Ditch 23271						4	
-3150 3523 0	3150 3520 0	Cross Wilderness Ditch 23271						4	
-3151 3520 0	3151 3523 0	Cross Wilderness Ditch 23271						4	
-3151 3523 0	3151 3520 0	Cross Wilderness Ditch 23271						4	
-3152 3520 0	3152 3523 0	Cross Wilderness Ditch 23271						4	
-3152 3523 0	3152 3520 0	Cross Wilderness Ditch 23271						4	
-3153 3520 0	3153 3523 0	Cross Wilderness Ditch 23271						4	
-3153 3523 0	3153 3520 0	Cross Wilderness Ditch 23271						4	
-3154 3520 0	3154 3523 0	Cross Wilderness Ditch 23271						4	
-3154 3523 0	3154 3520 0	Cross Wilderness Ditch 23271						4	
-3155 3520 0	3155 3523 0	Cross Wilderness Ditch 23271						4	
-3155 3523 0	3155 3520 0	Cross Wilderness Ditch 23271						4	
-3156 3520 0	3156 3523 0	Cross Wilderness Ditch 23271						4	
-3156 3523 0	3156 3520 0	Cross Wilderness Ditch 23271						4	
-3157 3520 0	3157 3523 0	Cross Wilderness Ditch 23271						4	
-3157 3523 0	3157 3520 0	Cross Wilderness Ditch 23271						4	
-3158 3520 0	3158 3523 0	Cross Wilderness Ditch 23271						4	
-3158 3523 0	3158 3520 0	Cross Wilderness Ditch 23271						4	
-3159 3520 0	3159 3523 0	Cross Wilderness Ditch 23271						4	
-3159 3523 0	3159 3520 0	Cross Wilderness Ditch 23271						4	
-3160 3520 0	3160 3523 0	Cross Wilderness Ditch 23271						4	
-3160 3523 0	3160 3520 0	Cross Wilderness Ditch 23271						4	
-3161 3520 0	3161 3523 0	Cross Wilderness Ditch 23271						4	
-3161 3523 0	3161 3520 0	Cross Wilderness Ditch 23271						4	
-3162 3520 0	3162 3523 0	Cross Wilderness Ditch 23271						4	
-3162 3523 0	3162 3520 0	Cross Wilderness Ditch 23271						4	
-3163 3520 0	3163 3523 0	Cross Wilderness Ditch 23271						4	
-3163 3523 0	3163 3520 0	Cross Wilderness Ditch 23271						4	
-3164 3520 0	3164 3523 0	Cross Wilderness Ditch 23271						4	
-3164 3523 0	3164 3520 0	Cross Wilderness Ditch 23271						4	
-3165 3520 0	3165 3523 0	Cross Wilderness Ditch 23271						4	
-3165 3523 0	3165 3520 0	Cross Wilderness Ditch 23271						4	
-3166 3520 0	3166 3523 0	Cross Wilderness Ditch 23271						4	
-3166 3523 0	3166 3520 0	Cross Wilderness Ditch 23271						4	
-3167 3520 0	3167 3523 0	Cross Wilderness Ditch 23271						4	
-3167 3523 0	3167 3520 0	Cross Wilderness Ditch 23271						4	
-3168 3520 0	3168 3523 0	Cross Wilderness Ditch 23271						4	
-3168 3523 0	3168 3520 0	Cross Wilderness Ditch 23271						4	
-3169 3520 0	3169 3523 0	Cross Wilderness Ditch 23271						4	
-3169 3523 0	3169 3520 0	Cross Wilderness Ditch 23271						4	
-3170 3520 0	3170 3523 0	Cross Wilderness Ditch 23271						4	
-3170 3523 0	3170 3520 0	Cross Wilderness Ditch 23271						4	
-3171 3520 0	3171 3523 0	Cross Wilderness Ditch 23271						4	
-3171 3523 0	3171 3520 0	Cross Wilderness Ditch 23271						4	
-3172 3520 0	3172 3523 0	Cross Wilderness Ditch 23271						4	
-3172 3523 0	3172 3520 0	Cross Wilderness Ditch 23271						4	
-3173 3520 0	3173 3523 0	Cross Wilderness Ditch 23271						4	
-3173 3523 0	3173 3520 0	Cross Wilderness Ditch 23271						4	
-3174 3520 0	3174 3523 0	Cross Wilderness Ditch 23271						4	
-3174 3523 0	3174 3520 0	Cross Wilderness Ditch 23271						4	
-3175 3520 0	3175 3523 0	Cross Wilderness Ditch 23271						4	
-3175 3523 0	3175 3520 0	Cross Wilderness Ditch 23271						4	
-3176 3520 0	3176 3523 0	Cross Wilderness Ditch 23271						4	
-3176 3523 0	3176 3520 0	Cross Wilderness Ditch 23271						4	
-3177 3520 0	3177 3523 0	Cross Wilderness Ditch 23271						4	
-3177 3523 0	3177 3520 0	Cross Wilderness Ditch 23271						4	
-3178 3520 0	3178 3523 0	Cross Wilderness Ditch 23271						4	
-3178 3523 0	3178 3520 0	Cross Wilderness Ditch 23271						4	
-3179 3520 0	3179 3523 0	Cross Wilderness Ditch 23271						4	
-3179 3523 0	3179 3520 0	Cross Wilderness Ditch 23271						4	
-3180 3520 0	3180 3523 0	Cross Wilderness Ditch 23271						4	
-3180 3523 0	3180 3520 0	Cross Wilderness Ditch 23271						4	
-3181 3520 0	3181 3523 0	Cross Wilderness Ditch 23271						4	
-3181 3523 0	3181 3520 0	Cross Wilderness Ditch 23271						4	
-3182 3520 0	3182 3523 0	Cross Wilderness Ditch 23271						4	
-3182 3523 0	3182 3520 0	Cross Wilderness Ditch 23271						4	
-3183 3520 0	3183 3523 0	Cross Wilderness Ditch 23271						4	
-3183 3523 0	3183 3520 0	Cross Wilderness Ditch 23271						4	
-3184 3520 0	3184 3523 0	Cross Wilderness Ditch 23271						4	
-3184 3523 0	3184 3520 0	Cross Wilderness Ditch 23271						4	
-3185 3520 0	3185 3523 0	Cross Wilderness Ditch 23271						4	
-3185 3523 0	3185 3520 0	Cross Wilderness Ditch 23271						4	
-3186 3520 0	3186 3523 0	Cross Wilderness Ditch 23271						4	
-3186 3523 0	3186 3520 0	Cross Wilderness Ditch 23271						4	
-3187 3520 0	3187 3523 0	Cross Wilderness Ditch 23271						4	
-3187 3523 0	3187 3520 0	Cross Wilderness Ditch 23271						4	
-3188 3520 0	3188 3523 0	Cross Wilderness Ditch 23271						4	
-3188 3523 0	3188 3520 0	Cross Wilderness Ditch 23271						4	
-3189 3520 0	3189 3523 0	Cross Wilderness Ditch 23271						4	
-3189 3523 0	3189 3520 0	Cross Wilderness Ditch 23271						4	
-3190 3520 0	3190 3523 0	Cross Wilderness Ditch 23271						4	
-3190 3523 0	3190 3520 0	Cross Wilderness Ditch 23271						4	
-3191 3520 0	3191 3523 0	Cross Wilderness Ditch 23271						4	
-3191 3523 0	3191 3520 0	Cross Wilderness Ditch 23271						4	
-3192 3520 0	3192 3523 0	Cross Wilderness Ditch 23271						4	
-3192 3523 0	3192 3520 0	Cross Wilderness Ditch 23271						4	
-3193 3520 0	3193 3523 0	Cross Wilderness Ditch 23271						4	
-3193 3523 0	3193 3520 0	Cross Wilderness Ditch 23271						4	
-3194 3520 0	3194 3523 0	Cross Wilderness Ditch 23271						4	
-3194 3523 0	3194 3520 0	Cross Wilderness Ditch 23271						4	
-3195 3520 0	3195 3523 0	Cross Wilderness Ditch 23271						4	
-3195 3523 0	3195 3520 0	Cross Wilderness Ditch 23271						4	
-3196 3520 0	3196 3523 0	Cross Wilderness Ditch 23271						4	
-3196 3523 0	3196 3520 0	Cross Wilderness Ditch 23271						4	
-3197 3520 0	3197 3523 0	Cross Wilderness Ditch 23271						4	
-3197 3523 0	3197 3520 0	Cross Wilderness Ditch 23271						4	
-3198 3520 0	3198 3523 0	Cross Wilderness Ditch 23271						4	
-3198 3523 0	3198 3520 0	Cross Wilderness Ditch 23271						4	
-3199 3520 0	3199 3523 0	Cross Wilderness Ditch 23271						4	
-3199 3523 0	3199 3520 0	Cross Wilderness Ditch 23271						4	
-3200 3520 0	3200 3523 0	Cross Wilderness Ditch 23271						4	
-3200 3523 0	3200 3520 0	Cross Wilderness Ditch 23271						4	
-3201 3520 0	3201 3523 0	Cross Wilderness Ditch 23271						4	
-3201 3523 0	3201 3520 0	Cross Wilderness Ditch 23271						4	
-3202 3520 0	3202 3523 0	Cross Wilderness Ditch 23271						4	
-3202 3523 0	3202 3520 0	Cross Wilderness Ditch 23271						4	
-3203 3520 0	3203 3523 0	Cross Wilderness Ditch 23271						4	
-3203 3523 0	3203 3520 0	Cross Wilderness Ditch 23271						4	
-3204 3520 0	3204 3523 0	Cross Wilderness Ditch 23271						4	
-3204 3523 0	3204 3520 0	Cross Wilderness Ditch 23271						4	
-3205 3520 0	3205 3523 0	Cross Wilderness Ditch 23271						4	
-3205 3523 0	3205 3520 0	Cross Wilderness Ditch 23271						4	
-3206 3520 0	3206 3523 0	Cross Wilderness Ditch 23271						4	
-3206 3523 0	3206 3520 0	Cross Wilderness Ditch 23271						4	
-3207 3520 0	3207 3523 0	Cross Wilderness Ditch 23271						4	
-3207 3523 0	3207 3520 0	Cross Wilderness Ditch 23271						4	
-3208 3520 0	3208 3523 0	Cross Wilderness Ditch 23271						4	
-3208 3523 0	3208 3520 0	Cross Wilderness Ditch 23271						4	
-3209 3520 0	3209 3523 0	Cross Wilderness Ditch 23271						4	
-3209 3523 0	3209 3520 0	Cross Wilderness Ditch 23271						4	
-3210 3520 0	3210 3523 0	Cross Wilderness Ditch 23271						4	
-3210 3523 0	3210 3520 0	Cross Wilderness Ditch 23271						4	
-3211 3520 0	3211 3523 0	Cross Wilderness Ditch 23271						4	
-3211 3523 0	3211 3520 0	Cross Wilderness Ditch 23271						4	
-3212 3520 0	3212 3523 0	Cross Wilderness Ditch 23271						4	
-3212 3523 0	3212 3520 0	Cross Wilderness Ditch 23271						4	
-3213 3520 0	3213 3523 0	Cross Wilderness Ditch 23271						4	
-3213 3523 0	3213 3520 0	Cross Wilderness Ditch 23271						4	
-3214 3520 0	3214 3523 0	Cross Wilderness Ditch 23271						4	
-3214 3523 0	3214 3520 0	Cross Wilderness Ditch 23271						4	
-3215 3520 0	3215 3523 0	Cross Wilderness Ditch 23271						4	
-3215 3523 0	3215 3520 0	Cross Wilderness Ditch 23271						4	
-3216 3520 0	3216 3523 0	Cross Wilderness Ditch 23271						4	
-3216 3523 0	3216 3520 0	Cross Wilderness Ditch 23271						4	
-3217 3520 0	3217 3523 0	Cross Wilderness Ditch 23271						4	
-3217 3523 0	3217 3520 0	Cross Wilderness Ditch 23271						4	
-3218 3520 0	3218 3523 0	Cross Wilderness Ditch 23271						4	
-3218 3523 0	3218 3520 0	Cross Wilderness Ditch 23271						4	
-3219 3520 0	3219 3523 0	Cross Wilderness Ditch 23271						4	
-3219 3523 0	3219 3520 0	Cross Wilderness Ditch 23271						4	
-3220 3520 0	3220 3523 0	Cross Wilderness Ditch 23271						4	
-3220 3523 0	3220 3520 0	Cross Wilderness Ditch 23271						4	
-3221 3520 0	3221 3523 0	Cross Wilderness Ditch 23271						4	
-3221 3523 0	3221 3520 0	Cross Wilderness Ditch 23271						4	
-3222 3520 0	3222 3523 0	Cross Wilderness Ditch 23271						4	
-3222 3523 0	3222 3520 0	Cross Wilderness Ditch 23271						4	
-3223 3520 0	3223 3523 0	Cross Wilderness Ditch 23271						4	
-3223 3523 0	3223 3520 0	Cross Wilderness Ditch 23271						4	
-3224 3520 0	3224 3523 0	Cross Wilderness Ditch 23271						4	
-3224 3523 0	3224 3520 0	Cross Wilderness Ditch 23271						4	
-3225 3520 0	3225 3523 0	Cross Wilderness Ditch 23271						4	
-3225 3523 0	3225 3520 0	Cross Wilderness Ditch 23271						4	
-3226 3520 0	3226 3523 0	Cross Wilderness Ditch 23271						4	
-3226 3523 0	3226 3520 0	Cross Wilderness Ditch 23271						4	
-3227 3520 0	3227 3523 0	Cross Wilderness Ditch 23271						4	
-3227 3523 0	3227 3520 0	Cross Wilderness Ditch 23271						4	
-3228 3520 0	3228 3523 0	Cross Wilderness Ditch 23271						4	
-3228 3523 0	3228 3520 0	Cross Wilderness Ditch 23271						4	
-3229 3520 0	3229 3523 0	Cross Wilderness Ditch 23271						4	
-3229 3523 0	3229 3520 0	Cross Wilderness Ditch 23271						4	
-3230 3520 0	3230 3523 0	Cross Wilderness Ditch 23271						4	
-3230 3523 0	3230 3520 0	Cross Wilderness Ditch 23271						4	
-3231 3520 0	3231 3523 0	Cross Wilderness Ditch 23271						4	
-3231 3523 0	3231 3520 0	Cross Wilderness Ditch 23271						4	
-3232 3520 0	3232 3523 0	Cross Wilderness Ditch 23271						4	
-3232 3523 0	3232 3520 0	Cross Wilderness Ditch 23271						4	
-3233 3520 0	3233 3523 0	Cross Wilderness Ditch 23271						4	
-3233 3523 0	3233 3520 0	Cross Wilderness Ditch 23271						4	
-3234 3520 0	3234 3523 0	Cross Wilderness Ditch 23271						4	
-3234 3523 0	3234 3520 0	Cross Wilderness Ditch 23271						4	
-3235 3520 0	3235 3523 0	Cross Wilderness Ditch 23271						4	
-3235 3523 0	3235 3520 0	Cross Wilderness Ditch 23271						4	
-3236 3520 0	3236 3523 0	Cross Wilderness Ditch 23271						4	
-3236 3523 0	3236 3520 0	Cross Wilderness Ditch 23271						4	
-3237 3520 0	3237 3523 0	Cross Wilderness Ditch 23271						4	
-3237 3523 0	3237 3520 0	Cross Wilderness Ditch 23271						4	
-3238 3520 0	3238 3523 0	Cross Wilderness Ditch 23271						4	
-3238 3523 0	3238 3520 0	Cross Wilderness Ditch 23271						4	
-3239 3520 0	3239 3523 0	Cross Wilderness Ditch 23271						4	
-3239 3523 0	3239 3520 0	Cross Wilderness Ditch 23271						4	
-3240 3520 0	3240 3523 0	Cross Wilderness Ditch 23271						4	
-3240 3523 0	3240 3520 0	Cross Wilderness Ditch 23271						4	
-3241 3520 0	3241 3523 0	Cross Wilderness Ditch 23271						4	
-3241 3523 0	3241 3520 0	Cross Wilderness Ditch 23271						4	
-3242 3520 0	3242 3523 0	Cross Wilderness Ditch 23271						4	
-3242 3523 0	3242 3520 0	Cross Wilderness Ditch 23271						4	
-3243 3520 0	3243 3523 0	Cross Wilderness Ditch 23271						4	
-3243 3523 0	3243 3520 0	Cross Wilderness Ditch 23271						4	
-3244 3520 0	3244 3523 0	Cross Wilderness Ditch 23271						4	
-3244 3523 0	3244 3520 0	Cross Wilderness Ditch 23271						4	
-3245 3520 0	3245 3523 0	Cross Wilderness Ditch 23271						4	
-3245 3523 0	3245 3520 0	Cross Wilderness Ditch 23271						4	
-3246 3520 0	3246 3523 0	Cross Wilderness Ditch 23271						4	
-3246 3523 0	3246 3520 0	Cross Wilderness Ditch 23271						4	
-3247 3520 0	3247 3523 0	Cross Wilderness Ditch 23271						4	
-3247 3523 0	3247 3520 0	Cross Wilderness Ditch 23271						4	
-3248 3520 0	3248 3523 0	Cross Wilderness Ditch 23271						4	
-3248 3523 0	3248 3520 0	Cross Wilderness Ditch 23271						4	
-3249 3520 0	3249 3523 0	Cross Wilderness Ditch 23271						4	
-3249 3523 0	3249 3520 0	Cross Wilderness Ditch 23271						4	
-3250 3520 0	3250 3523 0	Cross Wilderness Ditch 23271						4	
-3250 3523 0	3250 3520 0	Cross Wilderness Ditch 23271						4	
-3251 3520 0	3251 3523 0	Cross Wilderness Ditch 23271						4	
-3251 3523 0	3251 3520 0	Cross Wilderness Ditch 23271						4	
-3252 3520 0	3252 3523 0	Cross Wilderness Ditch 23271						4	
-3252 3523 0	3252 3520 0	Cross Wilderness Ditch 23271						4	
-3253 3520 0	3253 3523 0	Cross Wilderness Ditch 23271						4	
-3253 3523 0	3253 3520 0	Cross Wilderness Ditch 23271						4	
-3254 3520 0	3254 3523 0	Cross Wilderness Ditch 23271						4	
-3254 3523 0	3254 3520 0	Cross Wilderness Ditch 23271						4	
-3255 3520 0	3255 3523 0	Cross Wilderness Ditch 23271						4	
-3255 3523 0	3255 3520 0	Cross Wilderness Ditch 23271						4	
-3256 3520 0	3256 3523 0	Cross Wilderness Ditch 23271						4	
-3256 3523 0	3256 3520 0	Cross Wilderness Ditch 23271						4	
-3257 3520 0	3257 3523 0	Cross Wilderness Ditch 23271						4	
-3257 3523 0	3257 3520 0	Cross Wilderness Ditch 23271						4	
-3258 3520 0	3258 3523 0	Cross Wilderness Ditch 23271						4	
-3258 3523 0	3258 3520 0	Cross Wilderness Ditch 23271						4	
-3259 3520 0	3259 3523 0	Cross Wilderness Ditch 23271						4	
-3259 3523 0	3259 3520 0	Cross Wilderness Ditch 23271						4	
-3260 3520 0	3260 3523 0	Cross Wilderness Ditch 23271						4	
-3260 3523 0	3260 3520 0	Cross Wilderness Ditch 23271						4	
-3261 3520 0	3261 3523 0	Cross Wilderness Ditch 23271						4	
-3261 3523 0	3261 3520 0	Cross Wilderness Ditch 23271						4	
-3262 3520 0	3262 3523 0	Cross Wilderness Ditch 23271						4	
-3262 3523 0	3262 3520 0	Cross Wilderness Ditch 23271						4	
-3263 3520 0	3263 3523 0	Cross Wilderness Ditch 23271						4	
-3263 3523 0	3263 3520 0	Cross Wilderness Ditch 23271						4	
-3264 3520 0	3264 3523 0	Cross Wilderness Ditch 23271						4	
-3264 3523 0	3264 3520 0	Cross Wilderness Ditch 23271						4	
-3265 3520 0	3265 3523 0	Cross Wilderness Ditch 23271						4	
-3265 3523 0	3265 3520 0	Cross Wilderness Ditch 23271						4	
-3266 3520 0	3266 3523 0	Cross Wilderness Ditch 23271						4	
-3266 3523 0	3266 3520 0	Cross Wilderness Ditch 23271						4	
-3267 3520 0	3267 3523 0	Cross Wilderness Ditch 23271						4	
-3267 3523 0	3267 3520 0	Cross Wilderness Ditch 23271						4	
-3268 3520 0	3268 3523 0	Cross Wilderness Ditch 23271						4	
-3268 3523 0	3268 3520 0	Cross Wilderness Ditch 23271						4	
-3269 3520 0	3269 3523 0	Cross Wilderness Ditch 23271						4	
-3269 3523 0	3269 3520 0	Cross Wilderness Ditch 23271						4	
-3270 3520 0	3270 3523 0	Cross Wilderness Ditch 23271						4	
-3270 3523 0	3270 3520 0	Cross Wilderness Ditch 23271						4	
-3271 3520 0	3271 3523 0	Cross Wilderness Ditch 23271						4	
-3271 3523 0	3271 3520 0	Cross Wilderness Ditch 23271						4	
-3272 3520 0	3272 3523 0	Cross Wilderness Ditch 23271						4	
-3272 3523 0	3272 3520 0	Cross Wilderness Ditch 23271						4	
-3273 3520 0	3273 3523 0	Cross Wilderness Ditch 23271						4	
-3273 3523 0	3273 3520 0	Cross Wilderness Ditch 23271						4	
-3274 3520 0	3274 3523 0	Cross Wilderness Ditch 23271						4	
-3274 3523 0	3274 3520 0	Cross Wilderness Ditch 23271						4	
-3275 3520 0	3275 3523 0	Cross Wilderness Ditch 23271						4	
-3275 3523 0	3275 3520 0	Cross Wilderness Ditch 23271						4	
-3276 3520 0	3276 3523 0	Cross Wilderness Ditch 23271						4	
-3276 3523 0	3276 3520 0	Cross Wilderness Ditch 23271						4	
-3277 3520 0	3277 3523 0	Cross Wilderness Ditch 23271						4	
-3277 3523 0	3277 3520 0	Cross Wilderness Ditch 23271						4	
-3278 3520 0	3278 3523 0	Cross Wilderness Ditch 23271						4	
-3278 3523 0	3278 3520 0	Cross Wilderness Ditch 23271						4	
-3279 3520 0	3279 3523 0	Cross Wilderness Ditch 23271						4	
-3279 3523 0	3279 3520 0	Cross Wilderness Ditch 23271						4	
-3280 3520 0	3280 3523 0	Cross Wilderness Ditch 23271						4	
-3280 3523 0	3280 3520 0	Cross Wilderness Ditch 23271						4	
-3281 3520 0	3281 3523 0	Cross Wilderness Ditch 23271						4	
-3281 3523 0	3281 3520 0	Cross Wilderness Ditch 23271						4	
-3282 3520 0	3282 3523 0	Cross Wilderness Ditch 23271						4	
-3282 3523 0	3282 3520 0	Cross Wilderness Ditch 23271						4	
-3283 3520 0	3283 3523 0	Cross Wilderness Ditch 23271						4	
-3283 3523 0	3283 3520 0	Cross Wilderness Ditch 23271						4	
-3284 3520 0	3284 3523 0	Cross Wilderness Ditch 23271						4	
-3284 3523 0	3284 3520 0	Cross Wilderness Ditch 23271						4	
-3285 3520 0	3285 3523 0	Cross Wilderness Ditch 23271						4	
-3285 3523 0	3285 3520 0	Cross Wilderness Ditch 23271						4	
-3286 3520 0	3286 3523 0	Cross Wilderness Ditch 23271						4	
-3286 3523 0	3286 3520 0	Cross Wilderness Ditch 23271						4	
-3287 3520 0	3287 3523 0	Cross Wilderness Ditch 23271						4	
-3287 3523 0	3287 3520 0	Cross Wilderness Ditch 23271						4	
-3288 3520 0	3288 3523 0	Cross Wilderness Ditch 23271						4	
-3288 3523 0	3288 3520 0	Cross Wilderness Ditch 23271						4	
-3289 3520 0	3289 3523 0	Cross Wilderness Ditch 23271						4	
-3289 3523 0	3289 3520 0	Cross Wilderness Ditch 23271						4	
-3290 3520 0	3290 3523 0	Cross Wilderness Ditch 23271						4	
-3290 3523 0	3290 3520 0	Cross Wilderness Ditch 23271						4	
-3291 3520 0	3291 3523 0	Cross Wilderness Ditch 23271						4	
-3291 3523 0	3291 3520 0	Cross Wilderness Ditch 23271						4	
-3292 3520 0	3292 3523 0	Cross Wilderness Ditch 23271						4	
-3292 3523 0	3292 3520 0	Cross Wilderness Ditch 23271						4	
-3293 3520 0	3293 3523 0	Cross Wilderness Ditch 23271						4	
-3293 3523 0	3293 3520 0	Cross Wilderness Ditch 23271						4	
-3294 3520 0	3294 3523 0	Cross Wilderness Ditch 23271						4	
-3294 3523 0	3294 3520 0	Cross Wilderness Ditch 23271						4	
-3295 3520 0	3295 3523 0	Cross Wilderness Ditch 23271						4	
-3295 3523 0	3295 3520 0	Cross Wilderness Ditch 23271						4	
-3296 3520 0	3296 3523 0	Cross Wilderness Ditch 23271						4	
-3296 3523 0	3296 3520 0	Cross Wilderness Ditch 23271						4	
-3297 3520 0	3297 3523 0	Cross Wilderness Ditch 23271						4	
-3297 3523 0	3297 3520 0	Cross Wilderness Ditch 23271						4	
-3298 3520 0	3298 3523 0	Cross Wilderness Ditch 23271						4	
-3298 3523 0	3298 3520 0	Cross Wilderness Ditch 23271						4	
-3299 3520 0	3299 3523 0	Cross Wilderness Ditch 23271						4	
-3299 3523 0	3299 3520 0	Cross Wilderness Ditch 23271						4	
-3300 3520 0	3300 3523 0	Cross Wilderness Ditch 23271						4	
-3300 3523 0	3300 3520 0	Cross Wilderness Ditch 23271						4	
-3301 3520 0	3301 3523 0	Cross Wilderness Ditch 23271						4	
-3301 3523 0	3301 3520 0	Cross Wilderness Ditch 23271						4	
-3302 3520 0	3302 3523 0	Cross Wilderness Ditch 23271						4	
-3302 3523 0	3302 3520 0	Cross Wilderness Ditch 23271						4	
-3303 3520 0	3303 3523 0	Cross Wilderness Ditch 23271						4	
-3303 3523 0	3303 3520 0	Cross Wilderness Ditch 23271						4	
-3304 3520 0	3304 3523 0	Cross Wilderness Ditch 23271						4	
-3304 3523 0	3304 3520 0	Cross Wilderness Ditch 23271						4	
-3305 3520 0	3305 3523 0	Cross Wilderness Ditch 23271						4	
-3305 3523 0	3305 3520 0	Cross Wilderness Ditch 23271						4	
-3306 3520 0	3306 3523 0	Cross Wilderness Ditch 23271						4	
-3306 3523 0	3306 3520 0	Cross Wilderness Ditch 23271						4	
-3307 3520 0	3307 3523 0	Cross Wilderness Ditch 23271						4	
-3307 3523 0	3307 3520 0	Cross Wilderness Ditch 23271						4	
-3308 3520 0	3308 3523 0	Cross Wilderness Ditch 23271						4	
-3308 3523 0	3308 3520 0	Cross Wilderness Ditch 23271						4	
-3309 3520 0	3309 3523 0	Cross Wilderness Ditch 23271						4	
-3309 3523 0	3309 3520 0	Cross Wilderness Ditch 23271						4	
-3310 3520 0	3310 3523 0	Cross Wilderness Ditch 23271						4	
-3310 3523 0	3310 3520 0	Cross Wilderness Ditch 23271						4	
-3311 3520 0	3311 3523 0	Cross Wilderness Ditch 23271						4	
-3311 3523 0	3311 3520 0	Cross Wilderness Ditch 23271						4	
-3312 3520 0	3312 3523 0	Cross Wilderness Ditch 23271						4	
-3312 3523 0	3312 3520 0	Cross Wilderness Ditch 23271						4	
-3313 3520 0	3313 3523 0	Cross Wilderness Ditch 23271						4	
-3313 3523 0	3313 3520 0	Cross Wilderness Ditch 23271						4	
-3314 3520 0	3314 3523 0	Cross Wilderness Ditch 23271						4	
-3314 3523 0	3314 3520 0	Cross Wilderness Ditch 23271						4	
-3315 3520 0	3315 3523 0	Cross Wilderness Ditch 23271						4	
-3315 3523 0	3315 3520 0	Cross Wilderness Ditch 23271						4	
-3316 3520 0	3316 3523 0	Cross Wilderness Ditch 23271						4	
-3316 3523 0	3316 3520 0	Cross Wilderness Ditch 23271						4	
-3317 3520 0	3317 3523 0	Cross Wilderness Ditch 23271						4	
-3317 3523 0	3317 3520 0	Cross Wilderness Ditch 23271						4	
-3318 3520 0	3318 3523 0	Cross Wilderness Ditch 23271						4	
-3318 3523 0	3318 3520 0	Cross Wilderness Ditch 23271						4	
-3319 3520 0	3319 3523 0	Cross Wilderness Ditch 23271						4	
-3319 3523 0	3319 3520 0	Cross Wilderness Ditch 23271						4	
-3320 3520 0	3320 3523 0	Cross Wilderness Ditch 23271						4	
-3320 3523 0	3320 3520 0	Cross Wilderness Ditch 23271						4	
-3321 3520 0	3321 3523 0	Cross Wilderness Ditch 23271						4	
-3321 3523 0	3321 3520 0	Cross Wilderness Ditch 23271						4	
-3322 3520 0	3322 3523 0	Cross Wilderness Ditch 23271						4	
-3322 3523 0	3322 3520 0	Cross Wilderness Ditch 23271						4	
-3323 3520 0	3323 3523 0	Cross Wilderness Ditch 23271						4	
-3323 3523 0	3323 3520 0	Cross Wilderness Ditch 23271						4	
-3324 3520 0	3324 3523 0	Cross Wilderness Ditch 23271						4	
-3324 3523 0	3324 3520 0	Cross Wilderness Ditch 23271						4	
-3325 3520 0	3325 3523 0	Cross Wilderness Ditch 23271						4	
-3325 3523 0	3325 3520 0	Cross Wilderness Ditch 23271						4	
-3326 3520 0	3326 3523 0	Cross Wilderness Ditch 23271						4	
-3326 3523 0	3326 3520 0	Cross Wilderness Ditch 23271						4	
-3329 3520 0	3329 3523 0	Cross Wilderness Ditch 23271						4	
-3329 3523 0	3329 3520 0	Cross Wilderness Ditch 23271						4	
-3330 3520 0	3330 3523 0	Cross Wilderness Ditch 23271						4	
-3330 3523 0	3330 3520 0	Cross Wilderness Ditch 23271						4	
-3331 3520 0	3331 3523 0	Cross Wilderness Ditch 23271						4	
-3331 3523 0	3331 3520 0	Cross Wilderness Ditch 23271						4	
-3332 3520 0	3332 3523 0	Cross Wilderness Ditch 23271						4	
-3332 3523 0	3332 3520 0	Cross Wilderness Ditch 23271						4	
-3333 3520 0	3333 3523 0	Cross Wilderness Ditch 23271						4	
-3333 3523 0	3333 3520 0	Cross Wilderness Ditch 23271						4	
-3334 3520 0	3334 3523 0	Cross Wilderness Ditch 23271						4	
-3334 3523 0	3334 3520 0	Cross Wilderness Ditch 23271						4	
-3335 3520 0	3335 3523 0	Cross Wilderness Ditch 23271						4	
-3335 3523 0	3335 3520 0	Cross Wilderness Ditch 23271						4	
-3336 3520 0	3336 3523 0	Cross Wilderness Ditch 23271						4	
-3336 3523 0	3336 3520 0	Cross Wilderness Ditch 23271						4	
-3337 3520 0	3337 3523 0	Cross Wilderness Ditch 23271						4	
-3337 3523 0	3337 3520 0	Cross Wilderness Ditch 23271						4	
-3338 3520 0	3338 3523 0	Cross Wilderness Ditch 23271						4	
-3338 3523 0	3338 3520 0	Cross Wilderness Ditch 23271						4	
-3339 3520 0	3339 3523 0	Cross Wilderness Ditch 23271						4	
-3339 3523 0	3339 3520 0	Cross Wilderness Ditch 23271						4	
-3340 3520 0	3340 3523 0	Cross Wilderness Ditch 23271						4	
-3340 3523 0	3340 3520 0	Cross Wilderness Ditch 23271						4	
 3259 3663 0	3385 10052 0	Walk-down Stairs 40388						2	
 3260 3663 0	3385 10052 0	Walk-down Stairs 40388						2	
 3384 10052 0	3259 3663 0	Exit Opening 40389						2	
@@ -5976,6 +5333,63 @@
 2800 2793 0	2800 2797 1	Climb-up Staircase						1	
 2800 2797 1	2800 2793 0	Climb-down Staircase						1	
 									
+# Ape Atoll: Marim bamboo ladders, each used from one tile									
+2712 2766 0	2712 2766 2	Climb-up Bamboo Ladder 4775						3	
+2712 2766 2	2712 2766 0	Climb-down Bamboo Ladder 4777						2	
+2730 2766 0	2730 2766 2	Climb-up Bamboo Ladder 4774						3	
+2730 2766 2	2730 2766 0	Climb-down Bamboo Ladder 4776						2	
+2734 2792 0	2734 2792 1	Climb-up Bamboo Ladder 4772						3	
+2734 2792 1	2734 2792 0	Climb-down Bamboo Ladder 4778						2	
+2750 2795 0	2750 2795 1	Climb-up Bamboo Ladder 4772						3	
+2750 2795 1	2750 2795 0	Climb-down Bamboo Ladder 4778						2	
+2751 2799 1	2751 2799 2	Climb-up Bamboo Ladder 4772						3	
+2751 2799 2	2751 2799 1	Climb-down Bamboo Ladder 4778						2	
+2752 2768 0	2752 2768 1	Climb-up Bamboo Ladder 4772						3	
+2752 2768 1	2752 2768 0	Climb-down Bamboo Ladder 4778						2	
+2749 2768 1	2749 2768 2	Climb-up Bamboo Ladder 4772						3	
+2749 2768 2	2749 2768 1	Climb-down Bamboo Ladder 4778						2	
+2760 2764 0	2760 2764 1	Climb-up Bamboo Ladder 4772						3	
+2760 2764 1	2760 2764 0	Climb-down Bamboo Ladder 4778						2	
+2769 2749 0	2769 2749 1	Climb-up Bamboo Ladder 4772						3	
+2769 2749 1	2769 2749 0	Climb-down Bamboo Ladder 4778						2	
+2768 2780 0	2768 2780 1	Climb-up Bamboo Ladder 4772						3	
+2768 2780 1	2768 2780 0	Climb-down Bamboo Ladder 4778						2	
+2769 2789 0	2769 2789 1	Climb-up Bamboo Ladder 4772						3	
+2769 2789 1	2769 2789 0	Climb-down Bamboo Ladder 4778						2	
+2775 2777 0	2775 2777 1	Climb-up Bamboo Ladder 4772						3	
+2775 2777 1	2775 2777 0	Climb-down Bamboo Ladder 4778						2	
+2779 2767 0	2779 2767 1	Climb-up Bamboo Ladder 4772						3	
+2779 2767 1	2779 2767 0	Climb-down Bamboo Ladder 4778						2	
+2779 2784 0	2779 2784 1	Climb-up Bamboo Ladder 4772						3	
+2779 2784 1	2779 2784 0	Climb-down Bamboo Ladder 4778						2	
+2781 2784 1	2781 2784 2	Climb-up Bamboo Ladder 4772						3	
+2781 2784 2	2781 2784 1	Climb-down Bamboo Ladder 4778						2	
+2793 2773 0	2793 2773 1	Climb-up Bamboo Ladder 4772						3	
+2793 2773 1	2793 2773 0	Climb-down Bamboo Ladder 4778						2	
+2806 2785 0	2806 2785 1	Climb-up Bamboo Ladder 4772						3	
+2806 2785 1	2806 2785 0	Climb-down Bamboo Ladder 4778						2	
+2787 2796 1	2787 2794 2	Climb-up Bamboo Ladder 4773						3	
+2787 2794 2	2787 2796 1	Climb-down Bamboo Ladder 4779						2	
+2790 2784 1	2788 2784 2	Climb-up Bamboo Ladder 4773						3	
+2788 2784 2	2790 2784 1	Climb-down Bamboo Ladder 4779						2	
+2768 2804 1	2768 2802 2	Climb-up Bamboo Ladder 4773						3	
+2768 2802 2	2768 2804 1	Climb-down Bamboo Ladder 4779						2	
+									
+# Ape Atoll: Marim warehouse basement. The drop can cost a third of your hitpoints, less often with high Agility									
+2769 2766 0	2801 9169 0	Search Crate 4714						8	Yes, I'm sure. (the fall can hurt)
+2798 9170 0	2763 2767 0	Climb Climbing rope 4728						2	
+2765 9165 0	2748 2767 0	Climb Climbing rope 4889						2	
+									
+# Ape Atoll temple: the trapdoor to the monkey zombie dungeon and the climbing rope back up									
+2806 2785 0	2807 9201 0	Climb-down Trapdoor 4880						2	
+2807 9201 0	2806 2785 0	Climb Climbing rope 4881						9	
+# Ape Atoll temple dungeon: the door to the monkey skull room opens after the hard Western Provinces diary									
+2777 9195 0	2776 9195 0	Open Bamboo Door 14974				4473=1		1	
+2776 9195 0	2777 9195 0	Open Bamboo Door 14974				4473=1		1	
+# Ape Atoll temple dungeon: the crevice to the hot rocks cave									
+2804 9199 0	3068 5485 0	Enter Exit 16061						2	
+3068 5485 0	2804 9199 0	Enter Exit 16100						2	
+									
 # Ape Atoll - King Awowogei entrance									
 2802 2756 0	2802 2759 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I must speak with Awowogei on a subject of great import.
 2802 2759 0	2802 2756 0	Talk-to Elder Guard 5277			Monkey Madness II			4	I would like to leave now.
@@ -7008,6 +6422,10 @@
 2998 3032 1	3001 3032 0	Cross Gangplank 17397						3	
 3001 3032 0	2998 3032 1	Cross Gangplank 17396						3	
 									
+# Red chinchompa hunting ground: the Hunting expert lets players in after the hard Western Provinces diary									
+2527 2894 0	2532 9294 0	Enter Cave 19039				4473=1			
+2532 9294 0	2527 2894 0	Exit Cave 19037							
+									
 # Corsair Cove									
 2591 2851 1	2589 2851 0	Cross Gangplank 31756						3	
 2589 2851 0	2591 2851 1	Cross Gangplank 31756						3	
@@ -7770,3 +7188,33 @@
 3484 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
 3485 3322 0	3493 9725 0	Open Wooden doors 4132		3450=1||3451=1||3452=1||3453=1||3454=1||3455=1||3456=1||3457=1||3458=1||3459=1||3460=1||3461=1||3462=1||3463=1||3464=1||3465=1||3466=1||3467=1||3468=1||3469=1||25424=1||25426=1||25428=1||25430=1||25432=1	Shades of Mort'ton			2	
 3493 9725 0	3485 3322 0	Open Solid bronze door 4106							
+									
+# Temple of Ikov dungeon: the ladders, the stairs to the Boots of Lightness room (lit with a light source, a dark copy without), and Winelda over the lava									
+2677 3404 0	2677 9804 0	Climb-down Ladder 17384						2	
+2677 9804 0	2677 3404 0	Climb-up Ladder 17385						3	
+2676 9805 0	2676 3405 0	Climb-up Ladder 17385						3	
+2678 9805 0	2678 3405 0	Climb-up Ladder 17385						3	
+2677 9806 0	2677 3406 0	Climb-up Ladder 17385						3	
+2649 9808 0	2641 9741 0	Climb-down Stairs 98						1	
+2641 9741 0	2649 9805 0	Climb-up Stairs 96						1	
+2649 9808 0	2641 9764 0	Climb-down Stairs 98		LIGHT_SOURCE=1				1	
+2641 9764 0	2649 9805 0	Climb-up Stairs 96						1	
+2657 9875 0	2664 9876 0	Talk-to Winelda 3447			Temple of Ikov			9	
+2658 9892 0	2658 3492 0	Climb-up Ladder 17385						3	
+2658 3492 0	2658 9892 0	Climb-down Ladder 17384			Temple of Ikov			2	
+									
+# Poison Waste Dungeon: the sewer entrance west of the Poison Waste spirit tree, its exit, and the ladders between levels									
+2321 3100 0	1473 4238 0	Enter Sewer entrance 49868			The Path of Glouphrie				
+2321 3101 0	1473 4238 0	Enter Sewer entrance 49868			The Path of Glouphrie				
+1473 4237 0	2321 3100 0	Exit Sewer exit 49753							
+1473 4238 0	2321 3100 0	Exit Sewer exit 49753							
+1479 4239 0	1479 4240 1	Climb-up Ladder 49700						3	
+1479 4240 1	1479 4239 0	Climb-down Ladder 49701						2	
+1486 4282 0	1486 4283 1	Climb-up Ladder 49700						3	
+1486 4283 1	1486 4282 0	Climb-down Ladder 49701						2	
+1499 4282 0	1499 4283 1	Climb-up Ladder 49700						3	
+1499 4283 1	1499 4282 0	Climb-down Ladder 49701						2	
+1529 4236 0	1530 4236 1	Climb-up Ladder 49700						3	
+1530 4236 1	1529 4236 0	Climb-down Ladder 49701						2	
+1529 4253 0	1530 4253 1	Climb-up Ladder 49700						3	
+1530 4253 1	1529 4253 0	Climb-down Ladder 49701						2	

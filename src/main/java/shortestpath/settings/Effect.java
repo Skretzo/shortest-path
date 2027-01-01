@@ -1,18 +1,13 @@
 package shortestpath.settings;
 
 /**
- * The consequences an observed change carries for the plugin shell — whether
- * the change came from a config key (via {@link ConfigChange}) or from a
- * producer observing game state (via the item-state change facts). A change
- * fact carries the set of effects it triggers; the shell decides how to act
- * on them.
+ * What a change of a config key means for the shown route. {@link ConfigChange}
+ * carries the set of effects of the key that changed.
  */
 public enum Effect
 {
 	/** The running search can no longer be trusted; pathfinding must restart. */
 	ROUTE_INVALIDATING,
 	/** No shell side effect; a running search continues. */
-	DISPLAY_ONLY,
-	/** The eligibility snapshot is stale; the engine rebuilds it lazily. */
-	ELIGIBILITY_STALE
+	DISPLAY_ONLY
 }

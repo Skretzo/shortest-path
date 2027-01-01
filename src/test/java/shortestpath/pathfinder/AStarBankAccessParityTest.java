@@ -25,6 +25,7 @@ import org.junit.Test;
 import shortestpath.TestShortestPathConfig;
 import shortestpath.settings.TeleportationItem;
 import shortestpath.WorldPointUtil;
+import shortestpath.pathfinder.astar.AStarTesting;
 import shortestpath.pathfinder.astar.AStarRoutingSession;
 import shortestpath.pathfinder.astar.PreparedRoutingAccount;
 import shortestpath.pathfinder.astar.RoutingStatic;
@@ -54,13 +55,13 @@ public class AStarBankAccessParityTest
 	@Test
 	public void preparedAccountsShareStaticBanksButDifferInAccess()
 	{
-		PreparedRoutingAccount without = config(84).prepareAStarRoutingAccount(true);
-		PreparedRoutingAccount with = config(85).prepareAStarRoutingAccount(true);
+		PreparedRoutingAccount without = config(84).prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED);
+		PreparedRoutingAccount with = config(85).prepareAStarRoutingAccount(false, WorldPointUtil.UNDEFINED);
 
 		assertTrue("the static data knows the bank", isStaticBank(FARMING_GUILD_BANK));
 		assertFalse(without.bankAccessible(FARMING_GUILD_BANK));
 		assertTrue(with.bankAccessible(FARMING_GUILD_BANK));
-		assertNotEquals("bank access is part of the account identity", without.fingerprint(), with.fingerprint());
+		assertNotEquals("bank access is part of the account identity", without, with);
 	}
 
 	@Test
@@ -154,8 +155,8 @@ public class AStarBankAccessParityTest
 
 	private static boolean isStaticBank(int tile)
 	{
-		for (int i = 0; i < routingStatic.reachableBankCount(); i++)
-			if (routingStatic.reachableBankTile(i) == tile) return true;
+		for (int i = 0; i < AStarTesting.banks(routingStatic).length; i++)
+			if (AStarTesting.banks(routingStatic)[i] == tile) return true;
 		return false;
 	}
 
@@ -179,7 +180,7 @@ public class AStarBankAccessParityTest
 	private static AStarPathfinder aStar(PathfinderConfig config, AStarRoutingSession session)
 	{
 		AStarPathfinder pathfinder = new AStarPathfinder(config, () -> routingStatic, session, START,
-			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1);
+			Targets.at(Set.of(ENAKHRAS_TEMPLE)), null, 1, shortestpath.pathfinder.sailing.PreparedSailingCapability.NONE);
 		pathfinder.run();
 		return pathfinder;
 	}
@@ -218,7 +219,7 @@ public class AStarBankAccessParityTest
 		PathfinderConfig config = new TestPathfinderConfig(client, settings, QuestState.FINISHED, true, true);
 		shortestpath.items.ItemStateService itemState = shortestpath.items.ItemStateTestServices.forTesting();
 		config.setItemStateService(itemState);
-		itemState.noteBankContainer(bank);
+		itemState.onContainerChanged(net.runelite.api.gameval.InventoryID.BANK, bank);
 		config.refresh();
 		return config;
 	}
