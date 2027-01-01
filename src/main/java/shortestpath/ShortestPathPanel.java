@@ -243,7 +243,7 @@ public class ShortestPathPanel extends PluginPanel
 		CategoryPanel poh = new CategoryPanel("Player-Owned House", this::showHome);
 
 		List<SearchRow> detail = new ArrayList<>();
-		for (String key : List.of("usePohFairyRing", "usePohSpiritTree", "usePohObelisk", "pohJewelleryBoxTier"))
+		for (String key : List.of("usePohFairyRing", "usePohSpiritTree", "usePohObelisk", "costPohWalk", "pohJewelleryBoxTier"))
 		{
 			detail.add(configRow(key));
 		}
