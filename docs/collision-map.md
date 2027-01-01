@@ -49,6 +49,10 @@ South and west come from the neighbouring tile: `s(x, y)` is `n(x, y - 1)`
 real wall or door apart from an edge that is closed only because an object
 stands there.
 
+The Wilderness Ditch can be jumped anywhere along it, so the map has it open
+in the direction of the jump and routes walk across it. The edges between
+neighbouring ditch tiles are shut.
+
 `SplitFlagMap.fingerprint()` is a hash of the region entries alone. Derived
 files (the routing components, the routing cuts) record it, so they go stale
 when the walkable map changes, but not when only the sailing data changes.

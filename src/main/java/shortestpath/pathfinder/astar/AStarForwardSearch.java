@@ -326,8 +326,8 @@ public final class AStarForwardSearch
 	/** The node a transport lands on, or -1 where the step there is not allowed or it is no node. */
 	private int landing(int from, int tile)
 	{
-		// A transport's landing tile is gated exactly like a walked neighbour: crossing the
-		// wilderness ditch is a transport, and must not bypass the avoid-wilderness gate.
+		// A transport's landing tile is gated exactly like a walked neighbour: a transport into
+		// the wilderness must not bypass the avoid-wilderness gate.
 		int node = node(tile);
 		return node >= 0 && stepAllowed(from / 2, node) ? node : -1;
 	}

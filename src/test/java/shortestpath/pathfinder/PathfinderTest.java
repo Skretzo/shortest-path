@@ -2904,7 +2904,8 @@ public class PathfinderTest
 			usedTransportType(pathfinder, TransportType.TELEPORTATION_SPELL));
 		assertTrue("Walking route should still reach the destination", pathfinder.getResult().isReached());
 
-		assertEquals(328, pathfinder.getPath().size());
+		// The Wilderness Ditch is walked, so its two middle tiles are in the path
+		assertEquals(330, pathfinder.getPath().size());
 	}
 
 	@Test
@@ -3213,7 +3214,8 @@ public class PathfinderTest
 
 		Pathfinder pathfinder = assertScenarioPathLengthAndGet(
 			"Wizards' Guild -> Edgeville with burning amulet and wilderness allowed",
-			162,
+			// The Wilderness Ditch is walked, so its two middle tiles are in the path
+			164,
 			origin,
 			destination);
 
