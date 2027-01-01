@@ -4198,6 +4198,69 @@
 2902 10337 0	2846 10333 0	Enter Crevice 46596				14722>61		5	
 2865 3938 0	2866 3938 0	Squeeze-through Broken fence 46817				6528>199			
 2866 3938 0	2865 3938 0	Squeeze-through Broken fence 46817				6528>199			
+## Ghorrock Dungeon and the asylum (Duke Sucellus): 15127>59 is after first entering it									
+2927 10353 0	3039 6417 0	Enter Heavy Door 49513				15127>59			
+3039 6417 0	2927 10353 0	Climb Stairs 49101							
+## Ghorrock Prison									
+### 15127 is the quest stage: >3 opens the prison, >57 the stairs to the asylum, >59 leads the front door there instead									
+2927 10353 0	2912 6341 2	Enter Heavy Door 49513				15127>3;15127<60			
+2974 6439 2	3039 6417 0	Climb Stairs 49100				15127>57			
+2912 6341 2	2927 10353 0	Exit Heavy Door 49093							
+### Coloured gates need their key until the gear is recovered (15127>49)									
+2975 6373 2	2975 6375 2	Open Sapphire Gate 49122		28416=1					
+2975 6373 2	2975 6375 2	Open Sapphire Gate 49122				15127>49			
+2975 6375 2	2975 6373 2	Open Sapphire Gate 49122		28416=1					
+2975 6375 2	2975 6373 2	Open Sapphire Gate 49122				15127>49			
+2912 6416 2	2912 6418 2	Open Sapphire Gate 49122		28416=1					
+2912 6416 2	2912 6418 2	Open Sapphire Gate 49122				15127>49			
+2912 6418 2	2912 6416 2	Open Sapphire Gate 49122		28416=1					
+2912 6418 2	2912 6416 2	Open Sapphire Gate 49122				15127>49			
+2954 6406 2	2956 6406 2	Open Sapphire Gate 49122		28416=1					
+2954 6406 2	2956 6406 2	Open Sapphire Gate 49122				15127>49			
+2956 6406 2	2954 6406 2	Open Sapphire Gate 49122		28416=1					
+2956 6406 2	2954 6406 2	Open Sapphire Gate 49122				15127>49			
+2901 6361 2	2903 6361 2	Open Emerald Gate 49124		28417=1					
+2901 6361 2	2903 6361 2	Open Emerald Gate 49124				15127>49			
+2903 6361 2	2901 6361 2	Open Emerald Gate 49124		28417=1					
+2903 6361 2	2901 6361 2	Open Emerald Gate 49124				15127>49			
+2940 6367 2	2942 6367 2	Open Emerald Gate 49124		28417=1					
+2940 6367 2	2942 6367 2	Open Emerald Gate 49124				15127>49			
+2942 6367 2	2940 6367 2	Open Emerald Gate 49124		28417=1					
+2942 6367 2	2940 6367 2	Open Emerald Gate 49124				15127>49			
+2970 6418 2	2972 6418 2	Open Emerald Gate 49124		28417=1					
+2970 6418 2	2972 6418 2	Open Emerald Gate 49124				15127>49			
+2972 6418 2	2970 6418 2	Open Emerald Gate 49124		28417=1					
+2972 6418 2	2970 6418 2	Open Emerald Gate 49124				15127>49			
+2895 6395 2	2897 6395 2	Open Ruby Gate 49126		28418=1					
+2895 6395 2	2897 6395 2	Open Ruby Gate 49126				15127>49			
+2897 6395 2	2895 6395 2	Open Ruby Gate 49126		28418=1					
+2897 6395 2	2895 6395 2	Open Ruby Gate 49126				15127>49			
+2898 6354 2	2900 6354 2	Open Ruby Gate 49126		28418=1					
+2898 6354 2	2900 6354 2	Open Ruby Gate 49126				15127>49			
+2900 6354 2	2898 6354 2	Open Ruby Gate 49126		28418=1					
+2900 6354 2	2898 6354 2	Open Ruby Gate 49126				15127>49			
+2924 6433 2	2926 6433 2	Open Ruby Gate 49126		28418=1					
+2924 6433 2	2926 6433 2	Open Ruby Gate 49126				15127>49			
+2926 6433 2	2924 6433 2	Open Ruby Gate 49126		28418=1					
+2926 6433 2	2924 6433 2	Open Ruby Gate 49126				15127>49			
+2968 6384 2	2968 6386 2	Open Ruby Gate 49126		28418=1					
+2968 6384 2	2968 6386 2	Open Ruby Gate 49126				15127>49			
+2968 6386 2	2968 6384 2	Open Ruby Gate 49126		28418=1					
+2968 6386 2	2968 6384 2	Open Ruby Gate 49126				15127>49			
+2901 6375 2	2903 6375 2	Open Diamond Gate 49128		28419=1					
+2901 6375 2	2903 6375 2	Open Diamond Gate 49128				15127>49			
+2903 6375 2	2901 6375 2	Open Diamond Gate 49128		28419=1					
+2903 6375 2	2901 6375 2	Open Diamond Gate 49128				15127>49			
+## North crevice - 15178 is the shortcut unlock; 15127>29 is after obtaining the emerald key									
+2959 6428 2	2966 6428 2	Unblock Crevice 49517				15127>29;15178=0		4	Yes.
+2959 6428 2	2966 6428 2	Enter Crevice 49517				15178=1		4	
+2966 6428 2	2959 6428 2	Enter Crevice 49106				15178=1		4	
+## Return crevice - 15127>35 is after obtaining the ruby key									
+2984 6400 2	2899 6361 2	Enter Crevice 49108				15127>35		6	
+2899 6361 2	2984 6400 2	Enter Crevice 49107				15127>35		6	
+## South crevice - 15127>49 is gear recovered; 15177 is the shortcut unlock									
+2939 6354 2	2948 6354 2	Enter Crevice 49105				15127>49;15177=1		4	
+2948 6354 2	2939 6354 2	Enter Crevice 49516				15127>49;15177=1		4	
 									
 # Hunter Area									
 2716 3798 0	2716 3802 1	Ascend Steps 19690							
