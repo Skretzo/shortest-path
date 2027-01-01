@@ -2441,6 +2441,11 @@
 ## Old Man Ral's basement (A Taste of Hope stage 110)									
 3606 3215 0	3603 9611 0	Climb-down Trapdoor 32578				6396>109		3	
 3603 9611 0	3606 3215 0	Climb-up Ladder 32579						3	
+## Castle Drakan (Vampyrium) interior stairs									
+3164 7825 0	3164 7824 1	Climb-up Stairs 62151						1	
+3164 7824 1	3164 7825 0	Climb-down Stairs 62153						1	
+3172 7825 0	3172 7824 1	Climb-up Stairs 62150						1	
+3172 7824 1	3172 7825 0	Climb-down Stairs 62152						1	
 									
 # Darkmeyer									
 3627 3328 0	3627 3332 0	Enter Cracked wall 39170							
