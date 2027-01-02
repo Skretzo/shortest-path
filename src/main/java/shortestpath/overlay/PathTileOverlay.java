@@ -440,7 +440,7 @@ public class PathTileOverlay extends Overlay
 		String pohExit = playerInPoh ? pohExit(path, progress) : null;
 		if (pohExit != null)
 		{
-			drawLabelOnPlayerTile(graphics, "Exit: " + pohExit, 0);
+			playerTileLabelOffset += drawLabelOnPlayerTile(graphics, "Exit: " + pohExit, playerTileLabelOffset);
 		}
 
 		Map<Integer, Integer> offsets = new HashMap<>();
@@ -470,6 +470,8 @@ public class PathTileOverlay extends Overlay
 					offsets.getOrDefault(hint.labelTile, 0)));
 			}
 		}
+		// What render draws on the player's tile next goes above the labels already there
+		playerTileLabelOffset += offsets.getOrDefault(WorldPointUtil.fromLocalInstance(client, player.getLocalLocation()), 0);
 	}
 
 	/** How the route leaves the house it is in or heading to from {@code progress}, or {@code null}. */

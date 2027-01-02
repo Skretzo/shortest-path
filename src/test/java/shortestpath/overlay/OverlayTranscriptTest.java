@@ -330,12 +330,23 @@ public class OverlayTranscriptTest
 		// Two instance chunks mapping the same template chunk -> every canned
 		// tile maps twice, pinning the all-mapped-points iteration (not the
 		// first-point shortcut drawLine/tileCenter take).
+		enterInstance(10, 12);
+
+		when(search.getPath()).thenReturn(List.of(step(3300, 3300), step(3301, 3300)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(3301, 3300))));
+		checkTileOverlay("tiles-instanced");
+	}
+
+	/** An instance whose chunks (n, n) all show the template tiles [3296..3303]^2, plane 0, rotation 0. */
+	private void enterInstance(int... chunksShown)
+	{
 		WorldView iwv = mock(WorldView.class);
 		Scene scene = mock(Scene.class);
-		int chunkData = (412 << 14) | (412 << 3); // template tiles [3296..3303]^2, plane 0, rot 0
 		int[][][] chunks = new int[4][13][13];
-		chunks[0][10][10] = chunkData;
-		chunks[0][12][12] = chunkData;
+		for (int chunk : chunksShown)
+		{
+			chunks[0][chunk][chunk] = (412 << 14) | (412 << 3);
+		}
 		when(client.getTopLevelWorldView()).thenReturn(iwv);
 		when(client.getWorldView(anyInt())).thenReturn(iwv);
 		when(iwv.getId()).thenReturn(WorldView.TOPLEVEL);
@@ -352,10 +363,6 @@ public class OverlayTranscriptTest
 		when(scene.getExtendedTileSettings()).thenReturn(new byte[4][184][184]);
 		when(iwv.getTileHeight(anyInt(), anyInt(), anyInt())).thenReturn(0);
 		when(iwv.getInstanceTemplateChunks()).thenReturn(chunks);
-
-		when(search.getPath()).thenReturn(List.of(step(3300, 3300), step(3301, 3300)));
-		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(3301, 3300))));
-		checkTileOverlay("tiles-instanced");
 	}
 
 	@Test
@@ -435,6 +442,74 @@ public class OverlayTranscriptTest
 		when(annotator.getMissingTargetItemsText(search))
 			.thenReturn("Not found in inventory or bank: Spade");
 		checkTileOverlay("info-missing-items");
+	}
+
+	@Test
+	public void missingItemsAreDrawnAboveTheTransportsOnThePlayersTile()
+	{
+		showTwoTransportsPerStep();
+		assertStacked("Fairy ring: DIQ", "Spirit tree: Gnome Stronghold", MISSING);
+	}
+
+	@Test
+	public void missingItemsAreDrawnAboveTheTransportsInAnInstance()
+	{
+		// The player's scene tile 20,20 shows the template tile 3300,3300, where the path starts
+		enterInstance(2);
+		when(search.getPath()).thenReturn(List.of(step(3300, 3300), step(3301, 3300)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(3301, 3300))));
+		showTwoTransportsPerStep();
+		assertStacked("Fairy ring: DIQ", "Spirit tree: Gnome Stronghold", MISSING);
+	}
+
+	@Test
+	public void missingItemsAreDrawnAboveTheHouseExit()
+	{
+		when(search.getPath()).thenReturn(List.of(step(1860, 7050), step(1861, 7050), step(1862, 7050)));
+		when(search.getTargets()).thenReturn(Targets.at(Set.of(packed(1862, 7050))));
+		when(client.getLocalPlayer().getWorldLocation()).thenReturn(new WorldPoint(1861, 7050, 0));
+		when(annotator.getPohExitInfo(anyInt(), any(), anyInt())).thenReturn("Nexus: Varrock");
+		assertStacked("Exit: Nexus: Varrock", MISSING);
+	}
+
+	private static final String MISSING = "Not found in inventory or bank: Spade";
+
+	private void showTwoTransportsPerStep()
+	{
+		Set<Transport> transports = new LinkedHashSet<>(List.of(
+			transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
+				TransportType.FAIRY_RING, "Fairy ring: DIQ"),
+			transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
+				TransportType.SPIRIT_TREE, "Spirit tree: Gnome Stronghold")));
+		when(annotator.transportsForEdge(any(), any())).thenReturn(transports);
+		when(annotator.formatTransportDisplay(any()))
+			.thenAnswer(inv -> ((Transport) inv.getArgument(0)).getDisplayInfo());
+	}
+
+	/** Checks that the labels on the player's tile sit one line above each other, the first at the bottom. */
+	private void assertStacked(String... labels)
+	{
+		when(annotator.getMissingTargetItemsText(search)).thenReturn(MISSING);
+		List<String> transcript = new ArrayList<>();
+		Graphics2D graphics = new RecordingGraphics2D(
+			new BufferedImage(800, 600, BufferedImage.TYPE_INT_ARGB).createGraphics(), transcript);
+		tileOverlay.render(graphics);
+
+		int bottom = labelY(transcript, labels[0]);
+		int lineHeight = (int) graphics.getFontMetrics().getStringBounds(MISSING, graphics).getHeight() + 3;
+		for (int i = 1; i < labels.length; i++)
+		{
+			assertEquals(labels[i], bottom - i * lineHeight, labelY(transcript, labels[i]));
+		}
+		graphics.dispose();
+	}
+
+	/** The height at which the text was first drawn, for its shadow. The path starts on the player's tile, so that's there. */
+	private static int labelY(List<String> transcript, String text)
+	{
+		String start = "drawString \"" + text + "\" @";
+		String line = transcript.stream().filter(l -> l.startsWith(start)).findFirst().orElseThrow(AssertionError::new);
+		return (int) Double.parseDouble(line.substring(start.length()).split("[, ]")[1]);
 	}
 
 	@Test
@@ -547,14 +622,7 @@ public class OverlayTranscriptTest
 	@Test
 	public void infoTransportLabels()
 	{
-		Set<Transport> transports = new LinkedHashSet<>(List.of(
-			transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
-				TransportType.FAIRY_RING, "Fairy ring: DIQ"),
-			transport(packed(BASE + 20, BASE + 20), packed(BASE + 21, BASE + 20),
-				TransportType.SPIRIT_TREE, "Spirit tree: Gnome Stronghold")));
-		when(annotator.transportsForEdge(any(), any())).thenReturn(transports);
-		when(annotator.formatTransportDisplay(any()))
-			.thenAnswer(inv -> ((Transport) inv.getArgument(0)).getDisplayInfo());
+		showTwoTransportsPerStep();
 		checkTileOverlay("info-transport-labels");
 	}
 
